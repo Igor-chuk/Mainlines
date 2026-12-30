@@ -1,6 +1,65 @@
 extends Node3D
 const Rail=preload("res://rail.gd")
+const Yard=preload("res://yard.gd")
+const Stock=preload("res://stock.gd")
+const ControlPanel=preload("res://panel.gd")
+const NAMES=["Северная","Литейная","Озёрная"]
+const WEATHER=["Ясно","Дождь","Снег"]
+const BLOCK="0.1.0-blocking"
+var yard
+var panel
+var cam:Camera3D
+var env:Environment
+var sun:DirectionalLight3D
+var fleet:Array=[]
+var signals:Array=[]
+var sign_mats:Array[StandardMaterial3D]=[]
+var role:="menu"
+var started:=false
+var paused_local:=true
+var current:=0
+var platform:=0
+var walk_s:=0.
+var walk_l:=-3.9
+var inside:=0.
+var inside_l:=0.
+var yaw_look:=0.
+var pitch_look:=0.
+var outside:=false
+var orbit:=.71
+var zoom:=16.
+var sample_acc:=1.
+var last_us:=0
+var recent_frames:=PackedInt64Array()
+var frame_at:=0
+var frame_n:=0
+var record_frames:=PackedInt64Array()
+var record_sectors:=PackedInt32Array()
+var record_pos:=0
+var profile_thread:=Thread.new()
+var trip_weather:=-1
+var recording:=false
+var overflow:=false
+var test_mode:=false
+var simtest:=false
+var bench_mode:=false
+var auto_minutes:=20.
+var automated_time:=0.
+var visit:Dictionary={}
+var script_traveled:=0.
+var frame_counter:=0
+var report_saved:=""
+var ui_from:=""
+var weather_index:=-1
+var loading_start:=false
+var center_miss:=0
+var screenshot_busy:=false
+var args:PackedStringArray
+var elapsed_us:=0
+var next_hud:int=0
+
 func _ready():
+	args=OS.get_cmdline_user_args()
 	if not ClassDB.class_exists(&"MainlinesRail"):
 		var status:=GDExtensionManager.load_extension("res://mainlines.gdextension")
 		if not ClassDB.class_exists(&"MainlinesRail"):
@@ -8,5 +67,407 @@ func _ready():
 			get_tree().quit(17)
 			return
 	Rail.q(0)
-	print("MAINLINES_NATIVE ",Engine.get_version_info().string," route_m=",Rail.q(14)*.001)
+	process_priority=10
+	recent_frames.resize(600)
+	test_mode=args.has("--integration")
+	simtest=args.has("--tour-test")
+	bench_mode=args.has("--benchmark")
+	for arg in args:
+		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
+	_world()
+	yard=Yard.new()
+	add_child(yard)
+	yard.boot()
+	for i in 3:
+		var t=Stock.new()
+		t.build(self,i,yard.voxel)
+		fleet.append(t)
+		t.update(1.)
+	_signage()
+	cam=Camera3D.new();cam.near=.10;cam.far=3500;cam.fov=65;add_child(cam)
+	panel=ControlPanel.new();add_child(panel);panel.setup(self)
+	yard.center(Rail.q(100,0)*.001)
+	_set_weather(0)
+	_menu_view()
+	_ui(0.)
+	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if test_mode:call_deferred("_integration")
+	if simtest or bench_mode:
+		start_role("ride")
+		if bench_mode:toggle_record()
+func _world():
+	env=Environment.new()
+	var sk:=Sky.new()
+	var mat:=ProceduralSkyMaterial.new()
+	mat.sky_top_color=Color("#567b96");mat.sky_horizon_color=Color("#d2ceba");mat.ground_horizon_color=Color("#c1bbab");mat.ground_bottom_color=Color("#77836f")
+	sk.sky_material=mat
+	env.sky=sk;env.background_mode=Environment.BG_SKY
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy=.82
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled=true;env.fog_light_color=Color("#b7c7c4");env.fog_density=.00044
+	var w:=WorldEnvironment.new();w.environment=env;add_child(w)
+	sun=DirectionalLight3D.new();add_child(sun);sun.rotation_degrees=Vector3(-39,-28,0);sun.shadow_enabled=true;sun.light_energy=1.27;sun.light_color=Color("#ffe6b7")
+	sun.directional_shadow_max_distance=180
+	var ground:=MeshInstance3D.new()
+	var gm:=BoxMesh.new();gm.size=Vector3(3800,1.0,4800)
+	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
+	ground.mesh=gm;ground.position=Vector3(260,-3.55,-700);add_child(ground)
+	var far_mesh:=ImmediateMesh.new()
+	far_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev0:=Vector3.ZERO
+	var prev1:=Vector3.ZERO
+	var center:=Vector3(255,-4.,-700)
+	for i in 97:
+		var ang:=TAU*i/96.
+		var h:=61.+34.*sin(ang*7.+.4)+19.*sin(ang*15.)+9.*cos(ang*31.)
+		var bot:=center+Vector3(cos(ang)*1250.,0.,sin(ang)*1750.)
+		var summit:=center+Vector3(cos(ang)*1550.,h,sin(ang)*2080.)
+		if i>0:
+			for v in [prev0,summit,prev1,prev0,bot,summit]:far_mesh.surface_add_vertex(v)
+		prev0=bot;prev1=summit
+	far_mesh.surface_end()
+	var hills:=MeshInstance3D.new();hills.mesh=far_mesh
+	var hm:=StandardMaterial3D.new();hm.albedo_color=Color("#6b827e");hm.cull_mode=BaseMaterial3D.CULL_DISABLED;hm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;hills.material_override=hm;add_child(hills)
+func _signage():
+	var signalbox:=BoxMesh.new();signalbox.size=Vector3(.34,.75,.19)
+	var polem:=StandardMaterial3D.new();polem.albedo_color=Color("#394341")
+	var pole:=BoxMesh.new();pole.size=Vector3(.14,3.8,.14);pole.material=polem
+	for col in [Color("#da4d33"),Color("#e4a645"),Color("#75d79e")]:
+		var m:=StandardMaterial3D.new();m.albedo_color=col;m.emission_enabled=true;m.emission=col;m.emission_energy_multiplier=.86;sign_mats.append(m)
+	var lamp:=SphereMesh.new();lamp.radius=.14;lamp.height=.28;lamp.radial_segments=8;lamp.rings=4
+	for i in Rail.q(17):
+		var s:float=i*Rail.q(14)*.001/Rail.q(17)
+		for side in ([false,true] if i>=5 and i<=9 else [false]):
+			var base=Node3D.new();base.transform=Rail.transform_at(s-.8,side);add_child(base);base.translate_object_local(Vector3(2.6,0,0))
+			var p:=MeshInstance3D.new();p.mesh=pole;p.position.y=1.88;base.add_child(p)
+			var b:=MeshInstance3D.new();b.mesh=signalbox;b.material_override=polem;b.position.y=3.65;base.add_child(b)
+			var l:=MeshInstance3D.new();l.mesh=lamp;l.position=Vector3(0,3.73,.14);l.material_override=sign_mats[2];base.add_child(l)
+			signals.append({"index":i,"side":side,"lamp":l,"last":-1})
+	for k in 3:
+		var mark:float=Rail.q(15,k)*.001
+		for off in [-58.,2.]:
+			var label:=Label3D.new();label.text=NAMES[k].to_upper();label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.05);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
+func _refresh_lights():
+	for sig in signals:
+		var k:int=sig.index
+		var snd:bool=sig.side
+		var base:int=k+32 if k>=4 and k<9 and snd else k
+		var k2:int=posmod(k+1,32)
+		var next:int=k2+32 if k2>=4 and k2<9 and snd else k2
+		var c:=0 if Rail.q(28,base)>=0 else 1 if Rail.q(28,next)>=0 else 2
+		if sig.last!=c:sig.lamp.material_override=sign_mats[c];sig.last=c
+func _set_weather(n:int):
+	Rail.q(6,n)
+	var fog:float=[.00044,.00185,.0028][n]
+	env.fog_density=fog
+	env.fog_light_color=[Color("#b7c7c4"),Color("#849398"),Color("#d1d9d8")][n]
+	sun.light_energy=[1.27,.64,.82][n]
+	sun.light_color=[Color("#ffe6b7"),Color("#c9d6db"),Color("#eef4fa")][n]
+	weather_index=n
+func _menu_view():
+	var s:float=Rail.q(100,current)*.001
+	var side:=bool(Rail.q(110,current))
+	cam.global_position=Rail.pos(s+26.,-23.,6.8,side)
+	cam.look_at(Rail.pos(s-20.,1.,1.9,side),Vector3.UP)
+func start_role(mode:String):
+	if recording:finish_record()
+	automated_time=0.;elapsed_us=0;last_us=0
+	Rail.q(0)
+	_set_weather(0)
+	current=1 if mode=="freight" else 0
+	platform=1 if current==1 else 0
+	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear()
+	role=mode
+	if role=="electric" or role=="freight":
+		Rail.q(2,current)
+		Rail.q(8,int(role=="electric"))
+		role="driver"
+	elif role=="ride":
+		role="passenger"
+	else:
+		role="platform"
+	walk_s=Rail.q(15,platform)*.001-3.7
+	walk_l=11.4 if platform==1 and bool(Rail.q(110,current)) else -3.4
+	inside=5.0
+	inside_l=0.
+	yaw_look=0;pitch_look=0;outside=false
+	panel.set_menu(false)
+	panel.loading.visible=loading_start
+	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	panel.notice("F1: управление   ·   Esc: пауза")
+	yard.center(_focus())
+	for t in fleet:t.update(1.)
+	_update_cam(1.)
+	_ui(0.)
+func resume_game():
+	if not started:return
+	paused_local=false;panel.set_menu(false);panel.loading.visible=loading_start
+	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	last_us=0
+func pause_game():
+	if paused_local and started:resume_game();return
+	if not started:return
+	paused_local=true;panel.set_menu(true);panel.loading.hide()
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+func quit_game():
+	if recording:finish_record()
+	_drain_profile(true)
 	get_tree().quit()
+func _key(k:int):
+	if k==KEY_F1:panel.set_help(not panel.help_card.visible);return
+	if k==KEY_ESCAPE:
+		if panel.help_card.visible:panel.set_help(false)
+		else:pause_game()
+		return
+	if paused_local:return
+	if k==KEY_F4:_set_weather((Rail.q(22)+1)%3);panel.notice(WEATHER[Rail.q(22)])
+	if k==KEY_F8:toggle_record()
+	if k==KEY_F12:capture_frame()
+	if k==KEY_V and role!="platform":
+		outside=not outside;yaw_look=0.;pitch_look=0.
+	if k==KEY_E:_access()
+	if k==KEY_F:_seat()
+	if role!="driver":return
+	match k:
+		KEY_W:Rail.q(3,Rail.q(103,current)+1)
+		KEY_S:Rail.q(3,Rail.q(103,current)-1)
+		KEY_D:Rail.q(4,Rail.q(104,current)+1)
+		KEY_A:Rail.q(4,Rail.q(104,current)-1)
+		KEY_SPACE:Rail.q(3,0);Rail.q(4,7)
+		KEY_O:
+			if not Rail.q(5):panel.notice("Двери доступны у пассажирской платформы после остановки")
+		KEY_T:
+			var ok:=Rail.q(7,1-Rail.q(23))
+			panel.notice(("Стрелка: боковой" if Rail.q(23) else "Стрелка: прямой") if ok else "Стрелка занята, перевод заблокирован")
+func _unhandled_input(e:InputEvent):
+	if not is_instance_valid(panel):return
+	if e is InputEventKey and e.pressed and not e.echo:
+		_key(e.physical_keycode if e.physical_keycode!=0 else e.keycode)
+		get_viewport().set_input_as_handled()
+	if paused_local:return
+	if e is InputEventMouseMotion:
+		if outside:orbit-=e.relative.x*.004;pitch_look=clampf(pitch_look-e.relative.y*.004,-.36,1.)
+		else:yaw_look-=e.relative.x*.003;pitch_look=clampf(pitch_look-e.relative.y*.003,-1.05,1.05)
+	if e is InputEventMouseButton and e.pressed and outside:
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP:zoom=clampf(zoom-1.6,6.,42.)
+		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=clampf(zoom+1.6,6.,42.)
+func _seat():
+	if role=="driver":
+		if Rail.q(102,current)>80:panel.notice("Передача кабины после остановки");return
+		Rail.q(2,-1);role="passenger";inside=2.8 if Rail.q(107,current)==1 else 4.2;outside=false;panel.notice("Управление принял ИИ");return
+	if role=="passenger":
+		if inside>8.:panel.notice("Пройди в голову состава");return
+		if not Rail.q(2,current):panel.notice("Дождись остановки");return
+		role="driver";outside=false;panel.notice("Кабина принята")
+func _open_side(i:int,k:int)->float:return 1. if bool(Rail.q(110,i)) and k==1 else -1.
+func _access():
+	if role=="driver":panel.notice("Сначала F: передать кабину ИИ");return
+	if role=="platform":
+		for i in 3:
+			if Rail.q(113,i)!=platform or Rail.q(102,i)>80:continue
+			if Rail.q(107,i)==0 and not Rail.q(105,i):continue
+			var side:=_open_side(i,platform)
+			if side*walk_l<=0.:continue
+			var h:float=Rail.q(100,i)*.001
+			var along:float=fposmod(h-walk_s,Rail.q(14)*.001)
+			if Rail.q(107,i)==1:
+				if along>=0.3 and along<5.0:
+					current=i;role="passenger";inside=2.8;inside_l=.3;outside=false;yaw_look=0.;panel.notice("Ты в кабине грузового");return
+				continue
+			if along>68.:continue
+			# Actual door pairs are 3.7 and 18.3 metres behind each car's head.
+			for car in 3:
+				for dz in [3.7,18.3]:
+					var door:float=car*23.+dz
+					if absf(along-door)<3.6:
+						current=i;role="passenger";inside=door;inside_l=side*.45;outside=false;yaw_look=0.;panel.notice("Ты в салоне");return
+		panel.notice("Подойди к открытой двери стоящей электрички")
+	elif role=="passenger":
+		var k:int=Rail.q(113,current)
+		if k<0 or Rail.q(102,current)>80 or (not Rail.q(105,current) and Rail.q(107,current)==0):
+			panel.notice("Выход только на остановке при открытых дверях");return
+		var ok:bool=Rail.q(107,current)==1 and inside<=8.
+		for car in 3:
+			for dz in [3.7,18.3]:
+				if absf(inside-(car*23.+dz))<3.6:ok=true
+		if not ok:panel.notice("Подойди к двери вагона");return
+		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.4 if _open_side(current,k)>0 else -3.4
+		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k])
+func _physics_process(dt):
+	if paused_local or loading_start or fleet.size()!=3:return
+	Rail.q(1,1)
+	if role=="platform" or role=="passenger":
+		var f:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
+		var r:=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
+		var speed_m:float=3.1 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.8
+		var step:=Vector2(r,f).limit_length(1.)*float(dt)*speed_m
+		var fw:float=cos(yaw_look)*step.y+sin(yaw_look)*step.x
+		var lat:float=cos(yaw_look)*step.x-sin(yaw_look)*step.y
+		if role=="platform":
+			var mark:=Rail.q(15,platform)*.001
+			var sg:=signf(walk_l)
+			var mid:=11.9 if sg>0 else -3.9
+			var ns:=clampf(walk_s+fw,mark-89.,mark+29.)
+			var nl:=walk_l+lat
+			if _walkable(ns,walk_l,mark,mid):walk_s=ns
+			if _walkable(walk_s,nl,mark,mid):walk_l=nl
+		else:
+			if Rail.q(107,current)==1:inside=clampf(inside-fw,1.1,3.7)
+			else:inside=clampf(inside-fw,1.25,66.55)
+			inside_l=clampf(inside_l+lat,-.52,.52)
+# Collision bounds for the original blocking platform, doorway and waiting hall in track space.
+func _walkable(s:float,x:float,mark:float,mid:float)->bool:
+	var longitudinal:=s-mark
+	var across:float=(x-mid)*signf(mid)
+	if longitudinal < -89. or longitudinal>29. or across < -1.96:return false
+	if across<=1.93:return true
+	if across<2.58:return longitudinal>=-24. and longitudinal<=-20.
+	return across<=7.92 and longitudinal>=-39.55 and longitudinal<=-4.45
+func capture_frame():
+	if screenshot_busy:return
+	if DisplayServer.get_name()=="headless":
+		panel.notice("Нет графического кадра в headless-режиме");return
+	screenshot_busy=true
+	await RenderingServer.frame_post_draw
+	var im:=get_viewport().get_texture().get_image()
+	var folder:="user://screenshots"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var file:=folder+"/Mainlines-"+str(int(Time.get_unix_time_from_system()))+"-"+str(Time.get_ticks_msec())+".png"
+	if im and not im.is_empty() and im.save_png(file)==OK:
+		print("MAINLINES_SCREENSHOT ",ProjectSettings.globalize_path(file));panel.notice("Снимок сохранён в screenshots")
+	else:panel.notice("Сохранить кадр не удалось")
+	screenshot_busy=false
+func _focus()->float:return walk_s if role=="platform" else Rail.q(100,current)*.001
+func _update_cam(alpha:float):
+	if not started:_menu_view();return
+	var s:=Rail.lead_s(current,alpha)
+	var side:=bool(Rail.q(110,current))
+	var y:=2.99
+	var lateral:=.41
+	var b:=Rail.basis_at(s,side)
+	if role=="platform":
+		s=walk_s;side=false;lateral=walk_l;y=2.62;b=Rail.basis_at(s)
+	elif outside:
+		var center:=Rail.pos(s-8.,0,2.1,side)
+		var ang:=Rail.yaw(s,side)+orbit
+		cam.global_position=center+Vector3(cos(ang)*zoom,zoom*(.28+pitch_look*.7)+1.4,sin(ang)*zoom)
+		cam.look_at(center,Vector3.UP);return
+	elif role=="passenger":
+		s-=inside;lateral=inside_l;y=2.87;b=Rail.basis_at(s,side)
+	else:
+		s-=1.75;y=3.06-.22*Rail.q(107,current);b=Rail.basis_at(s,side)
+	cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
+func _process(delta):
+	_drain_profile()
+	if fleet.size()!=3:return
+	var now:=Time.get_ticks_usec()
+	var us:int=now-last_us if last_us!=0 else 0
+	last_us=now
+	frame_counter+=1
+	if not paused_local and not loading_start and us>0:
+		recent_frames[frame_at]=us;frame_at=(frame_at+1)%recent_frames.size();frame_n=mini(frame_n+1,recent_frames.size())
+		if recording:
+			if record_pos<record_frames.size():
+				record_frames[record_pos]=us;record_sectors[record_pos]=yard.focus;record_pos+=1
+			else:overflow=true
+		elapsed_us+=us
+		var alpha:=clampf(Engine.get_physics_interpolation_fraction(),0.,1.)
+		for t in fleet:t.update(alpha)
+		_update_cam(alpha)
+		yard.center(_focus())
+		visit[yard.focus]=true
+	yard.pump()
+	if loading_start and not paused_local and yard.cells.has(yard.focus) and yard.cells.has(posmod(yard.focus-1,32)) and yard.cells.has(posmod(yard.focus+1,32)):
+		loading_start=false;panel.loading.hide();last_us=0
+	if started and not loading_start and not paused_local and not yard.cells.has(yard.focus):center_miss+=1
+	if now>=next_hud:
+		_refresh_lights()
+		_ui(0.10)
+		next_hud=now+100000
+	if (simtest or bench_mode) and not paused_local and not loading_start:
+		automated_time+=float(us)*.000001 if bench_mode else delta
+		var state:int=mini(2,floori(3.*automated_time/(auto_minutes*60.)))
+		if state!=trip_weather:
+			_set_weather(state);trip_weather=state
+		if automated_time>=auto_minutes*60.:_finish_tour()
+func _ui(dt):
+	var v:=Rail.q(102,current)*.0036
+	var mark:int=Rail.q(108,current)
+	var dist:=fposmod((Rail.q(15,mark)-Rail.q(100,current))*.001,Rail.q(14)*.001)
+	var k:=Rail.q(113,current)
+	var line:String=("Следующая: "+NAMES[mark]+"   ·   %.0f м"%dist) if Rail.q(120,current) else "Свободный рейс   ·   Северное кольцо"
+	if Rail.q(120,current):
+		var due:=int(Rail.q(123,current)/60)+7*3600+42*60
+		line+="  ·  %02d:%02d"%[(due/3600)%24,(due/60)%60]
+	if Rail.q(111,current) and k>=0:line="Стоянка: "+NAMES[k]+"   ·   отправление через %d с"%ceili(Rail.q(112,current)/60.)
+	var tag:String={"menu":"ПОЛИГОН","driver":"КАБИНА","passenger":"ПАССАЖИР","platform":"ПЛАТФОРМА"}.get(role,"ПОЛИГОН")
+	var text:= "W/S тяга  ·  D/A тормоз  ·  O двери\nV вид  ·  F1 помощь  ·  Esc пауза"
+	if role=="platform":text="WASD идти  ·  Мышь осмотр\nE сесть у открытой двери  ·  F1 помощь"
+	if role=="driver" and v>Rail.q(118,current)*.0036+1.:line+="   •   ПРЕВЫШЕНИЕ"
+	if role=="driver" and Rail.q(105,current):text="O закрыть двери, A отпустить тормоз, W добавить тягу\nF1 управление  ·  Esc пауза"
+	if role=="passenger":text="WASD по салону  ·  E выход на остановке\nF кабина в голове состава  ·  V вид"
+	var secs:=int(Rail.q(20)/60)+7*3600+42*60
+	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"ML-F" if current==1 else "ML-E","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
+func toggle_record():
+	if recording:finish_record();return
+	if profile_thread.is_started():panel.notice("Завершается предыдущая запись");return
+	report_saved=""
+	record_frames.resize(500000);record_sectors.resize(500000)
+	record_pos=0;overflow=false;recording=true
+	panel.notice("Запись включена. F8: сохранить отчёт")
+func finish_record():
+	if not recording:return
+	recording=false
+	# Transfer ownership, without sorting, serializing or writing to disk in the render callback.
+	var frames:=record_frames
+	var sectors:=record_sectors
+	record_frames=PackedInt64Array();record_sectors=PackedInt32Array()
+	var summary={"focus_not_resident_frames":center_miss,"version":BLOCK,"display":DisplayServer.get_name(),"driver":RenderingServer.get_current_rendering_driver_name(),"adapter":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().get_visible_rect().size),"window_px":str(DisplayServer.window_get_size()),"samples":record_pos,"overflow":overflow,"kernel_ticks":Rail.q(20),"world_m":Rail.q(114,current)*.001,"sectors":visit.size(),"visible_commits":yard.loaded_count,"max_commit_us":yard.longest_commit_us,"max_worker_us":yard.longest_build_us,"peak_requests":yard.peak_queue,"peak_ready":yard.peak_ready}
+	var base:=ProjectSettings.globalize_path("user://benchmarks/run-"+str(int(Time.get_unix_time_from_system()))+"-"+str(Time.get_ticks_msec()))
+	var err:=profile_thread.start(_write_profile.bind(base,summary,frames,sectors,record_pos))
+	if err!=OK:printerr("Profile writer failed: ",err);panel.notice("Не открылся поток записи профиля")
+static func _write_profile(base:String,summary:Dictionary,frames:PackedInt64Array,sectors:PackedInt32Array,n:int)->Dictionary:
+	var sorted:=frames.slice(0,n)
+	sorted.sort()
+	var total:int=0
+	var over100:int=0
+	for k in sorted:total+=k;over100+=int(k>100000)
+	summary["over_100ms"]=over100
+	if n>0:
+		for pct in [50,95,99,100]:summary["p%d_ms"%pct]=sorted[clampi(ceili(float(pct)*n/100.)-1,0,n-1)]*.001
+		summary["mean_fps"]=1.e6*n/maxi(1,total)
+		var count:=maxi(1,ceili(n*.01));var tail_sum:int=0
+		for i in range(n-count,n):tail_sum+=sorted[i]
+		summary["one_percent_low_fps"]=1.e6*count/maxi(1,tail_sum)
+	DirAccess.make_dir_recursive_absolute(base.get_base_dir())
+	var j:=FileAccess.open(base+".json",FileAccess.WRITE)
+	var f:=FileAccess.open(base+".csv",FileAccess.WRITE)
+	if not f or not j:return {"ok":false}
+	j.store_string(JSON.stringify(summary,"\t")+"\n");f.store_line("frame,wall_us,sector")
+	for i in n:f.store_line("%d,%d,%d"%[i,frames[i],sectors[i]])
+	f.close();j.close()
+	return {"ok":true,"summary":summary,"file":base+".json"}
+func _drain_profile(wait:bool=false):
+	if not profile_thread.is_started():return
+	if not wait and profile_thread.is_alive():return
+	var r=profile_thread.wait_to_finish()
+	if r is Dictionary and r.get("ok",false):
+		report_saved=r.file;print("MAINLINES_PROFILE ",JSON.stringify(r.summary)," file=",report_saved)
+		if is_instance_valid(panel):panel.notice("Отчёт сохранён: F8 / benchmarks")
+	else:printerr("Could not save frame profile.")
+func _exit_tree():
+	_drain_profile(true)
+func _finish_tour():
+	var ok:bool=yard.failures==0 and Rail.q(24)==0 and center_miss==0 and not overflow and Rail.q(116,current)==0
+	if auto_minutes>=20.:ok=ok and visit.size()==32 and Rail.q(109,current)>=6
+	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
+	if recording:finish_record()
+	_drain_profile(true)
+	get_tree().quit(0 if ok else 18)
+func _integration():
+	# Same UI buttons and input handlers used by an ordinary player. Independent detailed tests in tests/.
+	await get_tree().process_frame
+	var runner=load("res://integration.gd").new()
+	await runner.run(self)
+

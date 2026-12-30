@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Independent offline scan of frame-to-frame wall time, derived from raw CSV."""
+import csv,json,math,re,sys
+from pathlib import Path
+p=Path(sys.argv[1]); j=json.loads(p.read_text())
+with p.with_suffix('.csv').open() as f: rows=list(csv.DictReader(f))
+a=sorted(int(r['wall_us']) for r in rows)
+if not a: raise SystemExit('Empty frame capture')
+pick=lambda x: a[max(0,math.ceil(x*len(a))-1)]/1000
+one=max(1,math.ceil(.01*len(a))); low=1e6*one/sum(a[-one:]); fps=1e6*len(a)/sum(a)
+metrics={'samples':len(a),'seconds':round(sum(a)/1e6,3),'mean_fps':round(fps,2),'one_percent_low_fps':round(low,2),'p50_ms':pick(.5),'p95_ms':pick(.95),'p99_ms':pick(.99),'worst_ms':a[-1]/1000,'frames_over_100ms':sum(x>100000 for x in a),'distinct_sample_sectors':len({r['sector'] for r in rows})}
+assert j['samples']==len(a) and abs(j['p99_ms']-metrics['p99_ms'])<1e-4 and j['over_100ms']==metrics['frames_over_100ms']
+print(json.dumps(metrics,ensure_ascii=False,indent=2))
+dimensions=tuple(map(int,re.findall(r'\d+',j.get('window_px',''))))
+adapter=j.get('adapter','').lower()
+environ=(j.get('display','').lower()!='headless' and 'a770' in adapter and dimensions==(2560,1440) and j.get('driver','').lower()=='vulkan')
+print('Target hardware metadata:', 'matches Arc A770 / Vulkan / QHD' if environ else 'not confirmed; no A770 performance conclusion')
+meets=(metrics['seconds']>=899 and fps>=60 and low>=45 and metrics['frames_over_100ms']==0 and not j.get('overflow',True) and j.get('focus_not_resident_frames',-1)==0 and metrics['distinct_sample_sectors']==32)
+print('Numeric gate:',('within proposed thresholds' if meets else 'does not establish thresholds') if environ else 'not applicable on this capture')
+print('Smooth camera motion and station transitions also require player observation.')

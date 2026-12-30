@@ -27,7 +27,7 @@ Pt pose(double s,bool side){s=wrap(s);double x,z,t;
 }
 struct Train{double s=0,prev=0,v=0,prev_v=0,mass=0,len=0,acc=0,pressure=0,odo=0;
  int kind=0,traction=0,brake=0,target=0,served=0,missed=0,last_grade=0,lap=0;
- bool ai=true,doors=false,side=false,scheduled=true,atstop=false;int dwell=0;};
+ bool ai=true,doors=false,side=false,scheduled=true,atstop=false;int dwell=0;int64_t due=0,depart=0,late_ticks=0;};
 struct Sim{std::array<Train,N> tr{};int64_t tick=0;int driver=-1,weather=0,route=0,refused=0,emergency=0,conflicts=0;int owner[2*NB]{};};
 Sim sim;
 constexpr int D=300;
@@ -46,8 +46,9 @@ double red_distance(int id){const auto&t=sim.tr[id];int b=blk(t.s);
  for(int d=1;d<=NB;d++){double center=wrap((b+d+.5)*BL);int o=sim.owner[key(center,effective_side(id,center))];if(o>=0&&o!=id)return std::max(0.,gap(t.s,(b+d)*BL)-3.);}
  return INF;}
 int nearest_next(double s){int j=0;for(int k=1;k<3;k++)if(gap(s,stations[k])<gap(s,stations[j]))j=k;return j;}
-double limit(const Train&t){int b=blk(t.s);return t.kind?((b>=4&&b<9&&t.side)?12.:17.):((b>=4&&b<9&&t.side)?13.:25.);}
-void reset(){sim=Sim{};for(int i=0;i<N;i++){auto&t=sim.tr[i];t.kind=i==1;t.mass=t.kind?386000.:128000.;t.len=t.kind?91.:68.;t.s=i==0?stations[0]:i==1?stations[1]:stations[2];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=D+i*120;t.doors=!t.kind;t.target=(i+1)%3;t.last_grade=i;}occupy();}
+double limit(const Train&t){int b=blk(t.s);if(b>=4&&b<9&&t.side)return t.kind?12.:13.;if((b>=10&&b<=15)||(b>=26))return t.kind?15.:20.;return t.kind?17.:25.;}
+int64_t leg_ticks(const Train&t,int from,int to){return std::llround((gap(stations[from],stations[to])/(t.kind?10.7:14.5)+(t.kind?22.:18.))*60.);}
+void reset(){sim=Sim{};for(int i=0;i<N;i++){auto&t=sim.tr[i];t.kind=i==1;t.mass=t.kind?386000.:128000.;t.len=t.kind?91.:68.;t.s=i==0?stations[0]:i==1?stations[1]:stations[2];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;t.doors=!t.kind;t.target=(i+1)%3;t.last_grade=i;t.due=t.depart+leg_ticks(t,i,t.target);}occupy();}
 bool stopped(const Train&t){return t.v<.08;}
 bool switch_available(){for(auto&t:sim.tr){double d=gap(t.s,SPLIT);if(d<90)return false;double aft=gap(SPLIT,t.s);if(aft<t.len+6)return false;}return true;}
 double adhesive(){return sim.weather==2?.59:sim.weather==1?.76:1.;}
@@ -75,7 +76,7 @@ void step(){
  double drag=t.mass*(.014+.00063*t.v)+3.6*t.v*t.v+t.mass*9.81*grade(t.s);
  t.acc=(pull-brk-drag)/t.mass;
  if(t.v<.01&&pull<100&&t.brake>0)t.acc=std::min(0.,t.acc);
- double v=clamp(t.v+t.acc*H,0,45);double ds=(v+t.v)*.5*H;
+ double v=clamp(t.v+t.acc*H,0,45);if((t.doors||t.atstop)&&stopped(t))v=0;double ds=(v+t.v)*.5*H;
  // Dispatcher is authoritative: a red block cannot be entered. Service braking is anticipatory;
  // the hard guard is a game safety fallback for a human running the signal.
  if(ds>red && red<INF){ds=red;v=0.;t.brake=7;t.traction=0;if(t.v>.5)sim.emergency++;}
@@ -83,11 +84,11 @@ void step(){
  t.v=v;t.s=wrap(old+ds);t.odo+=ds;t.lap+=t.s+.001<old;
  if(blk(old)<4&&blk(t.s)==4)t.side=t.ai?(i==1):sim.route!=0;
  if(t.scheduled&&!t.atstop&&t.v<.16&&st_here(t)==t.target){
- int arrived=t.target;t.served++;t.last_grade=arrived;t.target=(arrived+1)%3;t.atstop=true;t.dwell=D;t.doors=!t.kind&&t.ai;t.traction=0;t.brake=5;t.v=0;
+ int arrived=t.target;t.served++;t.last_grade=arrived;t.target=(arrived+1)%3;t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+D,t.due+D);t.dwell=int(t.depart-sim.tick);t.due=t.depart+leg_ticks(t,arrived,t.target);t.doors=!t.kind&&t.ai;t.traction=0;t.brake=5;t.v=0;
  }else if(t.scheduled&&!t.atstop&&dst<=ds&&st_here(t)!=-1&&v>=.16){
  // Let a human stop up to 7 m beyond the marker. Mark a missed stop only after leaving its tolerance.
  }
- if(t.scheduled&&!t.atstop&&t.v>.1){double after=gap(stations[t.target],t.s);if(after>7&&after<=7+ds+.0001){t.missed++;t.target=(t.target+1)%3;}}
+ if(t.scheduled&&!t.atstop&&t.v>.1){double after=gap(stations[t.target],t.s);if(after>7&&after<=7+ds+.0001){t.missed++;int missed=t.target;t.target=(t.target+1)%3;t.due=std::max(sim.tick,t.due)+leg_ticks(t,missed,t.target);}}
  // Update occupancy after this train's move to serialize competing reservations at a junction.
  occupy();
  }
@@ -99,7 +100,7 @@ int64_t q(int64_t op,int64_t a){
  switch(op){
  case 0:reset();return 1;
  case 1:for(int j=0;j<clamp(a,0,6000);j++)step();return sim.tick;
- case 2:{if(a < -1 || a>=N)return 0;if(a>=0&&sim.driver!=a&&!stopped(sim.tr[a]))return 0;
+ case 2:{if(a < -1 || a>=N)return 0;if(a==sim.driver)return 1;if(sim.driver>=0&&!stopped(sim.tr[sim.driver]))return 0;if(a>=0&&!stopped(sim.tr[a]))return 0;
  if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=true;old.target=old.atstop?(old.last_grade+1)%3:nearest_next(old.s);}
  sim.driver=int(a);if(a>=0){auto&t=sim.tr[a];t.ai=false;t.traction=0;t.brake=5;}return 1;}
  case 3:if(sim.driver<0)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
@@ -107,7 +108,7 @@ int64_t q(int64_t op,int64_t a){
  case 5:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.kind||!stopped(t)||st_here(t)<0)return 0;t.doors=!t.doors;if(!t.doors)t.dwell=0;return 1;}
  case 6:sim.weather=int(clamp(a,0,2));return 1;
  case 7:if(!switch_available()){sim.refused++;return 0;}sim.route=int(a!=0);return 1;
- case 8:if(sim.driver<0)return 0;sim.tr[sim.driver].scheduled=(a!=0);return 1;
+ case 8:if(sim.driver<0)return 0;sim.tr[sim.driver].scheduled=(a!=0);if(!a)sim.tr[sim.driver].dwell=0;return 1;
  case 20:return sim.tick; case 21:return sim.driver;case 22:return sim.weather;case 23:return sim.route;case 24:return sim.conflicts;case 25:return sim.emergency;case 26:return sim.refused;
  case 27:return switch_available();case 28:return a>=0&&a<2*NB?sim.owner[a]:-2;
  case 29:return a>=0&&a<N?aspect(int(a),1):-1;
@@ -116,7 +117,7 @@ int64_t q(int64_t op,int64_t a){
  case 100:return std::llround(t.s*1000);case 101:return std::llround(t.prev*1000);
  case 102:return std::llround(t.v*1000);case 103:return t.traction;case 104:return t.brake;case 105:return t.doors;case 106:return t.ai;case 107:return t.kind;case 108:return t.target;
  case 109:return t.served;case 110:return t.side;case 111:return t.atstop;case 112:return t.dwell;case 113:return st_here(t);case 114:return std::llround(t.odo*1000);
- case 115:return std::llround(red_distance(int(a))*1000);case 116:return t.missed;case 117:return t.lap;case 118:return std::llround(limit(t)*1000);case 119:return std::llround(t.pressure*1000);case 120:return t.scheduled;case 121:return blk(t.s);case 122:return std::llround(t.len*1000);}}
+ case 115:return std::llround(red_distance(int(a))*1000);case 116:return t.missed;case 117:return t.lap;case 118:return std::llround(limit(t)*1000);case 119:return std::llround(t.pressure*1000);case 120:return t.scheduled;case 121:return blk(t.s);case 122:return std::llround(t.len*1000);case 123:return t.due;case 124:return t.depart;case 125:return t.late_ticks;}}
  return -1;
 }
 }

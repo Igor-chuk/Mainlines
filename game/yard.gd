@@ -126,7 +126,7 @@ func _worker():
 		if io:
 			var parsed=JSON.parse_string(io.get_as_text())
 			if parsed is Dictionary:d=parsed
-		var ok:=d.get("id",-1)==id
+		var ok:bool=d.get("id",-1)==id
 		var data:=_build(id,d)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"us":Time.get_ticks_usec()-t,"ok":ok})
@@ -160,6 +160,9 @@ func _build(id:int,d:Dictionary)->PackedFloat32Array:
 		var e:float=s0+u*(j+1)/17.
 		var p:Vector3=Rail.point(s)
 		var pn:Vector3=Rail.point(e)
+		# Raised grade joins the base ground; station structures are never suspended above plain.
+		var fill_h:=maxf(.22,((p.y+pn.y)*.5)-.28+3.1)
+		stripe(a,p-Vector3.UP*(.28+fill_h*.5),pn-Vector3.UP*(.28+fill_h*.5),9.2,fill_h,Color("#8d9070"))
 		stripe(a,p-Vector3.UP*.15,pn-Vector3.UP*.15,5.2,.24,shoulder)
 		stripe(a,p+Vector3.UP*.01,pn+Vector3.UP*.01,3.8,.22,base_c)
 		for lane in (2 if id>=4 and id<9 else 1):
@@ -180,13 +183,23 @@ func _build(id:int,d:Dictionary)->PackedFloat32Array:
 				box(a,Rail.pos(mark-30,lat,.95),Vector3(4.48,.10,124),ang,Color("#cdc4b1"))
 				box(a,Rail.pos(mark-30,lat+(1.84 if lat<0 else -1.84),1.01),Vector3(.19,.035,123.5),ang,Color("#e2af4e"))
 				for n in range(-65,16,12):
-					box(a,Rail.pos(mark+n,lat,2.4),Vector3(.17,3.0,.22),ang,Color("#52635f"))
-					box(a,Rail.pos(mark+n,lat+.65,1.52),Vector3(.60,.17,2.7),ang,Color("#664f3a"))
+					box(a,Rail.pos(mark+n,lat+(-1.25 if lat<0 else 1.25),2.4),Vector3(.17,3.0,.22),ang,Color("#52635f"))
+					box(a,Rail.pos(mark+n,lat+(-1.02 if lat<0 else 1.02),1.52),Vector3(.60,.17,2.7),ang,Color("#664f3a"))
 				box(a,Rail.pos(mark-25,lat,4.0),Vector3(4.7,.24,89),ang,Color("#586e64"))
-				box(a,Rail.pos(mark-22,lat+(-5.3 if lat<0 else 5.3),2.6),Vector3(6,5.3,36),ang,Color("#bd9d7c"))
-				box(a,Rail.pos(mark-22,lat+(-5.3 if lat<0 else 5.3),5.41),Vector3(6.6,.32,37),ang,Color("#565a56"))
-				for n in range(-37,-6,5):
-					box(a,Rail.pos(mark+n,lat+(-2.28 if lat<0 else 2.28),2.25),Vector3(.09,1.8,2.8),ang,Color("#40585a"))
+				var sg:=signf(lat)
+				var hall:float=lat+sg*5.25
+				var wall:=Color("#bd9d7c")
+				box(a,Rail.pos(mark-22,hall,.43),Vector3(6.2,1.11,36.4),ang,Color("#918777"))
+				box(a,Rail.pos(mark-22,hall+sg*3.,2.8),Vector3(.24,3.62,36),ang,wall)
+				for ds in [-39.88,-4.12]:
+					box(a,Rail.pos(mark+ds,hall,2.8),Vector3(6.0,3.62,.24),ang,wall)
+				# Actual open doorway between station hall and platform. Side walls have recessed openings.
+				for ds in [-32.2,-11.8]:
+					box(a,Rail.pos(mark+ds,hall-sg*2.99,1.52),Vector3(.21,1.08,15.6),ang,wall)
+					box(a,Rail.pos(mark+ds,hall-sg*2.99,4.08),Vector3(.23,1.04,15.6),ang,wall)
+				for ds in [-39.7,-35.,-30.,-25.,-19.,-14.,-9.,-4.3]:
+					box(a,Rail.pos(mark+ds,hall-sg*2.99,2.83),Vector3(.20,1.47,.34),ang,Color("#545f60"))
+				box(a,Rail.pos(mark-22,hall,4.72),Vector3(6.6,.28,37),ang,Color("#565a56"))
 	for j in 3:
 		var s:float=s0+(j+.1)*u/3.
 		var ang:float=Rail.yaw(s)
@@ -202,7 +215,7 @@ func _build(id:int,d:Dictionary)->PackedFloat32Array:
 		var lat:float=rng.randf_range(24.,85.)*(1 if n%2 else -1)
 		var ht:=rng.randf_range(3.,7.5)
 		var y:float=Rail.point(s).y
-		var ground:float=-.70-y
+		var ground:float=-3.05-y
 		if kind=="town" or kind=="yard":
 			var w:=rng.randf_range(5.,11.)
 			var depth:=rng.randf_range(7.,20.)

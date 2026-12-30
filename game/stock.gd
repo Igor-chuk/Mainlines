@@ -95,7 +95,11 @@ func build(parent:Node3D,id:int,boxmesh:BoxMesh):
 					add(a,Vector3(lr*.93,1.66,z),Vector3(.66,.16,.71),stripe)
 					add(a,Vector3(lr*.93,2.04,z+.29),Vector3(.66,.75,.11),stripe)
 			for sg in [-1.,1.]:
-				add(a,Vector3(0,1.80,sg*(length*.5-.10)),Vector3(2.72,1.18,.19),body)
+				if (j==0 and sg<0) or (j==2 and sg>0):
+					add(a,Vector3(0,1.80,sg*(length*.5-.10)),Vector3(2.72,1.18,.19),body)
+				else:
+					for lr in [-1.,1.]:add(a,Vector3(lr*.98,2.38,sg*(length*.5-.10)),Vector3(.78,2.38,.19),body)
+					add(a,Vector3(0,1.08,sg*(length*.5+.28)),Vector3(1.09,.20,.75),base)
 				add(a,Vector3(0,3.54,sg*(length*.5-.11)),Vector3(2.75,.28,.18),body)
 				for lr in [-1.,1.]:add(a,Vector3(lr*1.26,2.92,sg*(length*.5-.14)),Vector3(.15,1.05,.25),gray)
 			if j==0:
@@ -104,8 +108,9 @@ func build(parent:Node3D,id:int,boxmesh:BoxMesh):
 			if j==1:
 				add(a,Vector3(0,3.96,-2.),Vector3(1.4,.28,4.),gray)
 				for lr in [-1.,1.]:
-					Yard.box(a,Vector3(lr*.49,4.44,1.),Vector3(.09,1.3,.16),0.,gray,lr*.45)
-				add(a,Vector3(0,5.04,1.),Vector3(1.75,.09,.16),gray)
+					Yard.stripe(a,Vector3(lr*.46,4.0,1.8),Vector3(lr*.46,5.34,-.1),.10,.10,gray)
+					Yard.stripe(a,Vector3(lr*.46,5.34,-.1),Vector3(lr*.46,6.53,1.4),.09,.09,gray)
+				add(a,Vector3(0,6.55,1.4),Vector3(1.75,.09,.16),gray)
 		var m:=MultiMesh.new()
 		m.transform_format=MultiMesh.TRANSFORM_3D
 		m.use_colors=true

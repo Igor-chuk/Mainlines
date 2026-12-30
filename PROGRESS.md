@@ -1,5 +1,7 @@
-# Mainlines / blocking
-- Approved GDD §12, stages 0 and 1 only.
-- Working branch task/mainlines-blocking. Main untouched.
-- Original FreeCager 4.7.2 Linux binary identified and SHA-256 verified. Vulkan is selectable by this binary through its X11 graphics backend, not through its dummy headless backend. Actual Arc A770 frame times require that hardware.
-- Implementing an original fictional metric polygon, common rail graph, native dynamics and dispatcher, walk/drive/passenger roles and bounded sector streaming. Detailed real assets and art production have not started.
+# Mainlines / статус блокинга
+- Утверждённый GDD сохранён; разработка ведётся только в `task/mainlines-blocking`.
+- Контрольная точка: `30a7182bcd87d861a85a97a34cb5718af22d8b85e219d96b3647d2ea0679f3dc` — исходное нативное ядро, FreeCager, первый сегмент и геометрические заготовки.
+- Кандидат: обычное меню, управляемые учебные электричка и грузовой, два ИИ, остановки, сигналы, ответвление, погода, ходьба/посадка/передача кабины, асинхронный полигон, запись кадров. Нативный контроллер и весь локальный контент входят в распаковываемый автономный Linux-дистрибутив.
+- Исправлены пропуски остановок ИИ, передача кабины на ходу, холодный старт до загрузки центрального участка и перекрытие меню поверх загрузочного экрана. Запись длинного CSV вынесена с кадрового потока; эталонная поездка считает реальное, не игровое время.
+- Есть воспроизводимые проверки нативной модели, сценарии через реальный вход/кнопки игры, длинный ускоренный прогон секторов и отдельный пересчёт покадрового CSV. Итоги и границы доказательств: [QUALITY.md](QUALITY.md).
+- Этапы 0–1 имеют статус **кандидат**, не прошли человеческую приёмку и не слиты в main.
