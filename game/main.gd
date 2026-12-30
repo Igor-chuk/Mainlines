@@ -6,7 +6,7 @@ const Geom=preload("res://geometry.gd")
 const ControlPanel=preload("res://panel.gd")
 const NAMES=["Северная","Литейная","Озёрная"]
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.2.1-geometry-alpha2"
+const BLOCK="0.2.2-geometry-redo"
 var yard
 var panel
 var cam:Camera3D
@@ -94,6 +94,8 @@ func _ready():
 	_menu_view()
 	_ui(0.)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--vehicle-frames") or args.has("--vehicle-poses"):
+		var review=preload("res://model_review.gd");review.run.call_deferred(self,args.has("--vehicle-poses"));return
 	if Geom.audit:call_deferred("_dump_geometry")
 	if test_mode:call_deferred("_integration")
 	if simtest or bench_mode:
@@ -505,6 +507,12 @@ func _dump_geometry():
 		var out:=FileAccess.open(folder+"/"+key+".raw",FileAccess.WRITE)
 		if not out:printerr("geometry write failure ",key);get_tree().quit(17);return
 		out.store_buffer(data.to_byte_array());out.close()
+		if Geom.raw_normals.has(key):
+			var nfile:=FileAccess.open(folder+"/"+key+".normals",FileAccess.WRITE)
+			if not nfile:printerr("normal write failure ",key);get_tree().quit(17);return
+			var n:PackedVector3Array=Geom.raw_normals[key]
+			if n.size()!=data.size()/7:printerr("normal count mismatch ",key);get_tree().quit(17);return
+			nfile.store_buffer(n.to_byte_array());nfile.close()
 		stats[key]={"vertices":data.size()/7,"triangles":data.size()/21}
 	var trains:Array=[]
 	for t in fleet:

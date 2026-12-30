@@ -25,6 +25,7 @@ const GLASS=Color(.16,.26,.31,.43)
 const RAIL_Y=.35
 static var saved:Dictionary={}
 static var audit:=false
+static var raw_normals:Dictionary={}
 static var raw:Dictionary={}
 static var mat:StandardMaterial3D
 static var transparent:StandardMaterial3D
@@ -95,6 +96,8 @@ class Builder:
 				var p=vertices[i];var c=colors[i];var j:int=i*7
 				data[j]=p.x;data[j+1]=p.y;data[j+2]=p.z;data[j+3]=c.r;data[j+4]=c.g;data[j+5]=c.b;data[j+6]=c.a
 			owner.raw[key]=data
+			if OS.get_cmdline_user_args().has("--review-normals"):
+				owner.raw_normals[key]=normals
 		return m
 # Inner class cannot use class_name of script before registration; preload the script in the outer class through its static name.
 static func material(glass:bool=false)->StandardMaterial3D:
