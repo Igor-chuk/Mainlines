@@ -34,9 +34,13 @@ static func run(app:Node, pose_test:bool=false):
 		# Actual driver eye and the ordinary camera controls remain untouched.
 		shots.append(["reference_cab",Vector3(-.81,3.98,forward+(4.03 if emu else 3.45)),Vector3(.19,2.96 if emu else 3.23,forward+(2.12 if emu else 1.65)),51.])
 		shots.append(["reference_low",Vector3(3.75,1.70,forward-6.4),Vector3(-.22,2.77,forward+1.),34.])
+		shots.append(["console_detail",Vector3(-.64,3.82,forward+(3.98 if emu else 3.40)),Vector3(.20,2.83 if emu else 3.13,forward+(2.12 if emu else 1.65)),48.])
 		if emu:
 			shots.append(["salon",Vector3(-.2,3.25,forward+9.0),Vector3(.12,3.05,forward+16.5),70.])
 			shots.append(["reference_formation",Vector3(17.,4.,forward-14.),Vector3(0,2.45,forward+31.5),42.])
+			shots.append(["lamp_detail",Vector3(3.45,2.52,forward-2.95),Vector3(1.05,2.51,forward+.75),22.])
+			shots.append(["lamp_pair",Vector3(.25,2.61,forward-4.75),Vector3(0,2.52,forward+.73),30.])
+			shots.append(["salon_detail",Vector3(.05,3.10,forward+11.45),Vector3(1.03,2.60,forward+12.33),46.])
 		for shot in shots:
 			var pose:Transform3D=t.body_frames[0].global_transform
 			app.cam.global_position=pose*shot[1];app.cam.look_at(pose*shot[2],pose.basis.y);app.cam.fov=shot[3]
@@ -56,5 +60,5 @@ static func run(app:Node, pose_test:bool=false):
 		if not record:app.get_tree().quit(9);return
 		record.store_string(JSON.stringify({"version":app.BLOCK,"renderer":RenderingServer.get_current_rendering_method(),"device":RenderingServer.get_video_adapter_name(),"frames":receipt},"  "));record.close()
 	print("MAINLINES_MODEL_REVIEW ",JSON.stringify({"mode":"pose-test" if pose_test else "framebuffer","count":count,"output":"" if pose_test else folder}))
-	app.get_tree().quit(0 if count==16 else 13)
+	app.get_tree().quit(0 if count==21 else 13)
 

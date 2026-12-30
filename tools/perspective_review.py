@@ -118,7 +118,7 @@ floor=bpy.context.object;floor.name='Neutral diagnostic ground';floor.hide_rende
 fm=bpy.data.materials.new('Neutral ground');fm.use_nodes=True;fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.24,.26,.28,1);fm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=1;floor.data.materials.append(fm)
 def area(name,pos,target,power,size,col):
  data=bpy.data.lights.new(name,'AREA');data.energy=power;data.shape='DISK';data.size=size;data.color=col
- ob=add(bpy.data.objects.new(name,data));ob.location=v(pos);ob.rotation_euler=(v(target)-ob.location).to_track_quat('-Z','Y').to_euler()
+ ob=add(bpy.data.objects.new(name,data));ob.location=v(pos);ob.rotation_euler=(v(target)-ob.location).to_track_quat('-Z','Y').to_euler();return ob
 area('Large key',(-12,15,-18),(0,2,0),6500,12,(1,.96,.91))
 area('Opposite softbox',(9,11,-7),(0,2,-5),3400,10,(.91,.96,1))
 area('Overhead fill',(4,17,14),(0,2,10),6900,15,(.95,.98,1))
@@ -148,14 +148,30 @@ V.update({
  'reference_cab_wide':((-1.12,3.98,F(4.05 if kind=='emu' else 3.43)),(.24,2.88 if kind=='emu' else 3.13,F(1.95 if kind=='emu' else 1.65)),20.),
  'reference_passengers':((0.07,3.45,F(9.03)),(0.0,3.12,F(18.5)),22.),
  'station_cab':((.67,3.31,F(3.57)),(.42,3.0,F(.7)),21.),
- 'station_passengers':((.07,3.45,F(9.03)),(0.0,3.12,F(18.5)),22.)
+ 'station_passengers':((.07,3.45,F(9.03)),(0.0,3.12,F(18.5)),22.),
+ # Fixed detail cameras expose the recessed lens rather than judge a
+ # tiny lamp in a distant photograph; all before/after positions match.
+ 'lamp_close':((3.45,2.52,F(-2.95)),(1.05,2.51,F(.75)),60.),
+ 'mask_close':((.25,2.61,F(-4.75)),(0,2.52,F(.73)),46.),
+ 'console_close':((-.64,3.82,F(3.98 if kind=='emu' else 3.40)),(.20,2.83 if kind=='emu' else 3.13,F(2.12 if kind=='emu' else 1.65)),26.),
+ 'console_right':((.63,3.69,F(3.88 if kind=='emu' else 3.42)),(.92,2.88 if kind=='emu' else 3.12,F(2.52 if kind=='emu' else 1.77)),30.),
+ 'salon_vestibule':((0.07,3.32,F(9.10)),(0.0,3.05,F(16.6)),23.),
+ 'salon_seats':((.05,3.10,F(11.45)),(1.03,2.60,F(12.33)),28.)
 })
 # A small diffuse fill in the cab reproduces open-sky fill for the diagnostic.
 # No emissive marks, screens, geometry or source logos are painted into the proof.
 cabfill=bpy.data.lights.new("Cab review fill",'AREA');cabfill.energy=65;cabfill.shape='DISK';cabfill.size=1.0
 cf=add(bpy.data.objects.new("Cab review fill",cabfill));cf.location=v((.25,4.0,F(3.35)));cf.rotation_euler=(v((0,2.6,F(1.45)))-cf.location).to_track_quat('-Z','Y').to_euler()
+# These are explicitly diagnostic area sources, not in-game lights.
+# Use the same values for every before/after salon review.
+salon_views={'salon_vestibule','salon_seats','reference_passengers','station_passengers'}
+salonlights=[]
+if kind=='emu':
+ for z,p in [(10.6,80.),(15.1,70.)]:
+  salonlights.append(area('Passenger detail diagnostic fill',(0.,3.8,F(z)),(0,2.1,F(z+1.9)),p,1.35,(1.,1.,.98)))
 for view in views:
- cf.hide_render=view not in ('cab','canopy','reference_cab','reference_cab_wide','station_cab')
+ for l in salonlights:l.hide_render=view not in salon_views
+ cf.hide_render=view not in ('cab','canopy','reference_cab','reference_cab_wide','station_cab','console_close','console_right')
  p,d,l=V[view];camera.location=v(p);camera.rotation_euler=(v(d)-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.lens=l
  solo=view=='bogie'
  for o,tag in objs:o.hide_render=solo and tag!='bogie'
