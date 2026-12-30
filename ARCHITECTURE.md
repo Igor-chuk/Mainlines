@@ -23,3 +23,6 @@
 
 ## 0.2.1 door and contact revision
 Native command 33 reports the exact per-car door centers; 155 returns longitudinal platform overlap independently of 113 stop scoring, 156 returns active door bitmask, 159 remaining movement ticks/160 leaf position. Stock uses these same axes and platform side. Fixed-tick opening/reversal and traction interlock remain native. Command 36 is a fictional emergency brake request; partial mass compensation and distinct pressure rise preserve finite distance and load/weather dependence. Swept contact is applied after proposed movement across the current lane geometry, preserving movement and common momentum in a noninjurious game outcome. Native test-only 900-series fixture commands are not compiled into the shipping ABI.
+
+## 0.2.2 — визуальные модули
+Стабильный API `game/geometry.gd` разводит ЭС2Г и 2ТЭ25КМ по отдельным файлам. Обе используют общий сборщик ArrayMesh: индексы объединяют только совпадающие позиции, цвета и нормали, не меняя треугольники; в диагностике проверяется обратное разворачивание данных. Игровые узлы по-прежнему раздельно двигают створки и тележки. Проверка 11 поз камеры отделена от настоящего считывания кадров: без графической сессии скриншоты не подделываются.

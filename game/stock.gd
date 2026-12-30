@@ -38,11 +38,11 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if design.glass:node_mesh(shell,design.glass)
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
-		if kind==0 or j<2:
+		if kind==0:
 			for lr in [-1.,1.]:
-				var sign:=Label3D.new();sign.text="MAINLINES  /  ЭС2Г" if kind==0 else "MAINLINES  /  2ТЭ25КМ"
-				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#283136") if kind==0 else Color("#f5eee4")
-				sign.position=Vector3(lr*(1.75 if kind==0 else 1.565),2.06 if kind==0 else 2.90,-len*.035)
+				var sign:=Label3D.new();sign.text="MAINLINES  /  ЭС2Г"
+				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#283136")
+				sign.position=Vector3(lr*1.748,2.06,-len*.035)
 				sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
 		# Independent bogie poses keep wheelset centres on rails even on the sharp ring.
 		var bogie_mesh:Mesh=Geo.bogie(kind==0,kind==1 and j>1)
@@ -63,7 +63,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			var leaf:Dictionary=Geo.door_leaf()
 			for lr in [-1.,1.]:
 				for dir in [-1.,1.]:
-					var door:=Node3D.new();door.position=Vector3(lr*1.666,2.81,float(zz)+dir*.369);shell.add_child(door)
+					var door:=Node3D.new();door.scale.x=lr;door.position=Vector3(lr*1.666,2.81,float(zz)+dir*.369);shell.add_child(door)
 					node_mesh(door,leaf.mesh);node_mesh(door,leaf.glass)
 					doors.append({"obj":door,"base":door.position.z,"dir":dir,"lr":-lr if reversed else lr,"index":index,"travel":0.})
 		audits.append({"mesh":design.mesh,"glass":design.glass,"kind":kind,"j":j,"reversed":reversed,"len":len,"back":back})

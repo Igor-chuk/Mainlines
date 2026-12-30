@@ -529,6 +529,6 @@ func _dump_geometry():
 		var data:PackedFloat32Array=yard.audit_buffers[id]
 		var out:=FileAccess.open(folder+"/sector_"+str(id)+".raw",FileAccess.WRITE)
 		out.store_buffer(data.to_byte_array());out.close();station.append({"id":id,"instances":data.size()/16})
-	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"trains":trains,"station":station},"\t"));f.close()
+	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"indexed":Geom.indexed_metrics,"door_outboard_x":true,"trains":trains,"station":station},"\t"));f.close()
 	print("GEOMETRY_AUDIT ",folder," ",JSON.stringify(stats))
 	get_tree().quit()

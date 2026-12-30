@@ -90,7 +90,11 @@ def whole(k,kind,doors=True):
   for d in (x-back for x in manifest['trains'][0]['doors'][j*2:j*2+2]):
    for lr in (-1,1):
     for dr in (-1,1):
-     for key in ('leaf','leaf_glass'):a.append(move(raw[key],(lr*1.666,2.81,d+dr*.369)))
+     for key in ('leaf','leaf_glass'):
+      leaf=raw[key]
+      if lr<0 and manifest.get('door_outboard_x'):
+       leaf=leaf[:,[0,2,1],:].copy();leaf[:,:,0]*=-1
+      a.append(move(leaf,(lr*1.666,2.81,d+dr*.369)))
  return np.concatenate(a)
 def formation(kind):
  a=[];t=manifest['trains'][0 if kind=='emu' else 1]

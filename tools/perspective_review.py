@@ -37,7 +37,12 @@ def material(isglass):
  diff=N.new('ShaderNodeBsdfDiffuse');tree.links.new(attr.outputs["Color"],diff.inputs['Color'])
  if isglass:
   mix=N.new('ShaderNodeMixShader');tr=N.new('ShaderNodeBsdfTransparent')
-  tree.links.new(attr.outputs["Alpha"],mix.inputs[0]);tree.links.new(tr.outputs[0],mix.inputs[1]);tree.links.new(diff.outputs[0],mix.inputs[2]);surf=mix
+  alpha=attr.outputs["Alpha"]
+  if kind=='emu' and M.get('door_outboard_x'):
+   back=N.new('ShaderNodeNewGeometry');mul=N.new('ShaderNodeMath');mul.operation='MULTIPLY';mul.inputs[1].default_value=.32;tree.links.new(alpha,mul.inputs[0])
+   clamp=N.new('ShaderNodeClamp');clamp.inputs[1].default_value=.085;clamp.inputs[2].default_value=.25;tree.links.new(mul.outputs[0],clamp.inputs[0])
+   pick=N.new('ShaderNodeMixRGB');tree.links.new(back.outputs['Backfacing'],pick.inputs[0]);tree.links.new(alpha,pick.inputs[1]);tree.links.new(clamp.outputs[0],pick.inputs[2]);alpha=pick.outputs[0]
+  tree.links.new(alpha,mix.inputs[0]);tree.links.new(tr.outputs[0],mix.inputs[1]);tree.links.new(diff.outputs[0],mix.inputs[2]);surf=mix
  else:surf=diff
  tree.links.new(surf.outputs[0],O.inputs['Surface']);MATS[isglass]=mat;return mat
 cache={}
@@ -72,7 +77,8 @@ def car(j,k):
    for lr in [-1,1]:
     for direction in [-1,1]:
      for k1 in ('leaf','leaf_glass'):
-      part(k1,(lr*1.666,2.81,d-T['backs'][0]+direction*.369),rev,'door')
+      leaf=part(k1,(lr*sg*1.666,2.81,d-T['backs'][0]+sg*direction*.369),rev,'door')
+      if M.get('door_outboard_x'):leaf.scale.x=lr
 for j in range(5 if kind=='emu' else 2):
  car(j,('ES2G_head' if j in (0,4) else 'ES2G_panto' if j in (1,3) else 'ES2G_middle') if kind=='emu' else '2TE25KM_section')
 # Studio floor at actual wheel contact. Separate from model/engine.
@@ -87,13 +93,13 @@ area('Opposite softbox',(9,11,-7),(0,2,-5),3400,10,(.91,.96,1))
 area('Overhead fill',(4,17,14),(0,2,10),6900,15,(.95,.98,1))
 sun=bpy.data.lights.new('Long fill','SUN');sun.energy=1.35;sun.angle=.18
 so=add(bpy.data.objects.new('Long fill',sun));so.rotation_euler=(radians(24),radians(-31),radians(15))
-camera=add(bpy.data.objects.new('Review camera',bpy.data.cameras.new('Review optics')));S.camera=camera;camera.data.clip_start=.025;camera.data.clip_end=500
+camera=add(bpy.data.objects.new('Review camera',bpy.data.cameras.new('Review optics')));S.camera=camera;camera.data.clip_start=.025;camera.data.clip_end=800
 h=T['lengths'][0]/2;b=h
 # Offset relative to the physical coupler; coordinate z grows towards the rear.
 F=lambda z:z-h
 firstbog=T['bogie_offsets'][0]-T['backs'][0]
 V={'hero':((4.85,2.65,F(-5.4)),(0,2.6,F(1.38)),27.0),'front':((.02,2.72,F(-9.5)),(0,2.6,F(1.2)),40.),
- 'side':((-32,3.8,0),(0,2.7,.0),32.),'roof':((-9,15.2,F(-5.4)),(0,3.6,F(6.6)),31.),
+ 'side':((-32,3.8,0),(0,2.7,.0),32.),'pair':((13,7.3,F(-10)),(0,2.4,F(9)),35.),'roof':((-9,15.2,F(-5.4)),(0,3.6,F(6.6)),31.),
  'cab':((-.8,4.0,F(4.10 if kind=='emu' else 3.48)),(.40,2.95 if kind=='emu' else 3.20,F(2.42 if kind=='emu' else 1.53)),22.),
  'salon':((-.22,3.18,F(8.82)),(.20,2.95,F(16.3)),22.),
  'bogie':((-4.50,1.26,firstbog-2.55),(0,1.12,firstbog),32.),
