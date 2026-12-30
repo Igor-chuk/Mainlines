@@ -1,0 +1,948 @@
+{
+  "candidate": "0.2.3-geometry-redo",
+  "source_base": "e9f4f91e596a0720fb6cb9a9dc6ab81f12f78b86ac872ec1a026bd55b81618f5",
+  "engine": "FreeCager 4.7.2.stable.custom_build.5cd3e6033",
+  "native_unit_tests": 20,
+  "normal_game_entry_tests": 39,
+  "camera_pose_tests": 16,
+  "checks": {
+    "preserve": {
+      "passed": 35,
+      "total": 35,
+      "checks": [
+        {
+          "name": "same set of mesh interfaces",
+          "ok": true
+        },
+        {
+          "name": "door leaves keep outward-facing coordinate convention",
+          "ok": true
+        },
+        {
+          "name": "formation 0 lengths unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 0 backs unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 0 doors unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 0 bogie_offsets unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 0 bogies unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 1 lengths unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 1 backs unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 1 doors unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 1 bogie_offsets unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 1 bogies unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 2 lengths unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 2 backs unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 2 doors unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 2 bogie_offsets unchanged",
+          "ok": true
+        },
+        {
+          "name": "formation 2 bogies unchanged",
+          "ok": true
+        },
+        {
+          "name": "2TE25KM_section.raw byte-identical",
+          "ok": true,
+          "base_sha256": "162609dadac446fc26a49dfa29aedfe2dd1aa3a48fcceee300df1f79c345a7a3",
+          "current_sha256": "162609dadac446fc26a49dfa29aedfe2dd1aa3a48fcceee300df1f79c345a7a3"
+        },
+        {
+          "name": "2TE25KM_section.normals byte-identical",
+          "ok": true,
+          "base_sha256": "bbccdcfb470a0dd19ca86e5603f948da26d2339210ea097b51c601f331a37ea8",
+          "current_sha256": "bbccdcfb470a0dd19ca86e5603f948da26d2339210ea097b51c601f331a37ea8"
+        },
+        {
+          "name": "2TE25KM_section_glass.raw byte-identical",
+          "ok": true,
+          "base_sha256": "08492301d3e2d11f91ca0c0a7dda30f7f333ebfd2a7ecbfbfe0ed27b2cd7c325",
+          "current_sha256": "08492301d3e2d11f91ca0c0a7dda30f7f333ebfd2a7ecbfbfe0ed27b2cd7c325"
+        },
+        {
+          "name": "2TE25KM_section_glass.normals byte-identical",
+          "ok": true,
+          "base_sha256": "6157fce400085f29c43afc0607efd87a27407a20e10c3deed4c2b3606ef81411",
+          "current_sha256": "6157fce400085f29c43afc0607efd87a27407a20e10c3deed4c2b3606ef81411"
+        },
+        {
+          "name": "bogie_3axle.raw byte-identical",
+          "ok": true,
+          "base_sha256": "cb8167485e648f65b4ec166ac29beaf301061729367f4b9c2247dbd31c6d6eaa",
+          "current_sha256": "cb8167485e648f65b4ec166ac29beaf301061729367f4b9c2247dbd31c6d6eaa"
+        },
+        {
+          "name": "bogie_3axle.normals byte-identical",
+          "ok": true,
+          "base_sha256": "b70598556216dba4caa2abe847b5bdef7d141e0fac2f6cea5a12798fdca9c016",
+          "current_sha256": "b70598556216dba4caa2abe847b5bdef7d141e0fac2f6cea5a12798fdca9c016"
+        },
+        {
+          "name": "bogie_hopper.raw byte-identical",
+          "ok": true,
+          "base_sha256": "6263ab9528a3eaa95b60d5b58c5c5ce20edd6565376da5b4eee22a3ef3716f50",
+          "current_sha256": "6263ab9528a3eaa95b60d5b58c5c5ce20edd6565376da5b4eee22a3ef3716f50"
+        },
+        {
+          "name": "bogie_hopper.normals byte-identical",
+          "ok": true,
+          "base_sha256": "36971ea328ee61cb7049d26aa29e74d4f6fdd544761265e089aa33ee7b9a44c1",
+          "current_sha256": "36971ea328ee61cb7049d26aa29e74d4f6fdd544761265e089aa33ee7b9a44c1"
+        },
+        {
+          "name": "far_3axle.raw byte-identical",
+          "ok": true,
+          "base_sha256": "919bb089e67cbf373740a2a945a7d94296b8803f291b93828f2f4dc5f664af9e",
+          "current_sha256": "919bb089e67cbf373740a2a945a7d94296b8803f291b93828f2f4dc5f664af9e"
+        },
+        {
+          "name": "far_3axle.normals byte-identical",
+          "ok": true,
+          "base_sha256": "2874944264901c3d2cd896ad8ca749fd1e92b155ef7afe789cef87c45d5e3172",
+          "current_sha256": "2874944264901c3d2cd896ad8ca749fd1e92b155ef7afe789cef87c45d5e3172"
+        },
+        {
+          "name": "far_emu.raw byte-identical",
+          "ok": true,
+          "base_sha256": "79f3f0b789431c07b4eb5d49fe3b362891244d51648c96de3787ed4f8e0888aa",
+          "current_sha256": "79f3f0b789431c07b4eb5d49fe3b362891244d51648c96de3787ed4f8e0888aa"
+        },
+        {
+          "name": "far_emu.normals byte-identical",
+          "ok": true,
+          "base_sha256": "a87deb261387036e65bd9ab21e42fcae5cc4685a151a41e1fbf5f966d3cced3f",
+          "current_sha256": "a87deb261387036e65bd9ab21e42fcae5cc4685a151a41e1fbf5f966d3cced3f"
+        },
+        {
+          "name": "far_hopper.raw byte-identical",
+          "ok": true,
+          "base_sha256": "8647004247fc5bfb4feb9b1632d0c62297aafb20ade0766d729074942c175d4b",
+          "current_sha256": "8647004247fc5bfb4feb9b1632d0c62297aafb20ade0766d729074942c175d4b"
+        },
+        {
+          "name": "far_hopper.normals byte-identical",
+          "ok": true,
+          "base_sha256": "a87deb261387036e65bd9ab21e42fcae5cc4685a151a41e1fbf5f966d3cced3f",
+          "current_sha256": "a87deb261387036e65bd9ab21e42fcae5cc4685a151a41e1fbf5f966d3cced3f"
+        },
+        {
+          "name": "fictional_hopper.raw byte-identical",
+          "ok": true,
+          "base_sha256": "b3f8cce8a855245bd2cc2d783aed9e31955cab1e457068b8350212ae5dc92172",
+          "current_sha256": "b3f8cce8a855245bd2cc2d783aed9e31955cab1e457068b8350212ae5dc92172"
+        },
+        {
+          "name": "fictional_hopper.normals byte-identical",
+          "ok": true,
+          "base_sha256": "401f04dc6376bf47a7dabffd02d187eb651b355264ef63bdd6f2fed6be825b4a",
+          "current_sha256": "401f04dc6376bf47a7dabffd02d187eb651b355264ef63bdd6f2fed6be825b4a"
+        },
+        {
+          "name": "at least one ES2G body changed",
+          "ok": true
+        },
+        {
+          "name": "2TE25KM cab object changed",
+          "ok": true
+        }
+      ],
+      "scope": "mesh/interface preservation only; not visual or physical FPS acceptance"
+    },
+    "surface": {
+      "passed": 20,
+      "total": 20,
+      "rays_passed": 715,
+      "rays_total": 715,
+      "checks": [
+        {
+          "name": "ES2G_head side -1 continuous opaque skin away from doors",
+          "ok": true,
+          "passed": 60,
+          "rays": 60,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_head door 0 side -1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_head door 1 side -1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_head side 1 continuous opaque skin away from doors",
+          "ok": true,
+          "passed": 60,
+          "rays": 60,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_head door 0 side 1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_head door 1 side 1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_panto side -1 continuous opaque skin away from doors",
+          "ok": true,
+          "passed": 62,
+          "rays": 62,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_panto door 0 side -1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_panto door 1 side -1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_panto side 1 continuous opaque skin away from doors",
+          "ok": true,
+          "passed": 62,
+          "rays": 62,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_panto door 0 side 1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_panto door 1 side 1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_middle side -1 continuous opaque skin away from doors",
+          "ok": true,
+          "passed": 62,
+          "rays": 62,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_middle door 0 side -1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_middle door 1 side -1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_middle side 1 continuous opaque skin away from doors",
+          "ok": true,
+          "passed": 62,
+          "rays": 62,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_middle door 0 side 1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G_middle door 1 side 1 closed mesh coverage",
+          "ok": true,
+          "passed": 24,
+          "rays": 24,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G facade including glazing and lower red cheeks",
+          "ok": true,
+          "passed": 29,
+          "rays": 29,
+          "uncovered": []
+        },
+        {
+          "name": "ES2G cab continuous floor at front desk",
+          "ok": true,
+          "passed": 30,
+          "rays": 30,
+          "uncovered": []
+        }
+      ],
+      "scope": "continuity regression only; visual similarity requires separate examination"
+    },
+    "clearance": {
+      "passed": 67,
+      "total": 67,
+      "source": "FreeCager current buffers",
+      "checks": [
+        {
+          "name": "2TE25KM_section finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 42386
+        },
+        {
+          "name": "2TE25KM_section renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "2TE25KM_section_glass finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 452
+        },
+        {
+          "name": "2TE25KM_section_glass renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "2TE25KM_section_interior finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 61419
+        },
+        {
+          "name": "2TE25KM_section_interior renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_head finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 51234
+        },
+        {
+          "name": "ES2G_head renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_head_glass finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 6084
+        },
+        {
+          "name": "ES2G_head_glass renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_head_interior finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 98190
+        },
+        {
+          "name": "ES2G_head_interior renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_middle finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 17206
+        },
+        {
+          "name": "ES2G_middle renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_middle_glass finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 2736
+        },
+        {
+          "name": "ES2G_middle_glass renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_middle_interior finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 88800
+        },
+        {
+          "name": "ES2G_middle_interior renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_panto finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 20454
+        },
+        {
+          "name": "ES2G_panto renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_panto_glass finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 2736
+        },
+        {
+          "name": "ES2G_panto_glass renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_panto_interior finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 88800
+        },
+        {
+          "name": "ES2G_panto_interior renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "bogie_3axle finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 25992
+        },
+        {
+          "name": "bogie_3axle renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "bogie_emu finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 11192
+        },
+        {
+          "name": "bogie_emu renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "bogie_hopper finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 11308
+        },
+        {
+          "name": "bogie_hopper renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "far_3axle finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 944
+        },
+        {
+          "name": "far_3axle renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "far_emu finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 672
+        },
+        {
+          "name": "far_emu renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "far_hopper finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 672
+        },
+        {
+          "name": "far_hopper renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "fictional_hopper finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 1868
+        },
+        {
+          "name": "fictional_hopper renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "leaf finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 540
+        },
+        {
+          "name": "leaf renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "leaf_glass finite noncollapsed triangles",
+          "ok": true,
+          "triangles": 48
+        },
+        {
+          "name": "leaf_glass renderer normal lengths",
+          "ok": true,
+          "min_length": 1.0,
+          "max_length": 1.0
+        },
+        {
+          "name": "ES2G_head vestibule 0 side -1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_head vestibule 0 side 1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_head vestibule 1 side -1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_head vestibule 1 side 1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_head walkable gangway end 1",
+          "ok": true,
+          "rays": 6,
+          "clearance_m": 100000.0
+        },
+        {
+          "name": "ES2G_panto vestibule 0 side -1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_panto vestibule 0 side 1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_panto vestibule 1 side -1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_panto vestibule 1 side 1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_panto walkable gangway end -1",
+          "ok": true,
+          "rays": 6,
+          "clearance_m": 100000.0
+        },
+        {
+          "name": "ES2G_panto walkable gangway end 1",
+          "ok": true,
+          "rays": 6,
+          "clearance_m": 100000.0
+        },
+        {
+          "name": "ES2G_middle vestibule 0 side -1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_middle vestibule 0 side 1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_middle vestibule 1 side -1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_middle vestibule 1 side 1 aperture grid",
+          "ok": true,
+          "min_clearance_m": 100000.0,
+          "rays": 20
+        },
+        {
+          "name": "ES2G_middle walkable gangway end -1",
+          "ok": true,
+          "rays": 6,
+          "clearance_m": 100000.0
+        },
+        {
+          "name": "ES2G_middle walkable gangway end 1",
+          "ok": true,
+          "rays": 6,
+          "clearance_m": 100000.0
+        },
+        {
+          "name": "ES2G_head driver through windscreen 0.0",
+          "ok": true,
+          "hits": [
+            [
+              2.607,
+              100000.0
+            ],
+            [
+              2.601,
+              100000.0
+            ],
+            [
+              2.564,
+              100000.0
+            ],
+            [
+              2.483,
+              100000.0
+            ]
+          ]
+        },
+        {
+          "name": "ES2G_head driver through windscreen 0.11",
+          "ok": true,
+          "hits": [
+            [
+              2.475,
+              100000.0
+            ],
+            [
+              2.469,
+              100000.0
+            ],
+            [
+              2.435,
+              100000.0
+            ],
+            [
+              2.364,
+              100000.0
+            ]
+          ]
+        },
+        {
+          "name": "ES2G_head broad forward windscreen rather than cab porthole",
+          "ok": true,
+          "geometry_width_m": 2.479
+        },
+        {
+          "name": "2TE25KM_section driver through windscreen 0.0",
+          "ok": true,
+          "hits": [
+            [
+              2.409,
+              100000.0
+            ],
+            [
+              2.399,
+              100000.0
+            ],
+            [
+              2.374,
+              100000.0
+            ],
+            [
+              2.345,
+              100000.0
+            ]
+          ]
+        },
+        {
+          "name": "2TE25KM_section driver through windscreen 0.11",
+          "ok": true,
+          "hits": [
+            [
+              2.37,
+              100000.0
+            ],
+            [
+              2.362,
+              100000.0
+            ],
+            [
+              2.341,
+              100000.0
+            ],
+            [
+              2.308,
+              100000.0
+            ]
+          ]
+        },
+        {
+          "name": "2TE25KM_section broad forward windscreen rather than cab porthole",
+          "ok": true,
+          "geometry_width_m": 2.992
+        },
+        {
+          "name": "leaf real separate moving geometry",
+          "ok": true
+        },
+        {
+          "name": "leaf_glass real separate moving geometry",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "landmarks_m": {
+    "ES2G_head": [
+      [
+        1.617,
+        0.45,
+        0.483,
+        0.033
+      ],
+      [
+        2.148,
+        0.572,
+        0.628,
+        0.056
+      ],
+      [
+        2.965,
+        0.817,
+        0.818,
+        0.0
+      ],
+      [
+        3.619,
+        1.103,
+        1.113,
+        0.01
+      ],
+      [
+        4.396,
+        1.594,
+        1.594,
+        0.0
+      ],
+      [
+        4.763,
+        2.043,
+        2.044,
+        0.001
+      ]
+    ],
+    "2TE25KM_section": [
+      [
+        1.969,
+        0.386,
+        0.392,
+        0.006
+      ],
+      [
+        2.489,
+        0.386,
+        0.401,
+        0.015
+      ],
+      [
+        3.252,
+        0.482,
+        0.474,
+        -0.008
+      ],
+      [
+        4.383,
+        0.611,
+        0.575,
+        -0.036
+      ],
+      [
+        4.963,
+        0.868,
+        0.861,
+        -0.008
+      ]
+    ]
+  },
+  "meshes": {
+    "2TE25KM_section": {
+      "triangles": 42386,
+      "vertices": 127158
+    },
+    "2TE25KM_section_glass": {
+      "triangles": 452,
+      "vertices": 1356
+    },
+    "2TE25KM_section_interior": {
+      "triangles": 61419,
+      "vertices": 184257
+    },
+    "ES2G_head": {
+      "triangles": 51234,
+      "vertices": 153702
+    },
+    "ES2G_head_glass": {
+      "triangles": 6084,
+      "vertices": 18252
+    },
+    "ES2G_head_interior": {
+      "triangles": 98190,
+      "vertices": 294570
+    },
+    "ES2G_middle": {
+      "triangles": 17206,
+      "vertices": 51618
+    },
+    "ES2G_middle_glass": {
+      "triangles": 2736,
+      "vertices": 8208
+    },
+    "ES2G_middle_interior": {
+      "triangles": 88800,
+      "vertices": 266400
+    },
+    "ES2G_panto": {
+      "triangles": 20454,
+      "vertices": 61362
+    },
+    "ES2G_panto_glass": {
+      "triangles": 2736,
+      "vertices": 8208
+    },
+    "ES2G_panto_interior": {
+      "triangles": 88800,
+      "vertices": 266400
+    },
+    "bogie_3axle": {
+      "triangles": 25992,
+      "vertices": 77976
+    },
+    "bogie_emu": {
+      "triangles": 11192,
+      "vertices": 33576
+    },
+    "bogie_hopper": {
+      "triangles": 11308,
+      "vertices": 33924
+    },
+    "far_3axle": {
+      "triangles": 944,
+      "vertices": 2832
+    },
+    "far_emu": {
+      "triangles": 672,
+      "vertices": 2016
+    },
+    "far_hopper": {
+      "triangles": 672,
+      "vertices": 2016
+    },
+    "fictional_hopper": {
+      "triangles": 1868,
+      "vertices": 5604
+    },
+    "leaf": {
+      "triangles": 540,
+      "vertices": 1620
+    },
+    "leaf_glass": {
+      "triangles": 48,
+      "vertices": 144
+    }
+  },
+  "source_module_sha256": {
+    "geometry_es2g.gd": "dd3a85119aa13d72bfbedaa58f049f9bb9439c9269c43e83fe395c0d694faf28",
+    "geometry_2te25km.gd": "7900ceab66d3cd3ddd9dbe44970feacb43940c26c0138fe1ca8ddc19210c26c0"
+  },
+  "gpu_fps": "not measured",
+  "visual_owner_acceptance": "pending"
+}

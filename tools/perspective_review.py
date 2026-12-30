@@ -79,8 +79,9 @@ def car(j,k):
      for k1 in ('leaf','leaf_glass'):
       leaf=part(k1,(lr*sg*1.666,2.81,d-T['backs'][0]+sg*direction*.369),rev,'door')
       if M.get('door_outboard_x'):leaf.scale.x=lr
-route='station' in views
-if route and (len(views)!=1 or kind!='emu'):raise ValueError("Use the station view alone and choose the EMU")
+route_views={'station','station_cab','station_passengers'}
+route=bool(route_views.intersection(views))
+if route and (set(views)-route_views or kind!='emu'):raise ValueError("Choose only station views and the EMU")
 for j in range(0 if route else 5 if kind=='emu' else 2):
  car(j,('ES2G_head' if j in (0,4) else 'ES2G_panto' if j in (1,3) else 'ES2G_middle') if kind=='emu' else '2TE25KM_section')
 # Station option: every placed train component uses a transform reported by the running
@@ -145,14 +146,16 @@ V.update({
  'reference_flank':((11.,1.76,F(6.7)),(0,2.71,F(19.2)),29.),
  'reference_cab':((-.81,3.98,F(4.03 if kind=='emu' else 3.45)),(.19,2.96 if kind=='emu' else 3.23,F(2.12 if kind=='emu' else 1.65)),24.),
  'reference_cab_wide':((-1.12,3.98,F(4.05 if kind=='emu' else 3.43)),(.24,2.88 if kind=='emu' else 3.13,F(1.95 if kind=='emu' else 1.65)),20.),
- 'reference_passengers':((0.07,3.45,F(9.03)),(0.0,3.12,F(18.5)),22.)
+ 'reference_passengers':((0.07,3.45,F(9.03)),(0.0,3.12,F(18.5)),22.),
+ 'station_cab':((.67,3.31,F(3.57)),(.42,3.0,F(.7)),21.),
+ 'station_passengers':((.07,3.45,F(9.03)),(0.0,3.12,F(18.5)),22.)
 })
 # A small diffuse fill in the cab reproduces open-sky fill for the diagnostic.
 # No emissive marks, screens, geometry or source logos are painted into the proof.
 cabfill=bpy.data.lights.new("Cab review fill",'AREA');cabfill.energy=65;cabfill.shape='DISK';cabfill.size=1.0
 cf=add(bpy.data.objects.new("Cab review fill",cabfill));cf.location=v((.25,4.0,F(3.35)));cf.rotation_euler=(v((0,2.6,F(1.45)))-cf.location).to_track_quat('-Z','Y').to_euler()
 for view in views:
- cf.hide_render=view not in ('cab','canopy','reference_cab','reference_cab_wide')
+ cf.hide_render=view not in ('cab','canopy','reference_cab','reference_cab_wide','station_cab')
  p,d,l=V[view];camera.location=v(p);camera.rotation_euler=(v(d)-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.lens=l
  solo=view=='bogie'
  for o,tag in objs:o.hide_render=solo and tag!='bogie'

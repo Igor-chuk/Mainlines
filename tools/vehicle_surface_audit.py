@@ -67,6 +67,17 @@ for y,xs in [(1.37,[-1.02,-.88,.88,1.02]),(2.28,[-1.,-.53,0.,.53,1.]),(2.81,[-1.
         v=xy_intersect(a,2,(x,y));z=float(v.min()-front)if len(v) else 100.
         items.append([x,y,round(z,3),bool(-.22<z<4.4)])
 ck('ES2G facade including glazing and lower red cheeks',items)
+# Cab floor panel must join the regular deck and close the formerly visible
+# triangular dark hole beneath the controls. Exclude seating/contact hardware.
+deck=np.concatenate([raw['ES2G_head'],raw['ES2G_head_interior']])
+items=[]
+for x in (-1.20,-.78,-.31,.31,.78,1.20):
+    for z in (2.03,2.29,2.53,2.82,3.04):
+        ys=xy_intersect(deck,1,(x,front+z))
+        ys=ys[(ys>1.55)&(ys<1.790)]
+        y=float(ys.max()) if len(ys) else 0.
+        items.append([x,z,round(y,3),bool(1.742<y<1.77)])
+ck('ES2G cab continuous floor at front desk',items)
 r={'passed':sum(v['ok']for v in checks),'total':len(checks),'rays_passed':sum(v['passed']for v in checks),'rays_total':sum(v['rays']for v in checks),'checks':checks,'scope':'continuity regression only; visual similarity requires separate examination'}
 if args.json:args.json.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
 print('VEHICLE_SURFACE_AUDIT',r['passed'],'/',r['total'],';',r['rays_passed'],'/',r['rays_total'],'rays')

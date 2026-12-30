@@ -205,7 +205,7 @@ with tempfile.TemporaryDirectory() as tmp:
  im.paste(view(whole('2TE25KM_section','diesel'),(.00001,.999999,0),870,250),(850,1140))
  d=ImageDraw.Draw(im);d.text((24,1400),'ES2G front',font=reg,fill='#dce6e1');d.text((439,1400),'2TE25KM front',font=reg,fill='#dce6e1');d.text((854,1400),'2TE25KM roof equipment',font=reg,fill='#dce6e1')
  im.save(out/f'Mainlines-reference-landmarks-{version}.png')
- (out/'reference-landmarks.json').write_text(json.dumps(profiles,indent=2)+'\\n')
+ (out/'reference-landmarks.json').write_text(json.dumps(profiles,indent=2)+'\n')
  # Separate close detail sheet: no exterior triangles are invented; cabin cutaway uses its genuine interior mesh group.
  im=Image.new('RGB',(1600,1180),'#1d272e');d=ImageDraw.Draw(im)
  d.text((40,16),'MAINLINES — chassis, cabin and salon geometry',font=big,fill='white')
