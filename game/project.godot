@@ -1,0 +1,23 @@
+; Native Linux blocking ground
+config_version=5
+[application]
+config/name="Mainlines · Полигон"
+config/description="Fictional section A / Stage 1"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+run/max_fps=120
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=810
+window/size/mode=2
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+[physics]
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=8
+[rendering]
+renderer/rendering_method="mobile"
+rendering_device/driver.linuxbsd="vulkan"
+anti_aliasing/quality/msaa_3d=1
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.58,0.70,0.75,1)

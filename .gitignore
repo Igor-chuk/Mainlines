@@ -1,6 +1,9 @@
-# Generated files
 .build/
 build/
 .cache/
 *.log
 .godot/
+out/
+game/bin/*.so
+game/bench-results/
+__pycache__/
