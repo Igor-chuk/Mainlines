@@ -46,7 +46,8 @@ class Core(unittest.TestCase):
  def test_truck_mass(self):
     drive(0);run(300);v=f(102,0);f(0);drive(1);run(300)
     self.assertTrue(0<f(102,1)<v,(f(102,1),v))
-    self.assertTrue(f(122,1)>f(122,0))
+    self.assertTrue(f(154,1)>f(154,0))
+    self.assertEqual(f(122,0),126462);self.assertEqual(f(122,1),113000)
  def test_ai_full_loops(self):
     for w in (0,1,2):
         f(0);f(6,w);run(60*60*25)

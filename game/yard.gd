@@ -26,6 +26,8 @@ var longest_build_us:=0
 var voxel:BoxMesh
 var unit:float
 var seed_cache:Dictionary={}
+var audit_mode:=false
+var audit_buffers:Dictionary={}
 
 func boot():
 	unit=Rail.q(14)*.001/N
@@ -92,6 +94,7 @@ func pump():
 		if not entry.ok:failures+=1
 		var timer:=Time.get_ticks_usec()
 		var data:PackedFloat32Array=entry.buffer
+		if audit_mode:audit_buffers[id]=data
 		var m:=MultiMesh.new()
 		m.transform_format=MultiMesh.TRANSFORM_3D
 		m.use_colors=true
@@ -146,7 +149,7 @@ static func stripe(a:PackedFloat32Array,p0:Vector3,p1:Vector3,w:float,h:float,co
 	var p:Vector3=(p0+p1)*.5
 	a.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,p.y,b.x.z,b.y.z,b.z.z,p.z,col.r,col.g,col.b,1.]))
 
-func _build(id:int,d:Dictionary)->PackedFloat32Array:
+func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	var a:=PackedFloat32Array()
 	var u:float=unit
 	var s0:float=id*u
@@ -167,39 +170,79 @@ func _build(id:int,d:Dictionary)->PackedFloat32Array:
 		stripe(a,p+Vector3.UP*.01,pn+Vector3.UP*.01,3.8,.22,base_c)
 		for lane in (2 if id>=4 and id<9 else 1):
 			for off in [-.76,.76]:
-				stripe(a,Rail.track_pos(s,off,.29,bool(lane)),Rail.track_pos(e,off,.29,bool(lane)),.11,.12,rail_c)
+				# Rail head, slender web, broad foot and fastening clips.
+				for profile in [[.325,.074,.050,rail_c],[.257,.038,.115,Color("#687578")],[.196,.132,.029,Color("#575b59")]]:
+					stripe(a,Rail.track_pos(s,off,profile[0],bool(lane)),Rail.track_pos(e,off,profile[0],bool(lane)),profile[1],profile[2],profile[3])
 			if lane==1:
 				stripe(a,Rail.pos(s,0,.01,true),Rail.pos(e,0,.01,true),3.7,.22,base_c)
-			for k in 6:
-				var at:float=lerpf(s,e,(k+.5)/6.)
-				box(a,Rail.track_pos(at,0,.16,bool(lane)),Vector3(2.56,.14,.23),Rail.yaw(at,bool(lane)),tie_c,-Rail.cant(at,bool(lane)))
+			for k in 13:
+				var at:float=lerpf(s,e,(k+.5)/13.)
+				box(a,Rail.track_pos(at,0,.125,bool(lane)),Vector3(2.63,.15,.255),Rail.yaw(at,bool(lane)),Color("#858784") if id%4!=3 else tie_c,-Rail.cant(at,bool(lane)))
+				for sign in [-1,1]:
+					box(a,Rail.track_pos(at,sign*.76,.202,bool(lane)),Vector3(.23,.044,.19),Rail.yaw(at,bool(lane)),Color("#505a5a"),-Rail.cant(at,bool(lane)))
 	# Platform, building, train motion and sector subdivisions use the same metre coordinate.
 	for k in 3:
 		var mark:float=Rail.q(15,k)*.001
 		if mark>=s0 and mark<end:
 			var ang:float=Rail.yaw(mark)
-			for lat in ([-3.9,11.9] if k==1 else [-3.9]):
-				box(a,Rail.pos(mark-30,lat,.39),Vector3(4.5,1.05,124),ang,Color("#a69c8d"))
-				box(a,Rail.pos(mark-30,lat,.95),Vector3(4.48,.10,124),ang,Color("#cdc4b1"))
-				box(a,Rail.pos(mark-30,lat+(1.84 if lat<0 else -1.84),1.01),Vector3(.19,.035,123.5),ang,Color("#e2af4e"))
-				for n in range(-65,16,12):
-					box(a,Rail.pos(mark+n,lat+(-1.25 if lat<0 else 1.25),2.4),Vector3(.17,3.0,.22),ang,Color("#52635f"))
-					box(a,Rail.pos(mark+n,lat+(-1.02 if lat<0 else 1.02),1.52),Vector3(.60,.17,2.7),ang,Color("#664f3a"))
-				box(a,Rail.pos(mark-25,lat,4.0),Vector3(4.7,.24,89),ang,Color("#586e64"))
+			for lat in ([-4.1,12.1] if k==1 else [-4.1]):
 				var sg:=signf(lat)
+				var stone:=Color("#b7b2a1")
+				var floor_color:=Color("#d0cfc5")
+				# Continuous platform with a retained face, actual paving modules and tactile edge.
+				for n in range(-146,30,4):
+					var a0:float=mark+n;var a1:float=a0+4.
+					var p0:Vector3=Rail.pos(a0,lat,.69);var p1:Vector3=Rail.pos(a1,lat,.69)
+					stripe(a,p0,p1,4.35,1.42,stone)
+					for d in [-1.46,0.,1.46]:
+						stripe(a,Rail.pos(a0+.012,lat+d,1.413),Rail.pos(a1-.012,lat+d,1.413),1.445,.074,floor_color if (n+int(d*3))%12!=0 else Color("#bcbbb1"))
+					stripe(a,Rail.pos(a0,lat-sg*1.98,1.46),Rail.pos(a1,lat-sg*1.98,1.46),.25,.04,Color("#f0e2ac"))
+					stripe(a,Rail.pos(a0,lat-sg*1.52,1.465),Rail.pos(a1,lat-sg*1.52,1.465),.13,.034,Color("#d8ad4c"))
+				# Open steel pitched canopy; individual purlins/rafters and thin edge drainage.
+				for n in range(-132,20,8):
+					var s0a:float=mark+n
+					for d in [-1.50,1.50]:
+						box(a,Rail.pos(s0a,lat+d,2.95),Vector3(.135,3.0,.135),ang,Color("#3c585a"))
+						box(a,Rail.pos(s0a,lat+d,1.52),Vector3(.30,.14,.30),ang,stone)
+						stripe(a,Rail.pos(s0a,lat+d,4.36),Rail.pos(s0a,lat,4.97),.13,.15,Color("#465d60"))
+					for d in [-1.8,-1.2,-.6,0.,.6,1.2,1.8]:
+						stripe(a,Rail.pos(s0a,lat+d,4.91-absf(d)*.30),Rail.pos(s0a+8,lat+d,4.91-absf(d)*.30),.11,.10,Color("#546e6e"))
+					if n%16==0:
+						box(a,Rail.pos(s0a+3,lat+sg*1.18,1.92),Vector3(.54,.13,2.4),ang,Color("#765e48"))
+						box(a,Rail.pos(s0a+3,lat+sg*1.44,2.18),Vector3(.08,.38,2.4),ang,Color("#765e48"))
+						for d in [-.85,.85]:box(a,Rail.pos(s0a+3+d,lat+sg*1.18,1.66),Vector3(.11,.40,.12),ang,Color("#405254"))
+				for n in range(-136,24,8):
+					for lr in [-1,1]:
+						var ridge:Vector3=Rail.pos(mark+n+4,lat,4.99)
+						var edge:Vector3=Rail.pos(mark+n+4,lat+lr*2.35,4.28)
+						box(a,(ridge+edge)*.5,Vector3(2.48,.13,7.99),ang,Color("#81928e"),-lr*.293)
+				for sg2 in [-1,1]:
+					stripe(a,Rail.pos(mark-136,lat+sg2*2.35,4.25),Rail.pos(mark+23,lat+sg2*2.35,4.25),.095,.13,Color("#465e62"))
 				var hall:float=lat+sg*5.25
 				var wall:=Color("#bd9d7c")
-				box(a,Rail.pos(mark-22,hall,.43),Vector3(6.2,1.11,36.4),ang,Color("#918777"))
-				box(a,Rail.pos(mark-22,hall+sg*3.,2.8),Vector3(.24,3.62,36),ang,wall)
+				box(a,Rail.pos(mark-22,hall,.71),Vector3(6.26,1.49,36.4),ang,stone)
+				box(a,Rail.pos(mark-22,hall+sg*3.,3.02),Vector3(.24,3.21,36),ang,wall)
 				for ds in [-39.88,-4.12]:
-					box(a,Rail.pos(mark+ds,hall,2.8),Vector3(6.0,3.62,.24),ang,wall)
-				# Actual open doorway between station hall and platform. Side walls have recessed openings.
+					box(a,Rail.pos(mark+ds,hall,3.02),Vector3(6.0,3.21,.24),ang,wall)
+				# Large recessed glazed bays with actual frames and open doorway.
 				for ds in [-32.2,-11.8]:
-					box(a,Rail.pos(mark+ds,hall-sg*2.99,1.52),Vector3(.21,1.08,15.6),ang,wall)
-					box(a,Rail.pos(mark+ds,hall-sg*2.99,4.08),Vector3(.23,1.04,15.6),ang,wall)
+					box(a,Rail.pos(mark+ds,hall-sg*2.99,1.83),Vector3(.22,.80,15.6),ang,wall)
+					box(a,Rail.pos(mark+ds,hall-sg*2.99,4.24),Vector3(.22,.78,15.6),ang,wall)
 				for ds in [-39.7,-35.,-30.,-25.,-19.,-14.,-9.,-4.3]:
-					box(a,Rail.pos(mark+ds,hall-sg*2.99,2.83),Vector3(.20,1.47,.34),ang,Color("#545f60"))
-				box(a,Rail.pos(mark-22,hall,4.72),Vector3(6.6,.28,37),ang,Color("#565a56"))
+					box(a,Rail.pos(mark+ds,hall-sg*2.99,2.98),Vector3(.25,2.04,.22),ang,Color("#536467"))
+				for ds in [-37.35,-32.5,-27.5,-16.5,-11.5,-6.65]:
+					box(a,Rail.pos(mark+ds,hall-sg*2.99,2.98),Vector3(.20,.11,4.4),ang,Color("#536467"))
+				for lr in [-1,1]:
+					var roof_mid:Vector3=Rail.pos(mark-22,hall+lr*1.67,4.86)
+					box(a,roof_mid,Vector3(3.57,.23,37.45),ang,Color("#606e70"),-lr*.23)
+				stripe(a,Rail.pos(mark-40.8,hall,5.25),Rail.pos(mark-3.2,hall,5.25),.16,.16,Color("#40565a"))
+				for n in range(-140,25,7):
+					box(a,Rail.pos(mark+n,lat+sg*2.12,2.0),Vector3(.07,.96,.08),ang,Color("#425659"))
+					if n<-45 or n>0:
+						stripe(a,Rail.pos(mark+n,lat+sg*2.12,2.46),Rail.pos(mark+n+7,lat+sg*2.12,2.46),.067,.07,Color("#425659"))
+				for n in [-130,-97,-64,-31,2,24]:
+					box(a,Rail.pos(mark+n,lat+sg*1.86,3.55),Vector3(.094,4.15,.095),ang,Color("#45575a"))
+					box(a,Rail.pos(mark+n,lat+sg*1.54,5.59),Vector3(.70,.12,.19),ang,Color("#e4e6d5"))
 	for j in 3:
 		var s:float=s0+(j+.1)*u/3.
 		var ang:float=Rail.yaw(s)
@@ -208,8 +251,8 @@ func _build(id:int,d:Dictionary)->PackedFloat32Array:
 		box(a,Rail.pos(s,l*.5,7.22),Vector3(l+.8,.16,.17),ang,Color("#697579"))
 		stripe(a,Rail.pos(s,0,6.6),Rail.pos(s+u/3.,0,6.6),.055,.055,Color("#424c4d"))
 	var rng:=RandomNumberGenerator.new()
-	rng.seed=int(d.get("seed",id*193+7))
-	var kind:String=d.get("land","field")
+	rng.seed=int(descriptor.get("seed",id*193+7))
+	var kind:String=descriptor.get("land","field")
 	for n in (16 if kind=="forest" else 9):
 		var s:=s0+rng.randf()*u
 		var lat:float=rng.randf_range(24.,85.)*(1 if n%2 else -1)
@@ -220,10 +263,25 @@ func _build(id:int,d:Dictionary)->PackedFloat32Array:
 			var w:=rng.randf_range(5.,11.)
 			var depth:=rng.randf_range(7.,20.)
 			var ang:float=Rail.yaw(s)
-			box(a,Rail.pos(s,lat,ground+ht*.5),Vector3(w,ht,depth),ang,Color("#9a9281") if n%2 else Color("#bc9a79"))
-			box(a,Rail.pos(s,lat,ground+ht),Vector3(w+.6,.4,depth+.6),ang,Color("#566767"))
-			for dx in [-.27,.27]:
-				box(a,Rail.pos(s+depth*dx,lat+signf(-lat)*(w*.5+.02),ground+ht*.59),Vector3(.08,1.25,2.1),ang,Color("#4f6968"))
+			var hue:Color=Color("#a78e75") if n%2 else Color("#bcab91")
+			box(a,Rail.pos(s,lat,ground+ht*.5),Vector3(w,ht,depth),ang,hue)
+			box(a,Rail.pos(s,lat,ground+.23),Vector3(w+.20,.46,depth+.20),ang,Color("#87877d"))
+			var slope:float=.29 if n%3!=0 else .16
+			for lr in [-1,1]:
+				box(a,Rail.pos(s,lat+lr*w*.26,ground+ht+tan(slope)*w*.25),Vector3(w*.58/cos(slope),.20,depth+.74),ang,Color("#566767") if n%3 else Color("#786151"),-lr*slope)
+			stripe(a,Rail.pos(s-depth*.53,lat,ground+ht+tan(slope)*w*.50),Rail.pos(s+depth*.53,lat,ground+ht+tan(slope)*w*.50),.15,.12,Color("#424d4d"))
+			var face:float=lat+signf(-lat)*(w*.5+.02)
+			for row in (2 if ht>5.0 else 1):
+				for j in 3:
+					var z:float=s+depth*(.33*(j-1))
+					var ywin:float=ground+1.95+row*2.35
+					box(a,Rail.pos(z,face,ywin),Vector3(.13,1.22,1.03),ang,Color("#e1d7bc"))
+					box(a,Rail.pos(z,face+signf(-lat)*.077,ywin),Vector3(.038,1.02,.83),ang,Color("#4f6968"))
+					box(a,Rail.pos(z,face+signf(-lat)*.10,ywin),Vector3(.12,.046,.99),ang,Color("#b1c2bd"))
+					box(a,Rail.pos(z,face+signf(-lat)*.10,ywin-.60),Vector3(.24,.09,1.29),ang,Color("#a4a69a"))
+			box(a,Rail.pos(s+depth*.17,face,ground+1.09),Vector3(.15,2.08,1.10),ang,Color("#5f5545"))
+			box(a,Rail.pos(s+depth*.17,face+signf(-lat)*.35,ground+.13),Vector3(.78,.28,1.44),ang,Color("#99988d"))
+			if n%3!=0:box(a,Rail.pos(s-depth*.28,lat+w*.16,ground+ht+1.0),Vector3(.47,1.24,.47),ang,Color("#8c8070"))
 		else:
 			box(a,Rail.pos(s,lat,ground+ht*.35),Vector3(.45,ht*.72,.45),.1,Color("#696051"))
 			box(a,Rail.pos(s,lat,ground+ht*.8),Vector3(2.4,ht*.75,2.7),rng.randf()*pi_value(),Color("#65785e") if n%3 else Color("#879270"))

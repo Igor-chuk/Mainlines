@@ -8,7 +8,7 @@ namespace ml {
 constexpr double pi=3.141592653589793, A=1400.,R=260.,L=2*A+2*pi*R,H=1./60., INF=1e12;
 constexpr int N=3, NB=32;
 constexpr double BL=L/NB, SPLIT=4*BL, MERGE=9*BL;
-constexpr double stations[]={120.,7*BL+40.,A+pi*R+675.};
+constexpr double stations[]={166.,7*BL+40.,A+pi*R+675.};
 double wrap(double a){a=std::fmod(a,L); return a<0?a+L:a;}
 double gap(double a,double b){return wrap(b-a);}
 double clamp(double x,double lo,double hi){return std::max(lo,std::min(hi,x));}
@@ -29,6 +29,12 @@ Pt pose(double s,bool side){s=wrap(s);double x,z,t;
 double curvature(double s,bool side){double d=pose(s+14,side).yaw-pose(s-14,side).yaw;return std::atan2(std::sin(d),std::cos(d))/28.;}
 double bank(double s,bool side){return clamp(std::atan(15.*15.*curvature(s,side)/9.81),-.09,.09);}
 constexpr int NC=12;
+constexpr double ES_CARS[]={26.031,24.8,24.8,24.8,26.031};
+constexpr double FR_CARS[]={20.,20.,14.6,14.6,14.6,14.6,14.6};
+int car_count(int kind){return kind?7:5;}
+double unit_length(int kind,int j){return kind?FR_CARS[j]:ES_CARS[j];}
+double unit_back(int kind,int j){double s=unit_length(kind,j)*.5;for(int k=0;k<j;k++)s+=unit_length(kind,k);return s;}
+
 constexpr double NTL[9]={0,.025,.07,.14,.24,.39,.57,.78,1.};
 double curve_acc(double k){return 9.81*.90*std::abs(k);}
 double davis_acc(int kind,double v){
@@ -36,7 +42,9 @@ double davis_acc(int kind,double v){
  return kind?(.0145+.0009*v+.000065*v*v):(.0165+.00118*v+.00015*v*v);
 }
 double rated_force(int kind,int notch,double v){
- double power=kind?1.85e6:1.55e6,force=kind?208000.:148000.;
+ // Retain the verified generic force-to-mass model as geometry/formation changes.
+ double scale=kind?(613000./386000.):(260200./128000.);
+ double power=(kind?1.85e6:1.55e6)*scale,force=(kind?208000.:148000.)*scale;
  const double fade=clamp(((kind?30.:44.)-v)/(kind?4.:6.),0.,1.);
  return NTL[notch]*std::min(force,power/std::max(1.,v))*fade;
 }
@@ -61,7 +69,7 @@ int aspect(int id,int ahead){auto&t=sim.tr[id];int b=blk(t.s);
  for(int d=ahead;d<=ahead+1;d++){double s=wrap((b+d+.5)*BL);int o=sim.owner[key(s,effective_side(id,s))];if(o>=0&&o!=id)return d==ahead?0:1;}
  return 2;}
 double red_distance(int id){const auto&t=sim.tr[id];int b=blk(t.s);
- for(int d=1;d<=NB;d++){double center=wrap((b+d+.5)*BL);int o=sim.owner[key(center,effective_side(id,center))];if(o>=0&&o!=id)return std::max(0.,gap(t.s,(b+d)*BL)-3.);}
+ for(int d=1;d<=NB;d++){double center=wrap((b+d+.5)*BL);int o=sim.owner[key(center,effective_side(id,center))];if(o>=0&&o!=id)return std::max(0.,gap(t.s,(b+d)*BL)-.8);}
  return INF;}
 double clearance(int id) {
  const auto&t=sim.tr[id];double best=INF;
@@ -82,9 +90,9 @@ bool current_has_other(int id) {
 double train_curvature(const Train&t){return (curvature(t.s,t.side)+curvature(t.s-t.len*.5,t.side)+curvature(t.s-t.len,t.side))/3.;}
 double train_grade(const Train&t){return (height(t.s)-height(t.s-t.len))/t.len;}
 void body_suspension(Train&t){
- int n=t.kind?6:3;
+ int n=car_count(t.kind);
  for(int j=0;j<n;j++){
-   double back=t.kind?(j==0?9.:18.6+(j-1)*14.6+7.):11.+23.*j;
+   double back=unit_back(t.kind,j);
    double s=t.s-back,k=curvature(s,t.side),a=t.v*t.v*k-9.81*std::sin(bank(s,t.side));
    double wanted=clamp(-a*(t.kind?.013:.024),-.055,.055);
    t.prev_tilt[j]=t.tilt[j];
@@ -96,7 +104,7 @@ void body_suspension(Train&t){
 int nearest_next(double s){int j=0;for(int k=1;k<3;k++)if(gap(s,stations[k])<gap(s,stations[j]))j=k;return j;}
 double limit(const Train&t){int b=blk(t.s);if(b>=4&&b<9&&t.side)return t.kind?12.:13.;if((b>=10&&b<=15)||(b>=26))return t.kind?15.:20.;return t.kind?17.:25.;}
 int64_t leg_ticks(const Train&t,int from,int to){return std::llround((gap(stations[from],stations[to])/(t.kind?10.7:14.5)+(t.kind?22.:18.))*60.);}
-void reset(){sim=Sim{};for(int i=0;i<N;i++){auto&t=sim.tr[i];t.kind=i==1;t.mass=t.kind?386000.:128000.;t.len=t.kind?91.:68.;t.s=i==0?stations[0]:i==1?stations[1]:stations[2];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;t.doors=!t.kind;t.target=(i+1)%3;t.last_grade=i;t.due=t.depart+leg_ticks(t,i,t.target);}occupy();}
+void reset(){sim=Sim{};for(int i=0;i<N;i++){auto&t=sim.tr[i];t.kind=i==1;t.mass=t.kind?613000.:260200.;t.len=t.kind?113.:126.462;t.s=i==0?stations[0]:i==1?stations[1]:stations[2];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;t.doors=!t.kind;t.target=(i+1)%3;t.last_grade=i;t.due=t.depart+leg_ticks(t,i,t.target);}occupy();}
 bool stopped(const Train&t){return t.v<.08;}
 bool switch_available(){for(auto&t:sim.tr){double d=gap(t.s,SPLIT);if(d<90)return false;double aft=gap(SPLIT,t.s);if(aft<t.len+6)return false;}return true;}
 double adhesive(){return sim.weather==2?.59:sim.weather==1?.76:1.;}
@@ -171,7 +179,10 @@ int64_t q(int64_t op,int64_t a){
  if(op==903){auto&t=sim.tr[0];return std::llround((davis_acc(t.kind,t.v)+curve_acc(train_curvature(t)))*1e6);}
  #endif
  if(op==14)return std::llround(L*1000);if(op==15)return (a>=0&&a<3)?std::llround(stations[a]*1000):-1;
- if(op==16)return std::llround(BL*1000);if(op==17)return NB;if(op==18)return std::llround(bank((a>>1)*.001,bool(a&1))*1e6);
+ if(op==16)return std::llround(BL*1000);if(op==17)return NB;
+ if(op==30)return car_count(int(a!=0));
+ if(op==31||op==32){int kind=(a>>4)&1,j=a&15;if(j>=car_count(kind))return -1;return std::llround((op==31?unit_length(kind,j):unit_back(kind,j))*1000);}
+ if(op==18)return std::llround(bank((a>>1)*.001,bool(a&1))*1e6);
  switch(op){
  case 0:reset();return 1;
  case 1:for(int j=0;j<clamp(a,0,6000);j++)step();return sim.tick;
@@ -201,7 +212,7 @@ int64_t q(int64_t op,int64_t a){
  case 100:return std::llround(t.s*1000);case 101:return std::llround(t.prev*1000);
  case 102:return std::llround(t.v*1000);case 103:return t.traction;case 104:return t.brake;case 105:return t.doors;case 106:return t.ai;case 107:return t.kind;case 108:return t.target;
  case 109:return t.served;case 110:return t.side;case 111:return t.atstop;case 112:return t.dwell;case 113:return st_here(t);case 114:return std::llround(t.odo*1000);
- case 115:return std::llround(red_distance(int(a))*1000);case 116:return t.missed;case 117:return t.lap;case 118:return std::llround(limit(t)*1000);case 119:return std::llround(t.pressure*1000);case 120:return t.scheduled;case 121:return blk(t.s);case 122:return std::llround(t.len*1000);case 123:return t.due;case 124:return t.depart;case 125:return t.late_ticks;case 126:return t.safety;case 127:return std::llround(t.trip_stop_distance*1000);case 128:return std::llround(t.trip_speed*1000);case 129:return std::llround(t.acc*1000000);}}
+ case 115:return std::llround(red_distance(int(a))*1000);case 116:return t.missed;case 117:return t.lap;case 118:return std::llround(limit(t)*1000);case 119:return std::llround(t.pressure*1000);case 120:return t.scheduled;case 121:return blk(t.s);case 122:return std::llround(t.len*1000);case 123:return t.due;case 124:return t.depart;case 125:return t.late_ticks;case 126:return t.safety;case 127:return std::llround(t.trip_stop_distance*1000);case 128:return std::llround(t.trip_speed*1000);case 129:return std::llround(t.acc*1000000);case 154:return std::llround(t.mass);}}
  return -1;
 }
 }

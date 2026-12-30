@@ -2,10 +2,11 @@ extends Node3D
 const Rail=preload("res://rail.gd")
 const Yard=preload("res://yard.gd")
 const Stock=preload("res://stock.gd")
+const Geom=preload("res://geometry.gd")
 const ControlPanel=preload("res://panel.gd")
 const NAMES=["Северная","Литейная","Озёрная"]
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.1.1-blocking"
+const BLOCK="0.2.0-geometry-alpha1"
 var yard
 var panel
 var cam:Camera3D
@@ -69,6 +70,7 @@ func _ready():
 	Rail.q(0)
 	process_priority=10
 	recent_frames.resize(600)
+	Geom.audit=args.has("--geometry-inspect")
 	test_mode=args.has("--integration")
 	simtest=args.has("--tour-test")
 	bench_mode=args.has("--benchmark")
@@ -76,6 +78,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
+	yard.audit_mode=Geom.audit
 	add_child(yard)
 	yard.boot()
 	for i in 3:
@@ -91,6 +94,7 @@ func _ready():
 	_menu_view()
 	_ui(0.)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if Geom.audit:call_deferred("_dump_geometry")
 	if test_mode:call_deferred("_integration")
 	if simtest or bench_mode:
 		start_role("ride")
@@ -187,9 +191,9 @@ func start_role(mode:String):
 		role="passenger"
 	else:
 		role="platform"
-	walk_s=Rail.q(15,platform)*.001-3.7
-	walk_l=11.4 if platform==1 and bool(Rail.q(110,current)) else -3.4
-	inside=5.0
+	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if current!=1 else 3.0)
+	walk_l=11.6 if platform==1 and bool(Rail.q(110,current)) else -3.6
+	inside=float(fleet[current].door_stops[0]) if current!=1 else 3.0
 	inside_l=0.
 	yaw_look=0;pitch_look=0;outside=false
 	panel.set_menu(false)
@@ -260,9 +264,9 @@ func _seat():
 	if role=="driver":
 		if Rail.q(102,current)>80:panel.notice("Передача кабины после остановки");return
 		if not Rail.q(2,-1):panel.notice("Передача кабины заблокирована");return
-		Rail.q(2,-1);role="passenger";inside=2.8 if Rail.q(107,current)==1 else 4.2;outside=false;panel.notice("Управление принял ИИ");return
+		Rail.q(2,-1);role="passenger";inside=2.8 if Rail.q(107,current)==1 else 3.5;outside=false;panel.notice("Управление принял ИИ");return
 	if role=="passenger":
-		if inside>8.:panel.notice("Пройди в голову состава");return
+		if inside>(float(fleet[current].door_stops[0])+1. if Rail.q(107,current)==0 else 4.6):panel.notice("Пройди в голову состава");return
 		if not Rail.q(2,current):panel.notice("Дождись остановки");return
 		role="driver";outside=false;panel.notice("Кабина принята")
 func _open_side(i:int,k:int)->float:return 1. if bool(Rail.q(110,i)) and k==1 else -1.
@@ -280,24 +284,21 @@ func _access():
 				if along>=0.3 and along<5.0:
 					current=i;role="passenger";inside=2.8;inside_l=.3;outside=false;yaw_look=0.;panel.notice("Ты в кабине грузового");return
 				continue
-			if along>68.:continue
-			# Actual door pairs are 3.7 and 18.3 metres behind each car's head.
-			for car in 3:
-				for dz in [3.7,18.3]:
-					var door:float=car*23.+dz
-					if absf(along-door)<3.6:
-						current=i;role="passenger";inside=door;inside_l=side*.45;outside=false;yaw_look=0.;panel.notice("Ты в салоне");return
+			if along>Rail.q(122,i)*.001:continue
+			for d in fleet[i].door_stops:
+				var door:float=d
+				if absf(along-door)<2.3:
+					current=i;role="passenger";inside=door;inside_l=side*.45;outside=false;yaw_look=0.;panel.notice("Ты в салоне");return
 		panel.notice("Подойди к открытой двери стоящей электрички")
 	elif role=="passenger":
 		var k:int=Rail.q(113,current)
 		if k<0 or Rail.q(102,current)>80 or (not Rail.q(105,current) and Rail.q(107,current)==0):
 			panel.notice("Выход только на остановке при открытых дверях");return
 		var ok:bool=Rail.q(107,current)==1 and inside<=8.
-		for car in 3:
-			for dz in [3.7,18.3]:
-				if absf(inside-(car*23.+dz))<3.6:ok=true
+		for door in fleet[current].door_stops:
+			if absf(inside-door)<2.3:ok=true
 		if not ok:panel.notice("Подойди к двери вагона");return
-		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.4 if _open_side(current,k)>0 else -3.4
+		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
 		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k])
 func _physics_process(dt):
 	if paused_local or loading_start or fleet.size()!=3:return
@@ -312,20 +313,20 @@ func _physics_process(dt):
 		if role=="platform":
 			var mark:=Rail.q(15,platform)*.001
 			var sg:=signf(walk_l)
-			var mid:=11.9 if sg>0 else -3.9
-			var ns:=clampf(walk_s+fw,mark-89.,mark+29.)
+			var mid:=12.1 if sg>0 else -4.1
+			var ns:=clampf(walk_s+fw,mark-145.,mark+29.)
 			var nl:=walk_l+lat
 			if _walkable(ns,walk_l,mark,mid):walk_s=ns
 			if _walkable(walk_s,nl,mark,mid):walk_l=nl
 		else:
-			if Rail.q(107,current)==1:inside=clampf(inside-fw,1.1,3.7)
-			else:inside=clampf(inside-fw,1.25,66.55)
-			inside_l=clampf(inside_l+lat,-.52,.52)
+			if Rail.q(107,current)==1:inside=clampf(inside-fw,1.7,3.5)
+			else:inside=clampf(inside-fw,2.5,Rail.q(122,current)*.001-3.0)
+			inside_l=clampf(inside_l+lat,-.34,.08)
 # Collision bounds for the original blocking platform, doorway and waiting hall in track space.
 func _walkable(s:float,x:float,mark:float,mid:float)->bool:
 	var longitudinal:=s-mark
 	var across:float=(x-mid)*signf(mid)
-	if longitudinal < -89. or longitudinal>29. or across < -1.96:return false
+	if longitudinal < -145. or longitudinal>29. or across < -1.96:return false
 	if across<=1.93:return true
 	if across<2.58:return longitudinal>=-24. and longitudinal<=-20.
 	return across<=7.92 and longitudinal>=-39.55 and longitudinal<=-4.45
@@ -352,28 +353,25 @@ func _update_cam(alpha:float):
 	var lateral:=.41
 	var b:=Rail.basis_at(s,side)
 	if role=="platform":
-		s=walk_s;side=false;lateral=walk_l;y=2.62;b=Rail.basis_at(s)
+		s=walk_s;side=false;lateral=walk_l;y=3.08;b=Rail.basis_at(s)
 	elif outside:
 		var center:=Rail.pos(s-8.,0,2.1,side)
 		var ang:=Rail.yaw(s,side)+orbit
 		cam.global_position=center+Vector3(cos(ang)*zoom,zoom*(.28+pitch_look*.7)+1.4,sin(ang)*zoom)
 		cam.look_at(center,Vector3.UP);return
 	elif role=="passenger":
-		s-=inside;lateral=inside_l;y=2.87;b=Rail.basis_at(s,side)
+		s-=inside;lateral=inside_l;y=3.31;b=Rail.basis_at(s,side)
 	else:
-		s-=1.75;y=3.06-.22*Rail.q(107,current);b=Rail.basis_at(s,side)
+		s-=3.57 if Rail.q(107,current)==0 else 2.95;y=3.31 if Rail.q(107,current)==0 else 3.59;lateral=.67;b=Rail.basis_at(s,side)
 	if role=="platform":
 		cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
 		return
-	var unit:int=0 if role=="driver" or Rail.q(107,current)==1 else clampi(floori(inside/23.),0,2)
+	var unit:int=0 if role=="driver" or Rail.q(107,current)==1 else fleet[current].car_at(inside)
 	var train= fleet[current]
 	var pivot_s:float=Rail.lead_s(current,alpha)-train.backs[unit]
-	var orient:=Rail.rail_basis(pivot_s,side)*Basis(Vector3.BACK,-Rail.body_tilt(current,unit,alpha))
-	var center:Vector3=Rail.point(pivot_s,side)
-	var pivot:=center+Rail.rail_basis(pivot_s,side)*Vector3(0,1.1,0)
-	var pos:Vector3=pivot+orient*Vector3(lateral,y-1.1,pivot_s-s)
-	# s and pivot_s use the same head coordinate, including negative values at the seam.
-	cam.global_transform=Transform3D(orient*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),pos)
+	var pose:Transform3D=train.body_frames[unit].global_transform
+	# Camera uses the exact body node world transform (including chord pose, cant and suspension).
+	cam.global_transform=Transform3D(pose.basis*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),pose*Vector3(lateral,y,pivot_s-s))
 func _process(delta):
 	_drain_profile()
 	if fleet.size()!=3:return
@@ -428,7 +426,7 @@ func _ui(dt):
 		line=["","КРАСНЫЙ / автоматическое торможение","СТОП / требуется подтверждение Y","СТОП / установить тормоз D ≥ 5","СТОП / отпустить тормоз A до нуля","Ожидание свободного блока / отпуск","КОНТАКТ / начать новый рейс"][safety]
 		text=["","Автоматическое торможение; тяга отключена","Y подтвердить после полной остановки","D установить тормоз до 5/7","A полностью отпустить ручку тормоза","Тяга вернётся только после освобождения пути","Столкновение: новый рейс через Esc"][safety]
 	var secs:=int(Rail.q(20)/60)+7*3600+42*60
-	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"ML-F" if current==1 else "ML-E","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
+	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"2ТЭ25КМ" if current==1 else "ЭС2Г","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
 func toggle_record():
 	if recording:finish_record();return
 	if profile_thread.is_started():panel.notice("Завершается предыдущая запись");return
@@ -491,3 +489,32 @@ func _integration():
 	var runner=load("res://integration.gd").new()
 	await runner.run(self)
 
+
+func _dump_geometry():
+	var deadline:=Time.get_ticks_msec()+5000
+	while yard.cells.size()<11 and Time.get_ticks_msec()<deadline:await get_tree().process_frame
+	var folder:=ProjectSettings.globalize_path("user://geometry-audit")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var stats:Dictionary={}
+	for key in Geom.raw:
+		var data:PackedFloat32Array=Geom.raw[key]
+		var out:=FileAccess.open(folder+"/"+key+".raw",FileAccess.WRITE)
+		if not out:printerr("geometry write failure ",key);get_tree().quit(17);return
+		out.store_buffer(data.to_byte_array());out.close()
+		stats[key]={"vertices":data.size()/7,"triangles":data.size()/21}
+	var trains:Array=[]
+	for t in fleet:
+		var poses:Array=[]
+		for car in t.body_frames:
+			var trans:Transform3D=car.global_transform
+			poses.append({"p":[trans.origin.x,trans.origin.y,trans.origin.z],"cols":[[trans.basis.x.x,trans.basis.x.y,trans.basis.x.z],[trans.basis.y.x,trans.basis.y.y,trans.basis.y.z],[trans.basis.z.x,trans.basis.z.y,trans.basis.z.z]]})
+		trains.append({"kind":t.kind,"lengths":t.lengths,"backs":t.backs,"doors":t.door_stops,"bogies":t.bogies.size(),"body_transforms":poses})
+	var station:Array=[]
+	for id in yard.audit_buffers:
+		if id not in [0,1,2]:continue
+		var data:PackedFloat32Array=yard.audit_buffers[id]
+		var out:=FileAccess.open(folder+"/sector_"+str(id)+".raw",FileAccess.WRITE)
+		out.store_buffer(data.to_byte_array());out.close();station.append({"id":id,"instances":data.size()/16})
+	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"trains":trains,"station":station},"\t"));f.close()
+	print("GEOMETRY_AUDIT ",folder," ",JSON.stringify(stats))
+	get_tree().quit()

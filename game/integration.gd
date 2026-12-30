@@ -9,7 +9,8 @@ func ck(value:bool,n:String):
 func frame(n:int):
 	for _i in n:await app.get_tree().physics_frame
 func settle():
-	for _i in 600:
+	var deadline:=Time.get_ticks_msec()+5000
+	while Time.get_ticks_msec()<deadline:
 		if not app.loading_start:return
 		await app.get_tree().process_frame
 	ck(false,"central sectors failed to become ready")
@@ -65,7 +66,7 @@ func run(scene):
 	key(KEY_F);ck(app.role=="passenger" and Rail.q(106,0)==1,"handover returns AI")
 	key(KEY_ESCAPE);await click_prefix("02");await settle()
 	ck(app.role=="driver" and app.current==1 and Rail.q(107,1)==1 and Rail.q(120,1)==0,"freight free service")
-	ck(app.fleet[0].cars.size()==3 and app.fleet[1].cars.size()==6,"articulated consists")
+	ck(app.fleet[0].cars.size()==5 and app.fleet[1].cars.size()==7,"articulated consists")
 	key(KEY_ESCAPE);await click_prefix("03");await settle()
 	ck(app.role=="passenger" and Rail.q(106,0)==1,"AI passenger service")
 	key(KEY_F8);await frame(20);key(KEY_F8)
@@ -81,7 +82,8 @@ func run(scene):
 	app.paused_local=true
 	for i in 200:app.yard.center(fposmod(i*911.,4433.628))
 	app.yard.center(2400.)
-	for _i in 400:
+	var deadline:=Time.get_ticks_msec()+5000
+	while Time.get_ticks_msec()<deadline:
 		await app.get_tree().process_frame
 		if app.yard.cells.size()==11:break
 	var coherent:=true
