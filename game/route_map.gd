@@ -14,7 +14,7 @@ func setup(a):
 	for j in 513:
 		var p:=horizontal(end*j/512.,false);lines.append(p);lo=lo.min(p);hi=hi.max(p)
 	for j in 129:
-		side.append(horizontal(lerpf(Rail.q(232)*end/32.,Rail.q(233)*end/32.,j/128.),true))
+		side.append(horizontal(lerpf(Rail.q(232)*end/Rail.q(17),Rail.q(233)*end/Rail.q(17),j/128.),true))
 func horizontal(s:float,siding:bool)->Vector2:
 	var p:=Rail.point(s,siding);return Vector2(p.x,p.z)
 func chart(v:Vector2)->Vector2:
@@ -42,13 +42,14 @@ func _draw():
 	pts.clear()
 	for p in side:pts.append(chart(p))
 	draw_polyline(pts,Color("#d5aa64"),2.,true)
-	for k in 3:
+	for k in (Rail.q(234)/2 if Rail.q(231)>=2 else Rail.q(234)):
 		var stop:=chart(horizontal(Rail.q(15,k)*.001,false))
 		draw_circle(stop,6.,Color("#f4eccb"));draw_string(font,stop+Vector2(8,-7),app.NAMES[k],HORIZONTAL_ALIGNMENT_LEFT,-1,15)
 	for i in 3:
+		if not Rail.q(241,i):continue
 		var s:=Rail.q(100,i)*.001;var pos:=chart(horizontal(s,bool(Rail.q(110,i))))
-		var color:=Color("#e79c75") if i==1 else Color("#81c5dc")
+		var color:=Color("#e79c75") if Rail.q(107,i) else Color("#81c5dc")
 		draw_circle(pos,4.,color)
 		var status: String=("ИИ" if Rail.q(106,i) else "машинист")
-		var title:String="2ТЭ25КМ" if i==1 else "ЭС2Г"
+		var title:String="2ТЭ25КМ" if Rail.q(107,i) else "ЭС2Г"
 		draw_string(font,Vector2(24,size.y-60+i*20),"%d · %s · %s · %.1f км/ч → %s"%[i+1,title,status,Rail.q(102,i)*.0036,app.NAMES[Rail.q(108,i)]],HORIZONTAL_ALIGNMENT_LEFT,-1,15,color)

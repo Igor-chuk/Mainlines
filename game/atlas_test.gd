@@ -1,0 +1,67 @@
+extends RefCounted
+const Rail=preload("res://rail.gd")
+var a
+var passed:=0
+var failed:Array=[]
+static func run(scene):
+	var r=load("res://atlas_test.gd").new();await r.dispatch(scene)
+func ck(v:bool,n:String):
+	if v:passed+=1
+	else:failed.append(n);printerr("FAIL_ATLAS ",n)
+func settle():
+	var deadline:=Time.get_ticks_msec()+12000
+	while a.loading_start and Time.get_ticks_msec()<deadline:await a.get_tree().process_frame
+	ck(not a.loading_start,"resident streaming centre before play")
+func dispatch(scene):
+	a=scene
+	for _j in 8:await a.get_tree().process_frame
+	var id:=Rail.q(231)
+	if a.args.has("--transfer-test"):
+		if not a.get_tree().has_meta("atlas_transfer_in"):
+			ck(id==6 and Rail.q(240)==1,"Polish approach sandbox on 1435")
+			a.start_role("ride");await settle()
+			for i in 2000:
+				Rail.q(1,30)
+				if Rail.q(113,0)==1 and Rail.q(105,0) and Rail.q(160,0)==54:break
+			a.fleet[0].update(1.);a.inside=Rail.q(33,0)*.001;a._access()
+			ck(a.role=="platform" and Rail.q(235,a.platform)==3,"ride Warsaw → Brest, exit onto shared platform")
+			a.atlas.show();a.atlas.picker.select(3);a.atlas.sandbox.button_pressed=false;a.atlas.refresh()
+			a.get_tree().set_meta("atlas_transfer_in",{"ok":failed.is_empty(),"min":(Rail.q(216)+int(Rail.q(20)/3600))%1440})
+			a.atlas.transfer();return
+		var phase:Dictionary=a.get_tree().get_meta("atlas_transfer_in")
+		for _j in 10:await a.get_tree().process_frame
+		ck(phase.ok,"arrived by actual train, not a city button")
+		ck(id==3 and Rail.q(237)==1520 and Rail.q(238)==2 and not Rail.q(240),"transfer to different gauge/power, strict profile")
+		ck(a.role=="platform" and Rail.q(235,a.platform)==3 and Rail.q(216)==int(phase.min),"same city and time after changing operator")
+		ck(Rail.q(107,0)==1 and Rail.q(241,0)==1,"diesel replacement on AC, no wrong ES2G")
+		end("TRANSFER",{"town":a.NAMES[a.platform],"gauge":Rail.q(237),"start_minute":Rail.q(216)});return
+	ck(id>=2 and a.NAMES.size()==Rail.q(234),"native station graph used by GUI")
+	a.atlas.show();ck(a.atlas.picker.item_count==9 and a.atlas.panel.visible,"ordinary atlas lists all nine worlds");a.atlas.hide()
+	if not Rail.q(241,0):
+		a.start_role("electric");ck(not a.started and Rail.q(21)==-1,"strict incompatible cab cannot start")
+		a.start_role("walk");await settle()
+		ck(a.role=="platform" and a.fleet[0].cars.is_empty() and a.fleet[1].cars.is_empty(),"strict Polish platform has no false vehicles")
+		end("ATLAS_WALK",{"map":id,"gauge":Rail.q(237)});return
+	a.start_role("ride");await settle()
+	ck(a.role=="passenger" and a.fleet[0].cars.size()==Rail.q(30,Rail.q(107,0)),"real selected stock built")
+	var pos0:Vector3=a.fleet[0].cars[0].global_position
+	var rows:Array=[];var maxgap:=0.;var prior:=Rail.q(114,0)*.001
+	var hits:Dictionary={};var origin:=Rail.q(235,0)
+	for i in 3600:
+		Rail.q(1,60);var dist:=Rail.q(114,0)*.001;maxgap=maxf(maxgap,dist-prior);prior=dist
+		if Rail.q(111,0) and Rail.q(109,0):
+			var k:=Rail.q(113,0)
+			if k>=0 and not hits.has(k):hits[k]=true;rows.append(a.NAMES[k])
+		if i%12==0:
+			a.fleet[0].update(1.);a.yard.center(a._focus())
+			await a.get_tree().process_frame
+		if hits.has(Rail.q(234)/2-1):break
+	var final:=int(Rail.q(113,0));ck(final==Rail.q(234)/2-1,"reached far terminal in scheduled physical simulation")
+	ck(rows.size()==Rail.q(234)/2-1 and maxgap<55.,"no station skips and continuous metre progression")
+	ck(pos0.distance_to(a.fleet[0].cars[0].global_position)>900.,"actual visual train moved in scene world")
+	ck(a.yard.failures==0 and a.yard.loaded_count>10 and a.yard.N==Rail.q(17),"route streamed from real graph, not old 32 sectors")
+	ck(Rail.q(24)==0 and Rail.q(37)==0 and Rail.q(116,0)==0,"no conflicts or skipped stops")
+	var snapshot:=Rail.pack_world();ck(a.desk.save_world(),"atlas slot saved");Rail.q(1,120);ck(a.desk.load_world() and Rail.pack_world()==snapshot,"actual route and stock restored exactly")
+	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":"diesel" if Rail.q(107,0) else "ES2G"})
+func end(title:String,data:Dictionary):
+	data["checks"]=passed;data["failed"]=failed;print("MAINLINES_"+title+" "+JSON.stringify(data));a.get_tree().quit(0 if failed.is_empty() else 31)

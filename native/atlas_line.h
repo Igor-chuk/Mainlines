@@ -1,0 +1,60 @@
+#include "atlas_catalog.h"
+constexpr int CORRIDORS=sizeof(network)/sizeof(Corridor);
+int active_stops=3,station_nodes[24]{},spawn_station[3]={0,1,2};
+int atlas_region=3,atlas_power=1,atlas_gauge=1520,station_side=1;
+bool adaptation=false;
+struct AtlasRoute{
+ std::vector<MVec> shape;std::vector<double> sd;std::vector<double> skm;std::vector<int> townids;
+ std::vector<double> outward,backtrack;std::vector<MVec> sample;double length=0,grid=1,far_marker=0;int id=0;
+ void add(MVec p){if(!shape.empty()){double ds=norm(p-shape.back());if(ds<1e-6)return;length+=ds;}shape.push_back(p);sd.push_back(length);}
+ void apron_turn(MVec p,MVec t,MVec n){
+  // Fictional continuous balloon beyond the terminal. The running lines are 11 m apart.
+  constexpr double sep=22.,rad=145.,reach=630.;
+  for(int j=1;j<=140;j++)add(p+t*(j*reach/140.));
+  MVec e=p+t*reach;for(int j=1;j<=320;j++){double a=pi*j/320.;add(e+t*(rad*std::sin(a))+n*(rad*(1-std::cos(a))));}
+  for(int j=1;j<=160;j++){double u=j/160.,h=u*u*(3-2*u);add(e-t*(u*reach)+n*(2*rad+(sep-2*rad)*h));}
+ }
+ void build(int k){
+  *this=AtlasRoute{};id=k;auto& route=network[k];
+  std::vector<MVec> anchors;std::vector<int> nodes;
+  MVec cur{0,0};anchors.push_back(cur);nodes.push_back(route.nodes[0]);
+  for(int i=1;i<route.n;i++){auto a=towns[route.nodes[i-1]],b=towns[route.nodes[i]];
+   MVec d=normalized({(b.lon-a.lon)*std::cos((a.lat+b.lat)*.5*pi/180.),-(b.lat-a.lat)}),n{-d.z,d.x};
+   double span=route.legs[i-1];anchors.push_back(cur+d*(span*.47)+n*((i%2?1:-1)*std::min(205.,span*.095)));nodes.push_back(-1);
+   cur=cur+d*span;anchors.push_back(cur);nodes.push_back(route.nodes[i]);}
+  const int m=anchors.size();std::vector<MVec> tang(m);
+  for(int i=0;i<m;i++)tang[i]=i==0?normalized(anchors[1]-anchors[0]):i==m-1?normalized(anchors[i]-anchors[i-1]):normalized(normalized(anchors[i]-anchors[i-1])+normalized(anchors[i+1]-anchors[i]));
+  std::vector<MVec> spine;std::vector<int> marks;std::vector<int> markids;
+  auto seg=[&](MVec a,MVec b){int count=std::max(1,int(std::ceil(norm(b-a)/3.)));for(int j=0;j<count;j++)spine.push_back(a+(b-a)*(double(j)/count));};
+  seg(anchors[0]-tang[0]*220.,anchors[0]-tang[0]*108.);
+  for(int i=0;i<m;i++){MVec a=anchors[i],t=tang[i];double wi=nodes[i]<0?7.:108.;
+   seg(a-t*wi,a);if(nodes[i]>=0){marks.push_back(int(spine.size()));markids.push_back(nodes[i]);}seg(a,a+t*wi);
+   if(i+1<m){double wj=nodes[i+1]<0?7.:108.;MVec start=a+t*wi,end=anchors[i+1]-tang[i+1]*wj;double chord=norm(end-start);int count=int(std::ceil(chord/3.));
+    for(int j=0;j<count;j++){double u=double(j)/count,v=u*u,v3=u*v;spine.push_back(start*(2*v3-3*v+1)+t*(chord*(v3-2*v+u))+end*(-2*v3+3*v)+tang[i+1]*(chord*(v3-v)));}}}
+  seg(anchors.back()+tang.back()*108.,anchors.back()+tang.back()*220.);spine.push_back(anchors.back()+tang.back()*220.);
+  for(int i=0;i<int(spine.size());i++){add(spine[i]);outward.push_back(length);auto it=std::find(marks.begin(),marks.end(),i);if(it!=marks.end()){skm.push_back(length+72.);townids.push_back(markids[it-marks.begin()]);}}
+  far_marker=skm.back();
+  auto last=tang.back(),first=tang.front();apron_turn(spine.back(),last,{-last.z,last.x});
+  backtrack.resize(spine.size());for(int i=int(spine.size())-1;i>=0;i--){MVec d=normalized(spine[std::min(i+1,int(spine.size())-1)]-spine[std::max(i-1,0)]);add(spine[i]+MVec{-d.z,d.x}*22.);backtrack[i]=length;auto it=std::find(marks.begin(),marks.end(),i);
+   if(it!=marks.end()){skm.push_back(length+72.);townids.push_back(markids[it-marks.begin()]);}}
+  apron_turn(shape.back(),first*(-1.),{first.z,-first.x});add(shape.front());
+  // O(1) metre lookup for render workers and fixed step physics.
+  int samples=int(std::ceil(length/2.5));grid=length/samples;sample.resize(samples+1);size_t hi=1;
+  for(int j=0;j<samples;j++){double x=j*grid;while(hi+1<sd.size()&&sd[hi]<x)hi++;double w=(x-sd[hi-1])/(sd[hi]-sd[hi-1]);sample[j]=shape[hi-1]+(shape[hi]-shape[hi-1])*w;}sample[samples]=sample.front();
+ }
+ double opposite(double s)const{if(s>=outward.front()&&s<=outward.back()){size_t i=std::min(outward.size()-1,size_t(std::lower_bound(outward.begin(),outward.end(),s)-outward.begin()));return backtrack[i];}
+ if(s>=backtrack.back()&&s<=backtrack.front()){size_t i=std::min(backtrack.size()-1,size_t(std::lower_bound(backtrack.begin(),backtrack.end(),s,std::greater<double>())-backtrack.begin()));return outward[i];}return -1;}
+ MVec at(double s)const{s=std::fmod(s,length);if(s<0)s+=length;double x=s/grid;size_t i=std::min(sample.size()-2,size_t(x));return sample[i]+(sample[i+1]-sample[i])*(x-i);}
+}atlas;
+void configure_world(int id,bool adapt=false){
+ adaptation=adapt&&id>=2;layout=id;
+ if(id<2){NB=32;active_stops=3;station_side=1;atlas_region=3;atlas_power=1;atlas_gauge=1520;for(int i=0;i<3;i++){spawn_station[i]=i;station_nodes[i]=-1;}choose_layout(id);return;}
+ const auto&r=network[id-2];atlas.build(id-2);L=atlas.length;active_stops=atlas.skm.size();atlas_region=r.region;atlas_power=r.power;atlas_gauge=r.gauge;
+ NB=std::min(MAX_BLOCKS,int(std::ceil(L/190.)));BL=L/NB;
+ for(int i=0;i<active_stops;i++){stations[i]=atlas.skm[i];station_nodes[i]=atlas.townids[i];}
+ spawn_station[0]=0;spawn_station[1]=std::max(1,r.n/2);spawn_station[2]=std::min(active_stops-1,r.n+1);station_side=spawn_station[1];
+ side_b=std::max(0,int(stations[station_side]/BL)-2);side_e=std::min(NB,side_b+5);SPLIT=side_b*BL;MERGE=side_e*BL;
+}
+int compatibility(int kind){return (atlas_gauge!=1520?1:0)|(!kind&&atlas_power!=1?2:0);}
+int roster(int i){return i==1||(!adaptation&&compatibility(0)!=0)?1:0;}
+bool enabled_train(int i){return adaptation||compatibility(roster(i))==0;}

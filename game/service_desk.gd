@@ -4,9 +4,9 @@ const SAVE_BASE="user://mainlines-world-v1.sav"
 const PLAN_BASE="user://mainlines-service-v1.json"
 const DEFAULT={"version":1,"seed":417,"train":"electric","stops":7,"dwell":15,"start":462,"load":100,"demand":1,"weather":0,"wagons":5}
 var SAVE:String:
-	get:return SAVE_BASE.replace("v1",("moscow-v1" if Rail.q(231) else "ring-v1"))
+	get:return SAVE_BASE.replace("v1",slot_tag())
 var PLAN:String:
-	get:return PLAN_BASE.replace("v1",("moscow-v1" if Rail.q(231) else "ring-v1"))
+	get:return PLAN_BASE.replace("v1",slot_tag())
 var scenario:=DEFAULT.duplicate()
 var ticket_from:=-1
 var ticket_to:=-1
@@ -18,13 +18,19 @@ var launch_button:Button
 var status:Label
 var app
 
+func slot_tag()->String:
+	return "ring-v1" if Rail.q(231)==0 else "moscow-v1" if Rail.q(231)==1 else "atlas-%d-%d-v1"%[Rail.q(231),Rail.q(240)]
+func default_plan()->Dictionary:
+	var p:=DEFAULT.duplicate();p.stops=(1<<Rail.q(234))-1
+	p.train="walk" if not Rail.q(241,0) else "freight" if Rail.q(107,0) else "electric"
+	return p
 func check(p:Dictionary)->bool:
 	for k in DEFAULT:
 		if not p.has(k):return false
-	if p.size()!=DEFAULT.size() or typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
+	if (p.size()!=DEFAULT.size() and not (p.size()==DEFAULT.size()+1 and typeof(p.get("freight_schedule"))==TYPE_BOOL)) or typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
 	for k in ["version","seed","stops","dwell","start","load","demand","weather","wagons"]:
 		if typeof(p[k]) not in [TYPE_INT,TYPE_FLOAT] or float(p[k])!=floor(float(p[k])):return false
-	return p.version==1 and p.wagons>=0 and p.wagons<=9 and 40.0+14.6*p.wagons<=174. and p.seed>=1 and p.seed<=2147483647 and int(p.stops) in [3,5,6,7] and p.dwell>=5 and p.dwell<=90 and p.start>=0 and p.start<1440 and p.load>=10 and p.load<=100 and p.demand>=0 and p.demand<=2 and p.weather>=0 and p.weather<=2
+	return p.version==1 and p.wagons>=0 and p.wagons<=9 and 40.0+14.6*p.wagons<=174. and p.seed>=1 and p.seed<=2147483647 and int(p.stops)>=3 and int(p.stops)<(1<<Rail.q(234)) and (int(p.stops)&(int(p.stops)-1))!=0 and p.dwell>=5 and p.dwell<=90 and p.start>=0 and p.start<1440 and p.load>=10 and p.load<=100 and p.demand>=0 and p.demand<=2 and p.weather>=0 and p.weather<=2
 func apply(p:Dictionary)->bool:
 	if not check(p) or Rail.q(20)!=0:return false
 	for pair in [[215,p.seed],[210,p.demand],[211,p.stops],[212,p.dwell],[213,p.start],[227,p.wagons],[214,p.load],[6,p.weather]]:
@@ -33,8 +39,8 @@ func apply(p:Dictionary)->bool:
 	return true
 func begin_ticket(origin:int):
 	ticket_from=origin;ticket_done=false
-	for off in [1,2]:
-		var dest:int=(origin+int(off))%3
+	for off in range(1,Rail.q(234)):
+		var dest:int=(origin+int(off))%Rail.q(234)
 		if Rail.q(217)&(1<<dest):ticket_to=dest;return
 func exited(k:int):
 	if k==ticket_to and not ticket_done:ticket_done=true;app.panel.notice("Поездка завершена: "+app.NAMES[k])
@@ -47,11 +53,20 @@ func setup(a):
 	add_label(body,"Создай рейс и проедь его по своим условиям.",16)
 	var grid:=GridContainer.new();grid.columns=2;body.add_child(grid)
 	pick(grid,"train","Режим",["ЭС2Г / расписание","2ТЭ25КМ / свободный","Пассажир / билет","Пешком"],["electric","freight","ride","walk"])
-	pick(grid,"stops","Остановки электричек",["Все три",app.NAMES[0]+" → "+app.NAMES[1],app.NAMES[0]+" → "+app.NAMES[2],app.NAMES[1]+" → "+app.NAMES[2]],[7,3,5,6])
+	var ns:=Rail.q(234)
+	if ns==3:
+		pick(grid,"stops","Остановки электричек",["Все три",app.NAMES[0]+" → "+app.NAMES[1],app.NAMES[0]+" → "+app.NAMES[2],app.NAMES[1]+" → "+app.NAMES[2]],[7,3,5,6])
+	else:
+		var all:=(1<<ns)-1;var express:=0;var end_mask:=(1<<(ns/2))|(1<<(ns/2-1))|(1<<(ns-1))|1
+		for i in ns/2:
+			if i%2==0 or i==ns/2-1:express|=(1<<i)|(1<<(ns-1-i))
+		pick(grid,"stops","Остановки электричек",["Все города","Через город","Только конечные"],[all,express,end_mask])
+
 	number(grid,"dwell","Стоянка по расписанию, с",5,90)
 	number(grid,"start","Начало суток, минуты от 00:00",0,1439)
 	number(grid,"wagons","Хопперы за двумя секциями",0,9)
 	number(grid,"load","Загрузка вагонов, %",10,100)
+	pick(grid,"freight_schedule","Грузовой рейс",["Свободный","Работа по расписанию"],[false,true])
 	pick(grid,"demand","Пассажиропоток",["Без пассажиров","Обычный","Час пик"],[0,1,2])
 	pick(grid,"weather","Погода",["Ясно","Дождь","Снег"],[0,1,2])
 	number(grid,"seed","Зерно сценария",1,2147483647)
@@ -90,7 +105,7 @@ func setup(a):
 		app.link.leave()
 		status.text="Одиночный режим")
 	button(body,"Закрыть",hide);status=add_label(body,"",15);status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	populate(DEFAULT)
+	scenario=default_plan();populate(scenario)
 func add_label(n:Control,t:String,size:int)->Label:
 	var l:=Label.new();l.text=t;l.add_theme_font_size_override("font_size",size);n.add_child(l);return l
 func button(n:Control,t:String,cb:Callable)->Button:
@@ -104,17 +119,18 @@ func collect()->Dictionary:
 	var p:=DEFAULT.duplicate()
 	for k in ctrl:
 		var b=ctrl[k];p[k]=b.get_meta("values")[b.selected] if b is OptionButton else int(b.value)
+	if not bool(p.get("freight_schedule",false)):p.erase("freight_schedule")
 	return p
 func populate(p:Dictionary):
 	for k in ctrl:
 		var b=ctrl[k]
-		if b is OptionButton:b.select(b.get_meta("values").find(p[k]))
+		if b is OptionButton:b.select(b.get_meta("values").find(p.get(k,false)))
 		else:b.value=p[k]
 	preview()
 func preview():
 	if not summary:return
 	var p:=collect();var names:=PackedStringArray()
-	for i in 3:
+	for i in (Rail.q(234)/2 if Rail.q(231)>=2 else Rail.q(234)):
 		if int(p.stops)&(1<<i):names.append(app.NAMES[i])
 	summary.text="%02d:%02d · %s · %d хоп. · %.1f м / 174 м · %.1f т"%[int(p.start)/60,int(p.start)%60," → ".join(names),p.wagons,40.+14.6*p.wagons,(288000.+p.wagons*(8400.+566.*p.load))/1000.]
 func show():
@@ -154,10 +170,10 @@ func load_world()->bool:
 	if typeof(p)!=TYPE_DICTIONARY:return false
 	for k in ["version","scenario","role","current","platform","pos","outside","ticket","world"]:
 		if not p.has(k):return false
-	if p.version!=1 or typeof(p.scenario)!=TYPE_DICTIONARY or not check(p.scenario) or p.role not in ["driver","passenger","platform"] or typeof(p.current)!=TYPE_INT or p.current not in [0,1,2] or p.platform not in [0,1,2] or typeof(p.pos)!=TYPE_ARRAY or p.pos.size()!=8 or typeof(p.ticket)!=TYPE_ARRAY or p.ticket.size()!=3 or typeof(p.world)!=TYPE_PACKED_BYTE_ARRAY:return false
+	if p.version!=1 or typeof(p.scenario)!=TYPE_DICTIONARY or not check(p.scenario) or p.role not in ["driver","passenger","platform"] or typeof(p.current)!=TYPE_INT or p.current not in [0,1,2] or (typeof(p.platform)!=TYPE_INT or p.platform<0 or p.platform>=Rail.q(234)) or typeof(p.pos)!=TYPE_ARRAY or p.pos.size()!=8 or typeof(p.ticket)!=TYPE_ARRAY or p.ticket.size()!=3 or typeof(p.world)!=TYPE_PACKED_BYTE_ARRAY:return false
 	for x in p.pos:
 		if typeof(x) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(x)) or absf(float(x))>100000:return false
-	if p.ticket[0] not in [-1,0,1,2] or p.ticket[1] not in [-1,0,1,2] or typeof(p.ticket[2])!=TYPE_BOOL:return false
+	if (typeof(p.ticket[0])!=TYPE_INT or p.ticket[0]< -1 or p.ticket[0]>=Rail.q(234)) or (typeof(p.ticket[1])!=TYPE_INT or p.ticket[1]< -1 or p.ticket[1]>=Rail.q(234)) or typeof(p.ticket[2])!=TYPE_BOOL:return false
 	if not Rail.unpack_world(p.world):return false
 	if Rail.q(224)>=0:Rail.q(225,-1)
 	scenario=p.scenario;ticket_from=p.ticket[0];ticket_to=p.ticket[1];ticket_done=p.ticket[2];app.current=p.current;app.platform=p.platform;app.role=p.role

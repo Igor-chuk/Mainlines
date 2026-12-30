@@ -17,6 +17,7 @@ func node_mesh(parent:Node3D,m:Mesh)->MeshInstance3D:
 	var mesh:=MeshInstance3D.new();mesh.mesh=m;parent.add_child(mesh);return mesh
 func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 	train_id=id;kind=Rail.q(107,id)
+	if not Rail.q(241,id):return
 	var n:int=Rail.q(30,kind)
 	for j in n:
 		var len:float=Rail.q(31,(kind<<4)|j)*.001
@@ -69,6 +70,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		audits.append({"mesh":design.mesh,"glass":design.glass,"kind":kind,"j":j,"reversed":reversed,"len":len,"back":back})
 	door_stops.sort()
 func update(alpha:float):
+	if not Rail.q(241,train_id):return
 	var head:=Rail.lead_s(train_id,alpha)
 	var side:=bool(Rail.q(110,train_id))
 	for j in cars.size():
@@ -82,12 +84,12 @@ func update(alpha:float):
 		body_frames[j].transform=Transform3D(roll,pivot-roll*pivot)
 	for b in bogies:
 		var s:float=head-b.back
-		b.frame.transform=Transform3D(Rail.rail_basis(s,side),Rail.point(s,side))
+		b.frame.transform=Transform3D(Rail.rail_basis(s,side).scaled_local(Vector3(float(Rail.q(237))/1520.0,1.,1.)),Rail.point(s,side))
 	var mask:=Rail.q(156,train_id)
 	var progress:=Rail.q(160,train_id)/54.
 	var platform:=Rail.q(155,train_id)
 	for d in doors:
-		var opening:bool=bool(mask&(1<<int(d.index))) and d.lr==(1. if side and platform==1 else -1.)
+		var opening:bool=bool(mask&(1<<int(d.index))) and d.lr==(1. if side and platform==Rail.q(243) else -1.)
 		# Fixed-step monotone door motion, interpolated at the draw interval by real elapsed time.
 		d.travel=progress if opening else minf(float(d.travel),progress)
 		d.obj.position.z=d.base+d.dir*.73*float(d.travel)

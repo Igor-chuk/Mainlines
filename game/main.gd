@@ -7,10 +7,11 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.3.0-service-desk"
+const BLOCK="0.3.1-network-atlas"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
+var atlas=preload("res://atlas_desk.gd").new()
 var route_map=preload("res://route_map.gd").new()
 var crowd=preload("res://platform_crowd.gd").new()
 var link=preload("res://room.gd").new()
@@ -72,8 +73,13 @@ func _ready():
 			printerr("No native rail class: ",status)
 			get_tree().quit(17)
 			return
-	Rail.q(230,int(get_tree().get_meta("mainlines_layout",int(args.has("--moscow-route")))))
-	if Rail.q(231):NAMES=["Стрешнево","Ростокино","Угрешская"];route_name="Москва · кольцевой экспресс"
+	atlas.read_data()
+	var map_arg:=int(args.has("--moscow-route"))
+	for opt in args:
+		if opt.begins_with("--atlas="):map_arg=clampi(opt.get_slice("=",1).to_int(),0,atlas.data.lines.size()+1)
+	if args.has("--sandbox-stock") and map_arg>=2:map_arg+=256
+	Rail.q(230,int(get_tree().get_meta("mainlines_layout",map_arg)))
+	NAMES=atlas.names(Rail.q(231));route_name=atlas.title(Rail.q(231))
 	process_priority=10
 	recent_frames.resize(600)
 	Geom.audit=args.has("--geometry-inspect")
@@ -95,13 +101,18 @@ func _ready():
 	_signage()
 	cam=Camera3D.new();cam.near=.10;cam.far=3500;cam.fov=65;add_child(cam)
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
-	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);route_map.setup(self)
+	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);atlas.setup(self);route_map.setup(self)
 	add_child(crowd);crowd.setup()
 	yard.center(Rail.q(100,0)*.001)
 	_set_weather(0)
 	_menu_view()
 	_ui(0.)
+	if get_tree().has_meta("rail_transfer"):
+		var transfer:Dictionary=get_tree().get_meta("rail_transfer");get_tree().remove_meta("rail_transfer")
+		call_deferred("_arrive_transfer",transfer)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--atlas-test") or args.has("--transfer-test"):
+		var module=preload("res://atlas_test.gd");module.run.call_deferred(self);return
 	if args.has("--switch-test") or args.has("--stage3-test") or args.has("--room-host-test") or args.has("--room-client-test") or args.has("--room-denied-test"):
 		var module=preload("res://duty_test.gd");module.run.call_deferred(self);return
 	if args.has("--vehicle-frames") or args.has("--vehicle-poses"):
@@ -126,7 +137,7 @@ func _world():
 	sun=DirectionalLight3D.new();add_child(sun);sun.rotation_degrees=Vector3(-39,-28,0);sun.shadow_enabled=true;sun.light_energy=1.27;sun.light_color=Color("#ffe6b7")
 	sun.directional_shadow_max_distance=180
 	var ground:=MeshInstance3D.new()
-	var gm:=BoxMesh.new();gm.size=Vector3(7200,1.0,7200)
+	var gm:=BoxMesh.new();gm.size=Vector3(135000,1.,135000) if Rail.q(231)>=2 else Vector3(7200,1.0,7200)
 	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
 	ground.mesh=gm;ground.position=Vector3(0,-3.55,0) if Rail.q(231) else Vector3(260,-3.55,-700);add_child(ground)
 	if Rail.q(231):return # No invented mountain wall cutting through the urban route.
@@ -157,11 +168,11 @@ func _signage():
 		var s:float=i*Rail.q(14)*.001/Rail.q(17)
 		for side in ([false,true] if i>Rail.q(232) and i<=Rail.q(233) else [false]):
 			var base=Node3D.new();base.transform=Rail.transform_at(s-.8,side);add_child(base);base.translate_object_local(Vector3(2.6,0,0))
-			var p:=MeshInstance3D.new();p.mesh=pole;p.position.y=1.88;base.add_child(p)
-			var b:=MeshInstance3D.new();b.mesh=signalbox;b.material_override=polem;b.position.y=3.65;base.add_child(b)
-			var l:=MeshInstance3D.new();l.mesh=lamp;l.position=Vector3(0,3.73,.14);l.material_override=sign_mats[2];base.add_child(l)
+			var p:=MeshInstance3D.new();p.mesh=pole;p.visibility_range_end=650.;p.position.y=1.88;base.add_child(p)
+			var b:=MeshInstance3D.new();b.mesh=signalbox;b.visibility_range_end=650.;b.material_override=polem;b.position.y=3.65;base.add_child(b)
+			var l:=MeshInstance3D.new();l.mesh=lamp;l.visibility_range_end=700.;l.position=Vector3(0,3.73,.14);l.material_override=sign_mats[2];base.add_child(l)
 			signals.append({"index":i,"side":side,"lamp":l,"last":-1})
-	for k in 3:
+	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
 		for off in [-58.,2.]:
 			var label:=Label3D.new();label.text=NAMES[k].to_upper();label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.05);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
@@ -169,9 +180,9 @@ func _refresh_lights():
 	for sig in signals:
 		var k:int=sig.index
 		var snd:bool=sig.side
-		var base:int=k+32 if k>=Rail.q(232) and k<Rail.q(233) and snd else k
-		var k2:int=posmod(k+1,32)
-		var next:int=k2+32 if k2>=Rail.q(232) and k2<Rail.q(233) and snd else k2
+		var base:int=k+Rail.q(17) if k>=Rail.q(232) and k<Rail.q(233) and snd else k
+		var k2:int=posmod(k+1,Rail.q(17))
+		var next:int=k2+Rail.q(17) if k2>=Rail.q(232) and k2<Rail.q(233) and snd else k2
 		var c:=0 if Rail.q(28,base)>=0 else 1 if Rail.q(28,next)>=0 else 2
 		if sig.last!=c:sig.lamp.material_override=sign_mats[c];sig.last=c
 func _set_weather(n:int):
@@ -193,46 +204,59 @@ func _guest_lobby():
 	for t in fleet:t.update(1.)
 	yard.center(Rail.q(100,0)*.001);_menu_view();panel.set_menu(true);panel.loading.hide();panel.notice("Комната закрыта. Твой одиночный слот не изменён.")
 	# set_menu replaces the first button during play; rebuild the normal main menu.
-	get_tree().set_meta("mainlines_layout",Rail.q(231));yard.finish();get_tree().call_deferred("reload_current_scene")
+	get_tree().set_meta("mainlines_layout",Rail.q(231)+(256 if Rail.q(240) else 0));yard.finish();get_tree().call_deferred("reload_current_scene")
 func change_layout():
+	load_line(1-Rail.q(231) if Rail.q(231)<2 else 1,false)
+func load_line(id:int,adapter:bool=false,town:int=-1):
 	if link.mode!="solo":panel.notice("Заверши комнату перед сменой участка");return
 	if started and not desk.save_world():panel.notice("Не удалось сохранить рейс перед сменой участка");return
-	var id:=1-Rail.q(231)
-	get_tree().set_meta("mainlines_layout",id)
-	yard.finish()
-	get_tree().call_deferred("reload_current_scene")
+	if town>=0:get_tree().set_meta("rail_transfer",{"town":town,"minute":(Rail.q(216)+int(Rail.q(20)/3600))%1440})
+	get_tree().set_meta("mainlines_layout",id+(256 if adapter and id>=2 else 0))
+	yard.finish();get_tree().call_deferred("reload_current_scene")
+func _arrive_transfer(info:Dictionary):
+	var plan:Dictionary=desk.default_plan();plan.start=int(info.minute);plan.train="walk";start_role("walk",plan)
+	for i in Rail.q(234):
+		if Rail.q(235,i)==int(info.town):
+			platform=i;walk_s=Rail.q(15,i)*.001-12.;walk_l=-3.6;yard.center(_focus());_update_cam(1.)
+			panel.notice("Пересадка: "+NAMES[i]+" · "+route_name);return
 func sync_consist():
-	if fleet.size()!=3 or fleet[1].cars.size()==Rail.q(30,1):return
-	var old=fleet[1]
-	for c in old.cars:c.queue_free()
-	for b in old.bogies:b.frame.queue_free()
-	var t=Stock.new();t.build(self,1,yard.voxel);fleet[1]=t;t.update(1.)
+	if fleet.size()!=3:return
+	for i in 3:
+		var expected:=Rail.q(30,Rail.q(107,i)) if Rail.q(241,i) else 0
+		if fleet[i].cars.size()==expected and fleet[i].kind==Rail.q(107,i):continue
+		var old=fleet[i]
+		for c in old.cars:c.queue_free()
+		for b in old.bogies:b.frame.queue_free()
+		var t=Stock.new();t.build(self,i,yard.voxel);fleet[i]=t;t.update(1.)
 func start_role(mode:String,plan:Dictionary={}):
 	if link.mode!="solo":panel.notice("Заверши сетевую комнату перед сменой сценария");return
+	if (mode=="electric" and (Rail.q(107,0)!=0 or not Rail.q(241,0))) or (mode in ["freight","ride"] and not Rail.q(241,1)):
+		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
 	if recording:finish_record()
 	automated_time=0.;elapsed_us=0;last_us=0
 	Rail.q(0)
-	var use_plan:Dictionary=desk.DEFAULT.duplicate() if plan.is_empty() else plan.duplicate()
+	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
 	use_plan.train=mode
 	if not desk.apply(use_plan):return
 	sync_consist()
 	_set_weather(Rail.q(22))
-	current=1 if mode=="freight" else 0
+	current=1 if mode=="freight" and Rail.q(107,0)==0 else 0
 	if mode in ["ride","walk"] and not (Rail.q(217)&1):current=2
-	platform=current
+	platform=Rail.q(242,current)
 	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear()
 	role=mode
 	if role=="electric" or role=="freight":
 		Rail.q(2,current)
-		Rail.q(8,int(role=="electric"))
+		Rail.q(8,int(role=="electric" or bool(use_plan.get("freight_schedule",false))))
 		role="driver"
 	elif role=="ride":
-		role="passenger";desk.begin_ticket(platform)
+		role="passenger"
+		if not Rail.q(107,current):desk.begin_ticket(platform)
 	else:
 		role="platform"
-	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if current!=1 else 3.0)
-	walk_l=11.6 if platform==1 and bool(Rail.q(110,current)) else -3.6
-	inside=float(fleet[current].door_stops[0]) if current!=1 else 3.0
+	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if Rail.q(107,current)==0 and not fleet[current].door_stops.is_empty() else 3.0)
+	walk_l=11.6 if platform==Rail.q(243) and bool(Rail.q(110,current)) else -3.6
+	inside=float(fleet[current].door_stops[0]) if Rail.q(107,current)==0 and not fleet[current].door_stops.is_empty() else 3.0
 	inside_l=0.
 	yaw_look=0;pitch_look=0;outside=false
 	panel.set_menu(false)
@@ -258,6 +282,7 @@ func quit_game():
 	_drain_profile(true)
 	get_tree().quit()
 func _key(k:int):
+	if k==KEY_F10:atlas.show();return
 	if k==KEY_F2:desk.show();return
 	if k==KEY_F3:route_map.show_map();return
 	if k==KEY_F5:panel.notice("Мир сохранён" if desk.save_world() else "Сохраняет только хозяин активного мира");return
@@ -318,12 +343,12 @@ func _seat():
 		if inside>(float(fleet[current].door_stops[0])+1. if Rail.q(107,current)==0 else 4.6):panel.notice("Пройди в голову состава");return
 		if not Rail.q(2,current):panel.notice("Дождись остановки");return
 		role="driver";outside=false;panel.notice("Кабина принята")
-func _open_side(i:int,k:int)->float:return 1. if bool(Rail.q(110,i)) and k==1 else -1.
+func _open_side(i:int,k:int)->float:return 1. if bool(Rail.q(110,i)) and k==Rail.q(243) else -1.
 func _access():
 	if role=="driver":panel.notice("Сначала F: передать кабину ИИ");return
 	if role=="platform":
 		for i in 3:
-			if Rail.q(155,i)!=platform or Rail.q(102,i)>80:continue
+			if not Rail.q(241,i) or Rail.q(155,i)!=platform or Rail.q(102,i)>80:continue
 			if Rail.q(107,i)==0 and not Rail.q(105,i):continue
 			var side:=_open_side(i,platform)
 			if side*walk_l<=0.:continue
@@ -447,7 +472,7 @@ func _process(delta):
 		yard.center(_focus())
 		visit[yard.focus]=true
 	yard.pump()
-	if loading_start and not paused_local and yard.cells.has(yard.focus) and yard.cells.has(posmod(yard.focus-1,32)) and yard.cells.has(posmod(yard.focus+1,32)):
+	if loading_start and not paused_local and yard.cells.has(yard.focus) and yard.cells.has(posmod(yard.focus-1,Rail.q(17))) and yard.cells.has(posmod(yard.focus+1,Rail.q(17))):
 		loading_start=false;panel.loading.hide();last_us=0
 	if started and not loading_start and not paused_local and not yard.cells.has(yard.focus):center_miss+=1
 	if now>=next_hud:
@@ -471,6 +496,7 @@ func _ui(dt):
 		line+="  ·  %02d:%02d"%[(due/3600)%24,(due/60)%60]
 	if Rail.q(111,current) and k>=0:line="Стоянка: "+NAMES[k]+"   ·   отправление через %d с"%ceili(Rail.q(112,current)/60.)
 	var tag:String={"menu":"ПОЛИГОН","driver":"КАБИНА","passenger":"ПАССАЖИР","platform":"ПЛАТФОРМА"}.get(role,"ПОЛИГОН")
+	if role=="passenger" and Rail.q(107,current):tag="ПОПУТЧИК В КАБИНЕ"
 	var text:= "W/S тяга  ·  D/A тормоз  ·  O двери\nV вид  ·  F1 помощь  ·  Esc пауза"
 	if role=="platform":text="WASD идти  ·  Мышь осмотр\nE сесть у открытой двери  ·  F1 помощь"
 	if role=="driver" and v>Rail.q(118,current)*.0036+1.:line+="   •   ПРЕВЫШЕНИЕ"
@@ -485,7 +511,7 @@ func _ui(dt):
 		text+="\nБилет: "+NAMES[desk.ticket_from]+" → "+NAMES[desk.ticket_to]+(" · пройден" if desk.ticket_done else "")
 	if role!="menu":line+=" · "+("ждут %d"%Rail.q(219,platform) if role=="platform" else "в салоне %d"%Rail.q(218,current) if Rail.q(107,current)==0 else "масса %.0f т"%(Rail.q(154,current)*.001))
 	var secs:=int(Rail.q(20)/60)+Rail.q(216)*60
-	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"2ТЭ25КМ" if current==1 else "ЭС2Г","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
+	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"Нет допуска" if not Rail.q(241,current) else "2ТЭ25КМ" if Rail.q(107,current) else "ЭС2Г","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
 func toggle_record():
 	if recording:finish_record();return
 	if profile_thread.is_started():panel.notice("Завершается предыдущая запись");return
@@ -537,7 +563,7 @@ func _exit_tree():
 	_drain_profile(true)
 func _finish_tour():
 	var ok:bool=yard.failures==0 and Rail.q(24)==0 and center_miss==0 and not overflow and Rail.q(116,current)==0
-	if auto_minutes>=20.:ok=ok and visit.size()==32 and Rail.q(109,current)>=6
+	if auto_minutes>=20.:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
 	if recording:finish_record()
 	_drain_profile(true)

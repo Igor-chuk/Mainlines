@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "source": "Natural Earth 1:10m Populated Places Simple, public domain; rounded city centers, not track data",
+  "gameplay": "Original fictional alignments, lengths, power sections, timetables and abstract international transfers; not contemporary operations.",
+  "regions": [
+    "Wisła / Польша",
+    "Шлях / Беларусь",
+    "Обрій / Україна",
+    "Магистраль / Россия"
+  ],
+  "cities": [
+    {
+      "name": "Варшава",
+      "local": "Warszawa",
+      "region": 0,
+      "lat": 52.252,
+      "lon": 20.998
+    },
+    {
+      "name": "Гданьск",
+      "local": "Gdańsk",
+      "region": 0,
+      "lat": 54.36,
+      "lon": 18.64
+    },
+    {
+      "name": "Краков",
+      "local": "Kraków",
+      "region": 0,
+      "lat": 50.062,
+      "lon": 19.958
+    },
+    {
+      "name": "Брест",
+      "local": "Брэст",
+      "region": 1,
+      "lat": 52.1,
+      "lon": 23.7
+    },
+    {
+      "name": "Минск",
+      "local": "Мінск",
+      "region": 1,
+      "lat": 53.902,
+      "lon": 27.565
+    },
+    {
+      "name": "Витебск",
+      "local": "Віцебск",
+      "region": 1,
+      "lat": 55.189,
+      "lon": 30.185
+    },
+    {
+      "name": "Львов",
+      "local": "Львів",
+      "region": 2,
+      "lat": 49.835,
+      "lon": 24.03
+    },
+    {
+      "name": "Киев",
+      "local": "Київ",
+      "region": 2,
+      "lat": 50.435,
+      "lon": 30.515
+    },
+    {
+      "name": "Одесса",
+      "local": "Одеса",
+      "region": 2,
+      "lat": 46.492,
+      "lon": 30.708
+    },
+    {
+      "name": "Москва",
+      "local": "Москва",
+      "region": 3,
+      "lat": 55.754,
+      "lon": 37.614
+    },
+    {
+      "name": "Нижний Новгород",
+      "local": "Нижний Новгород",
+      "region": 3,
+      "lat": 56.335,
+      "lon": 43.998
+    },
+    {
+      "name": "Казань",
+      "local": "Казань",
+      "region": 3,
+      "lat": 55.752,
+      "lon": 49.124
+    },
+    {
+      "name": "Екатеринбург",
+      "local": "Екатеринбург",
+      "region": 3,
+      "lat": 56.852,
+      "lon": 60.598
+    },
+    {
+      "name": "Новосибирск",
+      "local": "Новосибирск",
+      "region": 3,
+      "lat": 55.032,
+      "lon": 82.958
+    },
+    {
+      "name": "Иркутск",
+      "local": "Иркутск",
+      "region": 3,
+      "lat": 52.32,
+      "lon": 104.245
+    },
+    {
+      "name": "Хабаровск",
+      "local": "Хабаровск",
+      "region": 3,
+      "lat": 48.455,
+      "lon": 135.12
+    },
+    {
+      "name": "Владивосток",
+      "local": "Владивосток",
+      "region": 3,
+      "lat": 43.13,
+      "lon": 131.91
+    },
+    {
+      "name": "Смоленск",
+      "local": "Смоленск",
+      "region": 3,
+      "lat": 54.783,
+      "lon": 32.047
+    }
+  ],
+  "lines": [
+    {
+      "name": "Польша · Висла",
+      "cities": [
+        1,
+        0,
+        2
+      ],
+      "legs_m": [
+        3400,
+        2950
+      ],
+      "gauge_mm": 1435,
+      "power": 1,
+      "region": 0
+    },
+    {
+      "name": "Беларусь · Поозерье",
+      "cities": [
+        3,
+        4,
+        5
+      ],
+      "legs_m": [
+        3300,
+        2680
+      ],
+      "gauge_mm": 1520,
+      "power": 2,
+      "region": 1
+    },
+    {
+      "name": "Украина · от Галичины к морю",
+      "cities": [
+        6,
+        7,
+        8
+      ],
+      "legs_m": [
+        3720,
+        3380
+      ],
+      "gauge_mm": 1520,
+      "power": 1,
+      "region": 2
+    },
+    {
+      "name": "Россия · Тихоокеанский ход",
+      "cities": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "legs_m": [
+        2600,
+        2450,
+        3000,
+        3500,
+        3500,
+        3700,
+        3200
+      ],
+      "gauge_mm": 1520,
+      "power": 3,
+      "region": 3
+    },
+    {
+      "name": "Пересадка · Варшава — Брест",
+      "cities": [
+        0,
+        3
+      ],
+      "legs_m": [
+        3200
+      ],
+      "gauge_mm": 1435,
+      "power": 1,
+      "region": 0
+    },
+    {
+      "name": "Связующая · Львов — Брест — Минск",
+      "cities": [
+        6,
+        3,
+        4
+      ],
+      "legs_m": [
+        3220,
+        3300
+      ],
+      "gauge_mm": 1520,
+      "power": 1,
+      "region": 1
+    },
+    {
+      "name": "Связующая · Минск — Москва",
+      "cities": [
+        4,
+        17,
+        9
+      ],
+      "legs_m": [
+        3100,
+        3460
+      ],
+      "gauge_mm": 1520,
+      "power": 2,
+      "region": 3
+    }
+  ]
+}

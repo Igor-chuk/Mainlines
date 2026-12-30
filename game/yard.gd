@@ -1,7 +1,7 @@
 extends Node3D
 # Worker prepares one complete immutable buffer at a time; only main owns rendering objects.
 const Rail=preload("res://rail.gd")
-const N=32
+var N:=32
 const RADIUS=5
 const MAX_PENDING=2*RADIUS+1
 const PER_FRAME=1
@@ -24,6 +24,8 @@ var peak_ready:=0
 var failures:=0
 var longest_build_us:=0
 var voxel:BoxMesh
+var map_id:=0
+var gauge_m:=1.52
 var side_start:int
 var side_end:int
 var city_layout:bool
@@ -33,7 +35,7 @@ var audit_mode:=false
 var audit_buffers:Dictionary={}
 
 func boot():
-	side_start=Rail.q(232);side_end=Rail.q(233);city_layout=bool(Rail.q(231))
+	N=Rail.q(17);map_id=Rail.q(231);gauge_m=Rail.q(237)*.001;side_start=Rail.q(232);side_end=Rail.q(233);city_layout=Rail.q(231)==1
 	unit=Rail.q(14)*.001/N
 	voxel=BoxMesh.new()
 	voxel.size=Vector3.ONE
@@ -63,6 +65,12 @@ func center(s:float):
 	for d in range(1,RADIUS+1):
 		ordered.append(posmod(focus+d,N))
 		ordered.append(posmod(focus-d,N))
+	if map_id>=2:
+		var mirror:=Rail.q(245,focus)
+		if mirror>=0:
+			for d in range(-3,4):
+				var tile:=posmod(mirror+d,N)
+				if not ordered.has(tile):ordered.append(tile)
 	wanted.clear()
 	for k in ordered:wanted[k]=true
 	for k in cells.keys():
@@ -128,11 +136,17 @@ func _worker():
 		building=id
 		mtx.unlock()
 		var t:=Time.get_ticks_usec()
-		var io:=FileAccess.open("res://sectors/%02d.json"%id,FileAccess.READ)
 		var d:Dictionary={}
-		if io:
-			var parsed=JSON.parse_string(io.get_as_text())
-			if parsed is Dictionary:d=parsed
+		if map_id>=2:
+			var town:=Rail.q(246,id)
+			var land: String="town" if id%9<3 else "forest" if (town in [1,5,12,13,14,15] or id%7<3) else "field"
+			d={"id":id,"land":land,"seed":1723+id*6229+map_id*1193,"town":town}
+		else:
+			var io:=FileAccess.open("res://sectors/%02d.json"%id,FileAccess.READ)
+			if io:
+				var parsed=JSON.parse_string(io.get_as_text())
+				if parsed is Dictionary:d=parsed
+
 		var ok:bool=d.get("id",-1)==id
 		var data:=_build(id,d)
 		mtx.lock()
@@ -162,6 +176,8 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	var tie_c:=Color("#49413c")
 	var shoulder:=Color("#938778")
 	var end:float=s0+u
+	var bridge:=map_id>=2 and Rail.q(247,id)==1
+	var rail_half:=.76 if map_id<2 else (gauge_m+.074)*.5
 	for j in 17:
 		var s:float=s0+u*j/17.
 		var e:float=s0+u*(j+1)/17.
@@ -169,11 +185,17 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 		var pn:Vector3=Rail.point(e)
 		# Raised grade joins the base ground; station structures are never suspended above plain.
 		var fill_h:=maxf(.22,((p.y+pn.y)*.5)-.28+3.1)
-		stripe(a,p-Vector3.UP*(.28+fill_h*.5),pn-Vector3.UP*(.28+fill_h*.5),9.2,fill_h,Color("#8d9070"))
+		if not bridge:stripe(a,p-Vector3.UP*(.28+fill_h*.5),pn-Vector3.UP*(.28+fill_h*.5),9.2,fill_h,Color("#8d9070"))
+		else:
+			stripe(a,p-Vector3.UP*.43,pn-Vector3.UP*.43,5.3,.57,Color("#737e78"))
+			for lr in [-1,1]:
+				stripe(a,Rail.pos(s,lr*2.52,.40),Rail.pos(e,lr*2.52,.40),.24,1.12,Color("#637f78"))
+				if j%4==0:box(a,Rail.pos(s,lr*1.6,-fill_h*.5),Vector3(1.1,fill_h,1.8),Rail.yaw(s),Color("#8b8b7b"))
+			if j==8:box(a,Rail.pos(s,0,-1.30-Rail.point(s).y),Vector3(165.,.16,u*.64),Rail.yaw(s),Color("#709697"))
 		stripe(a,p-Vector3.UP*.15,pn-Vector3.UP*.15,5.2,.24,shoulder)
 		stripe(a,p+Vector3.UP*.01,pn+Vector3.UP*.01,3.8,.22,base_c)
 		for lane in (2 if id>=side_start and id<side_end else 1):
-			for off in [-.76,.76]:
+			for off in [-rail_half,rail_half]:
 				# Rail head, slender web, broad foot and fastening clips.
 				for profile in [[.325,.074,.050,rail_c],[.257,.038,.115,Color("#687578")],[.196,.132,.029,Color("#575b59")]]:
 					stripe(a,Rail.track_pos(s,off,profile[0],bool(lane)),Rail.track_pos(e,off,profile[0],bool(lane)),profile[1],profile[2],profile[3])
@@ -183,13 +205,13 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				var at:float=lerpf(s,e,(k+.5)/13.)
 				box(a,Rail.track_pos(at,0,.125,bool(lane)),Vector3(2.63,.15,.255),Rail.yaw(at,bool(lane)),Color("#858784") if id%4!=3 else tie_c,-Rail.cant(at,bool(lane)))
 				for sign in [-1,1]:
-					box(a,Rail.track_pos(at,sign*.76,.202,bool(lane)),Vector3(.23,.044,.19),Rail.yaw(at,bool(lane)),Color("#505a5a"),-Rail.cant(at,bool(lane)))
+					box(a,Rail.track_pos(at,sign*rail_half,.202,bool(lane)),Vector3(.23,.044,.19),Rail.yaw(at,bool(lane)),Color("#505a5a"),-Rail.cant(at,bool(lane)))
 	# Platform, building, train motion and sector subdivisions use the same metre coordinate.
-	for k in 3:
+	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
 		if mark>=s0 and mark<end:
 			var ang:float=Rail.yaw(mark)
-			for lat in ([-4.1,12.1] if k==1 else [-4.1]):
+			for lat in ([-4.1,12.1] if k==Rail.q(243) else [-4.1]):
 				var sg:=signf(lat)
 				var stone:=Color("#b7b2a1")
 				var floor_color:=Color("#d0cfc5")
@@ -247,7 +269,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				for n in [-130,-97,-64,-31,2,24]:
 					box(a,Rail.pos(mark+n,lat+sg*1.86,3.55),Vector3(.094,4.15,.095),ang,Color("#45575a"))
 					box(a,Rail.pos(mark+n,lat+sg*1.54,5.59),Vector3(.70,.12,.19),ang,Color("#e4e6d5"))
-	for j in 3:
+	for j in (0 if map_id>=2 and Rail.q(248,id)==0 else 3):
 		var s:float=s0+(j+.1)*u/3.
 		var ang:float=Rail.yaw(s)
 		var l:float=14 if id>=side_start and id<side_end else 4.8
@@ -257,6 +279,9 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=int(descriptor.get("seed",id*193+7))
 	var kind:String=descriptor.get("land","field")
+	if map_id>=2:
+		_atlas_scenery(a,id,s0,u,int(descriptor.town),rng)
+
 	if city_layout:
 		var ratio:float=float(id)/N
 		kind="forest" if ratio>=.25 and ratio<.43 else "yard" if ratio>=.52 and ratio<.69 else "town"
@@ -308,3 +333,28 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	return a
 
 static func pi_value()->float:return PI
+
+func _atlas_scenery(a:PackedFloat32Array,id:int,s0:float,u:float,town:int,rng:RandomNumberGenerator):
+	var s:=s0+u*.44;var ang:=Rail.yaw(s);var ground:float=-3.05-Rail.point(s).y
+	# Original broad regional motifs, not surveyed or contemporary infrastructure.
+	if town in [1,8,14,16] and id%5<3:
+		var lake:=Color("#6a8e9b") if town in [14,16] else Color("#7299a0")
+		box(a,Rail.pos(s,112.,ground+1.15),Vector3(145.,.18,u*1.25),ang,lake)
+		for j in 6:
+			var ss:=s0+u*j/6.;box(a,Rail.pos(ss,40.,-2.1-Rail.point(ss).y),Vector3(5.,1.4,u/6.+.15),Rail.yaw(ss),Color("#a8a38b"))
+	elif town in [12,14,15,16] and id%3!=0:
+		for j in 6:
+			var at:=s0+u*j/6.;var ht:=rng.randf_range(12.,28.)
+			for layer in 3:
+				box(a,Rail.pos(at,-85.-layer*9.,-3.05-Rail.point(at).y+ht*(.5+layer*.18)),Vector3(33.-layer*5.,ht*(1.-layer*.22),u/5.),Rail.yaw(at)+.07*layer,Color("#758079") if j%2 else Color("#8d897b"),.13*layer)
+	elif town in [3,4,5,7,10,11,13] and id%4!=0:
+		var straw:=Color("#b1a276") if town in [7,10,11] else Color("#97a17a")
+		for j in 8:
+			box(a,Rail.pos(s,-41.-j*4.,ground+.23),Vector3(3.1,.30,u*.96),ang,straw.darkened(.07*(j%3)))
+	if id%6==0:
+		var c:=Color("#a66f53") if town in [0,1,2,6] else Color("#bca88c") if town in [3,4,5] else Color("#aab1a3")
+		box(a,Rail.pos(s,39.,ground+3.1),Vector3(9.,6.2,20.),ang,c)
+		for lr in [-1,1]:
+			box(a,Rail.pos(s,39.+2.35*lr,ground+7.13),Vector3(5.2,.27,20.7),ang,Color("#7e5346") if town<7 else Color("#66726b"),-.31*lr)
+		for j in 5:
+			box(a,Rail.pos(s+(j-2)*3.3,34.45,ground+3.5),Vector3(.1,2.1,1.65),ang,Color("#5e757a"))

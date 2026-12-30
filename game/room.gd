@@ -20,7 +20,7 @@ var host_tick:=-1
 func setup(a):
 	app=a;multiplayer.peer_disconnected.connect(_gone);multiplayer.connected_to_server.connect(_connected);multiplayer.connection_failed.connect(_failed);multiplayer.server_disconnected.connect(_failed)
 func host_game(port:int=PORT,local:bool=false,fixed_pin:String="")->String:
-	if mode!="solo" or not app.started:return ""
+	if mode!="solo" or not app.started or not Rail.q(241,0):return ""
 	peer=ENetMultiplayerPeer.new()
 	if local:peer.set_bind_ip("127.0.0.1")
 	if peer.create_server(port,3,2)!=OK:peer=null;return ""
@@ -43,7 +43,7 @@ func leave(return_lobby:bool=true):
 	Rail.net_active=false
 	if was_guest and return_lobby:app.call_deferred("_guest_lobby")
 func _connected():
-	if mode=="client":hello.rpc_id(1,VERSION,pin,Rail.q(231))
+	if mode=="client":hello.rpc_id(1,VERSION,pin,Rail.q(231)+(256 if Rail.q(240) else 0))
 func _failed():
 	if mode=="client":
 		leave();app.paused_local=true;app.panel.set_menu(true);app.panel.notice("Связь с комнатой потеряна")
@@ -69,14 +69,15 @@ func send_world(first:bool):
 func hello(ver:int,token:String,map_id:int):
 	if mode!="host":return
 	var id:=multiplayer.get_remote_sender_id()
-	if trusted!=0 or ver!=VERSION or map_id!=Rail.q(231) or token!=pin:peer.disconnect_peer(id);return
+	if trusted!=0 or ver!=VERSION or map_id!=(Rail.q(231)+(256 if Rail.q(240) else 0)) or token!=pin:peer.disconnect_peer(id);return
 	trusted=id;pending.erase(id);send_world(true)
 @rpc("authority","call_remote","reliable",0)
 func welcome(p:Dictionary,bytes:PackedByteArray,n:int):
 	if mode!="client" or not client_first or not app.desk.check(p) or not Rail.unpack_world(bytes):return
 	client_first=false;seq=n;received+=1;host_tick=Rail.q(20)
 	app.desk.scenario=p;app.sync_consist();app.current=0;app.platform=0;app.role="passenger";app.inside=9.03;app.inside_l=0.;app.outside=false;app.started=true;app.loading_start=true
-	app.desk.begin_ticket(0);app.desk.hide();app.yard.center(app._focus());app.resume_game();app.panel.notice("В комнате. F6: кабина свободного состава, F7: пассажир")
+	if not Rail.q(107,0):app.desk.begin_ticket(0)
+	app.desk.hide();app.yard.center(app._focus());app.resume_game();app.panel.notice("В комнате. F6: кабина свободного состава, F7: пассажир")
 	Rail.net_sample()
 @rpc("authority","call_remote","unreliable_ordered",1)
 func frame(n:int,bytes:PackedByteArray):
