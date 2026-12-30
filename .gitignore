@@ -1,0 +1,6 @@
+# Generated files
+.build/
+build/
+.cache/
+*.log
+.godot/
