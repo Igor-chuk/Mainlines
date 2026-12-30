@@ -78,6 +78,18 @@ for x in (-1.20,-.78,-.31,.31,.78,1.20):
         y=float(ys.max()) if len(ys) else 0.
         items.append([x,z,round(y,3),bool(1.742<y<1.77)])
 ck('ES2G cab continuous floor at front desk',items)
+# The cab crown has an inner lining distinct from the external painted
+# roof. Check it is actually below the outer shell over the accessible cab.
+items=[]
+for x in (-.88,-.43,.43,.88):
+    for z in (2.70,3.02,3.40,3.83):
+        a=xy_intersect(raw['ES2G_head'],1,(x,front+z))
+        b=xy_intersect(raw['ES2G_head_interior'],1,(x,front+z))
+        a=a[a>4.02]; b=b[b>4.02]
+        outer=float(a.min())if len(a)else 0.
+        inner=float(b.min())if len(b)else 9.
+        items.append([x,z,round(outer,3),round(inner,3),bool(outer-inner>.025 and outer-inner<.60)])
+ck('ES2G independent formed inner cab crown',items)
 r={'passed':sum(v['ok']for v in checks),'total':len(checks),'rays_passed':sum(v['passed']for v in checks),'rays_total':sum(v['rays']for v in checks),'checks':checks,'scope':'continuity regression only; visual similarity requires separate examination'}
 if args.json:args.json.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
 print('VEHICLE_SURFACE_AUDIT',r['passed'],'/',r['total'],';',r['rays_passed'],'/',r['rays_total'],'rays')

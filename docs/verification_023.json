@@ -186,10 +186,10 @@
       "scope": "mesh/interface preservation only; not visual or physical FPS acceptance"
     },
     "surface": {
-      "passed": 20,
-      "total": 20,
-      "rays_passed": 715,
-      "rays_total": 715,
+      "passed": 21,
+      "total": 21,
+      "rays_passed": 731,
+      "rays_total": 731,
       "checks": [
         {
           "name": "ES2G_head side -1 continuous opaque skin away from doors",
@@ -330,6 +330,13 @@
           "passed": 30,
           "rays": 30,
           "uncovered": []
+        },
+        {
+          "name": "ES2G independent formed inner cab crown",
+          "ok": true,
+          "passed": 16,
+          "rays": 16,
+          "uncovered": []
         }
       ],
       "scope": "continuity regression only; visual similarity requires separate examination"
@@ -397,7 +404,7 @@
         {
           "name": "ES2G_head_interior finite noncollapsed triangles",
           "ok": true,
-          "triangles": 98190
+          "triangles": 103374
         },
         {
           "name": "ES2G_head_interior renderer normal lengths",
@@ -875,8 +882,8 @@
       "vertices": 18252
     },
     "ES2G_head_interior": {
-      "triangles": 98190,
-      "vertices": 294570
+      "triangles": 103374,
+      "vertices": 310122
     },
     "ES2G_middle": {
       "triangles": 17206,
@@ -940,7 +947,7 @@
     }
   },
   "source_module_sha256": {
-    "geometry_es2g.gd": "dd3a85119aa13d72bfbedaa58f049f9bb9439c9269c43e83fe395c0d694faf28",
+    "geometry_es2g.gd": "340cf9dbbf9545bc4b419c3dc052813eedded682f632efec14c7b1110d8ef0b6",
     "geometry_2te25km.gd": "7900ceab66d3cd3ddd9dbe44970feacb43940c26c0138fe1ca8ddc19210c26c0"
   },
   "gpu_fps": "not measured",

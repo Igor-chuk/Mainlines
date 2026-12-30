@@ -849,12 +849,38 @@ static func es2g_inside_frame(b:Builder,a:float):
 					es2g_surf(b,a,h0,h1,lr*(rr+.02),lr*2.319,lr*(r1+.02),lr*2.319,8,Color("#c1c8cc"),-.091)
 					es2g_surf(b,a,h0,h1,lr*(ll-.025),lr*(ll+.007),lr*(l1-.025),lr*(l1+.007),3,Color("#566368"),-.093)
 					es2g_surf(b,a,h0,h1,lr*(rr-.007),lr*(rr+.025),lr*(r1-.007),lr*(r1+.025),3,Color("#566368"),-.093)
+static func es2g_inner_roof(b:Builder,a:float):
+	# Interior trim is offset from the same shaped crest and head shell.
+	# It hides the exterior red crown without filling any windscreen aperture.
+	var linen:=Color("#c6cdcf")
+	for lr in [-1.,1.]:
+		for j in 15:
+			var y0:float=lerpf(4.31,4.90,j/15.)
+			var y1:float=lerpf(4.31,4.90,(j+1)/15.)
+			es2g_surf(b,a,y0,y1,0.,lr*2.319,0.,lr*2.319,48,linen,-.110)
+		for j in 18:
+			var u:float=j/18.
+			var v:float=(j+1)/18.
+			for i in 32:
+				var p:float=PI*.5*i/32.
+				var q:float=PI*.5*(i+1)/32.
+				var na:=es2g_crest_normal(a,lr,p,u)
+				var nb:=es2g_crest_normal(a,lr,q,u)
+				var nc:=es2g_crest_normal(a,lr,q,v)
+				var nd:=es2g_crest_normal(a,lr,p,v)
+				var pa:=es2g_crest_pos(a,lr,p,u)-na*.110
+				var pb:=es2g_crest_pos(a,lr,q,u)-nb*.110
+				var pc:=es2g_crest_pos(a,lr,q,v)-nc*.110
+				var pd:=es2g_crest_pos(a,lr,p,v)-nd*.110
+				es2g_smooth_tri(b,pa,pb,pc,-na,-nb,-nc,linen)
+				es2g_smooth_tri(b,pa,pc,pd,-na,-nc,-nd,linen)
 static func es2g_cab(b:Builder,a:float):
 	# Interior floor insert behind the sculpted nose; the ordinary rectangular
 	# body floor starts at +2.96 m so neither this insert nor its edges can
 	# protrude through the narrow front coupling hatch.
 	b.block(Vector3(0,1.730,a+2.4275),Vector3(3.12,.056,1.075),Color("#929d9e"))
 	es2g_inside_frame(b,a)
+	es2g_inner_roof(b,a)
 	es2g_control_console(b,a)
 	for x in [-.67,.67]:es2g_driver_seat(b,x,a)
 	for s in [-1.,1.]:
