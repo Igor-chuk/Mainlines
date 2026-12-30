@@ -30,7 +30,13 @@ static func run(app:Node, pose_test:bool=false):
 			["front",Vector3(.1,2.80,forward-7.5),Vector3(0,2.75,forward+1.),44.],
 			["wheelset",Vector3(4.3,1.52,forward+1.65),Vector3(0,1.,forward+4.65),50.],
 			["driver",Vector3(.67 if emu else .58,eye_y,forward+cab_z),Vector3(.20,eye_y-.21,forward+.70),65.]]
-		if emu:shots.append(["salon",Vector3(-.2,3.25,forward+9.0),Vector3(.12,3.05,forward+16.5),70.])
+		# Additional approximate photo-matched views; these are only for capture.
+		# Actual driver eye and the ordinary camera controls remain untouched.
+		shots.append(["reference_cab",Vector3(-.81,3.98,forward+(4.03 if emu else 3.45)),Vector3(.19,2.96 if emu else 3.23,forward+(2.12 if emu else 1.65)),51.])
+		shots.append(["reference_low",Vector3(3.75,1.70,forward-6.4),Vector3(-.22,2.77,forward+1.),34.])
+		if emu:
+			shots.append(["salon",Vector3(-.2,3.25,forward+9.0),Vector3(.12,3.05,forward+16.5),70.])
+			shots.append(["reference_formation",Vector3(17.,4.,forward-14.),Vector3(0,2.45,forward+31.5),42.])
 		for shot in shots:
 			var pose:Transform3D=t.body_frames[0].global_transform
 			app.cam.global_position=pose*shot[1];app.cam.look_at(pose*shot[2],pose.basis.y);app.cam.fov=shot[3]
@@ -50,5 +56,5 @@ static func run(app:Node, pose_test:bool=false):
 		if not record:app.get_tree().quit(9);return
 		record.store_string(JSON.stringify({"version":app.BLOCK,"renderer":RenderingServer.get_current_rendering_method(),"device":RenderingServer.get_video_adapter_name(),"frames":receipt},"  "));record.close()
 	print("MAINLINES_MODEL_REVIEW ",JSON.stringify({"mode":"pose-test" if pose_test else "framebuffer","count":count,"output":"" if pose_test else folder}))
-	app.get_tree().quit(0 if count==11 else 13)
+	app.get_tree().quit(0 if count==16 else 13)
 

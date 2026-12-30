@@ -135,12 +135,23 @@ V={'station':((5.65,2.95,F(-7.3)),(0,2.64,F(2.28)),30.),'hero':((4.85,2.65,F(-5.
  'bogie':((-4.50,1.26,firstbog-2.55),(0,1.12,firstbog),32.),
  'second':((-6.3,4.8,T['lengths'][0]+8.2),(0,3.9,T['lengths'][0]+3),32.),
  'canopy':((-.7,3.65,F(3.9)),(.4,3.2,F(2.2)),27.)}
+# Fixed comparison cameras selected to resemble the reference viewpoints. Keep these
+# at physical metre coordinates: an updated silhouette is not rescaled into the frame.
+# Approximate viewpoint matches, not a reconstruction of unknown reference optics.
+V.update({
+ 'reference_low':((3.75,1.70,F(-6.40)),(-.22,2.77,F(1.0)),38.),
+ 'reference_front':((-2.30,1.90,F(-10.5)),(.0,2.84,F(1.8)),46.),
+ 'reference_formation':((17.,4.0,F(-14)),(0,2.45,F(31.5)),30.),
+ 'reference_flank':((11.,1.76,F(6.7)),(0,2.71,F(19.2)),29.),
+ 'reference_cab':((-.81,3.98,F(4.03 if kind=='emu' else 3.45)),(.19,2.96 if kind=='emu' else 3.23,F(2.12 if kind=='emu' else 1.65)),24.),
+ 'reference_passengers':((0.07,3.55,F(7.85)),(0.0,3.18,F(17.)),23.)
+})
 # A small diffuse fill in the cab reproduces open-sky fill for the diagnostic.
 # No emissive marks, screens, geometry or source logos are painted into the proof.
 cabfill=bpy.data.lights.new("Cab review fill",'AREA');cabfill.energy=65;cabfill.shape='DISK';cabfill.size=1.0
 cf=add(bpy.data.objects.new("Cab review fill",cabfill));cf.location=v((.25,4.0,F(3.35)));cf.rotation_euler=(v((0,2.6,F(1.45)))-cf.location).to_track_quat('-Z','Y').to_euler()
 for view in views:
- cf.hide_render=view not in ('cab','canopy')
+ cf.hide_render=view not in ('cab','canopy','reference_cab')
  p,d,l=V[view];camera.location=v(p);camera.rotation_euler=(v(d)-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.lens=l
  solo=view=='bogie'
  for o,tag in objs:o.hide_render=solo and tag!='bogie'

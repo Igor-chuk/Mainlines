@@ -145,6 +145,31 @@ with tempfile.TemporaryDirectory() as tmp:
   d.text((1080,745),'03  |  front',font=reg,fill='#96dfca');d.text((28,1060),'04  |  side elevation   •   Original Mainlines livery   •   geometry stage',font=reg,fill='#96dfca')
   im.save(out/(key+'-geometry-proof.png'))
 
+ # The same metres-per-pixel across all five cars: no independent resizing
+ # of body type and no perspective compression in the consist proof.
+ t=manifest['trains'][0];L=sum(t['lengths'])
+ W,H=4300,730;ppm=32.;midz=L*.5-t['lengths'][0]*.5
+ im=Image.new('RGB',(W,H),'#1d272e');d=ImageDraw.Draw(im)
+ d.text((40,16),f'ES2G STANDARD   |   {version}   |   {L:.3f} m   |   5 cars',font=big,fill='white')
+ d.text((40,66),'Original meshes at one common scale. Closed doors, flat rail plane. Not a game screenshot.',font=reg,fill='#acbac2')
+ w,h=W,250
+ allcars=formation('emu')
+ # At eye +X the projected horizontal axis is +Z.
+ im.paste(view(allcars,(1.,0.,0.),w,h,center=(0,2.50,midz),span=h/ppm),(0,115))
+ im.paste(view(allcars,(-1.,0.,0.),w,h,center=(0,2.50,midz),span=h/ppm),(0,440))
+ d=ImageDraw.Draw(im)
+ mid_screen=W*.5
+ def xpos(m): return mid_screen+(m-L*.5)*ppm
+ length=0.
+ for j,l in enumerate(t['lengths']):
+  left=xpos(length);right=xpos(length+l);lab=f"{j+1}  /  {l:.3f} m"
+  d.line((left,380,right,380),fill='#96dfca',width=2)
+  d.line((left,368,left,392),fill='#96dfca',width=2)
+  d.line((right,368,right,392),fill='#96dfca',width=2)
+  d.text(((left+right)*.5,394),lab,anchor='mt',font=reg,fill='#96dfca')
+  length+=l
+ d.text((40,700),'Two opposite sides; mint dimension lines are not part of the meshes.',font=reg,fill='#acbac2')
+ im.save(out/f'Mainlines-ES2G-consist-{version}.png')
  # Strict-scale ortho elevations and private drawing landmark audit. No source pixels are included.
  im=Image.new('RGB',(1740,1430),'#1d272e');d=ImageDraw.Draw(im)
  d.text((25,14),f'MAINLINES — measured reference landmarks / {version}',font=big,fill='white')
