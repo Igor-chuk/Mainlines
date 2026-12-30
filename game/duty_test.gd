@@ -27,7 +27,20 @@ func dispatch(scene):
 	var port:=27944
 	for t in a.args:
 		if t.begins_with("--port="):port=t.get_slice("=",1).to_int()
-	if a.args.has("--room-host-test"):
+	if a.args.has("--switch-test"):
+		var stage:int=a.get_tree().get_meta("qa_switch_phase",0)
+		if stage==0:
+			a.start_role("ride");await wait_frames(30)
+			a.get_tree().set_meta("qa_switch_phase",1);a.change_layout()
+		elif stage==1:
+			ck(Rail.q(231)==1 and Rail.q(14)>8000000 and a.NAMES[1]=="Ростокино","selected city actually reloaded with new native alignment")
+			ck(not a.started and not FileAccess.file_exists(a.desk.SAVE),"independent new map slot")
+			a.get_tree().set_meta("qa_switch_phase",2);a.get_tree().set_meta("qa_switched_ok",failed.is_empty());a.change_layout()
+		else:
+			ck(a.get_tree().get_meta("qa_switched_ok",false),"new city geometry and separate slot")
+			ck(Rail.q(231)==0 and a.desk.load_world() and a.role=="passenger","return to original saved training trip")
+			end("SWITCH",{})
+	elif a.args.has("--room-host-test"):
 		a.start_role("electric")
 		ck(a.link.host_game(port,true,PIN)==PIN,"private ENet listener");print("ROOM_READY");var ok:=await check_until(func():return a.link.accepted_commands>2,35000)
 		ck(ok,"host accepts independent guest input");ck(Rail.q(21)==0 and Rail.q(224)==1 and Rail.q(106,2)==1,"host / guest / third AI distinct")
@@ -52,19 +65,26 @@ func dispatch(scene):
 		ck(a.link.received>=10 and Rail.net_active,"interpolated authoritative snapshots")
 		ck(not a.desk.save_world(),"client cannot overwrite host world")
 		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2);var n:int=a.link.received
-		a.link.leave();end("ROOM_CLIENT",{"guest_mm":dist,"ai_mm":ai,"snapshots":n})
+		a.link.leave(false);end("ROOM_CLIENT",{"guest_mm":dist,"ai_mm":ai,"snapshots":n})
 	else:
+		key(KEY_F3);ck(a.route_map.win.visible and a.route_map.lines.size()==513,"F3 displays exact route alignment");a.route_map.hide_map()
 		key(KEY_F2);ck(a.desk.panel.visible,"ordinary F2 opens dispatch window")
 		var p:Dictionary=a.desk.DEFAULT.duplicate();p.train="ride";p.seed=2923;p.demand=2;p.stops=5;p.weather=1;p.load=40;p.wagons=3;p.dwell=8;p.start=1095
 		a.desk.populate(p);ck(a.desk.collect()==p,"real editor controls round-trip");ck(a.desk.export_plan(a.desk.collect()) and a.desk.import_plan()==p,"disk scenario import/export")
 		var junk:=p.duplicate();junk.stops=1;ck(not a.desk.export_plan(junk) and a.desk.import_plan()==p,"invalid timetable cannot overwrite last scenario")
-		a.desk.hide();a.start_role(p.train,p);ck(await check_until(func():return not a.loading_start,7000),"streaming settles")
+		a.desk.launch_button.pressed.emit();ck(await check_until(func():return not a.loading_start,7000),"streaming settles")
 		ck(Rail.q(216)==1095 and Rail.q(217)==5 and Rail.q(22)==1 and Rail.q(154,1)==381120 and Rail.q(122,1)==83800 and a.fleet[1].cars.size()==5,"scenario affects actual clock, route, weather and mass")
 		ck(a.desk.ticket_to==2 and a.role=="passenger","ticket obeys chosen service")
 		Rail.q(1,360);ck(Rail.q(218,0)>0 and Rail.q(218,1)==0,"passengers enter open ES2G only")
+		a.crowd.refresh();ck(a.crowd.counts[0]==mini(24,Rail.q(219,0)),"visible crowd reflects authoritative queue")
 		var before:=Rail.pack_world();key(KEY_F5);Rail.q(1,4800);var expected:=Rail.pack_world()
 		key(KEY_F9);ck(Rail.pack_world()==before,"F9 restores all simulator fields exactly")
 		Rail.q(1,4800);ck(Rail.pack_world()==expected,"resimulate 80s bit-exactly")
+		var sf:=FileAccess.open(a.desk.SAVE,FileAccess.READ);var original:=sf.get_buffer(sf.get_length());sf.close()
+		var broken:=original.duplicate();broken[broken.size()-8]^=1
+		sf=FileAccess.open(a.desk.SAVE,FileAccess.WRITE);sf.store_buffer(broken);sf.close()
+		ck(not a.desk.load_world() and Rail.pack_world()==expected,"on-disk corrupted slot rejected atomically")
+		sf=FileAccess.open(a.desk.SAVE,FileAccess.WRITE);sf.store_buffer(original);sf.close()
 		var cut:=before.duplicate();cut.resize(16);ck(not Rail.unpack_world(cut) and Rail.pack_world()==expected,"truncated save no mutation")
 		var corrupt:=before.duplicate();corrupt.encode_u32(0,0);ck(not Rail.unpack_world(corrupt) and Rail.pack_world()==expected,"corrupt save no mutation")
 		var ok:=false

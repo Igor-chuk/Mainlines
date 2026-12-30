@@ -111,7 +111,7 @@ func setup(owner):
 	var mv:=stack(menu,8)
 	mv.add_child(label("М А Г И С Т Р А Л Ь   /   С Е К Т О Р   А",14,AMBER))
 	title_label=label("Mainlines",49,INK);mv.add_child(title_label)
-	mv.add_child(label("Кольцо Северное  ·  4,43 км  ·  3 станции",17,MUTED))
+	mv.add_child(label("%s  ·  %.2f км  ·  3 станции"%[app.route_name,app.Rail.q(14)*.000001],17,MUTED))
 	mv.add_child(HSeparator.new())
 	choices=stack(mv,7)
 	var b=btn(choices,"01   ЭС2Г   /   рейс по расписанию",func():app.start_role("electric"),true)
@@ -119,16 +119,17 @@ func setup(owner):
 	btn(choices,"03   Пассажир   /   электричка под ИИ",func():app.start_role("ride"))
 	btn(choices,"04   На платформу   /   пешком",func():app.start_role("walk"))
 	btn(choices,"05   Служба движения   /   F2",func():app.desk.show())
+	btn(choices,"Участок: "+("открыть полигон" if app.Rail.q(231) else "открыть московский экспресс"),func():app.change_layout())
 	btn(choices,"Управление   ·   F1",func():set_help(not help_card.visible))
 	btn(choices,"Выйти из игры",func():app.quit_game())
-	mv.add_child(label("Северное кольцо · Механики · сценарии · сохранения · комната",14,MUTED))
+	mv.add_child(label("F2  /  расписание, редактор, сохранение, комната",14,MUTED))
 	b.grab_focus()
 	help_card=box(BG,20);main.add_child(help_card)
 	help_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	help_card.offset_left=-590;help_card.offset_right=-25;help_card.offset_top=-235;help_card.offset_bottom=235
 	var hv:=stack(help_card,7)
 	hv.add_child(label("ПАМЯТКА МАШИНИСТА",23,AMBER))
-	for txt in ["W / S      увеличить / уменьшить ступень тяги","D / A       прибавить / отпустить тормоз","Пробел    экстренное торможение","Y              подтвердить остановку после красного","O             открыть / закрыть двери у платформы","T              запросить прямой путь / боковой","F              передать управление ИИ или занять кабину","E              посадка / выход через двери на остановке","WASD      идти по платформе или салону","V              сменить вид: кабина / внешний","Мышь      осмотреться; колесо — внешняя камера","F2  служба движения    F5/F9  сохранить / загрузить","F6/F7  комната: запросить кабину / вернуться пассажиром","F4  погода     F8  профиль     F12  снимок экрана","F1            справка     Esc   пауза / продолжить"]:
+	for txt in ["W / S      увеличить / уменьшить ступень тяги","D / A       прибавить / отпустить тормоз","Пробел    экстренное торможение","Y              подтвердить остановку после красного","O             открыть / закрыть двери у платформы","T              запросить прямой путь / боковой","F              передать управление ИИ или занять кабину","E              посадка / выход через двери на остановке","WASD      идти по платформе или салону","V              сменить вид: кабина / внешний","Мышь      осмотреться; колесо — внешняя камера","F2  служба движения    F3  карта    F5/F9  сохранить / загрузить","F6/F7  комната: запросить кабину / вернуться пассажиром","F4  погода     F8  профиль     F12  снимок экрана","F1            справка     Esc   пауза / продолжить"]:
 		hv.add_child(label(txt,16,INK))
 	help_card.hide()
 	loading=box(BG,26);main.add_child(loading)

@@ -7,6 +7,10 @@ bash tools/build.sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v >"$base/native.log" 2>&1
 timeout 65 ./mainlines.sh --headless --fixed-fps 60 -- --stage3-test > "$base/duty.log" 2>&1
 grep 'MAINLINES_DUTY' "$base/duty.log"
+XDG_DATA_HOME="$base/switch-$$" timeout 65 ./mainlines.sh --headless --fixed-fps 60 -- --switch-test > "$base/switch.log" 2>&1
+grep 'MAINLINES_SWITCH' "$base/switch.log"
+timeout 70 ./mainlines.sh --headless --fixed-fps 60 -- --moscow-route --stage3-test > "$base/city.log" 2>&1
+grep 'MAINLINES_DUTY' "$base/city.log"
 port=$((21000+$$%18000))
 XDG_DATA_HOME="$base/host" timeout 110 ./mainlines.sh --headless -- --room-host-test --port="$port" >"$base/host.log" 2>&1 &
 host=$!
@@ -17,4 +21,4 @@ XDG_DATA_HOME="$base/denied" timeout 30 ./mainlines.sh --headless -- --room-deni
 XDG_DATA_HOME="$base/client" timeout 65 ./mainlines.sh --headless -- --room-client-test --port="$port" >"$base/client.log" 2>&1
 wait "$host";trap - EXIT
 grep 'MAINLINES_ROOM_' "$base"/{host,denied,client}.log
-! grep -HE '(SCRIPT ERROR:|FAIL_STAGE3 )' "$base"/{duty,host,denied,client}.log
+! grep -HE '(SCRIPT ERROR:|FAIL_STAGE3 )' "$base"/{duty,city,switch,host,denied,client}.log

@@ -9,21 +9,24 @@
 #include <type_traits>
 #include <numeric>
 namespace ml {
-constexpr double pi=3.141592653589793, A=1400.,R=260.,L=2*A+2*pi*R,H=1./60., INF=1e12;
+constexpr double pi=3.141592653589793, A=1400.,R=260.,H=1./60., INF=1e12;
 constexpr int N=3, NB=32;
-constexpr double BL=L/NB, SPLIT=4*BL, MERGE=9*BL;
-constexpr double stations[]={166.,7*BL+40.,A+pi*R+675.};
+double L=2*A+2*pi*R, BL=L/NB, SPLIT=4*BL, MERGE=9*BL;
+int layout=0,side_b=4,side_e=9;
+double stations[]={166.,7*BL+40.,A+pi*R+675.};
+#include "moscow_line.h"
 double wrap(double a){a=std::fmod(a,L); return a<0?a+L:a;}
 double gap(double a,double b){return wrap(b-a);}
 double clamp(double x,double lo,double hi){return std::max(lo,std::min(hi,x));}
 int blk(double s){return std::min(NB-1,int(wrap(s)/BL));}
-int key(double s,bool siding){int b=blk(s);return (siding&&b>=4&&b<9)?NB+b:b;}
+int key(double s,bool siding){int b=blk(s);return (siding&&b>=side_b&&b<side_e)?NB+b:b;}
 struct Pt{double x,y,z,yaw;};
 double height(double s){return 1.7*std::sin(2*pi*s/L)+.55*std::sin(6*pi*s/L);}
 double grade(double s){return 1.7*(2*pi/L)*std::cos(2*pi*s/L)+.55*(6*pi/L)*std::cos(6*pi*s/L);}
 double offset(double s){if(s<=SPLIT||s>=MERGE)return 0;auto m=clamp(std::min(s-SPLIT,MERGE-s)/96.,0,1);return 8*m*m*(3-2*m);}
 Pt pose(double s,bool side){s=wrap(s);double x,z,t;
- if(s<A){x=0;z=-s;t=0;}else if(s<A+pi*R){t=(s-A)/R;x=R*(1-std::cos(t));z=-A-R*std::sin(t);}
+ if(layout){auto p=city().at(s),tangent=city().at(s+.4)-city().at(s-.4);x=p.x;z=p.z;t=std::atan2(tangent.x,-tangent.z);}
+ else if(s<A){x=0;z=-s;t=0;}else if(s<A+pi*R){t=(s-A)/R;x=R*(1-std::cos(t));z=-A-R*std::sin(t);}
  else if(s<2*A+pi*R){t=pi;x=2*R;z=-A+s-A-pi*R;}
  else{double f=(s-2*A-pi*R)/R;t=pi+f;x=R*(1+std::cos(f));z=R*std::sin(f);}
  if(side){x+=std::cos(t)*offset(s);z+=std::sin(t)*offset(s);const double d=(offset(s+.02)-offset(s-.02))/.04;t+=std::atan(d);}
@@ -91,7 +94,7 @@ void occupy(){
  std::fill(std::begin(sim.owner),std::end(sim.owner),-1);
  for(int i=0;i<N;i++){const auto&t=sim.tr[i];for(double d=0;d<t.len+4;d+=3){int k=key(t.s-std::min(d,t.len),t.side);if(sim.owner[k]!=-1&&sim.owner[k]!=i)sim.conflicts++;sim.owner[k]=i;}}
 }
-bool effective_side(int id,double x){auto&t=sim.tr[id];if(blk(t.s)>=4&&blk(t.s)<=9)return t.side;
+bool effective_side(int id,double x){auto&t=sim.tr[id];if(blk(t.s)>=side_b&&blk(t.s)<=side_e)return t.side;
  if(gap(t.s,SPLIT)<gap(t.s,x)+.01)return t.ai?(id==1):sim.route!=0;
  return t.side;}
 int aspect(int id,int ahead){auto&t=sim.tr[id];int b=blk(t.s);
@@ -130,8 +133,8 @@ void body_suspension(Train&t){
    t.tilt_rate[j]+=acc*H;t.tilt[j]+=t.tilt_rate[j]*H;
  }
 }
-int nearest_next(double s){int j=0;for(int k=1;k<3;k++)if(gap(s,stations[k])<gap(s,stations[j]))j=k;return j;}
-double limit(const Train&t){int b=blk(t.s);if(b>=4&&b<9&&t.side)return t.kind?12.:13.;if((b>=10&&b<=15)||(b>=26))return t.kind?15.:20.;return t.kind?17.:25.;}
+int nearest_next(double s,int kind){int j=-1;for(int k=0;k<3;k++)if((kind||(sim.stops&(1<<k)))&&(j<0||gap(s,stations[k])<gap(s,stations[j])))j=k;return j;}
+double limit(const Train&t){int b=blk(t.s);if(b>=side_b&&b<side_e&&t.side)return t.kind?12.:13.;if((b>=10&&b<=15)||(b>=26))return t.kind?15.:20.;return t.kind?17.:25.;}
 int next_stop(int from,int kind){for(int n=1;n<=3;n++){int k=(from+n)%3;if(kind||((sim.stops>>k)&1))return k;}return (from+1)%3;}
 void seed_demand(){for(int j=0;j<3;j++)for(int k=0;k<3;k++)if(j!=k){sim.queued[j][k]=sim.demand*(2+int((sim.seed+j*3+k)%7));sim.generated+=sim.queued[j][k];}}
 void passengers_tick(){
@@ -141,7 +144,7 @@ void passengers_tick(){
  }
  if(sim.tick%18!=0)return;
  for(int i=0;i<N;i++){auto&t=sim.tr[i];if(t.kind||t.v>.08||!t.doors||t.door_position!=54||!t.door_mask)continue;
- int k=platform_for(t);if(k<0)continue;int slots=std::min(5,__builtin_popcount(unsigned(t.door_mask)));
+ int k=platform_for(t);if(k<0||!(sim.stops&(1<<k)))continue;int slots=std::min(5,__builtin_popcount(unsigned(t.door_mask)));
  while(slots-->0){int &off=sim.riders[i][k];if(off){off--;sim.finished++;continue;}
  int to=(k+1)%3;if(!(sim.stops&(1<<to))||!sim.queued[k][to])to=(k+2)%3;
  if(!(sim.stops&(1<<to))||!sim.queued[k][to]||std::accumulate(sim.riders[i],sim.riders[i]+3,0)>=360)break;
@@ -229,7 +232,7 @@ void step(){
    
    if(permitted&&t.pressure<.09)t.safety=NORMAL;
  }
- if(blk(old)<4&&blk(t.s)==4)t.side=t.ai?(i==1):sim.route!=0;
+ if(blk(old)<side_b&&blk(t.s)==side_b)t.side=t.ai?(i==1):sim.route!=0;
  if(t.safety==NORMAL&&t.scheduled&&!t.atstop&&t.v<.04&&st_here(t)==t.target){
  int arrived=t.target;t.served++;t.last_grade=arrived;t.target=next_stop(arrived,t.kind);t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+60*sim.dwell_seconds,t.due+60*sim.dwell_seconds);t.dwell=int(t.depart-sim.tick);t.due=t.due+60*sim.dwell_seconds+leg_ticks(t,arrived,t.target);if(!t.kind&&t.ai)open_doors(t);t.traction=0;t.brake=5;t.v=0;
  }else if(t.scheduled&&!t.atstop&&dst<=ds&&st_here(t)!=-1&&v>=.16){
@@ -243,10 +246,14 @@ void step(){
 }
 #include "state_wire.h"
 int64_t q(int64_t op,int64_t a){
+ if(op==230){if(a<0||a>1)return 0;choose_layout(a);reset();return 1;}
+ if(op==231)return layout;if(op==232)return side_b;if(op==233)return side_e;
  if(op>=200&&op<=207)return wire_op(op,a);
  if(op==210){if(sim.tick!=0||a<0||a>2)return 0;sim.demand=a;sim.generated=0;seed_demand();return 1;}
  if(op==211){if(sim.tick!=0||a<3||a>7||__builtin_popcount(unsigned(a))<2)return 0;sim.stops=a;
-  for(int i=0;i<N;i++){auto&t=sim.tr[i];t.target=next_stop(i,t.kind);t.due=t.depart+leg_ticks(t,i,t.target);}return 1;}
+  for(int i=0;i<N;i++){auto&t=sim.tr[i];t.target=next_stop(i,t.kind);
+   if(!t.kind&&!(sim.stops&(1<<i))){t.doors=false;t.door_position=t.door_motion=t.door_mask=0;t.dwell=0;t.atstop=false;t.depart=0;}
+   t.due=t.depart+leg_ticks(t,i,t.target);}return 1;}
  if(op==212){if(sim.tick!=0||a<5||a>90)return 0;sim.dwell_seconds=a;return 1;}
  if(op==213){if(sim.tick!=0||a<0||a>1439)return 0;sim.start_minute=a;return 1;}
  if(op==214){if(sim.tick!=0||a<10||a>100)return 0;sim.freight_load=a;sim.tr[1].mass=consist_mass(wagons(),a);return 1;}
@@ -262,7 +269,7 @@ int64_t q(int64_t op,int64_t a){
  if(op==221)return sim.generated;
  if(op==222)return sim.boarded;
  if(op==224)return sim.guest;
- if(op==225){if(a==-1){if(sim.guest!=-1){auto&t=sim.tr[sim.guest];t.ai=true;t.scheduled=true;}sim.guest=-1;return 1;}
+ if(op==225){if(a==-1){if(sim.guest!=-1){auto&t=sim.tr[sim.guest];t.ai=true;t.scheduled=true;t.target=t.atstop?next_stop(t.last_grade,t.kind):nearest_next(t.s,t.kind);}sim.guest=-1;return 1;}
   if(a<0||a>=N||a==sim.driver||sim.guest!=-1||!sim.tr[a].ai||!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL)return 0;
   sim.guest=a;sim.tr[a].ai=false;sim.tr[a].traction=0;sim.tr[a].brake=5;return 1;}
  if(op==226){int cmd=(a>>16)&255;int arg=int(a&65535);
@@ -293,7 +300,7 @@ int64_t q(int64_t op,int64_t a){
  case 0:reset();return 1;
  case 1:for(int j=0;j<clamp(a,0,6000);j++)step();return sim.tick;
  case 2:{if(a < -1 || a>=N||(a>=0&&a==sim.guest))return 0;if(a==sim.driver)return 1;if(sim.driver>=0&&(!stopped(sim.tr[sim.driver])||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency))return 0;if(a>=0&&(!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL))return 0;
- if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=true;old.target=old.atstop?next_stop(old.last_grade,old.kind):nearest_next(old.s);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
+ if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=true;old.target=old.atstop?next_stop(old.last_grade,old.kind):nearest_next(old.s,old.kind);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
  sim.driver=int(a);if(a>=0){auto&t=sim.tr[a];t.ai=false;t.traction=0;t.brake=5;}return 1;}
  case 3:if(sim.driver<0||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
  case 4:{

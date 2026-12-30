@@ -1,6 +1,6 @@
 extends Node
 const Rail=preload("res://rail.gd")
-const VERSION=1
+const VERSION=2
 const PORT=27943
 var app
 var mode:="solo"
@@ -34,14 +34,16 @@ func join_game(address:String,token:String,port:int=PORT)->bool:
 	peer=ENetMultiplayerPeer.new()
 	if peer.create_client(address,port,2)!=OK:peer=null;return false
 	mode="client";pin=token.strip_edges().to_upper();client_first=true;seq=-1;host_tick=-1;multiplayer.multiplayer_peer=peer;return true
-func leave():
+func leave(return_lobby:bool=true):
+	var was_guest:=mode=="client" and not client_first
 	if mode=="host" and Rail.q(224)>=0:Rail.q(225,-1)
 	if peer:peer.close()
 	peer=null;multiplayer.multiplayer_peer=OfflineMultiplayerPeer.new()
 	mode="solo";pin="";trusted=0;guest_train=-1;pending.clear()
 	Rail.net_active=false
+	if was_guest and return_lobby:app.call_deferred("_guest_lobby")
 func _connected():
-	if mode=="client":hello.rpc_id(1,VERSION,pin)
+	if mode=="client":hello.rpc_id(1,VERSION,pin,Rail.q(231))
 func _failed():
 	if mode=="client":
 		leave();app.paused_local=true;app.panel.set_menu(true);app.panel.notice("Связь с комнатой потеряна")
@@ -62,12 +64,12 @@ func send_world(first:bool):
 	if trusted==0:return
 	sent+=1
 	if first:welcome.rpc_id(trusted,app.desk.scenario,Rail.pack_world(),sent)
-	else:frame.rpc_id(trusted,sent,Rail.pack_world())
+	else:frame.rpc_id(trusted,sent,Rail.pack_world().compress(FileAccess.COMPRESSION_FASTLZ))
 @rpc("any_peer","call_remote","reliable",0)
-func hello(ver:int,token:String):
+func hello(ver:int,token:String,map_id:int):
 	if mode!="host":return
 	var id:=multiplayer.get_remote_sender_id()
-	if trusted!=0 or ver!=VERSION or token!=pin:peer.disconnect_peer(id);return
+	if trusted!=0 or ver!=VERSION or map_id!=Rail.q(231) or token!=pin:peer.disconnect_peer(id);return
 	trusted=id;pending.erase(id);send_world(true)
 @rpc("authority","call_remote","reliable",0)
 func welcome(p:Dictionary,bytes:PackedByteArray,n:int):
@@ -79,7 +81,8 @@ func welcome(p:Dictionary,bytes:PackedByteArray,n:int):
 @rpc("authority","call_remote","unreliable_ordered",1)
 func frame(n:int,bytes:PackedByteArray):
 	if mode!="client" or client_first or n<=seq or bytes.size()>8192:return
-	if Rail.unpack_world(bytes):
+	var packed:=bytes.decompress(Rail.q(200)*4,FileAccess.COMPRESSION_FASTLZ)
+	if Rail.unpack_world(packed):
 		seq=n;received+=1;host_tick=Rail.q(20);Rail.net_sample()
 		if app.weather_index!=Rail.q(22):app._set_weather(Rail.q(22))
 func request_seat(train:int):

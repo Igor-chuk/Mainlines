@@ -8,7 +8,7 @@ struct Wire {
  else{auto a=word(uint32_t(n));std::memcpy(&n,&a,4);}}
  template<typename... T>void all(T&...args){(scalar(args),...);}
  void state(Sim&s){
- auto magic=word(0x4d4c5303),version=word(1);if(magic!=0x4d4c5303||version!=1)ok=false;
+ auto magic=word(0x4d4c5303),version=word(2),map=word(layout);if(magic!=0x4d4c5303||version!=2||map!=uint32_t(layout))ok=false;
  all(s.tick,s.driver,s.weather,s.route,s.refused,s.emergency,s.conflicts,s.collisions,s.stops,s.dwell_seconds,s.start_minute,s.demand,s.freight_load,s.freight_wagons,s.guest,s.finished,s.generated,s.boarded,s.seed);
  for(auto &row:s.queued)for(auto &i:row)scalar(i);
  for(auto &row:s.riders)for(auto &i:row)scalar(i);

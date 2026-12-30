@@ -1,8 +1,12 @@
 extends RefCounted
 const Rail=preload("res://rail.gd")
-const SAVE="user://mainlines-world-v1.sav"
-const PLAN="user://mainlines-service-v1.json"
+const SAVE_BASE="user://mainlines-world-v1.sav"
+const PLAN_BASE="user://mainlines-service-v1.json"
 const DEFAULT={"version":1,"seed":417,"train":"electric","stops":7,"dwell":15,"start":462,"load":100,"demand":1,"weather":0,"wagons":5}
+var SAVE:String:
+	get:return SAVE_BASE.replace("v1",("moscow-v1" if Rail.q(231) else "ring-v1"))
+var PLAN:String:
+	get:return PLAN_BASE.replace("v1",("moscow-v1" if Rail.q(231) else "ring-v1"))
 var scenario:=DEFAULT.duplicate()
 var ticket_from:=-1
 var ticket_to:=-1
@@ -10,6 +14,7 @@ var ticket_done:=false
 var panel:Window
 var ctrl:Dictionary={}
 var summary:Label
+var launch_button:Button
 var status:Label
 var app
 
@@ -38,11 +43,11 @@ func setup(a):
 	app.add_child(panel);panel.close_requested.connect(hide)
 	var scroll:=ScrollContainer.new();panel.add_child(scroll);scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var body:=VBoxContainer.new();body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",7);scroll.add_child(body)
-	add_label(body,"СЛУЖБА ДВИЖЕНИЯ     /     Северное кольцо",23)
+	add_label(body,"СЛУЖБА ДВИЖЕНИЯ     /     "+app.route_name,23)
 	add_label(body,"Создай рейс и проедь его по своим условиям.",16)
 	var grid:=GridContainer.new();grid.columns=2;body.add_child(grid)
 	pick(grid,"train","Режим",["ЭС2Г / расписание","2ТЭ25КМ / свободный","Пассажир / билет","Пешком"],["electric","freight","ride","walk"])
-	pick(grid,"stops","Остановки электричек",["Все три","Северная → Литейная","Северная → Озёрная","Литейная → Озёрная"],[7,3,5,6])
+	pick(grid,"stops","Остановки электричек",["Все три",app.NAMES[0]+" → "+app.NAMES[1],app.NAMES[0]+" → "+app.NAMES[2],app.NAMES[1]+" → "+app.NAMES[2]],[7,3,5,6])
 	number(grid,"dwell","Стоянка по расписанию, с",5,90)
 	number(grid,"start","Начало суток, минуты от 00:00",0,1439)
 	number(grid,"wagons","Хопперы за двумя секциями",0,9)
@@ -55,7 +60,7 @@ func setup(a):
 		if ctrl[k] is OptionButton:ctrl[k].item_selected.connect(func(_i):preview())
 		else:ctrl[k].value_changed.connect(func(_x):preview())
 	var actions:=HBoxContainer.new();body.add_child(actions)
-	button(actions,"Запустить рейс",func():
+	launch_button=button(actions,"Запустить рейс",func():
 		var p:=collect()
 		hide()
 		app.start_role(p.train,p))
@@ -88,8 +93,8 @@ func setup(a):
 	populate(DEFAULT)
 func add_label(n:Control,t:String,size:int)->Label:
 	var l:=Label.new();l.text=t;l.add_theme_font_size_override("font_size",size);n.add_child(l);return l
-func button(n:Control,t:String,cb:Callable):
-	var b:=Button.new();b.text=t;b.pressed.connect(cb);n.add_child(b)
+func button(n:Control,t:String,cb:Callable)->Button:
+	var b:=Button.new();b.text=t;b.pressed.connect(cb);n.add_child(b);return b
 func pick(g:Control,key:String,title:String,labels:Array,ids:Array):
 	add_label(g,title,16);var b:=OptionButton.new();for l in labels:b.add_item(l)
 	b.set_meta("values",ids);g.add_child(b);ctrl[key]=b
@@ -133,12 +138,19 @@ func import_plan()->Dictionary:
 func save_world()->bool:
 	if not app.started or app.link.mode=="client":return false
 	var p={"version":1,"scenario":scenario,"role":app.role,"current":app.current,"platform":app.platform,"pos":[app.walk_s,app.walk_l,app.inside,app.inside_l,app.yaw_look,app.pitch_look,app.orbit,app.zoom],"outside":app.outside,"ticket":[ticket_from,ticket_to,ticket_done],"world":Rail.pack_world()}
+	var bytes:=var_to_bytes(p)
+	var digest:=HashingContext.new();digest.start(HashingContext.HASH_SHA256);digest.update(bytes)
 	var f:=FileAccess.open(SAVE+".tmp",FileAccess.WRITE);if not f:return false
-	f.store_var(p,false);f.flush();var ok:=f.get_error()==OK;f.close();return ok and replace_file(SAVE+".tmp",SAVE)
+	f.store_32(0x4d4c5303);f.store_buffer(digest.finish());f.store_buffer(bytes)
+	f.flush();var ok:=f.get_error()==OK;f.close();return ok and replace_file(SAVE+".tmp",SAVE)
 func load_world()->bool:
 	if app.link.mode!="solo":return false
-	var f:=FileAccess.open(SAVE,FileAccess.READ);if not f or f.get_length()>32768:return false
-	var p=f.get_var(false)
+	var f:=FileAccess.open(SAVE,FileAccess.READ);if not f or f.get_length()<40 or f.get_length()>32768:return false
+	if f.get_32()!=0x4d4c5303:return false
+	var expected:=f.get_buffer(32);var bytes:=f.get_buffer(f.get_length()-36)
+	var digest:=HashingContext.new();digest.start(HashingContext.HASH_SHA256);digest.update(bytes)
+	if digest.finish()!=expected:return false
+	var p=bytes_to_var(bytes)
 	if typeof(p)!=TYPE_DICTIONARY:return false
 	for k in ["version","scenario","role","current","platform","pos","outside","ticket","world"]:
 		if not p.has(k):return false

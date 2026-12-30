@@ -29,12 +29,13 @@ for name in ['AUTHORS.md','COPYRIGHT.txt','LICENSE.txt','README.txt','SHA256SUMS
  f=engine.parent/name
  if not f.is_file():raise SystemExit('Missing accompanying notice: '+name)
  entries['runtime/'+name]=f
+entries['Москва.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --moscow-route "$@"\n'
 entries['Играть.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh "$@"\n'
 entries['Снять_модели.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --vehicle-frames\n'
 entries['Проверить_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./benchmark.sh "$@"\n'
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.2.4-geometry-refinement','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-geometry-redo','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'fictional 4.434 km training circuit; GDD stages 0/1 and first two type geometry candidates in stage 2'},indent=2)+'\n').encode()
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.3.0-service-desk','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-mechanics','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'stage 3 increment: playable 4.434 km training and 8.808 km Moscow express, 3 stops each; consist and schedule editor, passenger duties, exact saves, host and one guest with AI'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-Geometry-0.2.4/'
+folder='Mainlines-0.3.0/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

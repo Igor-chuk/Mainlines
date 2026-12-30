@@ -24,12 +24,16 @@ var peak_ready:=0
 var failures:=0
 var longest_build_us:=0
 var voxel:BoxMesh
+var side_start:int
+var side_end:int
+var city_layout:bool
 var unit:float
 var seed_cache:Dictionary={}
 var audit_mode:=false
 var audit_buffers:Dictionary={}
 
 func boot():
+	side_start=Rail.q(232);side_end=Rail.q(233);city_layout=bool(Rail.q(231))
 	unit=Rail.q(14)*.001/N
 	voxel=BoxMesh.new()
 	voxel.size=Vector3.ONE
@@ -168,7 +172,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 		stripe(a,p-Vector3.UP*(.28+fill_h*.5),pn-Vector3.UP*(.28+fill_h*.5),9.2,fill_h,Color("#8d9070"))
 		stripe(a,p-Vector3.UP*.15,pn-Vector3.UP*.15,5.2,.24,shoulder)
 		stripe(a,p+Vector3.UP*.01,pn+Vector3.UP*.01,3.8,.22,base_c)
-		for lane in (2 if id>=4 and id<9 else 1):
+		for lane in (2 if id>=side_start and id<side_end else 1):
 			for off in [-.76,.76]:
 				# Rail head, slender web, broad foot and fastening clips.
 				for profile in [[.325,.074,.050,rail_c],[.257,.038,.115,Color("#687578")],[.196,.132,.029,Color("#575b59")]]:
@@ -246,13 +250,29 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	for j in 3:
 		var s:float=s0+(j+.1)*u/3.
 		var ang:float=Rail.yaw(s)
-		var l:float=14 if id>=4 and id<=8 else 4.8
+		var l:float=14 if id>=side_start and id<side_end else 4.8
 		box(a,Rail.pos(s,l,3.8),Vector3(.20,8.0,.25),ang,Color("#687578"))
 		box(a,Rail.pos(s,l*.5,7.22),Vector3(l+.8,.16,.17),ang,Color("#697579"))
 		stripe(a,Rail.pos(s,0,6.6),Rail.pos(s+u/3.,0,6.6),.055,.055,Color("#424c4d"))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=int(descriptor.get("seed",id*193+7))
 	var kind:String=descriptor.get("land","field")
+	if city_layout:
+		var ratio:float=float(id)/N
+		kind="forest" if ratio>=.25 and ratio<.43 else "yard" if ratio>=.52 and ratio<.69 else "town"
+		# Apartments in urban districts, separate bands from the woodland at the northeast.
+		if kind=="town":
+			for block in 4:
+				var station_s:float=s0+u*(block+.5)/4.
+				var lateral:float=(68.+(id%4)*8.)*(1. if block%2 else -1.)
+				var levels:int=4+(id*3+block)%7;var ht:float=levels*2.9
+				var roof:float=-3.05-Rail.point(station_s).y;var ang:float=Rail.yaw(station_s)
+				box(a,Rail.pos(station_s,lateral,roof+ht*.5),Vector3(15,ht,31),ang,Color("#a69d91"))
+				for floor_id in levels:
+					var z:float=roof+1.6+floor_id*2.9
+					for j in 6:
+						box(a,Rail.pos(station_s+(j-2.5)*4.3,lateral-signf(lateral)*7.52,z),Vector3(.1,1.3,1.8),ang,Color("#657985"))
+				box(a,Rail.pos(station_s,lateral,roof+ht+.22),Vector3(15.6,.44,31.7),ang,Color("#6c7475"))
 	for n in (16 if kind=="forest" else 9):
 		var s:=s0+rng.randf()*u
 		var lat:float=rng.randf_range(24.,85.)*(1 if n%2 else -1)

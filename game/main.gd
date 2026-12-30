@@ -4,12 +4,15 @@ const Yard=preload("res://yard.gd")
 const Stock=preload("res://stock.gd")
 const Geom=preload("res://geometry.gd")
 const ControlPanel=preload("res://panel.gd")
-const NAMES=["Северная","Литейная","Озёрная"]
+var NAMES: Array=["Северная","Литейная","Озёрная"]
+var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
 const BLOCK="0.3.0-service-desk"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
+var route_map=preload("res://route_map.gd").new()
+var crowd=preload("res://platform_crowd.gd").new()
 var link=preload("res://room.gd").new()
 var cam:Camera3D
 var env:Environment
@@ -69,7 +72,8 @@ func _ready():
 			printerr("No native rail class: ",status)
 			get_tree().quit(17)
 			return
-	Rail.q(0)
+	Rail.q(230,int(get_tree().get_meta("mainlines_layout",int(args.has("--moscow-route")))))
+	if Rail.q(231):NAMES=["Стрешнево","Ростокино","Угрешская"];route_name="Москва · кольцевой экспресс"
 	process_priority=10
 	recent_frames.resize(600)
 	Geom.audit=args.has("--geometry-inspect")
@@ -91,13 +95,14 @@ func _ready():
 	_signage()
 	cam=Camera3D.new();cam.near=.10;cam.far=3500;cam.fov=65;add_child(cam)
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
-	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self)
+	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);route_map.setup(self)
+	add_child(crowd);crowd.setup()
 	yard.center(Rail.q(100,0)*.001)
 	_set_weather(0)
 	_menu_view()
 	_ui(0.)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
-	if args.has("--stage3-test") or args.has("--room-host-test") or args.has("--room-client-test") or args.has("--room-denied-test"):
+	if args.has("--switch-test") or args.has("--stage3-test") or args.has("--room-host-test") or args.has("--room-client-test") or args.has("--room-denied-test"):
 		var module=preload("res://duty_test.gd");module.run.call_deferred(self);return
 	if args.has("--vehicle-frames") or args.has("--vehicle-poses"):
 		var review=preload("res://model_review.gd");review.run.call_deferred(self,args.has("--vehicle-poses"));return
@@ -121,9 +126,10 @@ func _world():
 	sun=DirectionalLight3D.new();add_child(sun);sun.rotation_degrees=Vector3(-39,-28,0);sun.shadow_enabled=true;sun.light_energy=1.27;sun.light_color=Color("#ffe6b7")
 	sun.directional_shadow_max_distance=180
 	var ground:=MeshInstance3D.new()
-	var gm:=BoxMesh.new();gm.size=Vector3(3800,1.0,4800)
+	var gm:=BoxMesh.new();gm.size=Vector3(7200,1.0,7200)
 	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
-	ground.mesh=gm;ground.position=Vector3(260,-3.55,-700);add_child(ground)
+	ground.mesh=gm;ground.position=Vector3(0,-3.55,0) if Rail.q(231) else Vector3(260,-3.55,-700);add_child(ground)
+	if Rail.q(231):return # No invented mountain wall cutting through the urban route.
 	var far_mesh:=ImmediateMesh.new()
 	far_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var prev0:=Vector3.ZERO
@@ -149,7 +155,7 @@ func _signage():
 	var lamp:=SphereMesh.new();lamp.radius=.14;lamp.height=.28;lamp.radial_segments=8;lamp.rings=4
 	for i in Rail.q(17):
 		var s:float=i*Rail.q(14)*.001/Rail.q(17)
-		for side in ([false,true] if i>=5 and i<=9 else [false]):
+		for side in ([false,true] if i>Rail.q(232) and i<=Rail.q(233) else [false]):
 			var base=Node3D.new();base.transform=Rail.transform_at(s-.8,side);add_child(base);base.translate_object_local(Vector3(2.6,0,0))
 			var p:=MeshInstance3D.new();p.mesh=pole;p.position.y=1.88;base.add_child(p)
 			var b:=MeshInstance3D.new();b.mesh=signalbox;b.material_override=polem;b.position.y=3.65;base.add_child(b)
@@ -163,9 +169,9 @@ func _refresh_lights():
 	for sig in signals:
 		var k:int=sig.index
 		var snd:bool=sig.side
-		var base:int=k+32 if k>=4 and k<9 and snd else k
+		var base:int=k+32 if k>=Rail.q(232) and k<Rail.q(233) and snd else k
 		var k2:int=posmod(k+1,32)
-		var next:int=k2+32 if k2>=4 and k2<9 and snd else k2
+		var next:int=k2+32 if k2>=Rail.q(232) and k2<Rail.q(233) and snd else k2
 		var c:=0 if Rail.q(28,base)>=0 else 1 if Rail.q(28,next)>=0 else 2
 		if sig.last!=c:sig.lamp.material_override=sign_mats[c];sig.last=c
 func _set_weather(n:int):
@@ -181,6 +187,20 @@ func _menu_view():
 	var side:=bool(Rail.q(110,current))
 	cam.global_position=Rail.pos(s+26.,-23.,6.8,side)
 	cam.look_at(Rail.pos(s-20.,1.,1.9,side),Vector3.UP)
+func _guest_lobby():
+	if not is_inside_tree() or link.mode!="solo":return
+	Rail.q(0);sync_consist();started=false;role="menu";paused_local=true;current=0;platform=0;outside=false;loading_start=false
+	for t in fleet:t.update(1.)
+	yard.center(Rail.q(100,0)*.001);_menu_view();panel.set_menu(true);panel.loading.hide();panel.notice("Комната закрыта. Твой одиночный слот не изменён.")
+	# set_menu replaces the first button during play; rebuild the normal main menu.
+	get_tree().set_meta("mainlines_layout",Rail.q(231));yard.finish();get_tree().call_deferred("reload_current_scene")
+func change_layout():
+	if link.mode!="solo":panel.notice("Заверши комнату перед сменой участка");return
+	if started and not desk.save_world():panel.notice("Не удалось сохранить рейс перед сменой участка");return
+	var id:=1-Rail.q(231)
+	get_tree().set_meta("mainlines_layout",id)
+	yard.finish()
+	get_tree().call_deferred("reload_current_scene")
 func sync_consist():
 	if fleet.size()!=3 or fleet[1].cars.size()==Rail.q(30,1):return
 	var old=fleet[1]
@@ -198,7 +218,8 @@ func start_role(mode:String,plan:Dictionary={}):
 	sync_consist()
 	_set_weather(Rail.q(22))
 	current=1 if mode=="freight" else 0
-	platform=1 if current==1 else 0
+	if mode in ["ride","walk"] and not (Rail.q(217)&1):current=2
+	platform=current
 	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear()
 	role=mode
 	if role=="electric" or role=="freight":
@@ -238,6 +259,7 @@ func quit_game():
 	get_tree().quit()
 func _key(k:int):
 	if k==KEY_F2:desk.show();return
+	if k==KEY_F3:route_map.show_map();return
 	if k==KEY_F5:panel.notice("Мир сохранён" if desk.save_world() else "Сохраняет только хозяин активного мира");return
 	if k==KEY_F9:panel.notice("Мир восстановлен" if desk.load_world() else "Нет доступного одиночного сохранения");return
 	if k==KEY_F6 and link.mode=="client":link.request_seat((current+1)%3);return
@@ -331,7 +353,10 @@ func _access():
 		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
 		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
 func _physics_process(dt):
-	if paused_local or loading_start or fleet.size()!=3:return
+	if loading_start or fleet.size()!=3:return
+	if paused_local:
+		if link.mode=="host" and started:Rail.q(1,1)
+		return
 	if link.mode!="client":Rail.q(1,1)
 	if role=="platform" or role=="passenger":
 		var f:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
@@ -440,7 +465,7 @@ func _ui(dt):
 	var mark:int=Rail.q(108,current)
 	var dist:=fposmod((Rail.q(15,mark)-Rail.q(100,current))*.001,Rail.q(14)*.001)
 	var k:=Rail.q(113,current)
-	var line:String=("Следующая: "+NAMES[mark]+"   ·   %.0f м"%dist) if Rail.q(120,current) else "Свободный рейс   ·   Северное кольцо"
+	var line:String=("Следующая: "+NAMES[mark]+"   ·   %.0f м"%dist) if Rail.q(120,current) else "Свободный рейс   ·   "+route_name
 	if Rail.q(120,current):
 		var due:=int(Rail.q(123,current)/60)+Rail.q(216)*60
 		line+="  ·  %02d:%02d"%[(due/3600)%24,(due/60)%60]
