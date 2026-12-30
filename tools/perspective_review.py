@@ -156,6 +156,7 @@ V.update({
  'console_close':((-.64,3.82,F(3.98 if kind=='emu' else 3.40)),(.20,2.83 if kind=='emu' else 3.13,F(2.12 if kind=='emu' else 1.65)),26.),
  'console_right':((.63,3.69,F(3.88 if kind=='emu' else 3.42)),(.92,2.88 if kind=='emu' else 3.12,F(2.52 if kind=='emu' else 1.77)),30.),
  'salon_vestibule':((0.07,3.32,F(9.10)),(0.0,3.05,F(16.6)),23.),
+ 'salon_entry':((.04,3.25,F(8.15)),(0,3.05,F(17)),20.),
  'salon_seats':((.05,3.10,F(11.45)),(1.03,2.60,F(12.33)),28.)
 })
 # A small diffuse fill in the cab reproduces open-sky fill for the diagnostic.
@@ -164,7 +165,7 @@ cabfill=bpy.data.lights.new("Cab review fill",'AREA');cabfill.energy=65;cabfill.
 cf=add(bpy.data.objects.new("Cab review fill",cabfill));cf.location=v((.25,4.0,F(3.35)));cf.rotation_euler=(v((0,2.6,F(1.45)))-cf.location).to_track_quat('-Z','Y').to_euler()
 # These are explicitly diagnostic area sources, not in-game lights.
 # Use the same values for every before/after salon review.
-salon_views={'salon_vestibule','salon_seats','reference_passengers','station_passengers'}
+salon_views={'salon_vestibule','salon_entry','salon_seats','reference_passengers','station_passengers'}
 salonlights=[]
 if kind=='emu':
  for z,p in [(10.6,80.),(15.1,70.)]:

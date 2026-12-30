@@ -6,7 +6,7 @@ const Geom=preload("res://geometry.gd")
 const ControlPanel=preload("res://panel.gd")
 const NAMES=["Северная","Литейная","Озёрная"]
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.2.3-geometry-redo"
+const BLOCK="0.2.4-geometry-refinement"
 var yard
 var panel
 var cam:Camera3D
@@ -533,6 +533,6 @@ func _dump_geometry():
 		var data:PackedFloat32Array=yard.audit_buffers[id]
 		var out:=FileAccess.open(folder+"/sector_"+str(id)+".raw",FileAccess.WRITE)
 		out.store_buffer(data.to_byte_array());out.close();station.append({"id":id,"instances":data.size()/16})
-	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","geometry_version":"0.2.3","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"indexed":Geom.indexed_metrics,"door_outboard_x":true,"trains":trains,"station":station},"\t"));f.close()
+	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","geometry_version":"0.2.4","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"indexed":Geom.indexed_metrics,"door_outboard_x":true,"trains":trains,"station":station},"\t"));f.close()
 	print("GEOMETRY_AUDIT ",folder," ",JSON.stringify(stats))
 	get_tree().quit()

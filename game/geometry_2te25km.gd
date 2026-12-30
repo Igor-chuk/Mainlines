@@ -372,7 +372,9 @@ static func te25_cdb(x:float,i:int)->float:
 		if x<=d[0]:return lerpf(a[i],d[i],clampf(inverse_lerp(a[0],d[0],x),0.,1.))
 	return float(TE25_CONSOLE_STATIONS[-1][i])
 static func te25_cpoint(x:float,y:float)->Vector3:
-	return Vector3(x,y,lerpf(te25_cdb(x,1),te25_cdb(x,2),(y-3.018)/.505))
+	# Same measured physical plane as the formed fascia station profile. The
+	# deep instrument cases must not be hidden by the formed dashboard.
+	return Vector3(x,y,lerpf(te25_cdb(x,1),te25_cdb(x,2)+.054,(y-3.018)/.487))
 static func te25_fr(a:Vector3,u:Vector3,v:Vector3,w:float,h:float,offset:float=0.)->Vector3:
 	var n:=u.cross(v).normalized()
 	return a+u*w+v*h+n*offset
@@ -405,33 +407,64 @@ static func te25_line(b:Builder,fr:Array,p:Vector2,q:Vector2,r:float,c:Color,off
 	if p.distance_to(q)<r*.13:return
 	var d:Vector2=(q-p).normalized().orthogonal()*r*.5
 	b.quad(te25_on(fr,p.x-d.x,p.y-d.y,offset),te25_on(fr,q.x-d.x,q.y-d.y,offset),te25_on(fr,q.x+d.x,q.y+d.y,offset),te25_on(fr,p.x+d.x,p.y+d.y,offset),c,fr[3])
-const TE25_GLYPH={
-	"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"2":["111","001","111","100","111"],"3":["111","001","111","001","111"],"4":["101","101","111","001","001"],"5":["111","100","111","001","111"],"6":["111","100","111","101","111"],"7":["111","001","010","010","010"],"8":["111","101","111","101","111"],"9":["111","101","111","001","111"],
-	"A":["010","101","111","101","101"],"B":["110","101","110","101","110"],"C":["111","100","100","100","111"],"D":["110","101","101","101","110"],"E":["111","100","110","100","111"],"F":["111","100","110","100","100"],"G":["111","100","101","101","111"],"I":["111","010","010","010","111"],"K":["101","101","110","101","101"],"L":["100","100","100","100","111"],"M":["101","111","111","101","101"],"N":["101","111","111","111","101"],"O":["111","101","101","101","111"],"P":["111","101","111","100","100"],"R":["110","101","110","101","101"],"S":["111","100","111","001","111"],"T":["111","010","010","010","010"],"U":["101","101","101","101","111"],"V":["101","101","101","101","010"],"X":["101","101","010","101","101"],"Y":["101","101","010","010","010"],"Z":["111","001","010","100","111"],
-	"Б":["111","100","111","101","111"],"Г":["111","100","100","100","100"],"Д":["011","011","101","111","101"],"Ж":["101","101","111","101","101"],"З":["111","001","011","001","111"],"И":["101","101","111","101","101"],"К":["101","101","110","101","101"],"Л":["011","011","101","101","101"],"П":["111","101","101","101","101"],"Р":["110","101","110","100","100"],"Т":["111","010","010","010","010"],"У":["101","101","011","001","111"],"Ф":["010","111","101","111","010"],"Ц":["101","101","101","111","001"],"Ч":["101","101","111","001","001"],"Ш":["101","101","101","101","111"],"Э":["111","001","011","001","111"],"Я":["111","101","111","011","101"],"Ы":["101","101","111","111","111"],"Ь":["100","100","110","101","110"],
-	".":["000","000","000","000","010"],":":["000","010","000","010","000"],"-":["000","000","111","000","000"],"/":["001","001","010","100","100"]," ":[]
-}
+# The built-in FreeCager default vector typeface is tessellated by TextMesh;
+# this is cached in model construction and transformed onto each real surface.
+static var te25_fontcache:Dictionary={}
+static func te25_fontshape(s:String)->Array:
+	if te25_fontcache.has(s):return te25_fontcache[s]
+	var mesh:=TextMesh.new();mesh.text=s;mesh.font_size=28;mesh.pixel_size=.001;mesh.curve_step=3.;mesh.depth=0.
+	var arrays:=mesh.get_mesh_arrays();var box:=mesh.get_aabb()
+	var result:Array=[0.,PackedVector2Array()]
+	if box.size.y>.00001:
+		var v:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX];var ids:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+		var points:=PackedVector2Array()
+		for i in ids:
+			var p:=v[i]-box.position
+			points.append(Vector2(p.x,p.y)/box.size.y)
+		result=[box.size.x/box.size.y,points]
+	te25_fontcache[s]=result;return result
+static func te25_txtwidth(s:String,h:float)->float:
+	return float(te25_fontshape(s)[0])*h
 static func te25_type(b:Builder,fr:Array,txt:String,x:float,y:float,h:float,c:Color,offset:float=.004):
-	# Deliberately tiny geometry legends. No bitmap plate, fake depth, or
-	# screenshot pasted across the real controls.
-	var u:=h/5.;var left:=x
-	for ch in txt:
-		var equivalent:String={"А":"A","В":"B","Е":"E","М":"M","Н":"H","О":"O","С":"C","Х":"X"}.get(ch,ch)
-		if equivalent=="H":equivalent="N"
-		var pattern:Array=TE25_GLYPH.get(equivalent,[])
-		for rr in pattern.size():
-			var cc:=0
-			while cc<3:
-				if pattern[rr][cc]=="0":cc+=1;continue
-				var j:=cc+1
-				while j<3 and pattern[rr][j]=="1":j+=1
-				te25_rect(b,fr,left+(cc+j)*.5*u,y+(4.-rr+.5)*u,(j-cc)*u*.94,u*.87,offset,c)
-				cc=j
-		left+=4.*u
+	var shape:Array=te25_fontshape(txt);var pts:PackedVector2Array=shape[1]
+	for i in range(0,pts.size(),3):
+		var p:Vector2=pts[i]*h;var q:Vector2=pts[i+1]*h;var r:Vector2=pts[i+2]*h
+		b.tri(te25_on(fr,x+p.x,y+p.y,offset),te25_on(fr,x+q.x,y+q.y,offset),te25_on(fr,x+r.x,y+r.y,offset),c,fr[3])
+static func te25_label_center(b:Builder,fr:Array,txt:String,x:float,y:float,h:float,c:Color,d:float):
+	te25_type(b,fr,txt,x-te25_txtwidth(txt,h)*.5,y,h,c,d)
+static func te25_rim4(b:Builder,f:Array,steps:Array,tints:Array,fill:bool=true):
+	# True nested, rounded machined/moulded contours with an open centre.
+	var rings:Array=[]
+	for st in steps:
+		var r:Array=[]
+		for p in roundrect(0,0,float(st[0]),float(st[1]),float(st[2])):
+			r.append(te25_on(f,p.x,p.y,float(st[3])))
+		rings.append(r)
+	for j in range(rings.size()-1):
+		for k in rings[j].size():
+			var n:int=(k+1)%rings[j].size()
+			b.quad(rings[j][k],rings[j][n],rings[j+1][n],rings[j+1][k],tints[j],Vector3.ZERO)
+	if fill:
+		var last:Array=rings[-1];var ctr:=te25_on(f,0,0,steps[-1][3])
+		for j in last.size():b.tri(ctr,last[j],last[(j+1)%last.size()],tints[-1],f[3])
+static func te25_printkey4(b:Builder,f:Array,w:float,h:float,txt:String,blue:bool=false):
+	# The owner photo shows pale perimeter legends with black insets; the
+	# coloured bottom row on the left indicator distinctly blue.
+	var base:=Color("#26383c") if not blue else Color("#385769")
+	te25_rim4(b,f,[[w+.004,h+.004,.004,0.],[w,h,.0035,.003],[w-.004,h-.004,.003,.008],[w-.007,h-.007,.003,.0085],[w-.010,h-.010,.002,.006]],
+		[Color("#363f42"),Color("#3f494a"),Color("#b8c5c6") if not blue else Color("#88b8c4"),Color("#71868a"),base],true)
+	te25_label_center(b,f,txt,0,-h*.19,minf(h*.37,.010),Color("#cfd8d3") if not blue else Color("#b7d4da"),.008)
+static func te25_panel_screw4(b:Builder,f:Array,x:float,y:float,d:float,r:float=.0055):
+	var p:=te25_on(f,x,y,d);var n:Vector3=f[3]
+	b.cylinder(p,p+n*.0018,r,Color("#aeb6b3"),10)
+	te25_line(b,f,Vector2(x-r*.5,y),Vector2(x+r*.5,y),.0014,Color("#434b4c"),d+.0022)
+static func te25_status4(b:Builder,f:Array,x:float,y:float,w:float,h:float,c:Color,d:float):
+	te25_rim4(b,te25_sub(f,x,y,d),[[w+.005,h+.005,.002,0.],[w,h,.002,.002],[w-.005,h-.005,.0015,.0006]],
+		[Color("#323d3e"),Color("#697372"),c],true)
 static func te25_roundtext(b:Builder,fr:Array,r:float,start:float,end:float,values:Array,h:float,offset:float,c:Color):
 	for i in values.size():
 		var a:=lerpf(start,end,i/float(values.size()-1));var label:String=str(values[i])
-		te25_type(b,fr,label,r*sin(a)-h*.40*label.length(),r*cos(a)-h*.40,h,c,offset)
+		te25_label_center(b,fr,label,r*sin(a),r*cos(a)-h*.45,h,c,offset)
 static func te25_meter_arc(b:Builder,fr:Array,r:float,n:int,from:float,to:float,width:float,offset:float,c:Color):
 	for i in n:
 		var a:=lerpf(from,to,i/float(n));var d:=lerpf(from,to,(i+1)/float(n))
@@ -459,13 +492,15 @@ static func te25_cprofile(b:Builder):
 				Vector3(x,2.875,outer+.005),Vector3(x,2.941,outer+.033),
 				Vector3(x,2.974,outer+.017),Vector3(x,2.996,outer-.064),
 				Vector3(x,3.012,inner+.077),Vector3(x,3.018,inner),
-				Vector3(x,3.517,hi+.020),Vector3(x,3.557,hi-.025),
-				Vector3(x,3.544,hi-.25),Vector3(x,3.485,hi-.32),Vector3(x,2.117,inner-.193)])
+				Vector3(x,3.505,hi+.054),Vector3(x,3.565,hi-.021),
+				Vector3(x,3.552,hi-.279),Vector3(x,3.485,hi-.337),Vector3(x,2.117,inner-.193)])
 		for j in range(rings[0].size()-1):
 			var a:Vector3=rings[0][j];var q:Vector3=rings[1][j];var r:Vector3=rings[1][j+1];var s:Vector3=rings[0][j+1]
 			if j in [1,2,3] and x0>=-.725 and x1<=.650:continue # open central footwell
 			var co:Array=[down,down,down,down,front,desk.lightened(.10),desk.lightened(.07),desk,desk,desk,lip,lip,Color("#38444d"),down]
-			var n:=((r-a).cross(q-a)).normalized();b.quad(a,q,r,s,co[j],n)
+			var n:=((r-a).cross(q-a)).normalized()
+			if j==7 and x0<-.256 and x1>-.474:te25_desk_clip4(b,[a,q,r,s],co[j],n)
+			else:b.quad(a,q,r,s,co[j],n)
 		# Thin rubber crash edge and the continuous non-reflecting metal brow.
 		te25_path(b,[Vector3(x0,3.536,te25_cdb(x0,2)+.036),Vector3(x1,3.536,te25_cdb(x1,2)+.036)],.025,Color("#323c43"),12)
 		te25_path(b,[Vector3(x0,2.862,te25_cdb(x0,3)-.033),Vector3(x1,2.862,te25_cdb(x1,3)-.033)],.011,Color("#394a58"),9)
@@ -496,226 +531,365 @@ static func te25_cprofile(b:Builder):
 	for i in 12:
 		var x:float=-1.39+i*.252;b.block(Vector3(x,2.107,-7.318),Vector3(.004,.003,1.98),Color("#596467"))
 static func te25_speed_unit(b:Builder):
-	var f:=te25_frame(-.388,3.271);var light:=Color("#d2d7c8");var faint:=Color("#899da0")
-	te25_case(b,f,.570,.555,.025,.014,Color("#3a4b56"),Color("#3e4c57"))
-	te25_case(b,te25_sub(f,0,.005,.021),.526,.509,.017,.007,Color("#1c2226"),Color("#20282d"))
-	for x in [-.232,.232]:
-		for y in [-.220,.233]:b.cylinder(te25_on(f,x,y,.041),te25_on(f,x,y,.044),.008,Color("#9aa4a2"),10)
-	var d:=.043
-	# Black-glass indicator; circle and concentric ring, LEDs and real raised
-	# key matrix laid against dark recessed face. The reference screen is tall.
-	te25_rect(b,f,0,.046,.452,.337,d,Color("#292f30"))
-	var dial:=te25_sub(f,-.016,.071,d)
-	te25_meter_arc(b,dial,.103,62,-2.39,2.39,.003,.004,Color("#bec8c6"))
-	te25_meter_arc(b,dial,.114,26,-2.39,-1.62,.007,.004,Color("#778e87"))
-	te25_meter_arc(b,dial,.114,53,-1.62,1.58,.007,.004,Color("#4c625d"))
-	te25_meter_arc(b,dial,.114,22,1.58,2.39,.007,.004,Color("#bd8d56"))
-	te25_meter_arc(b,dial,.034,28,0,TAU,.002,.004,Color("#8d9ca0"))
+	var f:=te25_frame(-.388,3.271);var light:=Color("#e2e8de");var faint:=Color("#9aaba7")
+	# The tall rectangular BIL's case projects from the cast blue panel; the
+	# dark bezel returns into a recessed display, and the keypad is below it.
+	te25_rim4(b,f,[[.570,.569,.013,0.],[.565,.564,.012,.012],[.542,.541,.011,.029],[.516,.514,.009,.033],[.502,.498,.007,.015]],
+		[Color("#263137"),Color("#303940"),Color("#1a2229"),Color("#4c5659"),Color("#1c2529")],true)
+	for x in [-.251,.251]:
+		for y in [-.248,.248]:te25_panel_screw4(b,f,x,y,.033)
+	var bd:=te25_sub(f,-.001,.069,.015)
+	te25_rim4(b,bd,[[.478,.344,.008,0.],[.465,.332,.006,.007],[.451,.318,.004,.002]],
+		[Color("#313b40"),Color("#4a5655"),Color("#202d31")],true)
+	# Original zero-speed readout with the same physical family of large
+	# continuous central scale, separate signal blocks and compact text rows.
+	var dial:=te25_sub(bd,-.018,.006,.008)
+	te25_meter_arc(b,dial,.095,60,-2.36,2.36,.0026,.001,Color("#dce7e1"))
+	te25_meter_arc(b,dial,.103,70,-2.36,2.36,.0010,.002,Color("#647c78"))
+	te25_meter_arc(b,dial,.106,25,1.20,2.02,.010,.002,Color("#d6a64f"))
+	te25_meter_arc(b,dial,.106,9,2.04,2.36,.010,.002,Color("#bf5241"))
 	for j in 35:
-		var a:=lerpf(-2.39,2.39,j/34.);var len:=.014 if j%5==0 else .007
-		te25_line(b,dial,Vector2(sin(a),cos(a))*.101,Vector2(sin(a),cos(a))*(.101-len),.0014,light,.006)
-	te25_roundtext(b,dial,.072,-2.39,2.39,["0","20","40","60","80","100","120"],.010,.007,light)
-	te25_line(b,dial,Vector2.ZERO,Vector2(-.063,-.052),.003,Color("#eceadd"),.008)
-	te25_type(b,dial,"0",-.005,-.014,.021,Color("#dde4c9"),.008)
-	te25_type(b,dial,"КМ/Ч",-.021,-.039,.009,faint,.008)
-	for j in 5:
-		var y:float=.155-j*.041
-		te25_type(b,f,["KM","TIME","СИГ","ТОК","НАПР"][j],-.207,y,.008,light,.047)
-		te25_type(b,f,["000","12:00","0","0","0"][j],-.207,y-.018,.008,faint,.047)
-		te25_type(b,f,["РЕЖИМ","ЦЕПЬ","ТЯГА","ТМ","РБ"][j],.128,y,.008,light,.047)
-		te25_rect(b,f,.208,y+.005,.022,.008,.047,Color("#9c854d") if j in [1,3] else Color("#768d81"))
-	te25_type(b,f,"БЛОК ИНДИКАЦИИ",-.198,.199,.009,light,.048)
-	te25_rect(b,f,-.029,-.081,.167,.018,.046,Color("#3c544d"))
-	te25_type(b,f,"0000 000",-.081,-.086,.009,light,.048)
+		var a:=lerpf(-2.36,2.36,j/34.);var h:float=.016 if j%5==0 else .0065
+		te25_line(b,dial,Vector2(sin(a),cos(a))*.095,Vector2(sin(a),cos(a))*(.095-h),.00145,light,.004)
+	te25_roundtext(b,dial,.067,-2.36,2.36,["0","20","40","60","80","100","120"],.010,.005,light)
+	te25_rect(b,dial,0,-.013,.061,.041,.002,Color("#43575a"))
+	te25_label_center(b,dial,"0",0,-.022,.031,Color("#d7e7d4"),.005)
+	te25_rect(b,dial,0,-.049,.059,.014,.002,Color("#354b50"));te25_label_center(b,dial,"КМ/Ч",0,-.054,.008,light,.004)
+	te25_line(b,dial,Vector2(-.017,.009),Vector2(-.066,-.055),.0025,Color("#cbd8d4"),.004)
+	te25_label_center(b,bd,"БЛОК ИНДИКАЦИИ",-.016,.129,.012,light,.009)
+	te25_type(b,bd,"СЕКЦИЯ 1",-.206,.153,.008,Color("#b9c9c6"),.009)
+	te25_type(b,bd,"12:00",.148,.137,.011,light,.009)
 	for j in 4:
-		for i in 9:
-			var x:float=-.206+i*.0515;var y:float=-.114-j*.0345
-			var key:=te25_sub(f,x,y,.043)
-			te25_button(b,key,.034,.021,.005,Color("#4b5357"))
-			var legend:String=str((j*9+i)%10) if j<2 else ["F","K","R","0","M","S","P","T","A"][i]
-			te25_type(b,key,legend,-.004,-.004,.008,light,.012)
-	# Vertical black slot and separate short warning-strip between indicators.
-	var xf:=te25_frame(-.691,3.277);te25_case(b,xf,.339*.22,.31,.015,.008,Color("#46565f"),Color("#232d33"))
-	te25_rect(b,xf,0,.005,.020,.233,.016,Color("#99a075"))
-	te25_rect(b,xf,-.001,.005,.012,.217,.018,Color("#c1bc94"))
+		var y:float=.096-j*.029
+		te25_type(b,bd,["ПУТЬ","РЕЖИМ","ЛИНИЯ","СИГНАЛ"][j],-.207,y,.008,light,.009)
+		te25_type(b,bd,["0.00","0","0","0"][j],-.207,y-.012,.0095,faint,.009)
+		te25_type(b,bd,["ТЯГА","ТОК","НАПР.","КОНТР."][j],.107,y,.008,light,.009)
+		te25_rect(b,bd,.193,y-.009,.039,.011,.008,Color("#34494d"))
+		te25_label_center(b,bd,"0",.192,y-.013,.008,Color("#b9d1c1"),.010)
+	for j in 3:
+		te25_status4(b,bd,-.185,-.025-j*.037,.038,.024,[Color("#dfa32e"),Color("#bf5748"),Color("#86ab79")][j],.009)
+		te25_status4(b,bd,.187,-.025-j*.037,.031,.023,[Color("#71a28a"),Color("#8b9b81"),Color("#c15e51")][j],.009)
+	te25_rect(b,bd,-.009,-.139,.345,.015,.008,Color("#435a4e"))
+	te25_type(b,bd,"СТОЯНКА         0.0 КМ",-.162,-.143,.009,light,.010)
+	# Enlarged actual-shape contrast perimeter 3-row keypad, last row blue.
+	for row in 3:
+		for col in 8:
+			var x:float=-.214+col*.061;var y:float=-.129-row*.046
+			var txt:String=(str(col+1) if row==0 else ["9","0","-","+","D","R","K","P"][col] if row==1 else ["1","2","3","4","5","6","7","8"][col])
+			te25_printkey4(b,te25_sub(f,x,y,.018),.039,.034,txt,row==2)
+	# Narrow independent column/strip next to the BIL.
+	var xf:=te25_frame(-.690,3.276)
+	te25_rim4(b,xf,[[.065,.319,.007,.0],[.056,.310,.004,.014],[.037,.276,.002,.012],[.022,.251,.002,.004]],
+		[Color("#4f667c"),Color("#28323b"),Color("#20272a"),Color("#c0c6a9")],true)
+	te25_rect(b,xf,0,-.081,.018,.055,.005,Color("#d6d3ad"))
 static func te25_screen_unit(b:Builder):
-	var f:=te25_frame(.339,3.286);var light:=Color("#cbd0c9");var muted:=Color("#637c89")
-	te25_case(b,f,.625,.493,.033,.016,Color("#202b30"),Color("#2b3337"))
-	te25_case(b,te25_sub(f,0,0,.031),.577,.448,.008,.008,Color("#414a4c"),Color("#333b3d"))
-	var screen:=te25_sub(f,0,0,.040);te25_rect(b,screen,0,0,.468,.321,.0,Color("#9db2b7"))
-	te25_rect(b,screen,0,.135,.466,.044,.001,Color("#5c859b"))
-	te25_type(b,screen,"СИСТЕМА    УПРАВЛЕНИЕ",-.217,.128,.012,light,.003)
-	te25_type(b,screen,"12:00",.172,.148,.009,light,.003)
-	te25_rect(b,screen,0,-.013,.456,.208,.001,Color("#a3b6a2"))
-	for k in 6:
-		var y:float=.085-k*.036;te25_line(b,screen,Vector2(-.223,y),Vector2(.223,y),.0007,Color("#708b85"),.003)
-	for k in 8:
-		var x:float=-.214+k*.061;te25_line(b,screen,Vector2(x,-.116),Vector2(x,.105),.0006,Color("#83968b"),.003)
-	for k in 6:
-		var x:float=-.193+k*.074
-		te25_round_case(b,te25_sub(screen,x,.065,.003),.018,[[1.,0.],[.84,.001],[.77,.002],[0.,.002]],[Color("#475e65"),Color("#cbd3bc"),Color("#b1c1ad")],12)
-		te25_type(b,screen,str(k+1),x-.003,.047,.008,Color("#46575c"),.005)
-		var bar:=.035+(k%4)*.009
-		te25_rect(b,screen,x,-.040+bar*.5,.030,bar,.003,Color("#75999a"))
-	te25_type(b,screen,"ОБОРОТЫ",-.210,-.109,.010,Color("#42555d"),.004)
-	te25_type(b,screen,"0",-.037,-.109,.010,Color("#42555d"),.004)
-	te25_type(b,screen,"ДАВЛЕНИЕ",.012,-.109,.010,Color("#42555d"),.004)
-	te25_rect(b,screen,0,-.143,.464,.030,.002,muted)
-	te25_type(b,screen,"ТЯГА      ЭЛЕКТР.      ОХЛАЖД.",-.216,-.148,.009,light,.005)
-	for k in 9:
+	var f:=te25_frame(.339,3.289);var light:=Color("#d7e3de")
+	# Shorter, wide panel with the distinctive pale-on-black row of raised keys.
+	# The silk-screen graphic is original, with stationary values, never a
+	# photo texture, trademark or copy of the manufacturer's software.
+	te25_rim4(b,f,[[.592,.465,.013,.0],[.586,.459,.011,.018],[.570,.440,.010,.029],[.480,.355,.006,.031],[.449,.324,.004,.013]],
+		[Color("#253139"),Color("#353e41"),Color("#232a2e"),Color("#5b6b68"),Color("#7fa0a8")],true)
+	var sc:=te25_sub(f,-.003,.003,.014)
+	te25_rect(b,sc,0,0,.444,.316,.001,Color("#92b0b4"))
+	te25_rect(b,sc,0,.137,.443,.051,.003,Color("#abc0be"))
+	for j in 3:
+		var x:float=-.144+j*.144
+		te25_rect(b,sc,x,.136,.138,.047,.004,Color("#d5ddd3"))
+		te25_type(b,sc,["ДИЗЕЛЬ","ТЯГА","РЕЖИМ"][j],x-.064,.145,.010,Color("#4b6873"),.006)
+		te25_rect(b,sc,x,.121,.129,.010,.005,Color("#829da7"))
+	te25_rect(b,sc,-.160,.064,.120,.087,.003,Color("#668d9f"))
+	for j in 4:
+		te25_rect(b,sc,-.159,.098-j*.022,.110,.018,.004,Color("#c9d4c7"))
+		te25_type(b,sc,["0 ОБ/М","0 КВТ","0 А","0 КВ"][j],-.209,.093-j*.022,.010,Color("#45616b"),.006)
+	te25_rect(b,sc,.064,.018,.306,.174,.003,Color("#b1c59c"))
+	# Original green/cream mimic with genuine branched lines, individual valves,
+	# boxed reading cells, and two different rows rather than generic six bars.
+	for j in 3:
+		var x:float=-.025+j*.090
+		te25_round_case(b,te25_sub(sc,x,.059,.004),.027,[[1.,0.],[.95,.0015],[.82,.0015],[.78,.001],[0.,.001]],
+			[Color("#536d66"),Color("#6f8b76"),Color("#526f70"),Color("#d5dfbf")],26)
+		te25_meter_arc(b,te25_sub(sc,x,.059,.005),.019,22,-2.22,2.22,.002,.001,Color("#6d8b7b"))
+		te25_line(b,sc,Vector2(x,.059),Vector2(x-.007,.072),.0014,Color("#42685f"),.008)
+		te25_label_center(b,sc,str(j+1),x,.019,.009,Color("#536a63"),.008)
+	te25_line(b,sc,Vector2(-.197,-.030),Vector2(.192,-.030),.003,Color("#668d70"),.005)
+	# Distinct status path, boxed relay symbols, short branch and labels.
+	for x in [-.137,-.074,.095,.160]:
+		te25_rect(b,sc,x,-.008,.027,.014,.006,Color("#dce0bb"))
+		te25_line(b,sc,Vector2(x,-.015),Vector2(x,-.030),.0014,Color("#628b75"),.007)
+		te25_line(b,sc,Vector2(x-.009,-.010),Vector2(x+.006,-.005),.0012,Color("#476b65"),.008)
+	te25_type(b,sc,"0.0",-.220,-.022,.008,Color("#3c6164"),.008)
+	te25_type(b,sc,"0.0",.168,.021,.008,Color("#47635e"),.008)
+	for x in [-.160,-.065,.030,.125]:
+		te25_line(b,sc,Vector2(x,-.030),Vector2(x,-.075),.003,Color("#729e81"),.005)
+		te25_rect(b,sc,x,-.081,.071,.032,.006,Color("#e0d7b1"))
+		te25_rect(b,sc,x,-.081,.061,.019,.007,Color("#c4d2a2"))
+		te25_label_center(b,sc,"0",x,-.085,.009,Color("#51675c"),.009)
+	te25_rect(b,sc,0,-.125,.443,.043,.004,Color("#72a7ba"))
+	for j in 3:
+		var x:float=-.144+j*.144
+		te25_rect(b,sc,x,-.125,.134,.034,.005,Color("#92bec7"))
+		te25_type(b,sc,["СОСТ.","ДАВЛ.","ОХЛАЖД."][j],x-.066,-.129,.009,Color("#395d6c"),.008)
+	for j in 9:
 		for lr in [-1,1]:
-			var x:float=-.244+k*.061;var y:float=lr*.192
-			var f1:=te25_sub(f,x,y,.041);te25_button(b,f1,.036,.027,.005,Color("#4a5050"))
-			te25_type(b,f1,str(k+1),-.004,-.005,.009,light,.012)
-	for k in 7:
-		for lr in [-1,1]:
-			var y:float=-.142+k*.047;var x:float=.262*lr
-			var q:=te25_sub(f,x,y,.04);te25_button(b,q,.023,.023,.005,Color("#474e4e"))
-			te25_type(b,q,["F","S","1","2","3","4","5"][k],-.003,-.004,.008,light,.012)
-	# Independent narrow centre rank of metal switches, annunciators and cap screws.
-	var xfr:=te25_frame(-.021,3.297);te25_case(b,xfr,.098,.389,.020,.005,Color("#333d43"),Color("#253139"))
-	for k in 3:
-		var p:=te25_on(xfr,0,.103-k*.110,.021);var n:Vector3=xfr[3];var v:Vector3=xfr[2]
-		b.cylinder(p,p+n*.012,.025,Color("#b3b0a3"),24)
-		b.cylinder(p+n*.013,p+n*.041+v*.011,.012,Color("#767f81"),14)
-		te25_type(b,xfr,["К","П","Р"][k],-.004,.068-k*.110,.011,light,.025)
+			var x:float=-.238+j*.0555;var y:float=lr*.193
+			te25_printkey4(b,te25_sub(f,x,y,.030),.036,.028,str(j+1))
+	for j in 6:
+		te25_printkey4(b,te25_sub(f,.260,.141-j*.055,.031),.032,.034,["M","R","2","3","4","5"][j])
+	for y in [-.145,.145]:te25_panel_screw4(b,f,-.261,y,.031)
+	# Distinct middle isolation/key strip: upper square key-switch and a short
+	# sweeping retaining cable, large silver rotary switch and one small button.
+	var m:=te25_frame(-.020,3.293)
+	te25_rim4(b,m,[[.108,.427,.008,.0],[.101,.419,.007,.019],[.085,.393,.004,.012]],
+		[Color("#3e505e"),Color("#1e292f"),Color("#242d31")],true)
+	var q:=te25_sub(m,0,.136,.012)
+	te25_case(b,q,.059,.081,.013,.007,Color("#464c4c"),Color("#a5aeaa"))
+	te25_round_case(b,q,.019,[[1.,.013],[1.,.016],[.74,.020],[0.,.020]],
+		[Color("#bfc2b8"),Color("#737e7b"),Color("#d9d9cf")],24)
+	te25_rect(b,q,0,0,.021,.005,.021,Color("#3a4040"))
+	var a:=te25_on(m,-.009,.143,.032);var c:=te25_on(m,-.038,.169,.035)
+	var d:=te25_on(m,-.104,.219,.035)
+	te25_path(b,[a,c,c.lerp(d,.48)+m[2]*.013,d],.007,Color("#b8c0bb"),12)
+	var rx:=te25_sub(m,0,.031,.013)
+	te25_round_case(b,rx,.036,[[1.,0.],[1.,.008],[.86,.014],[0.,.014]],
+		[Color("#454f50"),Color("#b0b4a7"),Color("#d7d9cf")],32)
+	var handle:=te25_on(rx,-.011,.003,.016)
+	b.cylinder(handle,handle+rx[2]*.029+rx[3]*.012,.011,Color("#9eaaa5"),14)
+	te25_status4(b,m,0,-.052,.049,.034,Color("#8a9b91"),.014)
+	te25_rim4(b,te25_sub(m,0,-.127,.013),[[.066,.032,.003,.0],[.061,.026,.002,.003]],
+		[Color("#646f6a"),Color("#c4ccc1")],true)
+	te25_label_center(b,m,"СБРОС",0,-.133,.008,Color("#44534f"),.017)
 static func te25_pressure_bank(b:Builder):
-	var f:=te25_frame(1.026,3.281);var light:=Color("#f1eee1");var rim:=Color("#748387")
-	te25_case(b,f,.753,.438,.026,.014,Color("#3c4548"),Color("#434b50"))
+	var f:=te25_frame(1.026,3.281);var white:=Color("#edece5");var black:=Color("#272d30")
+	# Distinct black panel. The centre manometer is a slightly wider silver-ring
+	# variant, as visible in both photographs; the other two have dark cases.
+	te25_rim4(b,f,[[.755,.437,.012,0.],[.745,.425,.009,.018],[.716,.397,.007,.012]],
+		[Color("#334148"),Color("#4d5557"),Color("#3b4347")],true)
 	for j in 3:
-		var q:=te25_sub(f,-.235+j*.234,.056,.024)
-		te25_round_case(b,q,.096,[[1.10,0.],[1.10,.01],[1.02,.022],[.94,.027],[.88,.022],[.87,.013],[0.,.013]],[INK,Color("#424b4d"),Color("#afb9b5"),rim,Color("#4f595a"),light],40)
-		for k in 39:
-			var a:=lerpf(-2.36,2.36,k/38.);var r:=.074 if k%5 else .069
-			te25_line(b,q,Vector2(sin(a),cos(a))*.080,Vector2(sin(a),cos(a))*r,.0015 if k%5 else .0023,Color("#363d3e"),.016)
-		te25_roundtext(b,q,.054,-2.35,2.35,["0","2","4","6","8","10"],.0095,.017,Color("#3d4242"))
-		te25_type(b,q,"КГС/СМ",-.029,-.031,.008,Color("#40494a"),.017)
-		var a:float=[-1.42,.022,.67][j]
-		var tip:=Vector2(sin(a),cos(a))*.064;var side:=tip.normalized().orthogonal()*.002
-		b.tri(te25_on(q,side.x,side.y,.019),te25_on(q,-side.x,-side.y,.019),te25_on(q,tip.x,tip.y,.020),Color("#8e342b") if j>0 else INK,q[3])
-		b.cylinder(te25_on(q,0,0,.018),te25_on(q,0,0,.023),.007,rim,14)
-		te25_case(b,te25_sub(f,-.235+j*.234,-.096,.027),.154,.025,.003,.002,Color("#323c40"),Color("#d6dbd3"))
-		te25_type(b,f,["УР","ТМ","ТЦ"][j],-.249+j*.234,-.102,.010,Color("#354347"),.031)
-	# screws in the instrument panel perimeter, not floating above it
-	for x in [-.339,.339]:
-		for y in [-.188,.188]:te25_bolt(b,te25_on(f,x,y,.027),f[3],.008,Color("#9caaa8"))
+		var q:=te25_sub(f,-.238+j*.238,.052,.014);var r:float=[.087,.094,.087][j]
+		var darkrim:Color=Color("#b0bab6") if j==1 else black
+		te25_round_case(b,q,r,[[1.10,0.],[1.10,.009],[1.02,.019],[.96,.024],[.91,.021],[.88,.011],[0.,.011]],
+			[black,Color("#535d5f"),darkrim,darkrim,Color("#6c797a"),white],48)
+		for k in 47:
+			var a:=lerpf(-2.36,2.36,k/46.);var rr:float=r*(.83 if k%5 else .73)
+			te25_line(b,q,Vector2(sin(a),cos(a))*r*.867,Vector2(sin(a),cos(a))*rr,.00105 if k%5 else .0018,black,.014)
+		te25_roundtext(b,q,r*.625,-2.34,2.34,["0","2","4","6","8","10"],.0095,.015,black)
+		te25_label_center(b,q,"КГС/СМ²",0,-r*.33,.008,Color("#465455"),.015)
+		te25_label_center(b,q,["УР","ТМ","ТЦ"][j],0,-r*.65,.009,black,.015)
+		var a:float=[-1.10,.039,-.49][j];var needle:=Vector2(sin(a),cos(a))*r*.75;var side:=needle.normalized().orthogonal()*.0019
+		b.tri(te25_on(q,-side.x,-side.y,.016),te25_on(q,side.x,side.y,.016),te25_on(q,needle.x,needle.y,.018),black,q[3])
+		var tail:Vector2=-needle*.25
+		te25_line(b,q,Vector2.ZERO,tail,.0033,black,.018)
+		if j==2:
+			var needle2:=Vector2(.693,.721)*r*.73
+			te25_line(b,q,Vector2.ZERO,needle2,.0027,Color("#b6403d"),.019)
+		b.cylinder(te25_on(q,0,0,.017),te25_on(q,0,0,.021),.007,Color("#697477"),18)
+		# The white title bars are separate thin strips on the dark mounting panel.
+		te25_rim4(b,te25_sub(f,-.238+j*.238,-.087,.014),[[.151,.020,.002,0.],[.148,.017,.002,.003]],
+			[Color("#737c7c"),Color("#d2d7cf")],true)
+		te25_label_center(b,f,["УР","ТМ","ТЦ"][j],-.238+j*.238,-.091,.010,Color("#52615f"),.018)
+	for x in [-.349,.349]:
+		for y in [-.19,.19]:te25_panel_screw4(b,f,x,y,.018)
 static func te25_switchgear(b:Builder):
-	var f:=te25_frame(-1.106,3.278)
-	te25_case(b,f,.465,.480,.016,.010,Color("#3d4c55"),Color("#919b9e"))
-	var legend:=Color("#454e51")
-	for j in 3:
-		for k in 4:
-			var x:float=-.153+k*.102;var y:float=.154-j*.126
-			var p:=te25_on(f,x,y,.018);var n:Vector3=f[3];var v:Vector3=f[2];var u:Vector3=f[1]
-			if j==2 and k in [1,2]:continue
-			b.cylinder(p,p+n*.006,.023,Color("#c1c6b8"),18)
-			b.cylinder(p+n*.007,p+n*.015,.018,Color("#747c74"),6)
-			b.cylinder(p+n*.015,p+n*.024,.014,Color("#303a3d"),14)
-			var q:Vector3=p+n*.059+v*.034+u*.013
-			b.cylinder(p+n*.019,q,.007,Color("#8b9490"),12)
-			b.cylinder(q,q+n*.014+v*.013,.011,Color("#323d40"),14)
-			te25_type(b,f,["СВ","СА","ВК","ТЯ"][k],x-.012,y+.042,.009,legend,.019)
+	var f:=te25_frame(-1.106,3.277);var legend:=Color("#4b5857")
+	# Two rows of five ring-mount switches and unequal breakers below, matching
+	# the distinct brushed inset plate instead of an invented uniform matrix.
+	te25_rim4(b,f,[[.486,.493,.011,0.],[.476,.483,.008,.018],[.452,.456,.005,.023],[.427,.427,.004,.020]],
+		[Color("#2b353d"),Color("#1e282e"),Color("#515e62"),Color("#a9b3b0")],true)
 	for j in 2:
-		var q:=te25_sub(f,-.045+j*.102,-.145,.017)
-		te25_case(b,q,.076,.078,.01,.006,Color("#343e42"),Color("#283439"))
-		te25_case(b,te25_sub(q,0,0,.012),.039,.055,.013,.004,INK,Color("#49575e"))
-	var rf:=te25_frame(-1.393,3.257);te25_case(b,rf,.126,.343,.023,.012,Color("#3b4548"),Color("#293336"))
-	var gray:=Color("#a9b5b9")
-	# Separate wall-mounted handset and coiled cable; two molded ends and five keys.
-	var xf:=te25_sub(rf,0,.018,.026)
-	te25_case(b,xf,.095,.297,.045,.023,Color("#394349"),Color("#414c51"))
-	for lr in [-1,1]:
-		te25_case(b,te25_sub(xf,0,lr*.112,.04),.108,.071,.016,.014,Color("#434c50"),gray if lr>0 else Color("#586467"))
-	for k in 4:
-		for j in 2:te25_rect(b,xf,(-.016+j*.033),.08-k*.019,.017,.013,.057,Color("#617c91") if k%2 else Color("#475c6b"))
+		for k in 5:
+			var x:float=-.170+k*.085;var y:float=.148-j*.135
+			var q:=te25_sub(f,x,y,.020)
+			te25_round_case(b,q,.021,[[1.1,0.],[1.1,.005],[.94,.008],[.78,.011],[0.,.011]],
+				[Color("#7b8684"),Color("#c0c7bb"),Color("#343e42"),Color("#242c30")],20)
+			var p:=te25_on(q,0,0,.011);var n:Vector3=q[3];var u:Vector3=q[1];var v:Vector3=q[2]
+			var tip:=p+n*.026+u*.026-v*.011
+			b.cylinder(p,tip,.008,Color("#303b40"),16)
+			b.cylinder(tip,tip+u*.012+n*.002,.0105,Color("#3d484b"),16)
+			b.cylinder(tip+u*.011+n*.002,tip+u*.015+n*.002,.0098,Color("#71807e"),16)
+			te25_label_center(b,q,["СВЕТ","ФАРЫ","ОБОГР.","ВЕНТ.","ПРИБ."][k] if j==0 else ["ПЕЧЬ","ОКНО","САЛ.","КАБ.","ОБЩ."][k],0,-.044,.0067,legend,.004)
+	var big:=te25_sub(f,-.066,-.157,.020)
+	te25_rim4(b,big,[[.100,.088,.006,0.],[.093,.082,.005,.012],[.067,.064,.003,.008]],
+		[Color("#9ca9a6"),Color("#d2d7c8"),Color("#354347")],true)
+	te25_case(b,te25_sub(big,-.015,0,.010),.027,.058,.015,.005,Color("#242e32"),Color("#445054"))
+	te25_case(b,te25_sub(big,.017,0,.010),.027,.058,.015,.005,Color("#242e32"),Color("#445054"))
+	var small:=te25_sub(f,.077,-.157,.020)
+	te25_rim4(b,small,[[.062,.096,.008,.0],[.054,.087,.006,.010],[.036,.067,.005,.007]],
+		[Color("#626f6f"),Color("#293336"),Color("#2e393c")],true)
+	te25_case(b,te25_sub(small,0,0,.008),.024,.048,.010,.004,Color("#394448"),Color("#909b96"))
+	for x in [-.215,.215]:
+		for y in [-.217,.217]:te25_panel_screw4(b,f,x,y,.021)
+	# Long black handset with pale upper keypad, side cradle and coiled cable.
+	var fr:=te25_frame(-1.391,3.257)
+	te25_rim4(b,fr,[[.147,.420,.012,0.],[.139,.411,.010,.022],[.120,.390,.007,.007]],
+		[Color("#26343b"),Color("#616e71"),Color("#515e62")],true)
+	te25_case(b,te25_sub(fr,0,.001,.012),.101,.323,.039,.030,Color("#343c41"),Color("#445154"))
+	te25_case(b,te25_sub(fr,0,.109,.042),.096,.129,.009,.026,Color("#a5bec7"),Color("#cad9da"))
+	te25_printkey4(b,te25_sub(fr,0,.149,.052),.020,.018,"1",true)
+	for j in 3:
+		for k in 2:te25_printkey4(b,te25_sub(fr,-.024+k*.048,.122-j*.026,.052),.023,.018,str(j*2+k+2),true)
+	for j in [-1,1]:
+		var start:=te25_on(fr,j*.052,-.093,.012)
+		te25_path(b,[start,start+fr[3]*.034,start+fr[3]*.041+fr[2]*.104,start+fr[2]*.143+fr[3]*.012],.006,Color("#a5b2ae"),12)
+	var start:=te25_on(fr,.001,-.163,.044)
+	te25_path(b,[start,start+Vector3(.007,-.048,.018),start+Vector3(.085,-.067,.040)],.006,Color("#232b2e"),12)
 	var pts:Array=[]
-	var p:Vector3=te25_on(xf,0,-.16,.038)
-	for j in 79:
-		var t:=j/78.;var a:=TAU*13.0*t
-		pts.append(p+Vector3(.013*cos(a)+.21*t*t,-.28*t+.072*t*t,.018*sin(a)+.033*t))
-	te25_path(b,pts,.006,Color("#303a3d"),6)
+	for i in 145:
+		var t:=i/144.;var a:=TAU*20.*t
+		pts.append(start+Vector3(.085+sin(t*PI)*.104,-.067-.261*t-.028*sin(PI*t),.040+.061*sin(PI*t))+Vector3(.012*cos(a),.002*sin(a),.015*sin(a)))
+	te25_path(b,pts,.0045,Color("#30373a"),8)
 static func te25_flatframe(x:float,z:float,y:float=3.003)->Array:
 	return [Vector3(x,y,z),Vector3.RIGHT,Vector3.FORWARD,Vector3.UP]
+static func te25_desk_clip4(b:Builder,p:Array,c:Color,n:Vector3):
+	# Remove the actual rectangular hole for the traction controller. Four
+	# disjoint polygons leave the remaining original tilted tabletop intact.
+	var mid:=clip_poly(p,func(v:Vector3)->float:return v.x+.474)
+	var left:=clip_poly(p,func(v:Vector3)->float:return -.474-v.x)
+	var right:=clip_poly(mid,func(v:Vector3)->float:return v.x+.256)
+	var inside:=clip_poly(mid,func(v:Vector3)->float:return -.256-v.x)
+	var before:=clip_poly(inside,func(v:Vector3)->float:return -8.332-v.z)
+	var after:=clip_poly(inside,func(v:Vector3)->float:return v.z+8.099)
+	for poly in [left,right,before,after]:
+		for i in range(1,poly.size()-1):b.tri(poly[0],poly[i],poly[i+1],c,n)
+static func te25_button_group4(b:Builder,x:float,z:float,r:float,h:float,c:Color,name:String):
+	var f:=te25_flatframe(x,z,3.015);var edge:=Color("#758681")
+	te25_round_case(b,f,r,[[1.18,0.],[1.18,.005],[1.04,.007],[1.0,.012],[.92,h*.63],[.87,h*.87],[.73,h],[0.,h]],
+		[Color("#4f5c5b"),edge,Color("#242d32"),Color("#3a4447"),c.darkened(.19),c,c.lightened(.11)],26)
+	# Thin printed inscription plate behind a real switch rather than overlaying it.
+	var tag:=te25_sub(f,0,.048,.001)
+	te25_rim4(b,tag,[[.073,.018,.002,.0],[.071,.016,.002,.002]],
+		[Color("#687e89"),Color("#c4cbc4")],true)
+	te25_label_center(b,tag,name,0,-.0056,.010,Color("#435356"),.004)
 static func te25_desktop(b:Builder):
-	var ink:=Color("#282f33");var brushed:=Color("#788487");var chrome:=Color("#b2b9b7")
-	# Rectangular traction selector bed, not a featureless upright lever.
-	var cf:=te25_flatframe(-.365,-8.202)
-	te25_case(b,cf,.576,.435,.008,.012,ink,Color("#343a3b"))
-	for x in [-.259,.259]:
-		for z in [-.184,.184]:te25_bolt(b,te25_on(cf,x,z,.010),Vector3.UP,.009,Color("#727b7d"))
-	te25_case(b,te25_sub(cf,0,0,.010),.241,.208,.012,.005,Color("#202729"),Color("#161d20"))
-	te25_case(b,te25_sub(cf,-.055,0,.025),.067,.187,.005,.002,Color("#838c8b"),Color("#393f43"))
-	for i in 8:te25_type(b,cf,str(i),.068,-.078+i*.023,.009,Color("#c1c6b9"),.016)
-	var base:=te25_on(cf,-.021,-.027,.023);var tip:=base+Vector3(0,.202,-.081)
-	b.cylinder(base,base+Vector3.UP*.020,.068,ink,18)
-	b.cylinder(base,tip,.0165,chrome,24)
-	var h:Array=[tip,Vector3.RIGHT,Vector3.BACK,Vector3.UP]
-	te25_case(b,h,.168,.069,.056,.025,Color("#20282b"),Color("#3b4244"))
-	b.cylinder(tip+Vector3(-.082,.013,0),tip+Vector3(.083,.013,0),.028,ink,24)
-	for j in [-1,1]:b.cylinder(tip+Vector3(j*.081,.013,0),tip+Vector3(j*.090,.013,0),.027,Color("#414a4b"),18)
-	# Lower-left independent toggling selector and illuminated red / green buttons
-	var selector:=te25_on(cf,-.194,.229,.006)
-	b.cylinder(selector,selector+Vector3.UP*.018,.033,Color("#b9c3bd"),20);b.cylinder(selector+Vector3.UP*.015,selector+Vector3(.003,.082,.021),.012,ink,12)
-	var zf:=te25_flatframe(-.308,-8.631)
-	for j in 3:
-		var q:=te25_sub(zf,-.161+j*.109,0.)
-		te25_cbutton(b,q,.025,Color("#b93131") if j==3 else Color("#434d50"),Color("#bec4bc"),["СБ","С","П","СТ"][j])
+	var ink:=Color("#262f33");var brushed:=Color("#788487");var chrome:=Color("#b2b9b7")
+	# Flat black cover with a REAL 218x233 mm opening in the blue desktop
+	# under it. The stamped selector slot has bevelled edges and a recessed
+	# tray, cross shaft, rail, stem and grip behind its top plane.
+	var cf:=te25_flatframe(-.365,-8.213,3.016)
+	te25_rim4(b,cf,[[.574,.446,.013,.0],[.570,.442,.011,.007],[.558,.430,.009,.010],
+		[.239,.256,.004,.010],[.218,.233,.003,.004],[.204,.219,.003,-.012],[.204,.219,.003,-.071]],
+		[Color("#40494a"),Color("#383f41"),Color("#2b3336"),Color("#485456"),Color("#4e5b5d"),Color("#222c31"),Color("#172226")],true)
+	for x in [-.251,.251]:
+		for z in [-.188,.188]:te25_panel_screw4(b,cf,x,z,.012,.007)
+	# Narrow rectangular aperture from the original controller plate. The
+	# two dark cover returns trim the fore/aft opening; the lower cross-shaft
+	# remains visible only inside the actual black pocket.
+	for sign_ in [-1,1]:
+		te25_rim4(b,te25_sub(cf,0,sign_*.088,0.),[[.213,.060,.003,.004],[.206,.054,.003,.008]],
+			[Color("#4a5457"),Color("#1c2528")],true)
+		b.block(te25_on(cf,0,sign_*.061,-.009),Vector3(.208,.036,.008),Color("#252c30"))
+	for x in [-.077,.077]:
+		te25_case(b,te25_sub(cf,x,0,-.055),.012,.122,.012,.003,Color("#363e41"),Color("#505b5e"))
+		for j in 2:te25_panel_screw4(b,cf,x,-.045+j*.090,-.042,.003)
+	b.cylinder(te25_on(cf,-.087,0,-.050),te25_on(cf,.087,0,-.050),.009,Color("#485558"),20)
+	var base:=te25_on(cf,-.010,-.016,-.038);var q:=base+Vector3(.007,.101,-.008);var tip:=q+Vector3(-.003,.083,-.048)
+	b.cylinder(base,base+Vector3.UP*.016,.037,ink,18)
+	b.cylinder(base,q,.013,chrome,24);b.cylinder(q,tip,.013,Color("#b4beb9"),24)
+	b.cylinder(base+Vector3.UP*.004,base+Vector3.UP*.024,.022,Color("#788785"),18)
+	# Continuous, rounded and slightly flattened T-grip. Concentric oval
+	# cross sections blend into the enclosed side caps instead of stacked rings.
+	var grip_profile:Array=[[-.099,0.],[-.098,.013],[-.094,.021],[-.085,.027],[-.072,.030],[.072,.030],[.085,.027],[.094,.021],[.098,.013],[.099,0.]]
+	for j in range(grip_profile.size()-1):
+		var g0=grip_profile[j];var g1=grip_profile[j+1]
+		for k in 28:
+			var a:=TAU*k/28.;var h:=TAU*(k+1)/28.
+			var u:=Vector3(0,cos(a)*.90,sin(a));var v:=Vector3(0,cos(h)*.90,sin(h))
+			var p0:Vector3=tip+Vector3(g0[0],.013,0)+u*g0[1];var p1:Vector3=tip+Vector3(g0[0],.013,0)+v*g0[1]
+			var p2:Vector3=tip+Vector3(g1[0],.013,0)+v*g1[1];var p3:Vector3=tip+Vector3(g1[0],.013,0)+u*g1[1]
+			var nx:=Vector3(float(g0[1])-float(g1[1]),0.,0.)
+			var normal:Vector3=(nx+(u+v)*float(g1[0]-g0[0])*.5).normalized()
+			b.quad(p0,p1,p2,p3,Color("#252e32"),normal)
+	# Offset selector visible on the upper left of the black traction plate.
+	var sr:=te25_sub(cf,-.192,.143,.010);var sp0:=te25_on(sr,0,0,0.)
+	te25_round_case(b,sr,.023,[[1.1,0.],[1.1,.005],[.94,.014],[.76,.011],[0.,.011]],
+		[Color("#566963"),Color("#c9d0c3"),Color("#3f484d"),Color("#252e32")],24)
+	b.cylinder(sp0+Vector3.UP*.010,sp0+Vector3(.008,.053,.015),.008,Color("#798482"),14)
+	b.cylinder(sp0+Vector3(.008,.053,.015),sp0+Vector3(.012,.065,.020),.011,ink,12)
+	# Four distinct adjacent black / red / yellow switches on the desk itself.
+	te25_button_group4(b,-.588,-8.612,.026,.018,ink,"СБ")
+	te25_button_group4(b,-.141,-8.625,.030,.023,Color("#cf382e"),"АВАР.")
 	for j in 2:
-		te25_cbutton(b,te25_flatframe(-.735,-8.145+j*.208),.029,ink,brushed,["П","Р"][j])
-	# Separate built-in round black pushbuttons on the right, with printed labels.
+		te25_button_group4(b,-.727,-8.144+j*.176,.029,.019,ink,["ПУСК","СБРОС"][j])
+	# Top bank four: black, red, yellow, dark; lower bank 2+3 with a distinct
+	# thin selector between rows. These relative offsets match photo ref13.
+	for j in 4:
+		var x:float=.136+j*.118
+		te25_button_group4(b,x,-8.588,.027,.019,[ink,Color("#b9473a"),Color("#daba4b"),ink][j],["К","С","В","Р"][j])
+	for j in 2:
+		te25_button_group4(b,.210+j*.144,-8.392,.026,.016,ink,["РБ","ЭП"][j])
 	for j in 3:
-		te25_cbutton(b,te25_flatframe(.213+j*.134,-8.578,3.016),.029,[Color("#af4429"),Color("#e2b153"),ink][j],Color("#929b95"),["А","С","Р"][j])
-	for row in 2:
-		for j in 3:
-			te25_cbutton(b,te25_flatframe(.220+j*.105,-8.36+row*.126,3.007),.026,ink,brushed,["РБ","ЭП","П"][j])
-	for j in 3:
-		var fx:=te25_flatframe(.344+j*.086,-8.472,3.011)
-		te25_case(b,fx,.070,.034,.003,.003,Color("#859696"),Color("#99a7a5"))
-		te25_type(b,fx,["ТОК","ДАВЛ","ТЯГА"][j],-.025,-.006,.010,Color("#343e42"),.005)
-	var bright:=te25_flatframe(-.142,-8.625,3.015)
-	te25_round_case(b,bright,.030,[[1.18,0.],[1.18,.007],[1.02,.010],[.97,.016],[.93,.031],[.80,.038],[0.,.038]],[Color("#323a3e"),Color("#b4bdb6"),Color("#4b5354"),Color("#b3352b"),Color("#d94632"),Color("#c93d2d")],24)
-	var pf:=te25_flatframe(.077,-8.228,3.009)
-	te25_rect(b,pf,0,0,.253,.168,.004,Color("#dfdfd5"))
-	te25_rect(b,pf,0,0,.243,.160,.006,Color("#e5e3d9"))
-	for j in 6:
-		te25_rect(b,pf,-.012,.055-j*.018,.185-((j+2)%3)*.035,.0018,.007,Color("#8f9692"))
-	# Separate black brake plate fitted to the right wing (angular outline).
-	var fr:=te25_flatframe(.979,-8.232,3.023)
-	var polygon:Array=[Vector2(-.34,-.115),Vector2(-.193,-.252),Vector2(.357,-.295),Vector2(.411,.260),Vector2(-.193,.284),Vector2(-.328,.175)]
-	te25_plate(b,polygon,fr[0],Vector3.RIGHT,Vector3.FORWARD,Vector3.UP*.009,Color("#242b2c"))
-	var pivot:=te25_on(fr,.040,.035,.011)
-	var bf:Array=[pivot,Vector3.RIGHT,Vector3.FORWARD,Vector3.UP]
-	# Cast base and asymmetric brake valve collar; two bolts flank the oval foot.
-	te25_round_case(b,bf,.116,[[1.,0.],[1.,.018],[.99,.034],[.80,.050],[.76,.083],[.76,.146],[.67,.174],[.61,.204]],[Color("#384246"),Color("#515c60"),Color("#586367"),Color("#48575e"),Color("#3e4b50"),Color("#687177"),Color("#a4a89e")],40)
-	for zz in [-.108,.108]:
-		for xx in [-.093,.093]:te25_bolt(b,pivot+Vector3(xx,.019,zz),Vector3.UP,.016,brushed)
-	b.cylinder(pivot+Vector3.UP*.174,pivot+Vector3.UP*.238,.078,Color("#625548"),32)
-	b.cylinder(pivot+Vector3.UP*.235,pivot+Vector3.UP*.257,.090,Color("#c4ab70"),36)
-	b.cylinder(pivot+Vector3.UP*.259,pivot+Vector3.UP*.281,.087,Color("#ac9362"),36)
-	b.cylinder(pivot+Vector3.UP*.279,pivot+Vector3.UP*.283,.082,Color("#d4c094"),36,.073)
-	b.cylinder(pivot+Vector3.UP*.280,pivot+Vector3.UP*.281,.072,Color("#8d7a59"),32)
-	# Orange cast handle narrows from boss to bent grip. Lofted curved section,
-	# not a rectangular stick with a separate generic cylinder.
-	var handlepts:Array=[pivot+Vector3(-.039,.168,.014),pivot+Vector3(-.115,.168,.024),pivot+Vector3(-.188,.156,.041),pivot+Vector3(-.237,.136,.047),pivot+Vector3(-.300,.137,.052),pivot+Vector3(-.326,.141,.054)]
-	var prev:Array=[]
-	for j in handlepts.size():
-		var p:Vector3=handlepts[j];var radii:Array=[.041,.033,.026,.023,.025,.018];var r:float=radii[j]
-		var here:Array=[];var tangent:Vector3=(handlepts[mini(j+1,handlepts.size()-1)]-handlepts[maxi(0,j-1)]).normalized()
+		te25_button_group4(b,.220+j*.114,-8.202,.024,.016,ink,["ТЯГА","С","П"][j])
+	var sf:=te25_flatframe(.496,-8.383,3.012);var sp:=te25_on(sf,0,0,0.)
+	te25_rim4(b,sf,[[.050,.044,.004,0.],[.046,.040,.003,.004]],
+		[Color("#758883"),Color("#c3cabc")],true)
+	b.cylinder(sp,sp+Vector3(.005,.040,-.009),.010,ink,12)
+	var pf:=te25_flatframe(.029,-8.429,3.020)
+	te25_rim4(b,pf,[[.150,.031,.003,0.],[.146,.028,.002,.003]],
+		[Color("#5e676a"),Color("#64685e")],true)
+	te25_label_center(b,pf,"ПУЛЬТ  01",0,-.007,.010,Color("#c6d1c5"),.005)
+	# Large inset matte panel of the brake stand is a continuous lowered
+	# black polygon, with a moulded edge, a cast valve and separate pipe.
+	var fr:=te25_flatframe(.979,-8.232,3.021)
+	var poly:Array=[Vector2(-.34,-.115),Vector2(-.193,-.252),Vector2(.357,-.295),Vector2(.411,.260),Vector2(-.193,.284),Vector2(-.328,.175)]
+	te25_plate(b,poly,fr[0],Vector3.RIGHT,Vector3.FORWARD,Vector3.UP*.007,Color("#252a2d"))
+	for j in poly.size():
+		var a:Vector3=fr[0]+Vector3(poly[j].x,.001,-poly[j].y);var d:Vector3=fr[0]+Vector3(poly[(j+1)%poly.size()].x,.001,-poly[(j+1)%poly.size()].y)
+		b.cylinder(a,d,.0035,Color("#6b7880"),8)
+	var pivot:=te25_on(fr,.040,.035,.007);var bf:Array=[pivot,Vector3.RIGHT,Vector3.FORWARD,Vector3.UP]
+	var cast:=Color("#465156")
+	# Visual-only cast brake valve housing. The original photograph shows the
+	# compact grey casting, multiple flange faces and a dark bronze cap with
+	# very narrow brass edges, not a yellow stack of flat disks.
+	te25_round_case(b,bf,.122,[[1.07,0.],[1.07,.014],[1.01,.028],[.89,.042],[.91,.068],[.88,.085],[.76,.093],[.70,.127],[.74,.146],[.68,.170]],
+		[Color("#364449"),cast,Color("#727c7e"),Color("#465558"),Color("#505e61"),Color("#526266"),Color("#647074"),Color("#49575b"),Color("#455358")],40)
+	for j in 5:
+		var a:=TAU*j/5.;var pt:=pivot+Vector3(cos(a)*.100,.018,sin(a)*.100)
+		te25_bolt(b,pt,Vector3.UP,.012,brushed)
+	b.cylinder(pivot+Vector3.UP*.149,pivot+Vector3.UP*.193,.072,Color("#554b3b"),30)
+	b.cylinder(pivot+Vector3.UP*.188,pivot+Vector3.UP*.202,.079,Color("#9a7951"),36)
+	te25_round_case(b,te25_sub(bf,0,0,.204),.090,[[1.,0.],[1.03,.007],[1.04,.023],[1.02,.043],[.98,.051],[.92,.057],[.85,.058],[0.,.063]],
+		[Color("#c4a873"),Color("#725638"),Color("#6b5134"),Color("#92734b"),Color("#b59965"),Color("#877653"),Color("#443c31")],50)
+	b.cylinder(pivot+Vector3.UP*.261,pivot+Vector3.UP*.264,.035,Color("#8d826b"),24)
+	# Side cast bosses and the narrow U-shaped metallic return visible beside
+	# the valve in both reference photographs.
+	for sg in [-1,1]:
+		var p:=pivot+Vector3(.078*sg,.079,.024)
+		b.cylinder(p,p+Vector3(.039*sg,0,0),.036,cast,16)
+		te25_bolt(b,p+Vector3(.040*sg,0,0),Vector3(sg,0,0),.021,Color("#829087"))
+	var tube:Array=[pivot+Vector3(.088,.077,.064),pivot+Vector3(.121,.094,.064),pivot+Vector3(.127,.151,.049),
+		pivot+Vector3(.113,.184,.023),pivot+Vector3(.078,.188,.014)]
+	te25_path(b,tube,.010,Color("#a0aaa4"),14)
+	# Long orange cast handle twists naturally around the hub and terminates
+	# with a bulb-shaped handgrip. This is aesthetic, not manufactured hardware.
+	var hp:Array=[pivot+Vector3(-.020,.157,.012),pivot+Vector3(-.087,.151,.017),pivot+Vector3(-.139,.128,.021),
+		pivot+Vector3(-.197,.105,.032),pivot+Vector3(-.269,.107,.041),pivot+Vector3(-.301,.116,.048),pivot+Vector3(-.319,.117,.048)]
+	# Catmull-Rom interpolation through the measured visual anchor centres
+	# gives a smooth cast grip, including the small bulb on its tip.
+	var path:Array=[];var rr:Array=[];var radii:Array=[.041,.039,.028,.022,.024,.029,.013]
+	for i in range(hp.size()-1):
+		var p0:Vector3=hp[maxi(i-1,0)];var p1:Vector3=hp[i];var p2:Vector3=hp[i+1];var p3:Vector3=hp[mini(i+2,hp.size()-1)]
+		for j in 5:
+			var t:=j/5.;var tt:=t*t;var ttt:=tt*t
+			path.append((p1*2.+(p2-p0)*t+(2.*p0-5.*p1+4.*p2-p3)*tt+(-p0+3.*p1-3.*p2+p3)*ttt)*.5)
+			rr.append(lerpf(radii[i],radii[i+1],t*t*(3.-2.*t)))
+	path.append(hp[-1]);rr.append(radii[-1])
+	var prev:Array=[];var lastnorm:Array=[]
+	for j in path.size():
+		var p:Vector3=path[j];var r:float=rr[j];var here:Array=[];var nn:Array=[]
+		var tangent:Vector3=(path[mini(j+1,path.size()-1)]-path[maxi(j-1,0)]).normalized()
 		var u:=tangent.cross(Vector3.UP).normalized();var v:=tangent.cross(u).normalized()
-		for i in 14:
-			var a:=TAU*i/14.;here.append(p+(u*cos(a)+v*sin(a))*r)
+		for i in 28:
+			var a:=TAU*i/28.;var n:Vector3=(u*cos(a)+v*sin(a)*.90)
+			nn.append(n.normalized());here.append(p+n*r)
 		if j>0:
-			for i in 14:b.quad(prev[i],prev[(i+1)%14],here[(i+1)%14],here[i],Color("#b87143").lightened(.05) if i<6 else Color("#b36a3d"))
-		if j==handlepts.size()-1:
-			for i in 14:b.tri(p,here[i],here[(i+1)%14],Color("#b46a3c"),tangent)
-		prev=here
-	b.cylinder(pivot+Vector3.UP*.161,pivot+Vector3.UP*.175,.086,Color("#9b8356"),36)
-	b.cylinder(pivot+Vector3.UP*.177,pivot+Vector3.UP*.186,.083,Color("#c1a978"),36)
-	b.cylinder(pivot+Vector3.UP*.227,pivot+Vector3.UP*.232,.079,Color("#413e34"),36)
-	b.cylinder(pivot+Vector3.UP*.242,pivot+Vector3.UP*.247,.092,Color("#e2cb94"),36)
-	b.cylinder(pivot+Vector3.UP*.263,pivot+Vector3.UP*.269,.091,Color("#b09d73"),36)
-	# The separate shallow black writing surface at extreme right is visible.
-	var wb:=te25_flatframe(1.359,-7.984,3.019);te25_case(b,wb,.213,.282,.005,.009,ink,Color("#444f56"))
+			for i in 28:
+				var k:int=(i+1)%28;var n:Vector3=(lastnorm[i]+lastnorm[k]+nn[i]+nn[k]).normalized()
+				b.quad(prev[i],prev[k],here[k],here[i],Color("#bb713f").lightened(.05) if i<9 else Color("#a95c32"),n)
+		if j==path.size()-1:
+			for i in 28:b.tri(p,here[i],here[(i+1)%28],Color("#b36838"),tangent)
+		prev=here;lastnorm=nn
+	b.cylinder(pivot+Vector3.UP*.154,pivot+Vector3.UP*.173,.069,Color("#6e5c46"),32)
+	var wb:=te25_flatframe(1.359,-7.984,3.019)
+	te25_case(b,wb,.213,.282,.005,.009,ink,Color("#444f56"))
 static func te25_cbutton(b:Builder,fr:Array,r:float,c:Color,rim:Color,legend:String):
 	te25_round_case(b,fr,r,[[1.14,0.],[1.14,.005],[1.,.012],[.89,.010],[.87,.019],[.72,.024],[0.,.024]],[Color("#535d5f"),rim,Color("#273135"),c.darkened(.16),c,c.lightened(.065)],20)
 	te25_case(b,te25_sub(fr,0,-r-.017,.003),maxf(.031,legend.length()*.011),.013,.002,.0016,Color("#52616d"),Color("#c5d0c8"))

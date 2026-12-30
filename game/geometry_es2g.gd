@@ -58,49 +58,98 @@ static func es2g_feature(a:float,t:float,y:float,e:float)->Vector3:
 	return es2g_nose(a,t,y)+es2g_norm(a,t,y)*e
 static func es2g_path(b:Builder,pts:Array,r:float,c:Color,n:int=10):
 	for i in range(pts.size()-1):b.cylinder(pts[i],pts[i+1],r,c,n)
+static func es2g_lamp_outline()->Array:
+	# Hand-authored angular/vertical landmarks of the actual ES2G-012 swept
+	# headlamp. Bottom inside, bottom outside, top outside, top inside.
+	# The broad smoked trapezoid crosses the red/grey mask boundary.
+	return [Vector2(.580,2.365),Vector2(1.155,2.505),Vector2(1.105,2.718),Vector2(.625,2.560)]
 static func es2g_lamp_edges(y:float)->Vector2:
-	if y<2.342:return Vector2(.61,.61)
-	if y<2.474:return Vector2(lerpf(.61,.63,(y-2.342)/.206),lerpf(.61,1.055,(y-2.342)/.132))
-	if y<2.548:return Vector2(lerpf(.61,.63,(y-2.342)/.206),lerpf(1.055,1.026,(y-2.474)/.216))
-	if y<2.690:return Vector2(lerpf(.63,1.026,(y-2.548)/.142),lerpf(1.055,1.026,(y-2.474)/.216))
-	return Vector2(1.026,1.026)
+	var ring:Array=es2g_lamp_outline()
+	if y<=ring[0].y:return Vector2(ring[0].x,ring[0].x)
+	if y>=ring[2].y:return Vector2(ring[2].x,ring[2].x)
+	var edges:Array=[]
+	for i in 4:
+		var v:Vector2=ring[i];var w:Vector2=ring[(i+1)%4]
+		if y>=minf(v.y,w.y) and y<=maxf(v.y,w.y):
+			edges.append(lerpf(v.x,w.x,clampf((y-v.y)/(w.y-v.y),0.,1.)))
+	var lo:float=edges.min();var hi:float=edges.max()
+	return Vector2(lo,hi)
 static func es2g_split_lamp(b:Builder,a:float,s:float,y0:float,y1:float,l:float,r:float,ll:float,rr:float,n:int,col:Color):
 	var e0:=es2g_lamp_edges(y0);var e1:=es2g_lamp_edges(y1)
-	if y1<=2.342 or y0>=2.690:
+	if y1<=2.365 or y0>=2.718:
 		es2g_surf(b,a,y0,y1,s*l,s*r,s*ll,s*rr,n,col);return
 	var p:float=clampf(e0.x,l,r);var q:float=clampf(e0.y,l,r);var pp:float=clampf(e1.x,ll,rr);var qq:float=clampf(e1.y,ll,rr)
 	es2g_surf(b,a,y0,y1,s*l,s*p,s*ll,s*pp,n,col)
 	es2g_surf(b,a,y0,y1,s*q,s*r,s*qq,s*rr,n,col)
-static func es2g_recessed_lamps(b:Builder,g:Builder,a:float,s:float):
-	var heights:Array=[2.342,2.359,2.386,2.412,2.443,2.474,2.509,2.548,2.583,2.617,2.650,2.677,2.690]
-	var rim:=Color("#292d2f");var backing:=Color("#4b5458");var lens:=Color(.67,.72,.72,.45)
-	for j in range(heights.size()-1):
-		var h0:float=heights[j];var h1:float=heights[j+1]
-		var edge0:=es2g_lamp_edges(h0);var edge1:=es2g_lamp_edges(h1)
-		var inset0:float=minf(.025,maxf(0.,edge0.y-edge0.x)*.18);var inset1:float=minf(.025,maxf(0.,edge1.y-edge1.x)*.18)
-		var l0:float=edge0.x+inset0;var r0:float=edge0.y-inset0
-		var l1:float=edge1.x+inset1;var r1:float=edge1.y-inset1
-		# The body is absent across the lamp cut. Black outer seal connects
-		# to the genuine recessed socket; the lens sits just below skin.
-		es2g_surf(b,a,h0,h1,s*edge0.x,s*l0,s*edge1.x,s*l1,3,rim)
-		es2g_surf(b,a,h0,h1,s*r0,s*edge0.y,s*r1,s*edge1.y,3,rim)
-		for lr in [0,1]:
-			var t0:float=l0 if lr==0 else r0;var t1:float=l1 if lr==0 else r1
-			b.quad(es2g_feature(a,s*t0,h0,0.),es2g_feature(a,s*t1,h1,0.),es2g_feature(a,s*t1,h1,-.060),es2g_feature(a,s*t0,h0,-.060),rim)
-		es2g_surf(b,a,h0,h1,s*l0,s*r0,s*l1,s*r1,14,backing,-.058)
-		es2g_surf(g,a,h0,h1,s*l0,s*r0,s*l1,s*r1,14,lens,-.008)
-	var p:=es2g_feature(a,s*.720,2.455,-.048);var n:=es2g_norm(a,s*.720,2.455)
-	b.cylinder(p,p+n*.026,.083,Color("#8c9291"),28,.061)
-	b.cylinder(p+n*.025,p+n*.031,.059,Color("#f5eedb"),28)
-	for i in 12:
-		var t:float=.835+i*.014;var y:float=2.415+(t-.835)*.385
-		es2g_surf(b,a,y,y+.132,s*t,s*(t+.009),s*(t-.006),s*(t+.004),2,Color("#b7c1bd"),-.029)
+static func es2g_optic_uv(r:Array,u:float,v:float)->Vector2:
+	var p:Vector2=r[0];var q:Vector2=r[1];var t:Vector2=r[2];var h:Vector2=r[3]
+	return p.lerp(q,u).lerp(h.lerp(t,u),v)
+static func es2g_optic_point(a:float,lr:float,p:Vector2,depth:float)->Vector3:
+	return es2g_feature(a,lr*p.x,p.y,depth)
+static func es2g_optic_ring(a:float,lr:float,r:Array,scale:Vector2,depth:float)->Array:
+	var center:Vector2=(r[0]+r[1]+r[2]+r[3])*.25
+	var out:Array=[]
+	for i in 4:
+		var x:Vector2=r[i];var y:Vector2=r[(i+1)%4]
+		var n:int=24 if i%2==0 else 10
+		for k in n:
+			var p:Vector2=center+(x.lerp(y,k/float(n))-center)*scale
+			out.append(es2g_optic_point(a,lr,p,depth))
+	return out
+static func es2g_optic_patch(b:Builder,a:float,lr:float,r:Array,u0:float,u1:float,v0:float,v1:float,d:float,col:Color,nu:int=14,nv:int=5):
+	for j in nv:
+		var f:float=lerpf(v0,v1,j/float(nv));var h:float=lerpf(v0,v1,(j+1)/float(nv))
+		for k in nu:
+			var u:float=lerpf(u0,u1,k/float(nu));var w:float=lerpf(u0,u1,(k+1)/float(nu))
+			var p:Vector2=es2g_optic_uv(r,u,f);var q:Vector2=es2g_optic_uv(r,w,f);var t:Vector2=es2g_optic_uv(r,w,h);var v:Vector2=es2g_optic_uv(r,u,h)
+			var n0:=es2g_norm(a,lr*p.x,p.y);var n1:=es2g_norm(a,lr*q.x,q.y);var n2:=es2g_norm(a,lr*t.x,t.y);var n3:=es2g_norm(a,lr*v.x,v.y)
+			var p0:=es2g_optic_point(a,lr,p,d);var p1:=es2g_optic_point(a,lr,q,d);var p2:=es2g_optic_point(a,lr,t,d);var p3:=es2g_optic_point(a,lr,v,d)
+			es2g_smooth_tri(b,p0,p1,p2,n0,n1,n2,col);es2g_smooth_tri(b,p0,p2,p3,n0,n2,n3,col)
+static func es2g_headlamp_reflector(b:Builder,a:float,lr:float,uv:Vector2):
+	# A turned reflector bowl and moulded lens, laid inside the housing normal.
+	var n:Vector3=es2g_norm(a,lr*uv.x,uv.y)
+	var origin:Vector3=es2g_optic_point(a,lr,uv,-.095)
+	var x:Vector3=Vector3.UP.cross(n).normalized();var y:Vector3=n.cross(x).normalized()
+	var sections:Array=[[.089,0.,Color("#212528")],[.089,.027,Color("#5f6669")],[.078,.037,Color("#a9afb0")],[.069,.029,Color("#adb4af")],[.057,.042,Color("#edf0dc")],[.037,.048,Color("#f5eedb")],[.012,.051,Color("#f9f2d8")],[.0,.052,Color("#f7f0d7")]]
+	for j in range(sections.size()-1):
+		var r:Array=sections[j];var v:Array=sections[j+1]
+		for k in 40:
+			var t:float=k*TAU/40.;var u:float=(k+1)*TAU/40.;var d0:=x*cos(t)+y*sin(t);var d1:=x*cos(u)+y*sin(u)
+			var p:=origin+n*float(r[1])+d0*float(r[0]);var q:=origin+n*float(r[1])+d1*float(r[0]);var m:=origin+n*float(v[1])+d1*float(v[0]);var h:=origin+n*float(v[1])+d0*float(v[0])
+			b.quad(p,q,m,h,r[2],(n*.72+(d0+d1)*.16).normalized())
+static func es2g_recessed_lamps(b:Builder,g:Builder,a:float,lr:float):
+	var outline:Array=es2g_lamp_outline()
+	# Multiple concentric surfaces: flush outer weather seal, radiused edge,
+	# inner dark bevel, actual deep light cavity. Not four overlays or a
+	# bright rectangle projected onto the nose.
+	var specs:Array=[[Vector2(1.,1.),-.001,Color("#272a2c")],[Vector2(.961,.946),.004,Color("#303538")],[Vector2(.900,.816),.000,Color("#494f51")],[Vector2(.870,.765),-.030,Color("#242a2d")],[Vector2(.870,.765),-.095,Color("#1c2226")]]
+	var rings:Array=[]
+	for sec in specs:rings.append(es2g_optic_ring(a,lr,outline,sec[0],sec[1]))
+	for j in range(rings.size()-1):
+		for k in rings[j].size():
+			var n:int=(k+1)%rings[j].size()
+			b.quad(rings[j][k],rings[j][n],rings[j+1][n],rings[j+1][k],specs[j][2])
+	var center:Vector2=(outline[0]+outline[1]+outline[2]+outline[3])*.25
+	var inner:Array=[]
+	for uv in outline:inner.append(center+(uv-center)*Vector2(.870,.765))
+	es2g_optic_patch(b,a,lr,inner,0.,1.,0.,1.,-.094,Color("#303638"),22,8)
+	# Outboard rectangular prismatic optic, behind the smoked cover. The
+	# original photograph's fluting runs lengthwise, next to the projector.
+	es2g_optic_patch(b,a,lr,inner,.485,.974,.055,.945,-.060,Color("#bbc0c0"),20,8)
+	for v in 12:
+		var f:float=.071+v*.0715
+		es2g_optic_patch(b,a,lr,inner,.508,.967,f,f+.022,-.055,Color("#a0a9aa") if v%3==0 else Color("#cdd0cf"),20,1)
+	var uv:Vector2=es2g_optic_uv(inner,.300,.50)
+	es2g_headlamp_reflector(b,a,lr,uv)
+	# Separate dark neutral lens with enough transparency to read optics.
+	# Anchored in the seal, fully under the contour of the surrounding skin.
+	es2g_optic_patch(g,a,lr,inner,0.,1.,0.,1.,-.023,Color(.255,.285,.290,.23),24,9)
 static func es2g_head(b:Builder,g:Builder,a:float):
 	var red:=Color("#c6202b");var scarlet:=Color("#f0372a");var silver:=Color("#aeb6ba")
 	var gasket:=Color("#22272c");var glassc:=Color(.128,.182,.208,.85);var pane:=Color("#53606c")
 	# Glass and rubber follow the same 3D patch boundaries. No binary hole
 	# cut from a stack of coloured strips and no painted, opaque windshield.
-	var rows:Array=[.60,.76,.84,.92,1.03,1.11,1.18,1.61,1.98,2.14,2.21,2.26,2.342,2.474,2.548,2.69,2.70,2.74,2.79,2.80,2.88,3.07,3.36,3.65,3.79,3.94,4.10,4.16,4.31,4.36,4.52,4.60,4.67,4.763,4.84,4.90]
+	var rows:Array=[.60,.76,.84,.92,1.03,1.11,1.18,1.61,1.98,2.14,2.21,2.26,2.365,2.412,2.437,2.443,2.505,2.560,2.62,2.635,2.657,2.690,2.718,2.74,2.79,2.80,2.88,3.07,3.36,3.65,3.79,3.94,4.10,4.16,4.31,4.36,4.52,4.60,4.67,4.763,4.84,4.90]
 	for j in range(rows.size()-1):
 		var y0:float=rows[j];var y1:float=rows[j+1];var ym:float=(y0+y1)*.5
 		for s in [-1.,1.]:
@@ -283,6 +332,31 @@ static func es2g_nose_detail(b:Builder,g:Builder,a:float):
 	es2g_glyphs(b,a,"ML",0.,2.501,.123,.149,Color("#b72e37"),.008)
 	es2g_glyphs(b,a,"012",.490,2.570,.054,.107,Color("#e2e4dd"),.007)
 
+static var es2g_text_outlines:Dictionary={}
+static func es2g_outline_text(word:String)->Dictionary:
+	# Use FreeCager's actual vector font contours (including Cyrillic),
+	# cached, not a dot-matrix guess or an imported manufacturer screen.
+	if es2g_text_outlines.has(word):return es2g_text_outlines[word]
+	var t:=TextMesh.new();t.text=word;t.font_size=24;t.pixel_size=.001;t.curve_step=4.;t.depth=0.
+	var arr:Array=t.get_mesh_arrays()
+	var v:PackedVector3Array=arr[Mesh.ARRAY_VERTEX];var ix:PackedInt32Array=arr[Mesh.ARRAY_INDEX]
+	if v.is_empty():return {"corners":PackedVector2Array(),"ratio":1.}
+	var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
+	for p in v:
+		lo=lo.min(Vector2(p.x,p.y));hi=hi.max(Vector2(p.x,p.y))
+	var span:Vector2=(hi-lo).max(Vector2(.0001,.0001));var corners:=PackedVector2Array()
+	var seen:Dictionary={}
+	for k in range(0,ix.size(),3):
+		var uv:Array=[]
+		for j in 3:
+			var p:=v[ix[k+j]];uv.append((Vector2(p.x,p.y)-lo)/span)
+		var a:Vector2=uv[0];var b:Vector2=uv[1];var c:Vector2=uv[2]
+		if absf((b-a).cross(c-a))<.0000001:continue
+		var token:Array=[a,b,c];token.sort()
+		var key:String=str(token)
+		if seen.has(key):continue
+		seen[key]=true;corners.append_array([a,b,c])
+	var result={"corners":corners,"ratio":span.x/span.y};es2g_text_outlines[word]=result;return result
 static func es2g_glyphs(b:Builder,a:float,word:String,cx:float,cy:float,sx:float,sy:float,c:Color,r:float):
 	# Plain original stroke alphabet, physically located on the curved metal face.
 	# Coordinates are from the viewer, not from the opposite cab.
@@ -334,133 +408,154 @@ static func es2g_tile(b:Builder,a:float,x:float,h:float,w:float,v:float,o:float,
 		var l:float=x-w*.5+w*i/n;var r:float=x-w*.5+w*(i+1)/n
 		b.quad(es2g_deskp(l,h,o,a),es2g_deskp(r,h,o,a),es2g_deskp(r,h+v,o,a),es2g_deskp(l,h+v,o,a),c,Vector3(-es2g_desk_tangent(x),.64,1.).normalized())
 static func es2g_ui_text(b:Builder,a:float,x:float,h:float,word:String,s:float,col:Color):
-	# A compact original 3x5 vector-like dot alphabet. This geometry-stage
-	# readout is illustrative and does not claim to implement real telemetry.
-	var G={"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],
-	"2":["111","001","111","100","111"],"3":["111","001","111","001","111"],
-	"4":["101","101","111","001","001"],"5":["111","100","111","001","111"],
-	"6":["111","100","111","101","111"],"7":["111","001","010","010","010"],
-	"8":["111","101","111","101","111"],"9":["111","101","111","001","111"],
-	"A":["010","101","111","101","101"],"B":["110","101","110","101","110"],
-	"C":["111","100","100","100","111"],"D":["110","101","101","101","110"],
-	"E":["111","100","110","100","111"],"F":["111","100","110","100","100"],
-	"G":["111","100","101","101","111"],"H":["101","101","111","101","101"],
-	"I":["111","010","010","010","111"],"K":["101","101","110","101","101"],
-	"L":["100","100","100","100","111"],"M":["101","111","101","101","101"],
-	"N":["101","111","111","111","101"],"O":["111","101","101","101","111"],
-	"P":["111","101","111","100","100"],"R":["110","101","110","101","101"],
-	"S":["111","100","111","001","111"],"T":["111","010","010","010","010"],
-	"U":["101","101","101","101","111"],"V":["101","101","101","101","010"],
-	"W":["101","101","101","111","101"],"Y":["101","101","010","010","010"],
-	"-":["000","000","111","000","000"],".":["000","000","000","000","010"]," ":["000","000","000","000","000"]}
-	for alias in {"А":"A","В":"B","Е":"E","К":"K","М":"M","Н":"H","О":"O","Р":"P","С":"C","Т":"T","У":"Y","Х":"X"}:
-		var source:String={"А":"A","В":"B","Е":"E","К":"K","М":"M","Н":"H","О":"O","Р":"P","С":"C","Т":"T","У":"Y","Х":"X"}[alias]
-		if G.has(source):G[alias]=G[source]
-	G["Б"]=["111","100","110","101","110"]
-	G["Г"]=["111","100","100","100","100"]
-	G["Д"]=["010","101","101","111","101"]
-	G["З"]=["111","001","011","001","111"]
-	G["И"]=["101","101","111","101","101"]
-	G["Л"]=["011","101","101","101","101"]
-	G["Я"]=["111","101","111","011","101"]
-	G["Ч"]=["101","101","111","001","001"]
-	for k in word.length():
-		var c:String=word.substr(k,1)
-		if not G.has(c):continue
-		var grid:Array=G[c]
-		for row in 5:
-			var bits:String=grid[row]
-			for i in 3:
-				if bits.substr(i,1)=="1":
-					es2g_tile(b,a,x+(float(k)*4.-word.length()*2.+i)*s,h+(4-row)*s,s*.73,s*.75,.083,col)
-static func es2g_draw_screen(b:Builder,a:float,idx:int,x:float,w:float,hh:float):
-	var body:=Color("#343c44");var light:=Color("#bcc6bb");var amber:=Color("#d6b66e");var green:=Color("#91b6a1")
-	var y:float=.008;var W:float=w*.80;var H:float=hh*.82;var Y:float=y+.037
-	es2g_tile(b,a,x,y-.008,w+.026,hh+.020,.022,Color("#676e73"))
-	es2g_tile(b,a,x,y,w,hh,.043,body)
-	es2g_tile(b,a,x,Y,W,H,.064,Color("#b8c5bb") if idx==0 else Color("#263337"))
-	var rim_col:=Color("#343b3e");var sidew:float=(w-W)*.5
-	for s in [-1.,1.]:
-		es2g_tile(b,a,x+s*(W*.5+sidew*.5),y,sidew,hh,.084,rim_col)
-		var xx:float=x+s*w*.5
-		b.quad(es2g_deskp(xx,y,.043,a),es2g_deskp(xx,y,.084,a),es2g_deskp(xx,y+hh,.084,a),es2g_deskp(xx,y+hh,.043,a),body)
-		b.quad(es2g_deskp(x+s*W*.5,Y,.064,a),es2g_deskp(x+s*W*.5,Y,.084,a),es2g_deskp(x+s*W*.5,Y+H,.084,a),es2g_deskp(x+s*W*.5,Y+H,.064,a),rim_col)
-	es2g_tile(b,a,x,y,w,.037,.084,rim_col)
-	es2g_tile(b,a,x,Y+H,w,maxf(.014,y+hh-Y-H),.084,rim_col)
-	var bb:float=Y+H
-	for side in [-1.,1.]:
-		for j in 6:
-			var p:=es2g_deskp(x+side*(w*.464),Y+j*(H-.01)/5.,.085,a)
-			var n:=Vector3(-es2g_desk_tangent(x),.64,1.).normalized()
-			if idx==0 and side>0.:
-				b.cylinder(p,p+n*.014,.021,Color("#c1c6be"),12)
-			else:es2g_tile(b,a,x+side*w*.467,Y+j*H/6.,w*.045,.015,.086,Color("#8b9b9f"))
-	if idx==0:
-		# Distinct equipment summary with connected blocks, bus lines,
-		# numeric cells and clear page titles.
-		es2g_tile(b,a,x,bb-.042,W-.01,.037,.075,Color("#81978b"))
-		es2g_ui_text(b,a,x,bb-.032,"СТАТУС 01",.0054,Color("#293b3a"))
-		for j in 4:
-			var r:float=x-W*.40+j*W*.25
-			es2g_tile(b,a,r,Y+H*.47,W*.12,H*.15,.073,Color("#5d7979"))
-			es2g_tile(b,a,r,Y+H*.60,.006,H*.115,.073,Color("#587f78"))
-			es2g_ui_text(b,a,r,Y+H*.505,str(j+1),.0062,light)
-		es2g_tile(b,a,x,Y+H*.715,W*.84,.006,.071,Color("#587f78"))
+	var shape:Dictionary=es2g_outline_text(word);var tri:PackedVector2Array=shape.corners
+	var height:float=5.*s;var width:float=minf(height*float(shape.ratio),word.length()*4.*s)
+	for i in range(0,tri.size(),3):
+		var p:Array=[]
 		for j in 3:
-			es2g_tile(b,a,x-W*.21+j*W*.23,Y+H*.12,W*.21,.035,.071,Color("#d1dad0"))
-			es2g_ui_text(b,a,x-W*.21+j*W*.23,Y+H*.16,"ДА",.0062,Color("#526562"))
-	elif idx==1:
-		# Multicolour service table, not a row of identical yellow dashes.
-		es2g_tile(b,a,x,bb-.041,W-.025,.035,.072,Color("#625f4e"))
-		es2g_ui_text(b,a,x-W*.18,bb-.030,"СИСТЕМА",.0053,Color("#e5d7a2"))
-		es2g_ui_text(b,a,x+W*.32,bb-.030,"01",.0053,Color("#d2d7bf"))
-		var labels:Array=["ЛИНИЯ","АКБ","ДВЕРИ","ТЯГА","ТОРМОЗ","ВЕНТ","ГОТОВ"]
-		for j in 7:
-			var h:float=Y+.021+j*.031
-			es2g_ui_text(b,a,x-W*.33,h,String(labels[j]),.005,light)
-			es2g_ui_text(b,a,x-W*.025,h,["650","112","001","000","182","083","001"][j],.0054,amber)
-			es2g_ui_text(b,a,x+W*.20,h,["ДА","ДА","12","ДА","31","ВКЛ","ДА"][j],.0053,Color("#91cab0") if j%2 else amber)
-			es2g_tile(b,a,x+W*.41,h+.006,.021,.015,.075,green if j!=4 else amber)
-		for j in 3:es2g_tile(b,a,x-W*.155+j*W*.27,Y+.01,.004,H-.044,.071,Color("#49565a"))
-	elif idx==2:
-		# Larger curved speed ribbon with radial scale labels and numerical
-		# readout; all artwork and data are original demonstration widgets.
-		var cx:float=x;var cy:float=Y+H*.545;var rr:float=minf(W*.29,H*.35)
-		for k in 58:
-			var phi:float=PI*(1.17-1.34*k/57.);var theta:float=PI*(1.17-1.34*(k+1)/57.)
-			var p0:=es2g_deskp(cx+rr*.90*cos(phi),cy+rr*.90*sin(phi),.076,a);var p1:=es2g_deskp(cx+rr*.90*cos(theta),cy+rr*.90*sin(theta),.076,a)
-			b.cylinder(p0,p1,.0055,Color("#e9ac52") if k>45 else Color("#6097a4") if k<22 else Color("#749b69"),7)
-		for k in 33:
-			var ang:float=PI*(1.17-1.34*k/32.)
-			var p0:=es2g_deskp(cx+rr*cos(ang),cy+rr*sin(ang),.075,a)
-			var p1:=es2g_deskp(cx+rr*1.07*cos(ang),cy+rr*1.07*sin(ang),.075,a)
-			b.cylinder(p0,p1,.0038 if k%4 else .0050,light,7)
-			if k%8==0:es2g_ui_text(b,a,cx+rr*1.32*cos(ang),cy+rr*1.25*sin(ang)-.009,str(k*5),.0049,light)
-		es2g_ui_text(b,a,cx,cy-.012,"0",.0135,Color("#b2e0d1"))
-		es2g_ui_text(b,a,cx,cy-.060,"КМ Ч",.0051,Color("#c1ccc4"))
-		for j in 6:
-			var pos:float=x-W*.41+j*W*.149
-			es2g_tile(b,a,pos,Y+.018,W*.139,.027,.073,green if j<3 else amber if j==3 else body)
-			es2g_ui_text(b,a,pos,Y+.026,str(j*20),.0048,Color("#354a4b") if j<4 else light)
-		es2g_tile(b,a,x,bb-.029,W-.04,.019,.073,Color("#3d5059"))
-		es2g_ui_text(b,a,x,bb-.025,"ГОТОВ",.0046,light)
+			var u:float=x+(tri[i+j].x-.5)*width;var v:float=h+tri[i+j].y*height
+			p.append(es2g_deskp(u,v,.081,a))
+		b.tri(p[0],p[1],p[2],col,Vector3(-es2g_desk_tangent(x),.64,1.).normalized())
+static func es2g_screen_line(b:Builder,a:float,p:Vector2,q:Vector2,w:float,c:Color):
+	var d:Vector2=q-p
+	if d.length_squared()<1e-10:return
+	var n:=Vector2(-d.y,d.x).normalized()*w*.5
+	b.quad(es2g_deskp(p.x-n.x,p.y-n.y,.075,a),es2g_deskp(q.x-n.x,q.y-n.y,.075,a),es2g_deskp(q.x+n.x,q.y+n.y,.075,a),es2g_deskp(p.x+n.x,p.y+n.y,.075,a),c)
+static func es2g_softkey(b:Builder,a:float,x:float,h:float,round_key:bool,bright:bool=false):
+	var p:=es2g_deskp(x,h,.087,a);var n:=Vector3(-es2g_desk_tangent(x),.64,1.).normalized()
+	if round_key:
+		b.cylinder(p,p+n*.004,.015,Color("#4c5558"),16)
+		b.cylinder(p+n*.005,p+n*.012,.011,Color("#d5d9d4") if bright else Color("#8d989a"),16)
 	else:
-		es2g_tile(b,a,x,bb-.047,W*.91,.035,.072,Color("#3b4e55"))
-		es2g_ui_text(b,a,x,bb-.034,"СОСТАВ",.0054,light)
-		var items:Array=["ТЯГА","ТОРМОЗ","ДВЕРИ","СВЕТ","СТАТУС"]
-		for j in 5:
-			var h:float=Y+.063+j*.030
-			es2g_ui_text(b,a,x-W*.19,h,items[j],.0047,Color("#90c5a5"))
-			es2g_ui_text(b,a,x+W*.28,h,["000","100","ДА","ВКЛ","ДА"][j],.0050,amber)
-		es2g_tile(b,a,x-W*.24,Y+.013,W*.31,.030,.073,Color("#b09d52"))
-		es2g_ui_text(b,a,x-W*.21,Y+.021,"ДА",.0060,Color("#3f4947"))
+		es2g_tile(b,a,x,h-.007,.018,.014,.088,Color("#424a4d"))
+		es2g_tile(b,a,x,h-.005,.011,.010,.093,Color("#b7c1bc") if bright else Color("#879398"))
+static func es2g_draw_screen(b:Builder,a:float,idx:int,x:float,w:float,hh:float):
+	var body:=Color("#343c44");var light:=Color("#d5d7c6");var amber:=Color("#dcc16c");var green:=Color("#91be9b")
+	# Individual instrument modules. The real left service display has
+	# a dark narrow frame with round keys; the central instruments sit in
+	# formed light-grey surrounds, right display is angled and has many keys.
+	var y:float=.008 if idx!=0 else .013
+	var W:float=w*[.74,.841,.77,.815][idx];var H:float=hh*[.79,.725,.79,.78][idx];var Y:float=y+(hh-H)*.5
+	var rim:Color=[Color("#282f33"),Color("#7f898d"),Color("#a1aaa9"),Color("#454f54")][idx]
+	var surround:Color=[Color("#5b656b"),Color("#626d73"),Color("#909c9c"),Color("#606e76")][idx]
+	es2g_tile(b,a,x,y-.009,w+.025,hh+.020,.018,surround)
+	es2g_tile(b,a,x,y,w,hh,.041,body)
+	# Four genuinely modelled sidewalls connect to the panel plane;
+	# the LCD face is recessed within the separate key bezel.
+	var sidew:float=(w-W)*.5
+	for s in [-1.,1.]:
+		es2g_tile(b,a,x+s*(W*.5+sidew*.5),y,sidew,hh,.081,rim)
+		var xx:float=x+s*w*.5;var u:float=x+s*W*.5
+		b.quad(es2g_deskp(xx,y,.036,a),es2g_deskp(xx,y,.081,a),es2g_deskp(xx,y+hh,.081,a),es2g_deskp(xx,y+hh,.036,a),surround)
+		b.quad(es2g_deskp(u,Y,.064,a),es2g_deskp(u,Y,.081,a),es2g_deskp(u,Y+H,.081,a),es2g_deskp(u,Y+H,.064,a),Color("#283136"))
+	es2g_tile(b,a,x,y,w,Y-y,.081,rim)
+	es2g_tile(b,a,x,Y+H,w,maxf(.014,y+hh-Y-H),.081,rim)
+	es2g_tile(b,a,x,Y,W,H,.064,Color("#d7decf") if idx==0 else Color("#252e2d"))
+	# Actual dark glass gasket and original fine face border.
+	for lr in [-1.,1.]:
+		es2g_tile(b,a,x+lr*(W*.5-.005),Y,.009,H,.070,Color("#1c2429"))
+	for hy in [Y,Y+H-.006]:es2g_tile(b,a,x,hy,W-.014,.006,.071,Color("#1c2429"))
+	if idx==0:
+		for j in 4:es2g_softkey(b,a,x+w*.439,Y+.016+j*H*.28,true,true)
+	elif idx==1:
+		for j in 10:
+			var u:float=x+(j-4.5)*(W*.90/9.)
+			es2g_softkey(b,a,u,Y-.019,true,j in [1,8])
+			es2g_softkey(b,a,u,Y+H+.017,true,j in [0,5])
+	elif idx==2:
+		# Distinct broad light grey speed-monitor fascia, no repetitive
+		# huge side key banks on this unit.
+		for j in 6:es2g_softkey(b,a,x+w*.44,Y+.016+j*H*.184,false,j==0)
+	else:
+		for j in 7:
+			for lr in [-1.,1.]:es2g_softkey(b,a,x+lr*w*.454,Y+.011+j*(H-.015)/7.,false,j%3==0)
+		for j in 8:es2g_softkey(b,a,x+(j-3.5)*W*.118,Y-.016,false,j==0)
+	var bb:float=Y+H
+	if idx==0:
+		# Pale service/diagnostics page with more realistic dense cells,
+		# connected network route and modest status strip. Original layout.
+		es2g_tile(b,a,x,bb-.039,W-.023,.032,.072,Color("#a6b2a1"))
+		es2g_ui_text(b,a,x,bb-.031,"КОНТРОЛЬ 01",.0042,Color("#435955"))
+		for j in 4:
+			var xc:float=x-W*.372+j*W*.247
+			es2g_tile(b,a,xc,Y+H*.47,W*.125,H*.155,.073,Color("#9daea1"))
+			es2g_ui_text(b,a,xc,Y+H*.504,str(j+1),.0053,Color("#364743"))
+			es2g_screen_line(b,a,Vector2(xc,Y+H*.625),Vector2(xc,Y+H*.715),.004,Color("#657f76"))
+			es2g_screen_line(b,a,Vector2(xc,Y+H*.46),Vector2(xc,Y+H*.365),.003,Color("#657f76"))
+		es2g_screen_line(b,a,Vector2(x-W*.41,Y+H*.715),Vector2(x+W*.41,Y+H*.715),.004,Color("#657f76"))
+		es2g_screen_line(b,a,Vector2(x-W*.41,Y+H*.365),Vector2(x+W*.41,Y+H*.365),.003,Color("#657f76"))
+		for j in 3:
+			var xc:float=x-W*.257+j*W*.257
+			es2g_tile(b,a,xc,Y+H*.080,W*.223,.044,.071,Color("#c1cbbd"))
+			es2g_ui_text(b,a,xc,Y+H*.103,["НОРМА","ГОТОВ","001"][j],.0032,Color("#526562"))
+	elif idx==1:
+		# First large multifunction display: active blue column, thin
+		# demarcations, dense original numeric matrix and selection cells.
+		es2g_tile(b,a,x-W*.425,Y+.012,W*.105,H-.024,.072,Color("#204b88"))
+		es2g_tile(b,a,x+W*.03,bb-.028,W*.81,.023,.072,Color("#565640"))
+		es2g_ui_text(b,a,x-W*.19,bb-.022,"СИСТЕМЫ",.0043,amber)
+		es2g_ui_text(b,a,x+W*.32,bb-.022,"01",.0043,light)
+		var labels:Array=["СЕТЬ","АКБ","ТЯГА","СИЛА","ТОРМ.","ДВЕРИ","СИГН.","СВЯЗЬ","ВЕНТ."]
+		for j in 9:
+			var h:float=Y+.021+j*(H-.058)/9.
+			var row:Array=[labels[j],["3000","110","000","000","156","001","120","001","060"][j],["НОРМ","НОРМ","000","000","001","ЗАКР","ДА","ДА","ВКЛ"][j]]
+			es2g_ui_text(b,a,x-W*.24,h,row[0],.0035,light)
+			es2g_ui_text(b,a,x-W*.015,h,row[1],.0037,amber if j%2 else Color("#b7cfbb"))
+			es2g_ui_text(b,a,x+W*.23,h,row[2],.0036,green)
+			if j in [2,6]:
+				es2g_tile(b,a,x+W*.412,h,W*.104,.015,.075,Color("#d6bf56"))
+			else:es2g_tile(b,a,x+W*.412,h,W*.102,.010,.074,Color("#89978a"))
+			es2g_ui_text(b,a,x-W*.426,h,str(j+1),.0034,Color("#c5d2dd"))
+			es2g_tile(b,a,x+W*.035,h-.007,W*.808,.002,.071,Color("#475449"))
+		for xx in [-.135,.10,.342]:
+			es2g_tile(b,a,x+W*xx,Y+.012,.004,H-.044,.071,Color("#48513e"))
+		for j in 5:es2g_tile(b,a,x-W*.315+j*W*.166,Y+.005,W*.143,.009,.074,Color("#dad6a5") if j in [2,4] else Color("#66796e"))
+	elif idx==2:
+		# Speed display: fine tick scale, two coloured arc bands, real
+		# two-dimensional needle, central numeric area, surrounding statuses.
+		var cx:float=x-.018;var cy:float=Y+H*.535;var rr:float=minf(W*.258,H*.303)
+		for k in 64:
+			var phi:float=PI*(1.17-1.34*k/64.);var theta:float=PI*(1.17-1.34*(k+1)/64.)
+			var col:Color=Color("#e7a149") if k>49 else Color("#75aa70") if k>24 else Color("#62a5b5")
+			es2g_screen_line(b,a,Vector2(cx+rr*.90*cos(phi),cy+rr*.90*sin(phi)),Vector2(cx+rr*.90*cos(theta),cy+rr*.90*sin(theta)),.009,col)
+			es2g_screen_line(b,a,Vector2(cx+rr*.76*cos(phi),cy+rr*.76*sin(phi)),Vector2(cx+rr*.76*cos(theta),cy+rr*.76*sin(theta)),.003,Color("#53645a"))
+		for j in 33:
+			var ang:float=PI*(1.17-1.34*j/32.)
+			es2g_screen_line(b,a,Vector2(cx+rr*cos(ang),cy+rr*sin(ang)),Vector2(cx+rr*1.10*cos(ang),cy+rr*1.10*sin(ang)),.0030 if j%4 else .005,light)
+			if j%8==0:es2g_ui_text(b,a,cx+rr*1.32*cos(ang),cy+rr*1.24*sin(ang)-.008,str(j*5),.0040,light)
+		es2g_ui_text(b,a,cx,cy-.005,"0",.0130,Color("#d0e7dc"))
+		es2g_ui_text(b,a,cx,cy-.054,"км/ч",.0040,Color("#c1ccc4"))
+		for j in 3:
+			var h:float=Y+H*.50+j*.044
+			var xx:float=x+W*.385
+			es2g_tile(b,a,xx,h,W*.155,.031,.072,Color("#354a42"))
+			es2g_ui_text(b,a,xx,h+.005,["0","160","00"][j],.0044,amber)
+		for j in 8:
+			var xx:float=x-W*.426+j*W*.122
+			es2g_tile(b,a,xx,Y+.018,W*.110,.030,.073,Color("#829f7c") if j<4 else amber if j==4 else Color("#405148"))
+			es2g_ui_text(b,a,xx,Y+.025,str(j*20),.0037,Color("#2b3d34") if j<5 else light)
+		es2g_tile(b,a,x,bb-.025,W-.025,.019,.073,Color("#3c5044"))
+		es2g_ui_text(b,a,x,bb-.022,"ГОТОВНОСТЬ",.0035,light)
+	else:
+		es2g_tile(b,a,x,bb-.033,W*.92,.027,.072,Color("#3b4e45"))
+		es2g_ui_text(b,a,x,bb-.027,"СОСТАВ",.0046,light)
+		var items:Array=["ТЯГА","ТОРМОЗ","ДВЕРИ","СВЕТ","ВЕНТ.","ЭНЕРГ.","СТАТУС"]
+		for j in 7:
+			var h:float=Y+.052+j*(H-.095)/7.
+			es2g_ui_text(b,a,x-W*.24,h,items[j],.0041,Color("#a7c7a6"))
+			es2g_ui_text(b,a,x+W*.24,h,["000","100","ЗАКР","ВКЛ","ВКЛ","110","ГОТ"][j],.0041,amber)
+			es2g_tile(b,a,x,h-.005,W*.87,.002,.071,Color("#4e6050"))
+		es2g_tile(b,a,x-W*.23,Y+.011,W*.37,.028,.074,Color("#b7aa52"))
+		es2g_ui_text(b,a,x-W*.23,Y+.018,"ГОТОВ",.0040,Color("#384338"))
+		es2g_tile(b,a,x+W*.26,Y+.011,W*.39,.028,.074,Color("#586b56"))
+		es2g_ui_text(b,a,x+W*.26,Y+.018,"НОРМА",.0040,Color("#d8e2c7"))
 static func es2g_console_edge(x:float)->float:
 	# Asymmetric deep wrapping workbench, with the right driver recess.
 	return .54+.19*smoothstep(.80,1.40,x)-.25*exp(-pow((x-.62)/.40,2))
 static func es2g_console_profile(a:float,x:float)->Array:
 	var z:float=a+2.60+es2g_desk_offset(x);var f:float=es2g_console_edge(x)
 	return [
-		Vector3(x,3.226,z-.925),Vector3(x,3.258,z-.895),Vector3(x,3.266,z-.855),Vector3(x,3.236,z-.804),
+		Vector3(x,3.226,z-.962),Vector3(x,3.258,z-.926),Vector3(x,3.266,z-.854),Vector3(x,3.236,z-.804),
 		Vector3(x,2.788,z-.554),Vector3(x,2.767,z-.52),Vector3(x,2.753,z+f-.062),
 		Vector3(x,2.75,z+f),Vector3(x,2.718,z+f+.035),Vector3(x,2.662,z+f+.030),Vector3(x,2.61,z+f-.029)
 	]
@@ -472,13 +567,14 @@ static func es2g_console_buttons(b:Builder,a:float,x:float,z:float,r:float,h:flo
 	b.cylinder(p+Vector3.UP*.012,p+Vector3.UP*(.012+h),r,c,16)
 	b.cylinder(p+Vector3.UP*(.013+h),p+Vector3.UP*(.016+h),r*.84,c.lightened(.12),14)
 static func es2g_control_console(b:Builder,a:float):
-	var base:=Color("#89949a");var mid:=Color("#727e86");var trim:=Color("#4e5b61");var rim:=Color("#aab3b4")
+	var base:=Color("#87949b");var mid:=Color("#69767b");var trim:=Color("#4b565c");var rim:=Color("#aab3b4")
 	var px:Array=[]
 	for i in 45:px.append(es2g_console_profile(a,lerpf(-1.442,1.442,i/44.)))
 	for i in range(px.size()-1):
 		var l:Array=px[i];var r:Array=px[i+1];var x:float=l[0].x;var xx:float=r[0].x
 		for j in range(l.size()-1):
-			var c:Color=base if j in [3,4,5,6] else rim if j in [0,1,7] else trim
+			var panelcol:Color=Color("#6e7a80").lerp(base,smoothstep(-.60,.95,x))
+			var c:Color=panelcol if j in [3,4,5,6] else rim if j in [0,1,7] else trim
 			b.quad(l[j],r[j],r[j+1],l[j+1],c)
 		# Fixed upper fascia plus deep concave lower knee well. Real lower
 		# panels are at the back of the recess, away from the driver's legs.
@@ -504,8 +600,23 @@ static func es2g_control_console(b:Builder,a:float):
 					points.append(es2g_feature(a,s*(t0+.012),h,-.069))
 				es2g_path(b,points,.025,Color("#596368"),12)
 	# Four distinct rigid display modules.
-	es2g_draw_screen(b,a,0,-1.024,.425,.292);es2g_draw_screen(b,a,1,-.365,.65,.44)
-	es2g_draw_screen(b,a,2,.355,.66,.445);es2g_draw_screen(b,a,3,1.075,.555,.417)
+	es2g_draw_screen(b,a,0,-1.024,.425,.292);es2g_draw_screen(b,a,1,-.365,.585,.425)
+	es2g_draw_screen(b,a,2,.355,.59,.448);es2g_draw_screen(b,a,3,1.075,.53,.445)
+	# Small vertical annunciator column characteristic of the gap between
+	# central displays; individual lamps in a slim recessed housing.
+	es2g_tile(b,a,-.013,.051,.056,.338,.055,Color("#303c40"))
+	for j in 8:
+		es2g_tile(b,a,-.013,.071+j*.037,.031,.023,.064,[Color("#af5a40"),Color("#d3a152"),Color("#d5d2b8"),Color("#7b8886"),Color("#85958c"),Color("#798d7c"),Color("#464e50"),Color("#717d78")][j])
+	# Narrow demister/vent strips set flush in the top brow, opening towards
+	# the windscreens, and small fastener seams around the moulded console.
+	for side in [-1.,1.]:
+		var vc:float=side*1.03
+		for k in 12:
+			var x:float=vc-.15+k*.027;var z:float=a+2.60+es2g_desk_offset(x)-.914
+			b.block(Vector3(x,3.250,z),Vector3(.020,.006,.055),Color("#49565b"))
+		for h in [-.125,.19]:
+			var x:float=side*1.32;var q:=es2g_console_top(a,x,h)
+			b.cylinder(q,q+Vector3.UP*.005,.012,Color("#778285"),10)
 	for x in [-1.38,-.74,-.023,.746,1.33]:
 		var d:float=a+2.60+es2g_desk_offset(x)
 		var h:float=d+es2g_console_edge(x)-.02
@@ -526,10 +637,11 @@ static func es2g_control_console(b:Builder,a:float):
 	beveled(b,note,Vector3(.51,.010,.36),.003,Color("#e0d9c6"))
 	for k in 6:b.block(note+Vector3(-.048,.007,-.131+k*.038),Vector3(.27+(k%2)*.04,.002,.003),Color("#8d9492"))
 	var key:=es2g_console_top(a,.71,.106)
-	beveled(b,key,Vector3(.30,.021,.235),.008,Color("#424b51"))
+	beveled(b,key,Vector3(.30,.014,.235),.008,Color("#383e40"))
 	for j in 7:
 		for k in 8:
-			b.block(key+Vector3(-.116+k*.032,.019,-.086+j*.026),Vector3(.023,.011,.017),Color("#a1a5a0") if k<3 else Color("#89969a"))
+			b.block(key+Vector3(-.116+k*.032,.014,-.086+j*.026),Vector3(.023,.005,.017),Color("#565c5d") if k<3 else Color("#464d4e"))
+			b.block(key+Vector3(-.116+k*.032,.018,-.086+j*.026),Vector3(.011,.002,.005),Color("#d2d5cb"))
 	# Right hand arced quadrant base and upright steel brake handle.
 	var q:=es2g_console_top(a,1.015,.208);var zz:Array=[]
 	for z in [-.186,-.15,-.09,0.,.09,.15,.186]:
@@ -538,19 +650,36 @@ static func es2g_control_console(b:Builder,a:float):
 	for row in zz:
 		for i in row.size():row[i].x+=q.x
 	b.loft(zz,Color("#343d41"))
+	for j in 15:
+		var t0:float=lerpf(-.177,.177,j/15.);var t1:float=lerpf(-.177,.177,(j+1)/15.)
+		var h0:float=.035+.075*sqrt(maxf(0.,1.-pow(t0/.187,2)));var h1:float=.035+.075*sqrt(maxf(0.,1.-pow(t1/.187,2)))
+		for off in [-.025,.025]:
+			b.quad(q+Vector3(off-.006,h0+.003,t0),q+Vector3(off+.006,h0+.003,t0),q+Vector3(off+.006,h1+.003,t1),q+Vector3(off-.006,h1+.003,t1),Color("#8d9492"))
+		b.quad(q+Vector3(-.016,h0+.006,t0),q+Vector3(.016,h0+.006,t0),q+Vector3(.016,h1+.006,t1),q+Vector3(-.016,h1+.006,t1),Color("#202729"))
 	for j in 12:
 		var t:float=-.166+j*.03;var y:float=.033+.075*sqrt(maxf(0.,1.-pow(t/.187,2)))
 		b.block(q+Vector3(-.064,y+.005,t),Vector3(.029 if j%3==0 else .015,.003,.006),Color("#cbcfc3"))
-	var grip:=q+Vector3(.008,.295,-.062)
+	var grip:=q+Vector3(.008,.302,-.063)
 	es2g_path(b,[q+Vector3(.005,.096,.037),q+Vector3(.005,.19,.015),grip],.027,Color("#697275"),14)
-	beveled(b,grip+Vector3(0,.026,-.012),Vector3(.104,.090,.119),.035,Color("#343b3e"))
+	var head:Array=[]
+	for d in [[0.,.030],[.025,.046],[.060,.050],[.085,.033]]:
+		var y:float=grip.y+float(d[0]);var r:float=d[1];var ring:Array=[]
+		for j in 20:
+			var th:float=j*TAU/20.;ring.append(Vector3(grip.x+r*cos(th),y,grip.z+r*.78*sin(th)))
+		head.append(ring)
+	for j in range(head.size()-1):
+		for k in 20:b.quad(head[j][k],head[j][(k+1)%20],head[j+1][(k+1)%20],head[j+1][k],Color("#353c3e"))
+	for k in 20:b.tri(grip+Vector3.UP*.086,head[-1][k],head[-1][(k+1)%20],Color("#414849"),Vector3.UP)
 	# Left short master handle and separate emergency/red zone.
 	var h:=es2g_console_top(a,-.52,.075)
 	beveled(b,h,Vector3(.18,.028,.29),.014,Color("#344045"))
 	b.cylinder(h+Vector3(0,.026,.03),h+Vector3(0,.202,-.065),.027,trim,14)
 	b.cylinder(h+Vector3(-.08,.207,-.066),h+Vector3(.08,.207,-.066),.040,Color("#353d42"),16)
-	for v in [[-1.22,-.13],[-1.145,.01],[-.985,.03],[-.85,.13],[-.33,.16],[.60,.26],[.81,.27],[1.29,-.10]]:
+	for v in [[-1.22,-.13],[-1.145,.01],[-.985,.03],[-.85,.13],[-.33,.16],[.50,.26],[.81,.27],[1.29,-.10]]:
 		es2g_console_buttons(b,a,float(v[0]),float(v[1]),.023,.019,Color("#d2d3cb") if v[0]>.4 else Color("#383b3c"))
+	var emergency_panel:=es2g_console_top(a,-1.085,.194)
+	beveled(b,emergency_panel,Vector3(.385,.010,.230),.014,Color("#68757a"))
+	for j in 5:es2g_console_buttons(b,a,-.975+j*.083,-.165,.019,.015,Color("#d0d5cf") if j==1 else Color("#934744") if j==4 else Color("#3d4549"))
 	es2g_console_buttons(b,a,-1.13,.210,.055,.047,Color("#c92e31"))
 	es2g_console_buttons(b,a,-1.23,.292,.039,.037,Color("#c73a31"))
 	es2g_console_buttons(b,a,.576,.018,.023,.025,Color("#414a4d"))
@@ -570,6 +699,15 @@ static func es2g_control_console(b:Builder,a:float):
 		b.cylinder(c+nn*.002,c+nn*.019,.041,Color("#444f54"),20)
 		b.cylinder(c+nn*.019,c+nn*.026,.031,[Color("#d69952"),Color("#478d76"),Color("#b7bab1")][i],18)
 		beveled(b,c+Vector3(-.037,-.055,.045),Vector3(.043,.023,.042),.004,Color("#bdc6c2"))
+	for t in [.26,.72]:
+		var c:=p0.lerp(p1,t).lerp(p3.lerp(p2,t),.087)
+		b.cylinder(c+nn*.002,c+nn*.016,.042,Color("#3e484b"),22)
+		b.cylinder(c+nn*.017,c+nn*.022,.035,Color("#bd8b55"),22)
+		var u:Vector3=Vector3.UP.cross(nn).normalized();var v:Vector3=nn.cross(u).normalized()
+		for j in 11:
+			var th:float=PI*.20+j*PI*.16;var q0:=c+nn*.025+(u*cos(th)+v*sin(th))*.026;var q1:=c+nn*.025+(u*cos(th)+v*sin(th))*.032
+			b.cylinder(q0,q1,.0018,Color("#514433"),6)
+		b.cylinder(c+nn*.026,c+nn*.026+u*.012+v*.020,.0025,Color("#493f32"),7)
 	beveled(b,rail+Vector3(-.087,-.30,.079),Vector3(.114,.27,.11),.038,Color("#2d373e"))
 	beveled(b,rail+Vector3(-.135,-.30,.100),Vector3(.066,.24,.093),.031,Color("#414a4e"))
 	es2g_path(b,[rail+Vector3(-.14,-.38,.10),rail+Vector3(-.15,-.52,.07),rail+Vector3(-.10,-.58,.025),rail+Vector3(-.083,-.53,-.01)],.010,Color("#474e51"),7)
@@ -720,27 +858,147 @@ static func es2g_bucketback(b:Builder,x:float,z:float,dir:float,rows:Array,c:Col
 		for i in 12:
 			var u:float=-1.+i/6.;var v:float=-1.+(i+1)/6.
 			b.quad(es2g_bucketpoint(x,z,dir,rows[j],u,true),es2g_bucketpoint(x,z,dir,rows[j],v,true),es2g_bucketpoint(x,z,dir,rows[j],v,false),es2g_bucketpoint(x,z,dir,rows[j],u,false),c,Vector3.DOWN if j==0 else Vector3.UP)
+static func es2g_salon_backpoint(x:float,z:float,dir:float,y:float,u:float,front:bool)->Vector3:
+	# Thin, one-piece S-profile seats specific to the photographed saloon:
+	# wide pelvis/shoulder, narrow upper edge, shaped spine, modest bolsters.
+	var levels:Array=[2.15,2.25,2.38,2.51,2.65,2.78,2.88,2.97,3.015]
+	var w:float=es2g_curve(levels,[.199,.220,.213,.201,.185,.179,.176,.160,.117],y)
+	var back:float=es2g_curve(levels,[.163,.201,.258,.278,.265,.226,.199,.191,.190],y)
+	var depth:float=es2g_curve(levels,[.032,.039,.037,.031,.029,.028,.027,.023,.013],y)
+	var side:float=pow(absf(u),2.1)
+	var shell:float=depth*sqrt(maxf(.012,1.-u*u))+.003
+	var yy:float=y-.046*pow(absf(u),3.0)*smoothstep(2.87,3.015,y)
+	return Vector3(x+w*u,yy,z+dir*(back-.034*side+(-shell if front else shell)))
+static func es2g_salon_backnorm(x:float,z:float,dir:float,y:float,u:float,front:bool)->Vector3:
+	var t:=es2g_salon_backpoint(x,z,dir,y,minf(1.,u+.004),front)-es2g_salon_backpoint(x,z,dir,y,maxf(-1.,u-.004),front)
+	var v:=es2g_salon_backpoint(x,z,dir,minf(3.015,y+.004),u,front)-es2g_salon_backpoint(x,z,dir,maxf(2.15,y-.004),u,front)
+	var n:=t.cross(v).normalized()*(-dir if front else dir)
+	return n if n.length_squared()>.1 else Vector3(0.,0.,-dir if front else dir)
+static func es2g_salon_seatback(b:Builder,x:float,z:float,dir:float,c:Color):
+	var levels:int=12;var across:int=12
+	for front in [true,false]:
+		for j in levels:
+			var y0:float=lerpf(2.15,3.015,j/float(levels));var y1:float=lerpf(2.15,3.015,(j+1)/float(levels))
+			for k in across:
+				var u:float=-1.+2.*k/across;var v:float=-1.+2.*(k+1)/across
+				var p0:=es2g_salon_backpoint(x,z,dir,y0,u,front);var p1:=es2g_salon_backpoint(x,z,dir,y0,v,front)
+				var q0:=es2g_salon_backpoint(x,z,dir,y1,u,front);var q1:=es2g_salon_backpoint(x,z,dir,y1,v,front)
+				var n0:=es2g_salon_backnorm(x,z,dir,y0,u,front);var n1:=es2g_salon_backnorm(x,z,dir,y0,v,front);var n2:=es2g_salon_backnorm(x,z,dir,y1,v,front);var n3:=es2g_salon_backnorm(x,z,dir,y1,u,front)
+				var col:Color=c.lightened(.025) if front else c.darkened(.11)
+				es2g_smooth_tri(b,p0,p1,q1,n0,n1,n2,col);es2g_smooth_tri(b,p0,q1,q0,n0,n2,n3,col)
+	for lr in [-1.,1.]:
+		for j in levels:
+			var y0:float=lerpf(2.15,3.015,j/float(levels));var y1:float=lerpf(2.15,3.015,(j+1)/float(levels))
+			b.quad(es2g_salon_backpoint(x,z,dir,y0,lr,true),es2g_salon_backpoint(x,z,dir,y0,lr,false),es2g_salon_backpoint(x,z,dir,y1,lr,false),es2g_salon_backpoint(x,z,dir,y1,lr,true),c.darkened(.045),Vector3(lr,0,0))
+	for y in [2.15,3.015]:
+		for k in across:
+			var u:float=-1.+2.*k/across;var v:float=-1.+2.*(k+1)/across
+			b.quad(es2g_salon_backpoint(x,z,dir,y,u,true),es2g_salon_backpoint(x,z,dir,y,v,true),es2g_salon_backpoint(x,z,dir,y,v,false),es2g_salon_backpoint(x,z,dir,y,u,false),c,Vector3.DOWN if y<2.2 else Vector3.UP)
+	# Fine fabric edge seam carried on actual seat surface (not hundreds
+	# of disconnected tube segments on every one of the eighty seats).
+	for lr in [-1.,1.]:
+		for j in 12:
+			var y0:float=lerpf(2.20,2.985,j/12.);var y1:float=lerpf(2.20,2.985,(j+1)/12.)
+			var off:=Vector3(0,0,-dir*.001)
+			b.quad(es2g_salon_backpoint(x,z,dir,y0,lr*.90,true)+off,es2g_salon_backpoint(x,z,dir,y0,lr*.927,true)+off,es2g_salon_backpoint(x,z,dir,y1,lr*.927,true)+off,es2g_salon_backpoint(x,z,dir,y1,lr*.90,true)+off,c.darkened(.11))
+static func es2g_salon_cushionpoint(x:float,z:float,dir:float,u:float,t:float,top:bool)->Vector3:
+	var w:float=es2g_curve([0.,.10,.28,.66,1.],[.172,.208,.229,.226,.195],t)
+	var pz:float=lerpf(-.323,.178,t)
+	var y:float=es2g_curve([0.,.1,.32,.66,1.],[2.133,2.202,2.212,2.177,2.163],t)
+	y+=.026*pow(absf(u),2.4)
+	if not top:y-=.041+.015*sin(PI*t)
+	return Vector3(x+u*w,y,z+dir*pz)
+static func es2g_salon_cushion(b:Builder,x:float,z:float,dir:float,c:Color):
+	for top in [true,false]:
+		for j in 8:
+			var t:float=j/8.;var v:float=(j+1)/8.
+			for k in 10:
+				var a:float=-1.+k/5.;var d:float=-1.+(k+1)/5.
+				var p:=es2g_salon_cushionpoint(x,z,dir,a,t,top);var q:=es2g_salon_cushionpoint(x,z,dir,d,t,top);var r:=es2g_salon_cushionpoint(x,z,dir,d,v,top);var h:=es2g_salon_cushionpoint(x,z,dir,a,v,top)
+				b.quad(p,q,r,h,c if top else c.darkened(.18),Vector3((a+d)*.11,.94 if top else -.94,-dir*.04).normalized())
+	for lr in [-1.,1.]:
+		for j in 8:
+			var t:float=j/8.;var v:float=(j+1)/8.
+			b.quad(es2g_salon_cushionpoint(x,z,dir,lr,t,true),es2g_salon_cushionpoint(x,z,dir,lr,v,true),es2g_salon_cushionpoint(x,z,dir,lr,v,false),es2g_salon_cushionpoint(x,z,dir,lr,t,false),c.darkened(.06))
+	for t in [0.,1.]:
+		for k in 10:
+			var u:float=-1.+k/5.;var v:float=-1.+(k+1)/5.
+			b.quad(es2g_salon_cushionpoint(x,z,dir,u,t,true),es2g_salon_cushionpoint(x,z,dir,v,t,true),es2g_salon_cushionpoint(x,z,dir,v,t,false),es2g_salon_cushionpoint(x,z,dir,u,t,false),c)
 static func es2g_seat(b:Builder,x:float,z:float,dir:float,col:Color,accessible:bool):
-	var muted:=col.darkened(.10)
-	var rows:Array=[[2.15,.202,.120,.084],[2.25,.211,.143,.090],[2.39,.200,.204,.062],[2.55,.181,.235,.061],[2.72,.167,.216,.060],[2.84,.181,.170,.054],[2.96,.204,.183,.068],[3.055,.186,.187,.055],[3.10,.146,.201,.039],[3.119,.081,.208,.020]]
-	es2g_bucketback(b,x,z,dir,rows,col)
-	es2g_pad(b,x,z,dir,[[2.08,.181,-.018,.190],[2.115,.218,-.044,.235],[2.172,.219,-.047,.261],[2.212,.201,-.033,.243]],muted)
-	# Slim, formed cantilever mounting and individual armrests.
-	beveled(b,Vector3(x,1.952,z+dir*.052),Vector3(.158,.334,.171),.038,Color("#6c7477"))
-	for s in [-1.,1.]:
-		es2g_path(b,[Vector3(x+s*.203,2.24,z+dir*.149),Vector3(x+s*.203,2.32,z+dir*.111),Vector3(x+s*.203,2.362,z-dir*.073)],.018,Color("#a6aba9"),9)
-		beveled(b,Vector3(x+s*.203,2.371,z-dir*.025),Vector3(.050,.050,.23),.014,Color("#4f5a60"))
-	if accessible:b.block(Vector3(x,2.942,z+dir*.251),Vector3(.095,.047,.012),Color("#d3ded5"))
+	var key:="es2g_chair_green_template" if accessible else "es2g_chair_blue_template"
+	if not saved.has(key):
+		var template:=Builder.new()
+		es2g_seat_local(template,0.,0.,1.,col,accessible)
+		saved[key]={"vertices":template.vertices,"normals":template.normals,"colors":template.colors}
+	var t:Dictionary=saved[key];var pose:=Transform3D(Basis(Vector3.UP,PI if dir<0. else 0.),Vector3(x,0,z))
+	# Templates are rigidly transformed; no recomputation of the expensive
+	# curved spline normals for every seat, no changed walkable positions.
+	b.vertices.append_array(pose*t.vertices)
+	for n in t.normals:b.normals.append(pose.basis*n)
+	b.colors.append_array(t.colors)
+static func es2g_seat_local(b:Builder,x:float,z:float,dir:float,col:Color,accessible:bool):
+	es2g_salon_seatback(b,x,z,dir,col)
+	es2g_salon_cushion(b,x,z,dir,col)
+	# Thin, galvanised steel floor bracket and support under the seat pad.
+	# Every chair has an actual under-seat rail and floor contact.
+	var base:=Color("#788386");var floor:=Vector3(x,1.773,z+dir*.060);var pt:=Vector3(x,2.071,z+dir*.088)
+	beveled(b,floor,Vector3(.123,.025,.165),.008,Color("#687376"))
+	beveled(b,(floor+pt)*.5,Vector3(.055,.277,.076),.014,base)
+	b.cylinder(pt+Vector3(0,0,dir*.15),pt-Vector3(0,0,dir*.18),.034,base,12)
+	for k in [-.142,.142]:
+		b.cylinder(pt+Vector3(k,.041,-dir*.17),pt+Vector3(k,.041,dir*.13),.017,Color("#586367"),10)
+	for side in [-1.,1.]:
+		# Lightweight swept metallic arm as in the actual blue seats; a
+		# tiny protective insert at the front rather than a chunky pad.
+		var pts:Array=[Vector3(x+side*.210,2.237,z+dir*.192),Vector3(x+side*.215,2.282,z+dir*.112),Vector3(x+side*.215,2.331,z-dir*.025),Vector3(x+side*.215,2.345,z-dir*.107)]
+		es2g_path(b,pts,.014,Color("#afb9b9"),10)
+		b.cylinder(pts[-1],pts[-1]-Vector3(0,0,dir*.054),.016,Color("#7f908f"),12)
+	if accessible:b.block(Vector3(x,2.905,z+dir*.233),Vector3(.086,.048,.009),Color("#dce4db"))
+static func es2g_exit_sign(b:Builder,x:float,y:float,z:float,lr:float):
+	# Plain original pictogram, no proprietary train UI/artwork.
+	var p:=Vector3(x,y,z);var white:=Color("#eaf1e9")
+	b.block(p,Vector3(.33,.077,.021),Color("#278a5e"))
+	var zz:float=z+.014*lr
+	b.quad(Vector3(x-.126,y-.007,zz),Vector3(x+.022,y-.007,zz),Vector3(x+.022,y+.010,zz),Vector3(x-.126,y+.010,zz),white)
+	b.tri(Vector3(x+.022,y-.025,zz),Vector3(x+.065,y+.001,zz),Vector3(x+.022,y+.026,zz),white)
+	b.block(Vector3(x+.104,y,zz),Vector3(.034,.051,.003),white)
+static func es2g_waste_module(b:Builder,x:float,z:float,s:float):
+	# Small off-white tilted waste bin, physically mounted to the vestibule
+	# partition; aperture, black bag lip and folded cover are separate.
+	var body:=Color("#e1e4df");var dark:=Color("#414a4d")
+	beveled(b,Vector3(x,2.032,z),Vector3(.420,.482,.328),.052,body)
+	var p:=Vector3(x,2.283,z)
+	beveled(b,p,Vector3(.464,.046,.362),.034,dark)
+	var loops:Array=[]
+	for d in [-.17,-.118,.118,.17]:
+		var y:float=2.303+.076*clampf((d*s+.17)/.34,0.,1.)
+		loops.append(chamfer_loop(z+d,.224,y,y+.040,.012))
+	for a0 in loops:
+		for q in a0.size():a0[q].x+=x
+	b.loft(loops,body)
+	b.block(Vector3(x,2.367,z-.046*s),Vector3(.243,.016,.047),Color("#778087"))
+static func es2g_partition(b:Builder,g:Builder,s:float,z:float):
+	var panel:=Color("#e4e6e2");var alu:=Color("#aeb6b8");var ink:=Color("#525e61")
+	var x0:float=s*1.014;var x1:float=s*1.591;var cx:float=(x0+x1)*.5
+	beveled(b,Vector3(cx,2.021,z),Vector3(.576,.486,.061),.037,panel)
+	beveled(b,Vector3(cx,2.288,z),Vector3(.592,.061,.084),.024,alu)
+	g.quad(Vector3(x0,2.316,z),Vector3(x1,2.316,z),Vector3(x1,3.865,z),Vector3(x0,3.865,z),Color(.32,.43,.42,.18))
+	# Slim perimeter window gasket with wider vertical mounting profiles at
+	# the edge. Transparent pane remains a genuine separate surface.
+	for x in [x0,x1]:
+		b.cylinder(Vector3(x,2.30,z),Vector3(x,3.866,z),.019,ink,14)
+		b.cylinder(Vector3(x,1.77,z),Vector3(x,3.91,z),.029,alu,14)
+	for y in [2.31,3.866]:b.cylinder(Vector3(x0,y,z),Vector3(x1,y,z),.023,alu,12)
+	for s0 in [-1.,1.]:
+		b.block(Vector3(x0,3.51,z+s0*.030),Vector3(.077,.125,.049),alu)
+		b.block(Vector3(x0,2.07,z+s0*.030),Vector3(.077,.105,.049),alu)
+	es2g_exit_sign(b,cx,3.49,z,1.);es2g_exit_sign(b,cx,3.49,z,-1.)
 static func es2g_interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array):
 	var start:float=a+(5.42 if head else .38)
-	var linen:=Color("#e4e6e2");var shielding:=Color("#c1c6c5");var pewter:=Color("#a5adb0");var cobalt:=Color("#2257a0");var green:=Color("#279779")
-	# Read the actual paired seating groups and back-to-back direction changes
-	# from owner diagram 06 (head) and 07 (intermediate). The latter has
-	# twenty four-seat rows = 80 seats, NOT five per row.
+	var linen:=Color("#e5e8e4");var shielding:=Color("#c1c6c5");var pewter:=Color("#a5adb0");var cobalt:=Color("#2256aa");var green:=Color("#229579")
+	# Preserve the exact diagram-derived seating layout and door spacing.
 	var layout:Array=[]
 	if head:
-		# x-coordinates in the owner's side-by-top plan mapped to longitudinal
-		# position using the published 26.031m section and measured door anchors.
 		for spec in [[1031,0,2,-1.],[984,2,2,-1.],[938,2,2,-1.],[777,2,2,1.],[730,2,3,1.],[684,2,3,1.],[637,2,3,1.],[589,2,3,1.],[254,2,2,-1.],[207,3,2,-1.],[161,3,2,-1.],[114,3,2,-1.],[68,2,2,-1.]]:
 			layout.append([(1298.-float(spec[0]))/48.94,spec[1],spec[2],spec[3]])
 	else:
@@ -749,10 +1007,11 @@ static func es2g_interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:
 	for spec in layout:
 		var z:float=a+float(spec[0]);var d:float=spec[3]
 		if z>end-.29:continue
-		for lr in [-1.,1.]:
-			var n:int=spec[1] if lr<0. else spec[2]
-			for i in n:es2g_seat(b,lr*(1.34-.50*i),z,d,cobalt,false)
-			if n>0:b.block(Vector3(lr*(1.34-.25*(n-1)),1.972,z),Vector3(maxf(.35,.50*n-.16),.05,.083),pewter)
+		for s in [-1.,1.]:
+			var n:int=spec[1] if s<0. else spec[2]
+			for i in n:es2g_seat(b,s*(1.34-.50*i),z,d,cobalt,false)
+			if n>0:
+				b.cylinder(Vector3(s*1.40,2.071,z+float(d)*.055),Vector3(s*(1.34-.50*(n-1)-.13),2.071,z+float(d)*.055),.026,pewter,12)
 	if head:
 		for zz in [16.32,18.03]:
 			for x in [-1.34,-.813]:es2g_seat(b,x,a+zz,-1. if zz<17.5 else 1.,green,true)
@@ -760,45 +1019,69 @@ static func es2g_interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:
 		beveled(b,cen,Vector3(1.25,2.03,2.26),.23,linen)
 		b.block(cen+Vector3(-.635,0,.03),Vector3(.023,1.88,.88),Color("#aeb6b7"))
 		b.cylinder(cen+Vector3(-.67,-.05,-.27),cen+Vector3(-.67,.08,-.27),.017,STEEL,10)
-	# Continuous gently vaulted, panelled liner. Ceiling strips lie against
-	# the shaped body; no giant slab filling the centre of a high roof.
-	var curve:Array=[Vector2(0.,4.18),Vector2(.44,4.18),Vector2(.74,4.168),Vector2(1.02,4.114),Vector2(1.26,4.045),Vector2(1.45,3.952),Vector2(1.60,3.826)]
+	# The actual vestibule-to-saloon ceiling has broad pale central
+	# perforated service panels and two slender parallel luminous diffusers.
+	var curve:Array=[Vector2(0.,4.131),Vector2(.44,4.131),Vector2(.70,4.125),Vector2(.89,4.095),Vector2(1.05,4.052),Vector2(1.28,3.995),Vector2(1.46,3.932),Vector2(1.60,3.826)]
 	for s in [-1.,1.]:
 		for i in range(curve.size()-1):
 			var p:Vector2=curve[i];var q:Vector2=curve[i+1]
-			b.quad(Vector3(s*p.x,p.y,start),Vector3(s*q.x,q.y,start),Vector3(s*q.x,q.y,end),Vector3(s*p.x,p.y,end),linen,Vector3(-s*.2,-1.,0.))
-		# Diffusers inset into a continuous light cove and longitudinal HVAC.
-		beveled(b,Vector3(s*.838,4.118,(start+end)*.5),Vector3(.160,.046,end-start),.014,Color("#c4cbc9"))
-		b.block(Vector3(s*.838,4.093,(start+end)*.5),Vector3(.127,.015,end-start-.065),Color("#f9f8ec"))
-		b.block(Vector3(s*1.39,3.929,(start+end)*.5),Vector3(.080,.037,end-start),Color("#899698"))
-		# Open, thin shelves fixed to bodyside; front formed rail and return
-		# braces spaced at real window bay intervals, not a featureless slab.
-		for dx in [1.01,1.14,1.27,1.40,1.53]:
-			b.cylinder(Vector3(s*dx,3.711,start),Vector3(s*dx,3.711,end-.18),.022 if dx==1.01 else .014,pewter,10)
-		var zz:float=start+.26
-		while zz<end-.33:
-			es2g_path(b,[Vector3(s*1.60,3.865,zz),Vector3(s*1.42,3.73,zz),Vector3(s*1.01,3.717,zz)],.023,pewter,10)
-			b.block(Vector3(s*1.39,3.755,zz),Vector3(.34,.035,.048),Color("#bcc4c4"));zz+=1.34
+			var n:=Vector3(-s*(p.y-q.y),-(q.x-p.x),0.).normalized()
+			b.quad(Vector3(s*p.x,p.y,start),Vector3(s*q.x,q.y,start),Vector3(s*q.x,q.y,end),Vector3(s*p.x,p.y,end),linen,n)
+		# Continuous narrow diffuser with actual extruded housing, silver edge
+		# and fitting breaks at module seams. Light output is a later stage.
+		b.block(Vector3(s*.808,4.092,(start+end)*.5),Vector3(.134,.030,end-start),Color("#aeb8b8"))
+		b.block(Vector3(s*.808,4.072,(start+end)*.5),Vector3(.103,.016,end-start-.065),Color("#fffdf3"))
+		for dx in [-.067,.067]:
+			b.cylinder(Vector3(s*.808+dx,4.078,start),Vector3(s*.808+dx,4.078,end),.006,Color("#859293"),8)
+		# Longitudinal shallow parcel shelf, with polished front hand rail,
+		# aluminium mounting braces and actual narrow slatted tray.
+		b.cylinder(Vector3(s*1.045,3.746,start),Vector3(s*1.045,3.746,end-.10),.026,Color("#b7c1bf"),14)
+		b.cylinder(Vector3(s*1.558,3.767,start),Vector3(s*1.558,3.767,end-.10),.018,pewter,12)
+		for dx in [1.124,1.215,1.30,1.389,1.478]:
+			b.block(Vector3(s*dx,3.753,(start+end)*.5),Vector3(.061,.025,end-start-.12),Color("#d5d9d4"))
+		var z0:float=start+.22
+		while z0<end-.25:
+			es2g_path(b,[Vector3(s*1.61,3.89,z0),Vector3(s*1.42,3.755,z0),Vector3(s*1.045,3.744,z0)],.020,pewter,10)
+			b.block(Vector3(s*1.335,3.758,z0),Vector3(.518,.027,.052),Color("#abb5b5"));z0+=1.36
+		b.block(Vector3(s*1.595,3.84,(start+end)*.5),Vector3(.033,.077,end-start),Color("#b6c1bd"))
 		for d in doors:
-			# Metal threshold and embossed nonslip vestibule floor.
-			b.block(Vector3(s*1.20,1.762,d),Vector3(.55,.008,1.32),Color("#9da9a9"))
-			for j in 10: b.block(Vector3(s*1.38,1.768,float(d)-.577+j*.122),Vector3(.25,.004,.014),Color("#828e8f"))
+			# Actual vestibule floor plate, weather strip and door handholds
+			# with no crossbeam or seat crossing the walkable door volume.
+			b.block(Vector3(s*1.20,1.761,d),Vector3(.55,.008,1.32),Color("#a4adae"))
+			for j in 10:b.block(Vector3(s*1.38,1.767,float(d)-.577+j*.122),Vector3(.25,.004,.014),Color("#879291"))
 			for u in [-1.,1.]:
 				var z:float=float(d)+u*.99
-				var x:float=s*1.296
-				beveled(b,Vector3(x,2.065,z),Vector3(.594,.526,.058),.045,linen)
-				var x0:float=s*1.00;var x1:float=s*1.594
-				g.quad(Vector3(x0,2.332,z),Vector3(x1,2.332,z),Vector3(x1,3.83,z),Vector3(x0,3.83,z),Color(.20,.29,.30,.23))
-				es2g_path(b,[Vector3(x0,1.77,z),Vector3(x0,3.70,z),Vector3(s*1.04,3.82,z),Vector3(s*1.59,3.82,z)],.023,pewter,12)
-				b.block(Vector3(x,2.343,z),Vector3(.60,.040,.052),Color("#71908c"))
-				b.block(Vector3(x,3.472,z),Vector3(.46,.104,.028),Color("#799b89"))
-				b.block(Vector3(x,3.478,z-.019*u),Vector3(.285,.016,.009),Color("#f9f3e8"))
-	# Ceiling service panels separated by recessed dark slots; central aisle clear.
-	var pos:float=start+.35
-	while pos<end-.4:
-		b.block(Vector3(0,4.164,pos),Vector3(.37,.021,minf(1.1,end-pos-.14)),Color("#c7cdca"))
-		for k in range(5):b.block(Vector3(0,4.148,pos-.28+k*.12),Vector3(.185,.008,.015),Color("#9ca5a5"))
-		pos+=1.42
+				es2g_partition(b,g,s,z)
+				var v:=Vector3(s*1.55,2.36,z-u*.11)
+				es2g_path(b,[v,v+Vector3(0,.12,-u*.08),v+Vector3(0,.43,-u*.08),v+Vector3(0,.51,0.)],.020,Color("#a6b0b1"),12)
+			# Emergency release housing and red sealed lever on interior
+			# door jamb, beside rather than across the movable leaves.
+			for u in [-1.,1.]:
+				var h:=Vector3(s*1.575,2.88,float(d)+u*.84)
+				beveled(b,h,Vector3(.057,.196,.091),.012,Color("#d8dedb"))
+				b.block(h+Vector3(-s*.033,.02,0),Vector3(.017,.099,.063),Color("#c44441"))
+	# Reference photograph shows a single small DARK display below the
+	# ceiling, not the web page's enormous white plan overlay.
+	if not doors.is_empty():
+		var z:float=float(doors[0])+1.11
+		beveled(b,Vector3(0,3.959,z),Vector3(.667,.197,.082),.026,Color("#bdc6c4"))
+		b.block(Vector3(0,3.947,z-.046),Vector3(.590,.135,.021),Color("#1c292f"))
+		for k in 10:b.block(Vector3(-.231+k*.052,3.948,z-.060),Vector3(.026,.023,.007),Color("#b2ccba"))
+	for d in doors:
+		# The bins are beside the glass barriers and leave the entire centre
+		# passage accessible. Alternate location never covers a door opening.
+		es2g_waste_module(b,-1.27,float(d)+1.15,1.)
+	# Segmented central air distribution strip, with rows of tiny real
+	# slots in the surface rather than a bulky suspended block.
+	var pz:float=start+.22
+	while pz<end-.30:
+		var ln:float=minf(1.24,end-pz-.10)
+		b.block(Vector3(0,4.112,pz),Vector3(.527,.021,ln),Color("#d2d6d2"))
+		for j in 12:
+			var zz:float=pz-ln*.452+j*ln*.078
+			for dx in [-.106,.106]:
+				b.block(Vector3(dx,4.099,zz),Vector3(.138,.003,.012),Color("#a4adab"))
+		pz+=1.41
 	if head:
 		for s in [-1.,1.]:beveled(b,Vector3(s*1.18,2.76,a+5.33),Vector3(.99,1.99,.11),.045,linen)
 		b.block(Vector3(0,3.91,a+5.33),Vector3(3.21,.32,.11),linen)
