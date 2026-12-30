@@ -3,6 +3,7 @@ const Yard=preload("res://yard.gd")
 const Rail=preload("res://rail.gd")
 var cars:Array[Node3D]=[]
 var backs:Array[float]=[]
+var body_frames:Array[Node3D]=[]
 var doors:Array[Dictionary]=[]
 var models:Array[MultiMeshInstance3D]=[]
 var train_id:int
@@ -48,6 +49,7 @@ func build(parent:Node3D,id:int,boxmesh:BoxMesh):
 					w.rotation.z=PI*.5
 					w.position=Vector3(lr*.76,.75,z+axis)
 					car.add_child(w)
+		var shell:=Node3D.new();shell.name="Suspension";car.add_child(shell);body_frames.append(shell)
 		var is_hopper:=freight and j>0
 		if is_hopper:
 			for lr in [-1.,1.]:
@@ -89,7 +91,7 @@ func build(parent:Node3D,id:int,boxmesh:BoxMesh):
 						leaf.material_override=dm
 						leaf.position=Vector3(lr*1.40,2.23,kz+signz*.38)
 						leaf.scale=Vector3(.11,2.14,.73)
-						car.add_child(leaf)
+						shell.add_child(leaf)
 						doors.append({"obj":leaf,"base":leaf.position.z,"dir":signz,"lr":lr})
 				for z in [-5.0,-2.7,-.4,2.,4.4]:
 					add(a,Vector3(lr*.93,1.66,z),Vector3(.66,.16,.71),stripe)
@@ -119,7 +121,7 @@ func build(parent:Node3D,id:int,boxmesh:BoxMesh):
 		m.buffer=a
 		var draw:=MultiMeshInstance3D.new()
 		draw.multimesh=m
-		car.add_child(draw)
+		shell.add_child(draw)
 		models.append(draw)
 
 func add(a:PackedFloat32Array,p:Vector3,s:Vector3,c:Color):Yard.box(a,p,s,0.,c)
@@ -128,7 +130,11 @@ func update(alpha:float):
 	var head:=Rail.lead_s(train_id,alpha)
 	var side:=bool(Rail.q(110,train_id))
 	for j in cars.size():
-		cars[j].transform=Rail.transform_at(head-backs[j],side)
+		var s:float=head-backs[j]
+		cars[j].transform=Transform3D(Rail.rail_basis(s,side),Rail.point(s,side))
+		var roll:=Basis(Vector3.BACK,-Rail.body_tilt(train_id,j,alpha))
+		var pivot:=Vector3(0,1.1,0)
+		body_frames[j].transform=Transform3D(roll,pivot-roll*pivot)
 	var opening:=bool(Rail.q(105,train_id))
 	for d in doors:
 		# Island platform is on the outside of its track. Never open toward the other track.

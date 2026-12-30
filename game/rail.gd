@@ -26,3 +26,12 @@ static func lead_s(i:int,alpha:float) -> float:
 	var b:float=q(100,i)*.001
 	var loop:float=q(14)*.001
 	return fposmod(a+fposmod(b-a,loop)*clampf(alpha,0.,1.),loop)
+
+static func cant(s:float,side:bool=false)->float:
+	return q(18,(roundi(s*1000.)<<1)|int(side))*.000001
+static func rail_basis(s:float,side:bool=false)->Basis:
+	return basis_at(s,side)*Basis(Vector3.BACK,-cant(s,side))
+static func track_pos(s:float,lateral:float,up:float,side:bool=false)->Vector3:
+	return point(s,side)+rail_basis(s,side)*Vector3(lateral,up,0.)
+static func body_tilt(i:int,j:int,alpha:float)->float:
+	return lerpf(q(142+j,i),q(130+j,i),alpha)*.000001

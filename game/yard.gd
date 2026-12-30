@@ -167,12 +167,12 @@ func _build(id:int,d:Dictionary)->PackedFloat32Array:
 		stripe(a,p+Vector3.UP*.01,pn+Vector3.UP*.01,3.8,.22,base_c)
 		for lane in (2 if id>=4 and id<9 else 1):
 			for off in [-.76,.76]:
-				stripe(a,Rail.pos(s,off,.29,bool(lane)),Rail.pos(e,off,.29,bool(lane)),.11,.12,rail_c)
+				stripe(a,Rail.track_pos(s,off,.29,bool(lane)),Rail.track_pos(e,off,.29,bool(lane)),.11,.12,rail_c)
 			if lane==1:
 				stripe(a,Rail.pos(s,0,.01,true),Rail.pos(e,0,.01,true),3.7,.22,base_c)
 			for k in 6:
 				var at:float=lerpf(s,e,(k+.5)/6.)
-				box(a,Rail.pos(at,0,.16,bool(lane)),Vector3(2.56,.14,.23),Rail.yaw(at,bool(lane)),tie_c)
+				box(a,Rail.track_pos(at,0,.16,bool(lane)),Vector3(2.56,.14,.23),Rail.yaw(at,bool(lane)),tie_c,-Rail.cant(at,bool(lane)))
 	# Platform, building, train motion and sector subdivisions use the same metre coordinate.
 	for k in 3:
 		var mark:float=Rail.q(15,k)*.001

@@ -5,7 +5,7 @@ const Stock=preload("res://stock.gd")
 const ControlPanel=preload("res://panel.gd")
 const NAMES=["Северная","Литейная","Озёрная"]
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.1.0-blocking"
+const BLOCK="0.1.1-blocking"
 var yard
 var panel
 var cam:Camera3D
@@ -230,11 +230,15 @@ func _key(k:int):
 	if k==KEY_F:_seat()
 	if role!="driver":return
 	match k:
-		KEY_W:Rail.q(3,Rail.q(103,current)+1)
+		KEY_W:
+			if not Rail.q(3,Rail.q(103,current)+1):panel.notice("Тяга заблокирована системой безопасности")
 		KEY_S:Rail.q(3,Rail.q(103,current)-1)
 		KEY_D:Rail.q(4,Rail.q(104,current)+1)
 		KEY_A:Rail.q(4,Rail.q(104,current)-1)
 		KEY_SPACE:Rail.q(3,0);Rail.q(4,7)
+		KEY_Y:
+			if Rail.q(9):panel.notice("Подтверждено. Поставь ручку тормоза в положение 5, затем отпусти")
+			else:panel.notice("Подтверждение после полной остановки")
 		KEY_O:
 			if not Rail.q(5):panel.notice("Двери доступны у пассажирской платформы после остановки")
 		KEY_T:
@@ -255,6 +259,7 @@ func _unhandled_input(e:InputEvent):
 func _seat():
 	if role=="driver":
 		if Rail.q(102,current)>80:panel.notice("Передача кабины после остановки");return
+		if not Rail.q(2,-1):panel.notice("Передача кабины заблокирована");return
 		Rail.q(2,-1);role="passenger";inside=2.8 if Rail.q(107,current)==1 else 4.2;outside=false;panel.notice("Управление принял ИИ");return
 	if role=="passenger":
 		if inside>8.:panel.notice("Пройди в голову состава");return
@@ -357,7 +362,18 @@ func _update_cam(alpha:float):
 		s-=inside;lateral=inside_l;y=2.87;b=Rail.basis_at(s,side)
 	else:
 		s-=1.75;y=3.06-.22*Rail.q(107,current);b=Rail.basis_at(s,side)
-	cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
+	if role=="platform":
+		cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
+		return
+	var unit:int=0 if role=="driver" or Rail.q(107,current)==1 else clampi(floori(inside/23.),0,2)
+	var train= fleet[current]
+	var pivot_s:float=Rail.lead_s(current,alpha)-train.backs[unit]
+	var orient:=Rail.rail_basis(pivot_s,side)*Basis(Vector3.BACK,-Rail.body_tilt(current,unit,alpha))
+	var center:Vector3=Rail.point(pivot_s,side)
+	var pivot:=center+Rail.rail_basis(pivot_s,side)*Vector3(0,1.1,0)
+	var pos:Vector3=pivot+orient*Vector3(lateral,y-1.1,pivot_s-s)
+	# s and pivot_s use the same head coordinate, including negative values at the seam.
+	cam.global_transform=Transform3D(orient*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),pos)
 func _process(delta):
 	_drain_profile()
 	if fleet.size()!=3:return
@@ -407,6 +423,10 @@ func _ui(dt):
 	if role=="driver" and v>Rail.q(118,current)*.0036+1.:line+="   •   ПРЕВЫШЕНИЕ"
 	if role=="driver" and Rail.q(105,current):text="O закрыть двери, A отпустить тормоз, W добавить тягу\nF1 управление  ·  Esc пауза"
 	if role=="passenger":text="WASD по салону  ·  E выход на остановке\nF кабина в голове состава  ·  V вид"
+	var safety:int=Rail.q(126,current)
+	if safety!=0:
+		line=["","КРАСНЫЙ / автоматическое торможение","СТОП / требуется подтверждение Y","СТОП / установить тормоз D ≥ 5","СТОП / отпустить тормоз A до нуля","Ожидание свободного блока / отпуск","КОНТАКТ / начать новый рейс"][safety]
+		text=["","Автоматическое торможение; тяга отключена","Y подтвердить после полной остановки","D установить тормоз до 5/7","A полностью отпустить ручку тормоза","Тяга вернётся только после освобождения пути","Столкновение: новый рейс через Esc"][safety]
 	var secs:=int(Rail.q(20)/60)+7*3600+42*60
 	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"ML-F" if current==1 else "ML-E","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
 func toggle_record():
