@@ -358,110 +358,549 @@ static func te25_gear(b:Builder):
 	var jaw:Array=[Vector2(-.165,-.159),Vector2(-.072,-.204),Vector2(-.022,-.149),Vector2(.057,-.061),Vector2(.119,-.109),Vector2(.117,-.199),Vector2(.204,-.182),Vector2(.228,-.064),Vector2(.187,.104),Vector2(.09,.174),Vector2(-.133,.170),Vector2(-.197,.076)]
 	te25_plate(b,jaw,Vector3(0,1.547,-9.795),Vector3.RIGHT,Vector3.BACK,Vector3.UP*.236,Color("#536067"))
 static func te25_brass()->Color:return Color("#af7750")
-static func te25_consolez(x:float)->float:
-	var f:float=absf(x-.24)/1.31
-	return -8.990+.37*f*f+.06*pow(f,4.)
-static func te25_cab(b:Builder):
-	var col:=Color("#758ba3");var pale:=Color("#a8b7c8");var deep:=Color("#526981");var hood:=Color("#3a424c")
-	beveled(b,Vector3(0,2.025,-7.76),Vector3(2.94,.127,2.94),.055,Color("#687178"))
-	beveled(b,Vector3(0,3.239,-6.406),Vector3(2.98,2.39,.102),.027,Color("#a0a9ac"))
-	beveled(b,Vector3(-.12,3.17,-6.468),Vector3(.72,2.075,.061),.035,Color("#78858b"))
-	beveled(b,Vector3(-.12,3.46,-6.509),Vector3(.46,.521,.048),.044,Color("#46565b"))
-	# Continuous three-wing workstation. Cascading fascia, rounded working edge,
-	# recessed toe space and the thin black brow are one contiguous contour.
-	var yz:Array=[Vector2(2.12,.02),Vector2(2.735,.10),Vector2(2.858,.35),Vector2(2.866,.798),Vector2(2.935,.859),Vector2(2.98,.823),Vector2(3.018,.71),Vector2(3.029,.13),Vector2(3.071,.04),Vector2(3.400,-.166),Vector2(3.452,-.214),Vector2(3.477,-.168),Vector2(3.502,-.17),Vector2(3.510,-.248),Vector2(3.462,-.386),Vector2(3.010,-.426),Vector2(2.12,-.404)]
-	for k in 38:
-		var x0:=lerpf(-1.424,1.435,k/38.);var x1:=lerpf(-1.424,1.435,(k+1)/38.)
-		for j in range(yz.size()-1):
-			var a:Vector2=yz[j];var d:Vector2=yz[j+1]
-			var c:Color=deep if j<3 else pale if j in [4,5] else col if j<10 else hood
-			b.quad(Vector3(x0,a.x,te25_consolez(x0)+a.y),Vector3(x1,a.x,te25_consolez(x1)+a.y),Vector3(x1,d.x,te25_consolez(x1)+d.y),Vector3(x0,d.x,te25_consolez(x0)+d.y),c,Vector3(0,absf(d.y-a.y),d.x-a.x))
-	for x_ in [-1.424,1.435]:
-		var pts:Array=[];for p in yz:pts.append(Vector2(p.y,p.x))
-		te25_plate(b,pts,Vector3(x_,0,te25_consolez(x_)),Vector3.BACK,Vector3.UP,Vector3(signf(x_)*.030,0,0),deep)
-	for x in [-1.18,1.20]:
-		beveled(b,Vector3(x,2.50,te25_consolez(x)+.43),Vector3(.43,.817,.665),.077,deep)
-		b.block(Vector3(x,2.55,te25_consolez(x)+.773),Vector3(.295,.412,.013),Color("#657f98"))
-		b.cylinder(Vector3(x+.093,2.675,te25_consolez(x)+.777),Vector3(x+.093,2.675,te25_consolez(x)+.795),.020,INK,10)
-	# Tilted instrument positions follow the fascia curvature in X and Y.
-	var surf:=func(x:float,h:float,offset:float=0.)->Vector3:
-		return Vector3(x,h,te25_consolez(x)+.045-(h-3.068)*.63+offset)
-	var board:=func(x:float,y:float,w:float,h:float,gap:float,c:Color):
-		var p:Vector3=surf.call(x-w/2.,y-h/2.,gap);var q:Vector3=surf.call(x+w/2.,y-h/2.,gap);var r:Vector3=surf.call(x+w/2.,y+h/2.,gap);var s:Vector3=surf.call(x-w/2.,y+h/2.,gap)
-		b.quad(p,q,r,s,c,Vector3(0,.63,1))
-	# Lower-left radio cradled in a proper recess and row of traction toggles.
-	board.call(-1.124,3.245,.49,.343,.018,Color("#53595d"))
-	for ix in 4:
-		for iy in 2:
-			var p:Vector3=surf.call(-1.292+ix*.104,3.19+iy*.113,.039)
-			var n:=Vector3(0,.54,.84);b.cylinder(p,p+n*.011,.024,Color("#bdc1bb"),12);b.cylinder(p,p+n*.064+Vector3.UP*.016,.010,INK,9)
-	var handset:=Vector3(-1.394,3.240,te25_consolez(-1.39)+.175)
-	beveled(b,handset,Vector3(.098,.264,.098),.033,INK)
-	var cord:Array=[]
-	for i in 17:cord.append(handset+Vector3(.024*cos(i*2.7),-.144-i*.012,.025*sin(i*2.7)))
-	te25_path(b,cord,.008,INK,6)
-	# Actual dark mounting bezels, legible geometry UI on two unlike displays:
-	# round traction indication vs strip-chart panel. Not a fixed cockpit overlay.
-	for k in 2:
-		var x:float=[-.548,.072][k];var w:float=[.425,.493][k];var y:=3.254
-		board.call(x,y,w+.066,.342,.023,Color("#313941"))
-		board.call(x,y+.012,w-.046,.244,.034,Color("#243137") if k==0 else Color("#729790"))
-		var nr:=Vector3(0,.55,.84);var center:Vector3=surf.call(x,y+.023,.046)
-		if k==0:
-			for i in 18:
-				var a:float=lerpf(2.33,-.77,i/18.);var h:Vector3=Vector3(sin(a),cos(a)*.844,-cos(a)*.531)
-				var p:Vector3=center+h*.079
-				b.cylinder(p,p+h*.012,.0045,Color("#d4d7bd") if i<14 else Color("#d18a53"),6)
-			b.cylinder(center,center+Vector3(-.039,.044,-.029),.004,Color("#cba772"),8)
-			for i in 4:board.call(x-.131,y-.055+i*.039,.043,.009,.05,Color("#b8c5c6"))
-		else:
-			for i in 5:board.call(x+.009,y-.066+i*.036,.328,.007,.049,Color("#acc7b5"))
-			for i in 6:board.call(x-.133+i*.052,y+.020,.016,.088-(i%3)*.016,.052,Color("#d6bd73"))
-		for i in 8:board.call(x-w*.41+i*w*.117,y-.135,.027,.012,.048,Color("#a2afb5"))
-		for j in [-1.,1.]:
-			for i in 4:
-				var p:Vector3=surf.call(x+j*(w*.5+.011),y-.107+i*.07,.038);b.cylinder(p,p+nr*.012,.011,ALLOY,8)
-	# Three recessed dial pods, separate metal rim, face, twelve ticks and needle.
-	board.call(.886,3.246,.932,.354,.036,Color("#3d4249"))
+# Measured-relative cabin architecture from both owner photographs. The two
+# panels and three gauge cups are actual assemblies in distinct local planes.
+# All signs, static display faces and switches are ornamental at geometry stage.
+const TE25_CONSOLE_STATIONS=[
+	[-1.471,-8.055,-8.285,-7.200],[-1.300,-8.340,-8.555,-7.335],
+	[-.886,-8.690,-8.962,-7.635],[-.725,-8.762,-9.047,-7.775],
+	[-.035,-8.782,-9.072,-7.908],[.650,-8.709,-9.006,-8.108],
+	[1.426,-8.365,-8.663,-7.748],[1.488,-8.318,-8.603,-7.675]]
+static func te25_cdb(x:float,i:int)->float:
+	for k in range(1,TE25_CONSOLE_STATIONS.size()):
+		var a=TE25_CONSOLE_STATIONS[k-1];var d=TE25_CONSOLE_STATIONS[k]
+		if x<=d[0]:return lerpf(a[i],d[i],clampf(inverse_lerp(a[0],d[0],x),0.,1.))
+	return float(TE25_CONSOLE_STATIONS[-1][i])
+static func te25_cpoint(x:float,y:float)->Vector3:
+	return Vector3(x,y,lerpf(te25_cdb(x,1),te25_cdb(x,2),(y-3.018)/.505))
+static func te25_fr(a:Vector3,u:Vector3,v:Vector3,w:float,h:float,offset:float=0.)->Vector3:
+	var n:=u.cross(v).normalized()
+	return a+u*w+v*h+n*offset
+static func te25_frame(x:float,y:float)->Array:
+	var p:=te25_cpoint(x,y);var u:Vector3=(te25_cpoint(x+.012,y)-te25_cpoint(x-.012,y)).normalized()
+	var v:Vector3=(te25_cpoint(x,y+.012)-te25_cpoint(x,y-.012)).slide(u).normalized()
+	return [p,u,v,u.cross(v).normalized()]
+static func te25_on(fr:Array,u:float,v:float,d:float=0.)->Vector3:
+	return fr[0]+fr[1]*u+fr[2]*v+fr[3]*d
+static func te25_sub(fr:Array,u:float,v:float,d:float=0.)->Array:
+	return [te25_on(fr,u,v,d),fr[1],fr[2],fr[3]]
+static func te25_rect(b:Builder,fr:Array,x:float,y:float,w:float,h:float,d:float,c:Color):
+	var a:=te25_on(fr,x-w*.5,y-h*.5,d);var q:=te25_on(fr,x+w*.5,y-h*.5,d)
+	var r:=te25_on(fr,x+w*.5,y+h*.5,d);var s:=te25_on(fr,x-w*.5,y+h*.5,d)
+	b.quad(a,q,r,s,c,fr[3])
+static func te25_case(b:Builder,f:Array,w:float,h:float,d:float,bev:float,col:Color,front:Color):
+	var rings:Array=[];var rr:=minf(bev,minf(w,h)*.15)
+	for step in [[w-rr*.6,h-rr*.6,-.004],[w,h,maxf(.001,d*.21)],[w,h,d-rr*.5],[w-rr*.92,h-rr*.92,d]]:
+		var lp=roundrect(0,0,step[0],step[1],maxf(rr*.7,.0002));var r:Array=[]
+		for p in lp:r.append(te25_on(f,p.x,p.y,step[2]))
+		rings.append(r)
 	for j in 3:
-		var x:float=.593+j*.288;var normal:Vector3=Vector3(-.19*(x-.3),.528,.842).normalized()
-		var p:Vector3=surf.call(x,3.276,.082)
-		var xx:=Vector3.RIGHT.slide(normal).normalized();var uu:=normal.cross(xx).normalized()
-		b.cylinder(p,p+normal*.026,.109,INK,32);b.cylinder(p+normal*.027,p+normal*.039,.099,ALLOY,30,.089)
-		b.cylinder(p+normal*.028,p+normal*.034,.089,Color("#ede9d8"),32)
-		var center:Vector3=p+normal*.043
+		for i in rings[j].size():
+			var k:int=(i+1)%rings[j].size();b.quad(rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],col.lightened(.045) if j==2 else col)
+	for i in rings[3].size():b.tri(te25_on(f,0,0,d),rings[3][i],rings[3][(i+1)%rings[3].size()],front,f[3])
+static func te25_button(b:Builder,f:Array,w:float,h:float,height:float,c:Color):
+	te25_case(b,f,w+.008,h+.008,.003,.003,Color("#242a2e"),Color("#3a4447"))
+	te25_case(b,te25_sub(f,0,0,.003),w,h,height,.0035,c.darkened(.24),c)
+static func te25_line(b:Builder,fr:Array,p:Vector2,q:Vector2,r:float,c:Color,offset:float=.003):
+	if p.distance_to(q)<r*.13:return
+	var d:Vector2=(q-p).normalized().orthogonal()*r*.5
+	b.quad(te25_on(fr,p.x-d.x,p.y-d.y,offset),te25_on(fr,q.x-d.x,q.y-d.y,offset),te25_on(fr,q.x+d.x,q.y+d.y,offset),te25_on(fr,p.x+d.x,p.y+d.y,offset),c,fr[3])
+const TE25_GLYPH={
+	"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"2":["111","001","111","100","111"],"3":["111","001","111","001","111"],"4":["101","101","111","001","001"],"5":["111","100","111","001","111"],"6":["111","100","111","101","111"],"7":["111","001","010","010","010"],"8":["111","101","111","101","111"],"9":["111","101","111","001","111"],
+	"A":["010","101","111","101","101"],"B":["110","101","110","101","110"],"C":["111","100","100","100","111"],"D":["110","101","101","101","110"],"E":["111","100","110","100","111"],"F":["111","100","110","100","100"],"G":["111","100","101","101","111"],"I":["111","010","010","010","111"],"K":["101","101","110","101","101"],"L":["100","100","100","100","111"],"M":["101","111","111","101","101"],"N":["101","111","111","111","101"],"O":["111","101","101","101","111"],"P":["111","101","111","100","100"],"R":["110","101","110","101","101"],"S":["111","100","111","001","111"],"T":["111","010","010","010","010"],"U":["101","101","101","101","111"],"V":["101","101","101","101","010"],"X":["101","101","010","101","101"],"Y":["101","101","010","010","010"],"Z":["111","001","010","100","111"],
+	"Б":["111","100","111","101","111"],"Г":["111","100","100","100","100"],"Д":["011","011","101","111","101"],"Ж":["101","101","111","101","101"],"З":["111","001","011","001","111"],"И":["101","101","111","101","101"],"К":["101","101","110","101","101"],"Л":["011","011","101","101","101"],"П":["111","101","101","101","101"],"Р":["110","101","110","100","100"],"Т":["111","010","010","010","010"],"У":["101","101","011","001","111"],"Ф":["010","111","101","111","010"],"Ц":["101","101","101","111","001"],"Ч":["101","101","111","001","001"],"Ш":["101","101","101","101","111"],"Э":["111","001","011","001","111"],"Я":["111","101","111","011","101"],"Ы":["101","101","111","111","111"],"Ь":["100","100","110","101","110"],
+	".":["000","000","000","000","010"],":":["000","010","000","010","000"],"-":["000","000","111","000","000"],"/":["001","001","010","100","100"]," ":[]
+}
+static func te25_type(b:Builder,fr:Array,txt:String,x:float,y:float,h:float,c:Color,offset:float=.004):
+	# Deliberately tiny geometry legends. No bitmap plate, fake depth, or
+	# screenshot pasted across the real controls.
+	var u:=h/5.;var left:=x
+	for ch in txt:
+		var equivalent:String={"А":"A","В":"B","Е":"E","М":"M","Н":"H","О":"O","С":"C","Х":"X"}.get(ch,ch)
+		if equivalent=="H":equivalent="N"
+		var pattern:Array=TE25_GLYPH.get(equivalent,[])
+		for rr in pattern.size():
+			var cc:=0
+			while cc<3:
+				if pattern[rr][cc]=="0":cc+=1;continue
+				var j:=cc+1
+				while j<3 and pattern[rr][j]=="1":j+=1
+				te25_rect(b,fr,left+(cc+j)*.5*u,y+(4.-rr+.5)*u,(j-cc)*u*.94,u*.87,offset,c)
+				cc=j
+		left+=4.*u
+static func te25_roundtext(b:Builder,fr:Array,r:float,start:float,end:float,values:Array,h:float,offset:float,c:Color):
+	for i in values.size():
+		var a:=lerpf(start,end,i/float(values.size()-1));var label:String=str(values[i])
+		te25_type(b,fr,label,r*sin(a)-h*.40*label.length(),r*cos(a)-h*.40,h,c,offset)
+static func te25_meter_arc(b:Builder,fr:Array,r:float,n:int,from:float,to:float,width:float,offset:float,c:Color):
+	for i in n:
+		var a:=lerpf(from,to,i/float(n));var d:=lerpf(from,to,(i+1)/float(n))
+		var p:=Vector2(sin(a),cos(a));var q:=Vector2(sin(d),cos(d))
+		b.quad(te25_on(fr,p.x*r,p.y*r,offset),te25_on(fr,q.x*r,q.y*r,offset),te25_on(fr,q.x*(r-width),q.y*(r-width),offset),te25_on(fr,p.x*(r-width),p.y*(r-width),offset),c,fr[3])
+static func te25_round_case(b:Builder,fr:Array,r:float,steps:Array,tints:Array,n:int=32):
+	for j in range(steps.size()-1):
+		var a=steps[j];var d=steps[j+1]
+		for k in n:
+			var p:=Vector2(cos(TAU*k/n),sin(TAU*k/n));var q:=Vector2(cos(TAU*(k+1)/n),sin(TAU*(k+1)/n))
+			var v0:=te25_on(fr,p.x*r*a[0],p.y*r*a[0],a[1]);var v1:=te25_on(fr,q.x*r*a[0],q.y*r*a[0],a[1])
+			var v2:=te25_on(fr,q.x*r*d[0],q.y*r*d[0],d[1]);var v3:=te25_on(fr,p.x*r*d[0],p.y*r*d[0],d[1]);b.quad(v0,v1,v2,v3,tints[j])
+static func te25_cprofile(b:Builder):
+	# Section stations correspond to the real angular wings rather than a bowl
+	# shaped interpolating curve. Five profiles form the top, edge and cabinets.
+	var desk:=Color("#8399b1");var front:=Color("#7390ad");var down:=Color("#5f7893");var lip:=Color("#20292d")
+	for i in range(TE25_CONSOLE_STATIONS.size()-1):
+		var x0:float=TE25_CONSOLE_STATIONS[i][0];var x1:float=TE25_CONSOLE_STATIONS[i+1][0]
+		var rings:Array=[]
+		for x in [x0,x1]:
+			var inner:=te25_cdb(x,1);var outer:=te25_cdb(x,3);var hi:=te25_cdb(x,2)
+			rings.append([
+				Vector3(x,2.117,inner-.193),Vector3(x,2.117,outer-.33),
+				Vector3(x,2.641,outer-.34),Vector3(x,2.817,outer-.064),
+				Vector3(x,2.875,outer+.005),Vector3(x,2.941,outer+.033),
+				Vector3(x,2.974,outer+.017),Vector3(x,2.996,outer-.064),
+				Vector3(x,3.012,inner+.077),Vector3(x,3.018,inner),
+				Vector3(x,3.517,hi+.020),Vector3(x,3.557,hi-.025),
+				Vector3(x,3.544,hi-.25),Vector3(x,3.485,hi-.32),Vector3(x,2.117,inner-.193)])
+		for j in range(rings[0].size()-1):
+			var a:Vector3=rings[0][j];var q:Vector3=rings[1][j];var r:Vector3=rings[1][j+1];var s:Vector3=rings[0][j+1]
+			if j in [1,2,3] and x0>=-.725 and x1<=.650:continue # open central footwell
+			var co:Array=[down,down,down,down,front,desk.lightened(.10),desk.lightened(.07),desk,desk,desk,lip,lip,Color("#38444d"),down]
+			var n:=((r-a).cross(q-a)).normalized();b.quad(a,q,r,s,co[j],n)
+		# Thin rubber crash edge and the continuous non-reflecting metal brow.
+		te25_path(b,[Vector3(x0,3.536,te25_cdb(x0,2)+.036),Vector3(x1,3.536,te25_cdb(x1,2)+.036)],.025,Color("#323c43"),12)
+		te25_path(b,[Vector3(x0,2.862,te25_cdb(x0,3)-.033),Vector3(x1,2.862,te25_cdb(x1,3)-.033)],.011,Color("#394a58"),9)
+	# cabinet and knee cavity lined panels behind the desk edge
+	for lr in [-1.,1.]:
+		var x:float=-.725 if lr<0 else .650
+		b.quad(Vector3(x,2.118,te25_cdb(x,1)-.186),Vector3(x,2.118,te25_cdb(x,3)-.33),Vector3(x,2.793,te25_cdb(x,3)-.064),Vector3(x,2.912,te25_cdb(x,1)+.035),down,Vector3(-lr,0,0))
+		var xx:float=-1.079 if lr<0 else 1.083
+		var zz:=te25_cdb(xx,3)-.337
+		var u:Vector3=Vector3(.080,0.,te25_cdb(xx+.04,3)-te25_cdb(xx-.04,3)).normalized()
+		var n:=u.cross(Vector3.UP).normalized()
+		var f:Array=[Vector3(xx,2.389,zz)+n*.009,u,Vector3.UP,n]
+		# This panel is attached to the planar enclosure, not to the lip of
+		# the tabletop in front of it. Actual left and right panel pitches differ.
+		te25_case(b,f,.447,.444,.012,.010,front.darkened(.16),front)
+		te25_case(b,te25_sub(f,.125,.061,.014),.073,.022,.013,.003,INK,Color("#aeb6b8"))
+		for z in [-1.,1.]:
+			te25_bolt(b,te25_on(f,z*.191,.188,.014),n,.007,Color("#465965"))
+	b.quad(Vector3(-.728,2.126,-8.89),Vector3(.658,2.126,-8.89),Vector3(.658,2.88,-8.925),Vector3(-.728,2.88,-8.925),Color("#353e45"),Vector3.BACK)
+	beveled(b,Vector3(-.108,2.223,-8.094),Vector3(.871,.075,.333),.021,Color("#3c484f"))
+	for j in 9: b.block(Vector3(-.489+j*.09,2.268,-8.099),Vector3(.038,.013,.284),Color("#667277"))
+	for x in [-.240,.124]:
+		var f:Array=[Vector3(x,2.315,-8.797),Vector3.RIGHT,Vector3(0,.707,-.707),Vector3(0,.707,.707)]
+		te25_case(b,f,.108,.179,.023,.013,Color("#222e33"),Color("#536165"))
+		for j in 4:te25_rect(b,f,0,-.045+j*.027,.082,.008,.024,Color("#6f7a7c"))
+	# Upper service accesses are not cubes pasted onto the window.
+	b.block(Vector3(0,2.050,-7.781),Vector3(2.94,.104,2.976),Color("#465156"))
+	for i in 12:
+		var x:float=-1.39+i*.252;b.block(Vector3(x,2.107,-7.318),Vector3(.004,.003,1.98),Color("#596467"))
+static func te25_speed_unit(b:Builder):
+	var f:=te25_frame(-.388,3.271);var light:=Color("#d2d7c8");var faint:=Color("#899da0")
+	te25_case(b,f,.570,.555,.025,.014,Color("#3a4b56"),Color("#3e4c57"))
+	te25_case(b,te25_sub(f,0,.005,.021),.526,.509,.017,.007,Color("#1c2226"),Color("#20282d"))
+	for x in [-.232,.232]:
+		for y in [-.220,.233]:b.cylinder(te25_on(f,x,y,.041),te25_on(f,x,y,.044),.008,Color("#9aa4a2"),10)
+	var d:=.043
+	# Black-glass indicator; circle and concentric ring, LEDs and real raised
+	# key matrix laid against dark recessed face. The reference screen is tall.
+	te25_rect(b,f,0,.046,.452,.337,d,Color("#292f30"))
+	var dial:=te25_sub(f,-.016,.071,d)
+	te25_meter_arc(b,dial,.103,62,-2.39,2.39,.003,.004,Color("#bec8c6"))
+	te25_meter_arc(b,dial,.114,26,-2.39,-1.62,.007,.004,Color("#778e87"))
+	te25_meter_arc(b,dial,.114,53,-1.62,1.58,.007,.004,Color("#4c625d"))
+	te25_meter_arc(b,dial,.114,22,1.58,2.39,.007,.004,Color("#bd8d56"))
+	te25_meter_arc(b,dial,.034,28,0,TAU,.002,.004,Color("#8d9ca0"))
+	for j in 35:
+		var a:=lerpf(-2.39,2.39,j/34.);var len:=.014 if j%5==0 else .007
+		te25_line(b,dial,Vector2(sin(a),cos(a))*.101,Vector2(sin(a),cos(a))*(.101-len),.0014,light,.006)
+	te25_roundtext(b,dial,.072,-2.39,2.39,["0","20","40","60","80","100","120"],.010,.007,light)
+	te25_line(b,dial,Vector2.ZERO,Vector2(-.063,-.052),.003,Color("#eceadd"),.008)
+	te25_type(b,dial,"0",-.005,-.014,.021,Color("#dde4c9"),.008)
+	te25_type(b,dial,"КМ/Ч",-.021,-.039,.009,faint,.008)
+	for j in 5:
+		var y:float=.155-j*.041
+		te25_type(b,f,["KM","TIME","СИГ","ТОК","НАПР"][j],-.207,y,.008,light,.047)
+		te25_type(b,f,["000","12:00","0","0","0"][j],-.207,y-.018,.008,faint,.047)
+		te25_type(b,f,["РЕЖИМ","ЦЕПЬ","ТЯГА","ТМ","РБ"][j],.128,y,.008,light,.047)
+		te25_rect(b,f,.208,y+.005,.022,.008,.047,Color("#9c854d") if j in [1,3] else Color("#768d81"))
+	te25_type(b,f,"БЛОК ИНДИКАЦИИ",-.198,.199,.009,light,.048)
+	te25_rect(b,f,-.029,-.081,.167,.018,.046,Color("#3c544d"))
+	te25_type(b,f,"0000 000",-.081,-.086,.009,light,.048)
+	for j in 4:
+		for i in 9:
+			var x:float=-.206+i*.0515;var y:float=-.114-j*.0345
+			var key:=te25_sub(f,x,y,.043)
+			te25_button(b,key,.034,.021,.005,Color("#4b5357"))
+			var legend:String=str((j*9+i)%10) if j<2 else ["F","K","R","0","M","S","P","T","A"][i]
+			te25_type(b,key,legend,-.004,-.004,.008,light,.012)
+	# Vertical black slot and separate short warning-strip between indicators.
+	var xf:=te25_frame(-.691,3.277);te25_case(b,xf,.339*.22,.31,.015,.008,Color("#46565f"),Color("#232d33"))
+	te25_rect(b,xf,0,.005,.020,.233,.016,Color("#99a075"))
+	te25_rect(b,xf,-.001,.005,.012,.217,.018,Color("#c1bc94"))
+static func te25_screen_unit(b:Builder):
+	var f:=te25_frame(.339,3.286);var light:=Color("#cbd0c9");var muted:=Color("#637c89")
+	te25_case(b,f,.625,.493,.033,.016,Color("#202b30"),Color("#2b3337"))
+	te25_case(b,te25_sub(f,0,0,.031),.577,.448,.008,.008,Color("#414a4c"),Color("#333b3d"))
+	var screen:=te25_sub(f,0,0,.040);te25_rect(b,screen,0,0,.468,.321,.0,Color("#9db2b7"))
+	te25_rect(b,screen,0,.135,.466,.044,.001,Color("#5c859b"))
+	te25_type(b,screen,"СИСТЕМА    УПРАВЛЕНИЕ",-.217,.128,.012,light,.003)
+	te25_type(b,screen,"12:00",.172,.148,.009,light,.003)
+	te25_rect(b,screen,0,-.013,.456,.208,.001,Color("#a3b6a2"))
+	for k in 6:
+		var y:float=.085-k*.036;te25_line(b,screen,Vector2(-.223,y),Vector2(.223,y),.0007,Color("#708b85"),.003)
+	for k in 8:
+		var x:float=-.214+k*.061;te25_line(b,screen,Vector2(x,-.116),Vector2(x,.105),.0006,Color("#83968b"),.003)
+	for k in 6:
+		var x:float=-.193+k*.074
+		te25_round_case(b,te25_sub(screen,x,.065,.003),.018,[[1.,0.],[.84,.001],[.77,.002],[0.,.002]],[Color("#475e65"),Color("#cbd3bc"),Color("#b1c1ad")],12)
+		te25_type(b,screen,str(k+1),x-.003,.047,.008,Color("#46575c"),.005)
+		var bar:=.035+(k%4)*.009
+		te25_rect(b,screen,x,-.040+bar*.5,.030,bar,.003,Color("#75999a"))
+	te25_type(b,screen,"ОБОРОТЫ",-.210,-.109,.010,Color("#42555d"),.004)
+	te25_type(b,screen,"0",-.037,-.109,.010,Color("#42555d"),.004)
+	te25_type(b,screen,"ДАВЛЕНИЕ",.012,-.109,.010,Color("#42555d"),.004)
+	te25_rect(b,screen,0,-.143,.464,.030,.002,muted)
+	te25_type(b,screen,"ТЯГА      ЭЛЕКТР.      ОХЛАЖД.",-.216,-.148,.009,light,.005)
+	for k in 9:
+		for lr in [-1,1]:
+			var x:float=-.244+k*.061;var y:float=lr*.192
+			var f1:=te25_sub(f,x,y,.041);te25_button(b,f1,.036,.027,.005,Color("#4a5050"))
+			te25_type(b,f1,str(k+1),-.004,-.005,.009,light,.012)
+	for k in 7:
+		for lr in [-1,1]:
+			var y:float=-.142+k*.047;var x:float=.262*lr
+			var q:=te25_sub(f,x,y,.04);te25_button(b,q,.023,.023,.005,Color("#474e4e"))
+			te25_type(b,q,["F","S","1","2","3","4","5"][k],-.003,-.004,.008,light,.012)
+	# Independent narrow centre rank of metal switches, annunciators and cap screws.
+	var xfr:=te25_frame(-.021,3.297);te25_case(b,xfr,.098,.389,.020,.005,Color("#333d43"),Color("#253139"))
+	for k in 3:
+		var p:=te25_on(xfr,0,.103-k*.110,.021);var n:Vector3=xfr[3];var v:Vector3=xfr[2]
+		b.cylinder(p,p+n*.012,.025,Color("#b3b0a3"),24)
+		b.cylinder(p+n*.013,p+n*.041+v*.011,.012,Color("#767f81"),14)
+		te25_type(b,xfr,["К","П","Р"][k],-.004,.068-k*.110,.011,light,.025)
+static func te25_pressure_bank(b:Builder):
+	var f:=te25_frame(1.026,3.281);var light:=Color("#f1eee1");var rim:=Color("#748387")
+	te25_case(b,f,.753,.438,.026,.014,Color("#3c4548"),Color("#434b50"))
+	for j in 3:
+		var q:=te25_sub(f,-.235+j*.234,.056,.024)
+		te25_round_case(b,q,.096,[[1.10,0.],[1.10,.01],[1.02,.022],[.94,.027],[.88,.022],[.87,.013],[0.,.013]],[INK,Color("#424b4d"),Color("#afb9b5"),rim,Color("#4f595a"),light],40)
+		for k in 39:
+			var a:=lerpf(-2.36,2.36,k/38.);var r:=.074 if k%5 else .069
+			te25_line(b,q,Vector2(sin(a),cos(a))*.080,Vector2(sin(a),cos(a))*r,.0015 if k%5 else .0023,Color("#363d3e"),.016)
+		te25_roundtext(b,q,.054,-2.35,2.35,["0","2","4","6","8","10"],.0095,.017,Color("#3d4242"))
+		te25_type(b,q,"КГС/СМ",-.029,-.031,.008,Color("#40494a"),.017)
+		var a:float=[-1.42,.022,.67][j]
+		var tip:=Vector2(sin(a),cos(a))*.064;var side:=tip.normalized().orthogonal()*.002
+		b.tri(te25_on(q,side.x,side.y,.019),te25_on(q,-side.x,-side.y,.019),te25_on(q,tip.x,tip.y,.020),Color("#8e342b") if j>0 else INK,q[3])
+		b.cylinder(te25_on(q,0,0,.018),te25_on(q,0,0,.023),.007,rim,14)
+		te25_case(b,te25_sub(f,-.235+j*.234,-.096,.027),.154,.025,.003,.002,Color("#323c40"),Color("#d6dbd3"))
+		te25_type(b,f,["УР","ТМ","ТЦ"][j],-.249+j*.234,-.102,.010,Color("#354347"),.031)
+	# screws in the instrument panel perimeter, not floating above it
+	for x in [-.339,.339]:
+		for y in [-.188,.188]:te25_bolt(b,te25_on(f,x,y,.027),f[3],.008,Color("#9caaa8"))
+static func te25_switchgear(b:Builder):
+	var f:=te25_frame(-1.106,3.278)
+	te25_case(b,f,.465,.480,.016,.010,Color("#3d4c55"),Color("#919b9e"))
+	var legend:=Color("#454e51")
+	for j in 3:
+		for k in 4:
+			var x:float=-.153+k*.102;var y:float=.154-j*.126
+			var p:=te25_on(f,x,y,.018);var n:Vector3=f[3];var v:Vector3=f[2];var u:Vector3=f[1]
+			if j==2 and k in [1,2]:continue
+			b.cylinder(p,p+n*.006,.023,Color("#c1c6b8"),18)
+			b.cylinder(p+n*.007,p+n*.015,.018,Color("#747c74"),6)
+			b.cylinder(p+n*.015,p+n*.024,.014,Color("#303a3d"),14)
+			var q:Vector3=p+n*.059+v*.034+u*.013
+			b.cylinder(p+n*.019,q,.007,Color("#8b9490"),12)
+			b.cylinder(q,q+n*.014+v*.013,.011,Color("#323d40"),14)
+			te25_type(b,f,["СВ","СА","ВК","ТЯ"][k],x-.012,y+.042,.009,legend,.019)
+	for j in 2:
+		var q:=te25_sub(f,-.045+j*.102,-.145,.017)
+		te25_case(b,q,.076,.078,.01,.006,Color("#343e42"),Color("#283439"))
+		te25_case(b,te25_sub(q,0,0,.012),.039,.055,.013,.004,INK,Color("#49575e"))
+	var rf:=te25_frame(-1.393,3.257);te25_case(b,rf,.126,.343,.023,.012,Color("#3b4548"),Color("#293336"))
+	var gray:=Color("#a9b5b9")
+	# Separate wall-mounted handset and coiled cable; two molded ends and five keys.
+	var xf:=te25_sub(rf,0,.018,.026)
+	te25_case(b,xf,.095,.297,.045,.023,Color("#394349"),Color("#414c51"))
+	for lr in [-1,1]:
+		te25_case(b,te25_sub(xf,0,lr*.112,.04),.108,.071,.016,.014,Color("#434c50"),gray if lr>0 else Color("#586467"))
+	for k in 4:
+		for j in 2:te25_rect(b,xf,(-.016+j*.033),.08-k*.019,.017,.013,.057,Color("#617c91") if k%2 else Color("#475c6b"))
+	var pts:Array=[]
+	var p:Vector3=te25_on(xf,0,-.16,.038)
+	for j in 79:
+		var t:=j/78.;var a:=TAU*13.0*t
+		pts.append(p+Vector3(.013*cos(a)+.21*t*t,-.28*t+.072*t*t,.018*sin(a)+.033*t))
+	te25_path(b,pts,.006,Color("#303a3d"),6)
+static func te25_flatframe(x:float,z:float,y:float=3.003)->Array:
+	return [Vector3(x,y,z),Vector3.RIGHT,Vector3.FORWARD,Vector3.UP]
+static func te25_desktop(b:Builder):
+	var ink:=Color("#282f33");var brushed:=Color("#788487");var chrome:=Color("#b2b9b7")
+	# Rectangular traction selector bed, not a featureless upright lever.
+	var cf:=te25_flatframe(-.365,-8.202)
+	te25_case(b,cf,.576,.435,.008,.012,ink,Color("#343a3b"))
+	for x in [-.259,.259]:
+		for z in [-.184,.184]:te25_bolt(b,te25_on(cf,x,z,.010),Vector3.UP,.009,Color("#727b7d"))
+	te25_case(b,te25_sub(cf,0,0,.010),.241,.208,.012,.005,Color("#202729"),Color("#161d20"))
+	te25_case(b,te25_sub(cf,-.055,0,.025),.067,.187,.005,.002,Color("#838c8b"),Color("#393f43"))
+	for i in 8:te25_type(b,cf,str(i),.068,-.078+i*.023,.009,Color("#c1c6b9"),.016)
+	var base:=te25_on(cf,-.021,-.027,.023);var tip:=base+Vector3(0,.202,-.081)
+	b.cylinder(base,base+Vector3.UP*.020,.068,ink,18)
+	b.cylinder(base,tip,.0165,chrome,24)
+	var h:Array=[tip,Vector3.RIGHT,Vector3.BACK,Vector3.UP]
+	te25_case(b,h,.168,.069,.056,.025,Color("#20282b"),Color("#3b4244"))
+	b.cylinder(tip+Vector3(-.082,.013,0),tip+Vector3(.083,.013,0),.028,ink,24)
+	for j in [-1,1]:b.cylinder(tip+Vector3(j*.081,.013,0),tip+Vector3(j*.090,.013,0),.027,Color("#414a4b"),18)
+	# Lower-left independent toggling selector and illuminated red / green buttons
+	var selector:=te25_on(cf,-.194,.229,.006)
+	b.cylinder(selector,selector+Vector3.UP*.018,.033,Color("#b9c3bd"),20);b.cylinder(selector+Vector3.UP*.015,selector+Vector3(.003,.082,.021),.012,ink,12)
+	var zf:=te25_flatframe(-.308,-8.631)
+	for j in 3:
+		var q:=te25_sub(zf,-.161+j*.109,0.)
+		te25_cbutton(b,q,.025,Color("#b93131") if j==3 else Color("#434d50"),Color("#bec4bc"),["СБ","С","П","СТ"][j])
+	for j in 2:
+		te25_cbutton(b,te25_flatframe(-.735,-8.145+j*.208),.029,ink,brushed,["П","Р"][j])
+	# Separate built-in round black pushbuttons on the right, with printed labels.
+	for j in 3:
+		te25_cbutton(b,te25_flatframe(.213+j*.134,-8.578,3.016),.029,[Color("#af4429"),Color("#e2b153"),ink][j],Color("#929b95"),["А","С","Р"][j])
+	for row in 2:
+		for j in 3:
+			te25_cbutton(b,te25_flatframe(.220+j*.105,-8.36+row*.126,3.007),.026,ink,brushed,["РБ","ЭП","П"][j])
+	for j in 3:
+		var fx:=te25_flatframe(.344+j*.086,-8.472,3.011)
+		te25_case(b,fx,.070,.034,.003,.003,Color("#859696"),Color("#99a7a5"))
+		te25_type(b,fx,["ТОК","ДАВЛ","ТЯГА"][j],-.025,-.006,.010,Color("#343e42"),.005)
+	var bright:=te25_flatframe(-.142,-8.625,3.015)
+	te25_round_case(b,bright,.030,[[1.18,0.],[1.18,.007],[1.02,.010],[.97,.016],[.93,.031],[.80,.038],[0.,.038]],[Color("#323a3e"),Color("#b4bdb6"),Color("#4b5354"),Color("#b3352b"),Color("#d94632"),Color("#c93d2d")],24)
+	var pf:=te25_flatframe(.077,-8.228,3.009)
+	te25_rect(b,pf,0,0,.253,.168,.004,Color("#dfdfd5"))
+	te25_rect(b,pf,0,0,.243,.160,.006,Color("#e5e3d9"))
+	for j in 6:
+		te25_rect(b,pf,-.012,.055-j*.018,.185-((j+2)%3)*.035,.0018,.007,Color("#8f9692"))
+	# Separate black brake plate fitted to the right wing (angular outline).
+	var fr:=te25_flatframe(.979,-8.232,3.023)
+	var polygon:Array=[Vector2(-.34,-.115),Vector2(-.193,-.252),Vector2(.357,-.295),Vector2(.411,.260),Vector2(-.193,.284),Vector2(-.328,.175)]
+	te25_plate(b,polygon,fr[0],Vector3.RIGHT,Vector3.FORWARD,Vector3.UP*.009,Color("#242b2c"))
+	var pivot:=te25_on(fr,.040,.035,.011)
+	var bf:Array=[pivot,Vector3.RIGHT,Vector3.FORWARD,Vector3.UP]
+	# Cast base and asymmetric brake valve collar; two bolts flank the oval foot.
+	te25_round_case(b,bf,.116,[[1.,0.],[1.,.018],[.99,.034],[.80,.050],[.76,.083],[.76,.146],[.67,.174],[.61,.204]],[Color("#384246"),Color("#515c60"),Color("#586367"),Color("#48575e"),Color("#3e4b50"),Color("#687177"),Color("#a4a89e")],40)
+	for zz in [-.108,.108]:
+		for xx in [-.093,.093]:te25_bolt(b,pivot+Vector3(xx,.019,zz),Vector3.UP,.016,brushed)
+	b.cylinder(pivot+Vector3.UP*.174,pivot+Vector3.UP*.238,.078,Color("#625548"),32)
+	b.cylinder(pivot+Vector3.UP*.235,pivot+Vector3.UP*.257,.090,Color("#c4ab70"),36)
+	b.cylinder(pivot+Vector3.UP*.259,pivot+Vector3.UP*.281,.087,Color("#ac9362"),36)
+	b.cylinder(pivot+Vector3.UP*.279,pivot+Vector3.UP*.283,.082,Color("#d4c094"),36,.073)
+	b.cylinder(pivot+Vector3.UP*.280,pivot+Vector3.UP*.281,.072,Color("#8d7a59"),32)
+	# Orange cast handle narrows from boss to bent grip. Lofted curved section,
+	# not a rectangular stick with a separate generic cylinder.
+	var handlepts:Array=[pivot+Vector3(-.039,.168,.014),pivot+Vector3(-.115,.168,.024),pivot+Vector3(-.188,.156,.041),pivot+Vector3(-.237,.136,.047),pivot+Vector3(-.300,.137,.052),pivot+Vector3(-.326,.141,.054)]
+	var prev:Array=[]
+	for j in handlepts.size():
+		var p:Vector3=handlepts[j];var radii:Array=[.041,.033,.026,.023,.025,.018];var r:float=radii[j]
+		var here:Array=[];var tangent:Vector3=(handlepts[mini(j+1,handlepts.size()-1)]-handlepts[maxi(0,j-1)]).normalized()
+		var u:=tangent.cross(Vector3.UP).normalized();var v:=tangent.cross(u).normalized()
 		for i in 14:
-			var a:=lerpf(-2.39,2.39,i/13.);var r:=uu*cos(a)+xx*sin(a)
-			b.cylinder(center+r*.064,center+r*.082,.0035,INK,6)
-		b.cylinder(center,center+uu*.054+xx*(j-1)*.025,.004,Color("#a14737"),8)
-	# Engine controller to left and the bronze brake valve offset on right.
-	for xx in [-.657,.956]:
-		var z:=te25_consolez(xx)+.513
-		beveled(b,Vector3(xx,3.035,z),Vector3(.472,.039,.334),.028,hood)
-		if xx<0:
-			b.block(Vector3(xx,3.066,z),Vector3(.163,.029,.223),INK)
-			b.cylinder(Vector3(xx,3.066,z+.043),Vector3(xx,3.231,z-.029),.024,ALLOY,12)
-			b.cylinder(Vector3(xx-.086,3.236,z-.029),Vector3(xx+.086,3.236,z-.029),.036,INK,16)
-		else:
-			b.cylinder(Vector3(xx,3.055,z),Vector3(xx,3.139,z),.106,Color("#465156"),28)
-			b.cylinder(Vector3(xx,3.138,z),Vector3(xx,3.193,z),.088,Color("#85735a"),22)
-			b.cylinder(Vector3(xx,3.190,z),Vector3(xx,3.271,z),.079,Color("#baaa7e"),26)
-			te25_path(b,[Vector3(xx,3.167,z),Vector3(xx-.10,3.154,z+.041),Vector3(xx-.196,3.129,z+.09)],.024,Color("#b46335"),10)
-	for j in 3:
-		for i in 3:
-			var x:float=.28+j*.12;var z:=te25_consolez(x)+.24+i*.104
-			b.cylinder(Vector3(x,3.029,z),Vector3(x,3.053,z),.029,INK,16)
-			b.cylinder(Vector3(x,3.052,z),Vector3(x,3.067,z),.021,Color("#b88952") if (i+j)%3==0 else Color("#45545c"),12)
-	# Blue-grey close-up seats; driver's sliding footplate and adjustable pedestal.
-	for x in [.58,-.91]:
-		var z:float=-7.057 if x>.0 else -6.996
-		b.block(Vector3(x,2.157,z),Vector3(.506,.063,.583),INK);b.cylinder(Vector3(x,2.172,z),Vector3(x,2.604,z),.108,Color("#63737c"),20)
-		beveled(b,Vector3(x,2.66,z),Vector3(.534,.168,.485),.062,Color("#526577"))
-		beveled(b,Vector3(x,2.965,z+.204),Vector3(.509,.612,.112),.047,Color("#566778"))
-		beveled(b,Vector3(x,3.286,z+.238),Vector3(.339,.157,.099),.039,Color("#536472"))
-		for lr in [-1.,1.]:
-			b.cylinder(Vector3(x+lr*.259,2.697,z+.122),Vector3(x+lr*.267,2.867,z+.091),.016,STEEL,10)
-			beveled(b,Vector3(x+lr*.273,2.886,z+.019),Vector3(.071,.061,.284),.027,INK)
+			var a:=TAU*i/14.;here.append(p+(u*cos(a)+v*sin(a))*r)
+		if j>0:
+			for i in 14:b.quad(prev[i],prev[(i+1)%14],here[(i+1)%14],here[i],Color("#b87143").lightened(.05) if i<6 else Color("#b36a3d"))
+		if j==handlepts.size()-1:
+			for i in 14:b.tri(p,here[i],here[(i+1)%14],Color("#b46a3c"),tangent)
+		prev=here
+	b.cylinder(pivot+Vector3.UP*.161,pivot+Vector3.UP*.175,.086,Color("#9b8356"),36)
+	b.cylinder(pivot+Vector3.UP*.177,pivot+Vector3.UP*.186,.083,Color("#c1a978"),36)
+	b.cylinder(pivot+Vector3.UP*.227,pivot+Vector3.UP*.232,.079,Color("#413e34"),36)
+	b.cylinder(pivot+Vector3.UP*.242,pivot+Vector3.UP*.247,.092,Color("#e2cb94"),36)
+	b.cylinder(pivot+Vector3.UP*.263,pivot+Vector3.UP*.269,.091,Color("#b09d73"),36)
+	# The separate shallow black writing surface at extreme right is visible.
+	var wb:=te25_flatframe(1.359,-7.984,3.019);te25_case(b,wb,.213,.282,.005,.009,ink,Color("#444f56"))
+static func te25_cbutton(b:Builder,fr:Array,r:float,c:Color,rim:Color,legend:String):
+	te25_round_case(b,fr,r,[[1.14,0.],[1.14,.005],[1.,.012],[.89,.010],[.87,.019],[.72,.024],[0.,.024]],[Color("#535d5f"),rim,Color("#273135"),c.darkened(.16),c,c.lightened(.065)],20)
+	te25_case(b,te25_sub(fr,0,-r-.017,.003),maxf(.031,legend.length()*.011),.013,.002,.0016,Color("#52616d"),Color("#c5d0c8"))
+	te25_type(b,fr,legend,-legend.length()*.0034,-r-.021,.0085,Color("#475662"),.007)
+static func te25_cushion(b:Builder,center:Vector3,w:float,l:float,h:float,col:Color,lean:float=0.):
+	var rings:Array=[]
+	for st in [[.0,.90,.86],[.17,1.,1.],[.47,1.023,1.012],[.79,.968,.965],[1.,.867,.866]]:
+		var lp=roundrect(0,0,w*st[1],l*st[2],minf(w,l)*.19);var ring:Array=[]
+		for p in lp:
+			if lean==0:ring.append(center+Vector3(p.x,st[0]*h,p.y))
+			else:ring.append(center+Vector3(p.x,p.y,st[0]*h+p.y*lean))
+		rings.append(ring)
+	for j in range(rings.size()-1):
+		for k in rings[j].size():
+			var n:int=(k+1)%rings[j].size()
+			b.quad(rings[j][k],rings[j][n],rings[j+1][n],rings[j+1][k],col.darkened(.13) if j==0 else col.lightened(.025*j))
+	for j in rings[-1].size():
+		var p:Vector3=center+(Vector3.UP*h if lean==0 else Vector3.BACK*h)
+		b.tri(p,rings[-1][j],rings[-1][(j+1)%rings[-1].size()],col,Vector3.UP if lean==0 else Vector3.BACK)
+		b.tri(center,rings[0][j],rings[0][(j+1)%rings[0].size()],col,Vector3.DOWN if lean==0 else Vector3.FORWARD)
+	for ss in [-1,1]:
+		var points:Array=[]
+		for i in 7:
+			var u:float=-.42+i*.14
+			points.append(center+Vector3(ss*w*.30,h*.97,u*l) if lean==0 else center+Vector3(ss*w*.30,u*l,h*.99+u*l*lean))
+		te25_path(b,points,.0025,Color("#81939e"),6)
+static func te25_chair_new(b:Builder,x:float,z:float):
+	var dark:=Color("#414d53");var blue:=Color("#5b7185")
+	# Seat is mounted in cab floor on twin slides with visible suspension
+	# bellows, pin rails, separate contoured seat and crowned back upholstery.
+	beveled(b,Vector3(x,2.139,z),Vector3(.480,.058,.638),.014,dark)
+	for j in [-1,1]:beveled(b,Vector3(x+j*.167,2.173,z),Vector3(.058,.046,.591),.012,Color("#6c797c"))
+	b.cylinder(Vector3(x,2.175,z),Vector3(x,2.334,z),.106,Color("#464f54"),24)
+	for j in 5:
+		b.cylinder(Vector3(x,2.223+j*.026,z),Vector3(x,2.231+j*.026,z),.141,Color("#546165"),24,.099)
+	beveled(b,Vector3(x,2.367,z),Vector3(.351,.080,.356),.031,dark)
+	te25_cushion(b,Vector3(x,2.423,z-.032),.501,.529,.134,te25_blue())
+	# Back cushion slopes rearwards and its seam follows convex upholstery.
+	te25_cushion(b,Vector3(x,2.859,z+.196),.502,.605,.109,blue,.186)
+	beveled(b,Vector3(x,2.857,z+.285),Vector3(.461,.594,.061),.071,dark)
+	for j in [-1.,1.]:
+		var a:=Vector3(x+j*.247,2.472,z+.154);var q:=Vector3(x+j*.258,2.682,z+.129)
+		b.cylinder(a,q,.021,dark,14);b.cylinder(q-Vector3.UP*.009,q+Vector3.BACK*.026,.032,Color("#708084"),16)
+		te25_cushion(b,Vector3(x+j*.270,2.683,z-.018),.076,.285,.054,dark)
+	te25_path(b,[Vector3(x-.155,2.353,z+.22),Vector3(x-.260,2.347,z+.227),Vector3(x-.280,2.379,z+.153)],.017,Color("#788587"),10)
+static func te25_blue()->Color:return Color("#61778b") # only used within the two driver seats
+static func te25_cab(b:Builder):
+	te25_cprofile(b);te25_switchgear(b);te25_speed_unit(b);te25_screen_unit(b);te25_pressure_bank(b);te25_desktop(b)
+	te25_chair_new(b,.58,-6.985);te25_chair_new(b,-.81,-6.937);te25_cab_trim(b)
+	# Bulkhead from the sectional drawing; inset door and real jamb facing cab.
+	var co:=Color("#b7c0c1");var trim:=Color("#697780")
+	for side in [-1.,1.]:
+		var w:float=.90;var sign_:float=side;var c:=Vector3(sign_*1.01,3.319,-6.361)
+		beveled(b,c,Vector3(w,2.318,.086),.034,co)
+		for y in [2.185,3.028,4.271]:b.block(Vector3(sign_*1.01,y,-6.418),Vector3(.79,.014,.017),trim)
+	beveled(b,Vector3(0,3.314,-6.386),Vector3(.904,2.29,.087),.033,trim)
+	beveled(b,Vector3(0,3.321,-6.443),Vector3(.801,2.190,.072),.026,Color("#a1afb2"))
+	var f:Array=[Vector3(.018,3.623,-6.490),Vector3.LEFT,Vector3.UP,Vector3.FORWARD]
+	te25_case(b,f,.300,.532,.013,.047,trim,Color("#303f46"))
+	te25_case(b,te25_sub(f,0,0,.014),.249,.476,.006,.035,Color("#414d54"),Color("#7f9199"))
+	te25_case(b,te25_sub(f,-.343,-.372,.015),.095,.148,.014,.014,trim,Color("#526268"))
+	te25_path(b,[Vector3(.349,3.234,-6.497),Vector3(.349,3.227,-6.542),Vector3(.270,3.214,-6.542)],.015,Color("#58696e"),12)
+	for side in [-1,1]:
+		# Wall mounted tool/document cabinet and the rear cab service panel.
+		var a:Array=[Vector3(side*1.442,3.225,-6.707),Vector3.BACK*side,Vector3.UP,Vector3(-side,0,0)]
+		te25_case(b,a,.39,.61,.038,.023,trim,co)
+		for k in 5:te25_line(b,a,Vector2(-.149,.209-k*.087),Vector2(.146,.209-k*.087),.004,Color("#67777c"),.041)
+		te25_bolt(b,te25_on(a,-.117,.089,.043),a[3],.014,trim)
+static func te25_cinside(u:float,y:float)->Vector3:
+	var p:=te25_face(u,y);p.x*=.986;p.z+=.054;return p
+static func te25_innerpatch(b:Builder,x0:float,x1:float,y0:float,y1:float,c:Color):
+	for iy in 4:
+		for ix in 8:
+			var u:=lerpf(x0,x1,ix/8.);var q:=lerpf(x0,x1,(ix+1)/8.)
+			var y:=lerpf(y0,y1,iy/4.);var v:=lerpf(y0,y1,(iy+1)/4.)
+			var a:=te25_cinside(u,y);var d:=te25_cinside(q,y);var e:=te25_cinside(q,v);var f:=te25_cinside(u,v)
+			b.quad(a,d,e,f,c,(d-a).cross(f-a))
+static func te25_cablining(b:Builder):
+	var iv:=Color("#b4bdbf");var light:=Color("#ccd2cf");var seal:=Color("#4c575c")
+	for seg in [[-1.,1.,2.15,3.412],[-1.,1.,4.361,4.65],[-1.,-.757,3.412,4.361],[.757,1.,3.412,4.361],[-.031,.031,3.412,4.361]]:
+		var u:float=seg[0];var v:float=seg[1];var y:float=seg[2];var d:float=seg[3]
+		te25_innerpatch(b,u,v,y,d,iv)
+	# A fitted interior windscreen header spans both rectangular panes and
+	# joins the side-wall mouldings. Its folded inner edge closes the actual
+	# shallow return above the glass instead of showing the outer red paint.
+	for j in 48:
+		var u:=lerpf(-1.,1.,j/48.);var q:=lerpf(-1.,1.,(j+1)/48.)
+		for st in [[4.278,4.311,.092,seal],[4.311,4.450,.100,light],[4.450,4.518,.085,iv]]:
+			var a:=te25_cinside(u,st[0])+Vector3.BACK*float(st[2])
+			var d:=te25_cinside(q,st[0])+Vector3.BACK*float(st[2])
+			var e:=te25_cinside(q,st[1])+Vector3.BACK*float(st[2])
+			var c:=te25_cinside(u,st[1])+Vector3.BACK*float(st[2])
+			b.quad(a,d,e,c,st[3],Vector3.BACK)
+	for lr in [-1.,1.]:
+		for j in 14:
+			var t:=j/14.;var q:float=(j+1)/14.
+			var shift:=Vector3(-lr*.087,0,.112)
+			var a:=te25_sideret(lr,4.278,t)+shift;var d:=te25_sideret(lr,4.278,q)+shift
+			var e:=te25_sideret(lr,4.51,q)+shift;var c:=te25_sideret(lr,4.51,t)+shift
+			b.quad(a,d,e,c,light,Vector3(-lr,0,0))
+	# Fitted ceramic frame geometry surrounds real glazing, with a folded silver
+	# finish following the post taper and moulded foot. The central 6 overview
+	# rays traverse the original glass untouched by any lining.
+	for lr in [-1.,1.]:
+		var center:float=.394*lr;var yc:=3.8875
+		var rings:Array=[]
+		for st in [[.730,.949,.052,.045],[.716,.931,.047,.061],[.700,.904,.044,.072],[.681,.866,.040,.026]]:
+			var lp=roundrect(center,yc,st[0],st[1],st[2]);var pts:Array=[]
+			for p in lp:
+				var v:=te25_face(p.x,p.y);v.x*=.997;v.z+=st[3];pts.append(v)
+			rings.append(pts)
+		for j in 3:
+			for i in rings[j].size():
+				var n:int=(i+1)%rings[j].size();b.quad(rings[j][i],rings[j][n],rings[j+1][n],rings[j+1][i],light if j==0 else seal if j==2 else Color("#76868c"),Vector3.BACK)
+		# side-corner trim mirrors the side surface and meets the flat cab walls
+		for j in 9:
+			var t:=j/9.;var f:float=(j+1)/9.
+			for yy in [[2.10,3.41],[3.41,4.42],[4.42,4.58]]:
+				var y0:float=yy[0];var y1:float=yy[1]
+				var a:=te25_sideret(lr,y0,t);var c:=te25_sideret(lr,y0,f);var d:=te25_sideret(lr,y1,f);var e:=te25_sideret(lr,y1,t)
+				var inset:=Vector3(-lr*.065,0,.047);b.quad(a+inset,c+inset,d+inset,e+inset,light)
+		for pair in [[2.061,3.391],[4.166,4.494]]:
+			var y:float=pair[0];var q:float=pair[1]
+			for i in 12:
+				var a:=lerpf(-8.40,-6.493,i/12.);var c:=lerpf(-8.40,-6.493,(i+1)/12.)
+				b.quad(Vector3(lr*1.49,y,a),Vector3(lr*1.49,y,c),Vector3(lr*1.49,q,c),Vector3(lr*1.49,q,a),iv,Vector3(-lr,0,0))
+		for pair in [[-8.40,-8.281],[-7.256,-6.493]]:
+			var a:float=pair[0];var c:float=pair[1];b.quad(Vector3(lr*1.49,3.381,a),Vector3(lr*1.49,3.381,c),Vector3(lr*1.49,4.181,c),Vector3(lr*1.49,4.181,a),iv,Vector3(-lr,0,0))
+		# Side window inner frame and rubber run-through with thin extruded lip.
+		var sideframe:Array=[Vector3(lr*1.485,3.782,-7.77),Vector3.BACK*lr,Vector3.UP,Vector3(-lr,0,0)]
+		var rim0=roundrect(0,0,1.145,.932,.153);var rim1=roundrect(0,0,.917,.699,.091)
+		var outer=roundrect(0,0,.996,.765,.120)
+		for i in rim0.size():
+			var k:int=(i+1)%rim0.size()
+			b.quad(te25_on(sideframe,rim0[i].x,rim0[i].y,.005),te25_on(sideframe,rim0[k].x,rim0[k].y,.005),te25_on(sideframe,rim1[k].x,rim1[k].y,.017),te25_on(sideframe,rim1[i].x,rim1[i].y,.017),seal,sideframe[3])
+			b.quad(te25_on(sideframe,rim1[i].x,rim1[i].y,.017),te25_on(sideframe,rim1[k].x,rim1[k].y,.017),te25_on(sideframe,outer[k].x,outer[k].y,-.065),te25_on(sideframe,outer[i].x,outer[i].y,-.065),Color("#68757a"),sideframe[3])
+		b.block(Vector3(lr*1.46,3.385,-7.775),Vector3(.099,.038,.981),Color("#78858b"))
+		b.block(Vector3(lr*1.465,2.142,-7.446),Vector3(.063,.093,1.98),Color("#68777b"))
+		for j in 5:
+			var z:float=-9.08+j*.534
+			b.quad(Vector3(0,4.649,z),Vector3(0,4.649,z+.534),Vector3(lr*1.479,4.438,z+.534),Vector3(lr*1.479,4.438,z),light,Vector3(0,-1.,0.))
+			if j in [1,3]:b.quad(Vector3(0,4.648,z),Vector3(lr*1.48,4.437,z),Vector3(lr*1.48,4.437,z+.006),Vector3(0,4.648,z+.006),Color("#a8b1b2"),Vector3.DOWN)
+		beveled(b,Vector3(lr*.77,4.503,-7.61),Vector3(.157,.071,.731),.022,Color("#909b9d"))
+		beveled(b,Vector3(lr*.77,4.462,-7.61),Vector3(.128,.015,.686),.008,Color("#e2e4d7"))
+	# The prominent right grey post with perforated duct and a mounted pale
+	# enclosure in the user photo. The plate is real geometry, not a texture.
+	var p:=te25_cinside(.871,3.907)
+	var u:Vector3=(te25_cinside(.881,3.907)-te25_cinside(.861,3.907)).normalized()
+	var v:Vector3=(te25_cinside(.871,3.917)-te25_cinside(.871,3.897)).slide(u).normalized()
+	var f:Array=[p+u.cross(v)*.012,u,v,u.cross(v).normalized()]
+	te25_case(b,f,.166,.50,.017,.007,Color("#a5afb0"),Color("#c8d0d0"))
+	for j in 17:
+		for k in 4:
+			te25_rect(b,f,-.057+k*.038,-.213+j*.025,.026,.008,.018,Color("#7f8f94"))
+	var f1:=te25_sub(f,.143,.003,.022)
+	te25_case(b,f1,.252,.336,.042,.014,Color("#949fa3"),Color("#d3d5ca"))
+	for x in [-.10,.10]:
+		for y in [-.141,.141]:te25_bolt(b,te25_on(f1,x,y,.044),f1[3],.008,Color("#818f92"))
+	te25_type(b,f1,"КК",.059,.110,.015,Color("#636f77"),.046)
+	te25_path(b,[te25_on(f1,-.059,-.168,.021),te25_on(f1,-.062,-.197,.025),te25_on(f1,-.066,-.281,.019)],.006,INK,9)
+static func te25_cab_trim(b:Builder):
+	# A dark rolled upper shelf is tied into the separate stamped panels;
+	# broad enough to be read from the photographer's higher off-centre view.
+	var dark:=Color("#3a444c")
+	for i in range(TE25_CONSOLE_STATIONS.size()-1):
+		var x:float=TE25_CONSOLE_STATIONS[i][0];var q:float=TE25_CONSOLE_STATIONS[i+1][0]
+		var y:=3.537
+		var a:=Vector3(x,y,te25_cdb(x,2)-.018);var c:=Vector3(q,y,te25_cdb(q,2)-.018)
+		var d:=Vector3(q,3.546,te25_cdb(q,2)-.236);var f:=Vector3(x,3.546,te25_cdb(x,2)-.236)
+		b.quad(a,c,d,f,dark,Vector3.UP)
+	# Dialled small radio cradle is separate from the corded left handset.
+	var fr:Array=[Vector3(-1.444,3.076,-7.814),Vector3.BACK,Vector3.UP,Vector3.RIGHT]
+	te25_case(b,fr,.207,.195,.041,.013,Color("#424f58"),Color("#343f46"))
+	te25_rect(b,fr,0,.063,.149,.030,.044,Color("#7f9d99"))
+	for k in 6:
+		for j in 2:
+			var q:=te25_sub(fr,-.071+k*.028,-.010-j*.040,.045)
+			te25_button(b,q,.018,.024,.004,Color("#677c83"))
+	te25_path(b,[Vector3(-1.446,3.355,-7.537),Vector3(-1.358,3.354,-7.541),Vector3(-1.354,3.356,-7.827),Vector3(-1.447,3.357,-7.833)],.017,Color("#3d4b52"),12)
+	# Rounded display control lamp and wall pocket, installed behind the desk.
+	for sign_ in [-1,1]:
+		var f:Array=[Vector3(sign_*1.436,2.790,-7.163),Vector3.BACK*sign_,Vector3.UP,Vector3(-sign_,0,0)]
+		te25_case(b,f,.357,.251,.021,.013,Color("#667681"),Color("#abb9b9"))
+		te25_case(b,te25_sub(f,0,.074,.022),.286,.050,.013,.007,Color("#647681"),Color("#4e5e67"))
+
 static func te25_end(b:Builder):
 	var z:=9.65;var skin:=Color("#899397");var plate:=Color("#667277")
 	for lr in [-1.,1.]:
@@ -580,46 +1019,6 @@ static func te25_truckparts(b:Builder,cy:float):
 	for z in [-.93,.93]:
 		beveled(b,Vector3(0,cy+.20,z),Vector3(1.81,.238,.343),.072,st)
 		b.cylinder(Vector3(-.476,cy+.20,z-.137),Vector3(.433,cy+.20,z-.137),.203,low,22)
-static func te25_cablining(b:Builder):
-	var iv:=Color("#bdc4c4");var ivdark:=Color("#808b90");var seal:=Color("#464f55")
-	# Soft-grey roof crown, windscreen mullions and wall reveals are offset inside:
-	# front-facing game camera sees the actual fitted lining, not red backfaces.
-	var inside:=func(u:float,y:float)->Vector3:
-		var p:=te25_face(u,y);p.x*=.976;p.z+=.059;return p
-	for ranges in [[-.759,-.749],[.749,.759],[-.034,.034]]:
-		var lo:float=ranges[0];var hi:float=ranges[1]
-		b.quad(inside.call(lo,3.415),inside.call(hi,3.415),inside.call(hi,4.36),inside.call(lo,4.36),seal,Vector3.BACK)
-	for lr in [-1.,1.]:
-		for up in [[3.10,3.415],[4.36,4.49]]:
-			var a:float=up[0];var q:float=up[1]
-			b.quad(inside.call(0.,a),inside.call(lr*.84,a),inside.call(lr*.84,q),inside.call(0.,q),ivdark if a<3.41 else iv,Vector3.BACK)
-		b.quad(inside.call(.754*lr,3.415),inside.call(lr,3.415),inside.call(lr,4.37),inside.call(.754*lr,4.37),iv,Vector3(-lr*.44,0,1))
-		for pair in [[2.10,3.415],[4.16,4.46]]:
-			var a:float=pair[0];var c:float=pair[1];b.quad(Vector3(lr*1.50,a,-8.44),Vector3(lr*1.50,a,-6.49),Vector3(lr*1.50,c,-6.49),Vector3(lr*1.50,c,-8.44),iv,Vector3(-lr,0,0))
-		for pair in [[-8.440,-8.284],[-7.259,-6.493]]:
-			var a:float=pair[0];var c:float=pair[1];b.quad(Vector3(lr*1.50,3.38,a),Vector3(lr*1.50,3.38,c),Vector3(lr*1.50,4.18,c),Vector3(lr*1.50,4.18,a),iv,Vector3(-lr,0,0))
-		b.quad(inside.call(lr,3.10),Vector3(lr*1.50,3.10,-8.438),Vector3(lr*1.50,4.445,-8.438),inside.call(lr,4.445),iv,Vector3(-lr,.0,.22))
-		var sun0:Vector3=inside.call(lr*.684,4.321)+Vector3.BACK*.033;var sun1:Vector3=inside.call(lr*.093,4.321)+Vector3.BACK*.033
-		b.cylinder(sun0,sun1,.032,Color("#6a747a"),14)
-		b.quad(sun0,sun1,sun1+Vector3.DOWN*.058,sun0+Vector3.DOWN*.058,Color("#778187"),Vector3.BACK)
-		var zz:= -9.093
-		b.quad(Vector3(0,4.62,zz),Vector3(lr*1.48,4.415,zz),Vector3(lr*1.48,4.416,-6.415),Vector3(0,4.62,-6.415),ivdark,Vector3(0,-1,0))
-		beveled(b,Vector3(lr*.801,4.49,-7.55),Vector3(.158,.06,.73),.023,Color("#dce0d4"))
-	b.quad(Vector3(-1.43,4.415,-9.07),Vector3(1.43,4.415,-9.07),Vector3(1.43,4.49,-8.92),Vector3(-1.43,4.49,-8.92),ivdark,Vector3.BACK)
-	# Desk labels, paperwork clip, panel screws and rows of physical framed keys.
-	for j in 3:
-		var x:float=.593+j*.288
-		var zz:=te25_consolez(x)+.036
-		b.quad(Vector3(x-.049,3.126,zz),Vector3(x+.049,3.126,zz),Vector3(x+.049,3.136,zz-.007),Vector3(x-.049,3.136,zz-.007),Color("#cdd0c2"),Vector3(0,.6,.8))
-	for k in 2:
-		var x:float=[-.548,.072][k];var w:float=[.425,.493][k]
-		for j in 9:
-			var xx:float=x-w*.428+j*w*.106;var yy:=3.125;var zz:=te25_consolez(xx)+.046-(yy-3.068)*.63+.060
-			b.block(Vector3(xx,yy,zz),Vector3(.030,.021,.015),Color("#747e81"))
-			if j%2==0:b.block(Vector3(xx,yy+.001,zz+.010),Vector3(.013,.005,.004),Color("#c3c4b8"))
-	var paper:=Vector3(-.112,3.044,-8.463)
-	b.quad(paper+Vector3(-.111,0,-.095),paper+Vector3(.119,.003,-.101),paper+Vector3(.122,0,.079),paper+Vector3(-.116,.01,.093),Color("#dcdcca"),Vector3.UP)
-	for j in 5:b.block(paper+Vector3(-.012, .008, -.065+j*.023),Vector3(.157-(j%2)*.034,.003,.004),Color("#acb5ae"))
 static func te25_mechanic(b:Builder):
 	# Handwheel cover, pipe unions, short access step and structural brackets
 	# below the inner buffer beam. No floating stair treads or bare rear wall.
@@ -653,31 +1052,6 @@ static func te25_extras(b:Builder,c:Builder):
 				var p:=Vector3(lr*.942,5.111,zz+j*.605)
 				te25_path(b,[p,p+Vector3.UP*.041,p+Vector3(0,.041,.108),p+Vector3.BACK*.108],.012,Color("#565f63"),8)
 			b.block(Vector3(lr*.984,5.115,zz+.956),Vector3(.225,.018,.033),Color("#788386"))
-	# Inside brake stand has the machined collars, not a featureless cylinder. The
-	# handset cords, screen keys, paper slot and pressure-dial graduations are mesh.
-	var xx:=.956;var zz:=te25_consolez(xx)+.513
-	for j in 4:
-		var y:=3.081+j*.038
-		c.cylinder(Vector3(xx,y,zz),Vector3(xx,y+.008,zz),[.112,.105,.093,.092][j],Color("#99a09a") if j<2 else Color("#9f7f56"),28)
-	c.cylinder(Vector3(xx,3.272,zz),Vector3(xx,3.281,zz),.083,Color("#cab68e"),28,.061)
-	c.cylinder(Vector3(xx-.201,3.126,zz+.087),Vector3(xx-.201,3.145,zz+.087),.038,Color("#aa6639"),14)
-	for k in 6:
-		var a:=TAU*k/6.;te25_bolt(c,Vector3(xx+cos(a)*.098,3.070,zz+sin(a)*.098),Vector3.UP,.012,Color("#697a7a"))
-	for j in 3:
-		var xpos:float=.593+j*.288;var normal:Vector3=Vector3(-.19*(xpos-.3),.528,.842).normalized()
-		var hor:=Vector3.RIGHT.slide(normal).normalized();var ver:=normal.cross(hor).normalized()
-		var pivot:=Vector3(xpos,3.276,te25_consolez(xpos)+.045-(3.276-3.068)*.63+.082)+normal*.046
-		c.cylinder(pivot,pivot+normal*.005,.010,Color("#536168"),12)
-		for i in 6:
-			var a:=lerpf(-2.20,2.20,i/5.);var where:=pivot+(ver*cos(a)+hor*sin(a))*.054;var glyph:Array=[]
-			if i in [0,4]:glyph=[[-1,-1,-1,1],[-1,1,1,1],[1,1,1,-1],[1,-1,-1,-1]]
-			elif i in [1,5]:glyph=[[0,-1,0,1],[-.7,.5,0,1]]
-			elif i==2:glyph=[[-1,1,1,1],[1,1,1,0],[1,0,-1,-1],[-1,-1,1,-1]]
-			else:glyph=[[-1,1,1,1],[1,1,1,-1],[1,-1,-1,-1],[0,0,1,0]]
-			for l in glyph:
-				c.cylinder(where+hor*l[0]*.003+ver*l[1]*.005,where+hor*l[2]*.003+ver*l[3]*.005,.0015,Color("#596466"),6)
-	var xh:=-1.330;var zh:=te25_consolez(xh)+.416
-	for k in 7:c.block(Vector3(xh,3.023,zh+k*.022),Vector3(.144,.008,.007),Color("#62717a"))
 static func te25_wiper(b:Builder,lr:float):
 	var base:=te25_face(lr*.495,3.349);var crank:=base+Vector3.FORWARD*.059
 	var mid:=te25_face(lr*.427,3.478)+Vector3.FORWARD*.047

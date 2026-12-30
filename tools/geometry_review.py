@@ -109,7 +109,7 @@ with tempfile.TemporaryDirectory() as tmp:
  subprocess.run(['c++','-O3','-shared','-fPIC',str(Path(__file__).with_name('project_review.cpp')),'-o',str(binary)],check=True)
  lib=ctypes.CDLL(str(binary));render=lib.project
  render.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_void_p]
- def view(arr,eye,W,H,center=None,span=None):
+ def view(arr,eye,W,H,center=None,span=None,flat=False):
   direction=np.asarray(eye,dtype=float);direction/=np.linalg.norm(direction)
   right=np.cross(direction,[0,1,0]);right/=np.linalg.norm(right)
   up=np.cross(right,direction);m=np.stack([right,up,-direction],axis=1)
@@ -124,7 +124,8 @@ with tempfile.TemporaryDirectory() as tmp:
   # Normal recompute uses original world positions, not image-space normals.
   world=arr[:,:,:3];norm=np.cross(world[:,2]-world[:,0],world[:,1]-world[:,0]);norm/=np.maximum(np.linalg.norm(norm,axis=1,keepdims=True),1e-8)
   light=np.array([.56,.74,-.37]);light/=np.linalg.norm(light)
-  intensity=.49+.47*np.maximum(0,norm@light)+.05*np.maximum(0,norm@direction)
+  intensity=.49+.47*np.maximum(0,norm@light)
+  if flat:intensity=np.ones_like(intensity)*.92+.05*np.maximum(0,norm@direction)
   a=np.ascontiguousarray(np.concatenate([a.reshape(-1,21),intensity[:,None]],axis=1),dtype=np.float32)
   im=np.empty((H,W,3),np.uint8);render(a.ctypes.data,len(a),W,H,im.ctypes.data)
   return Image.fromarray(im)
@@ -155,8 +156,8 @@ with tempfile.TemporaryDirectory() as tmp:
  w,h=W,250
  allcars=formation('emu')
  # At eye +X the projected horizontal axis is +Z.
- im.paste(view(allcars,(1.,0.,0.),w,h,center=(0,2.50,midz),span=h/ppm),(0,115))
- im.paste(view(allcars,(-1.,0.,0.),w,h,center=(0,2.50,midz),span=h/ppm),(0,440))
+ im.paste(view(allcars,(1.,0.,0.),w,h,center=(0,2.50,midz),span=h/ppm,flat=True),(0,115))
+ im.paste(view(allcars,(-1.,0.,0.),w,h,center=(0,2.50,midz),span=h/ppm,flat=True),(0,440))
  d=ImageDraw.Draw(im)
  mid_screen=W*.5
  def xpos(m): return mid_screen+(m-L*.5)*ppm

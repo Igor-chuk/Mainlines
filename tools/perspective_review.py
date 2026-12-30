@@ -144,14 +144,15 @@ V.update({
  'reference_formation':((17.,4.0,F(-14)),(0,2.45,F(31.5)),30.),
  'reference_flank':((11.,1.76,F(6.7)),(0,2.71,F(19.2)),29.),
  'reference_cab':((-.81,3.98,F(4.03 if kind=='emu' else 3.45)),(.19,2.96 if kind=='emu' else 3.23,F(2.12 if kind=='emu' else 1.65)),24.),
- 'reference_passengers':((0.07,3.55,F(7.85)),(0.0,3.18,F(17.)),23.)
+ 'reference_cab_wide':((-1.12,3.98,F(4.05 if kind=='emu' else 3.43)),(.24,2.88 if kind=='emu' else 3.13,F(1.95 if kind=='emu' else 1.65)),20.),
+ 'reference_passengers':((0.07,3.45,F(9.03)),(0.0,3.12,F(18.5)),22.)
 })
 # A small diffuse fill in the cab reproduces open-sky fill for the diagnostic.
 # No emissive marks, screens, geometry or source logos are painted into the proof.
 cabfill=bpy.data.lights.new("Cab review fill",'AREA');cabfill.energy=65;cabfill.shape='DISK';cabfill.size=1.0
 cf=add(bpy.data.objects.new("Cab review fill",cabfill));cf.location=v((.25,4.0,F(3.35)));cf.rotation_euler=(v((0,2.6,F(1.45)))-cf.location).to_track_quat('-Z','Y').to_euler()
 for view in views:
- cf.hide_render=view not in ('cab','canopy','reference_cab')
+ cf.hide_render=view not in ('cab','canopy','reference_cab','reference_cab_wide')
  p,d,l=V[view];camera.location=v(p);camera.rotation_euler=(v(d)-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.lens=l
  solo=view=='bogie'
  for o,tag in objs:o.hide_render=solo and tag!='bogie'
