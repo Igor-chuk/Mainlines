@@ -8,6 +8,7 @@ import json,sys,ctypes,subprocess,tempfile
 from pathlib import Path
 src=Path(sys.argv[1]);out=Path(sys.argv[2]);out.mkdir(exist_ok=True,parents=True)
 manifest=json.loads((src/'manifest.json').read_text())
+version=manifest.get('geometry_version','0.2.2' if 'indexed' in manifest else '0.2.1')
 raw={k:np.fromfile(src/(k+'.raw'),dtype='<f4').reshape(-1,3,7) for k in manifest['models']}
 for k,a in raw.items():
  assert len(a)==manifest['models'][k]['triangles'] and np.isfinite(a).all(),k
@@ -146,7 +147,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
  # Strict-scale ortho elevations and private drawing landmark audit. No source pixels are included.
  im=Image.new('RGB',(1740,1430),'#1d272e');d=ImageDraw.Draw(im)
- d.text((25,14),'MAINLINES — measured reference landmarks / 0.2.1',font=big,fill='white')
+ d.text((25,14),f'MAINLINES — measured reference landmarks / {version}',font=big,fill='white')
  d.text((25,68),'Gold: owner drawing readings   •   mint: actual FreeCager triangle intersections   •   metres',font=reg,fill='#dce6e1')
  for n,(k,kind,j,length,center,span) in enumerate([
      ('ES2G_head','emu',0,26.031,2.75,6.35),
@@ -177,7 +178,7 @@ with tempfile.TemporaryDirectory() as tmp:
  # Top projection uses nonparallel up axis via small longitudinal yaw tilt.
  im.paste(view(whole('2TE25KM_section','diesel'),(.00001,.999999,0),870,250),(850,1140))
  d=ImageDraw.Draw(im);d.text((24,1400),'ES2G front',font=reg,fill='#dce6e1');d.text((439,1400),'2TE25KM front',font=reg,fill='#dce6e1');d.text((854,1400),'2TE25KM roof equipment',font=reg,fill='#dce6e1')
- im.save(out/'Mainlines-reference-landmarks-0.2.1.png')
+ im.save(out/f'Mainlines-reference-landmarks-{version}.png')
  (out/'reference-landmarks.json').write_text(json.dumps(profiles,indent=2)+'\\n')
  # Separate close detail sheet: no exterior triangles are invented; cabin cutaway uses its genuine interior mesh group.
  im=Image.new('RGB',(1600,1180),'#1d272e');d=ImageDraw.Draw(im)

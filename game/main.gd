@@ -496,6 +496,8 @@ func _integration():
 	await runner.run(self)
 
 
+func _audit_pose(p:Transform3D)->Dictionary:
+	return {"p":[p.origin.x,p.origin.y,p.origin.z],"cols":[[p.basis.x.x,p.basis.x.y,p.basis.x.z],[p.basis.y.x,p.basis.y.y,p.basis.y.z],[p.basis.z.x,p.basis.z.y,p.basis.z.z]]}
 func _dump_geometry():
 	var deadline:=Time.get_ticks_msec()+5000
 	while yard.cells.size()<11 and Time.get_ticks_msec()<deadline:await get_tree().process_frame
@@ -519,16 +521,18 @@ func _dump_geometry():
 		var poses:Array=[]
 		for car in t.body_frames:
 			var trans:Transform3D=car.global_transform
-			poses.append({"p":[trans.origin.x,trans.origin.y,trans.origin.z],"cols":[[trans.basis.x.x,trans.basis.x.y,trans.basis.x.z],[trans.basis.y.x,trans.basis.y.y,trans.basis.y.z],[trans.basis.z.x,trans.basis.z.y,trans.basis.z.z]]})
-		var pivots:Array=[]
-		for b in t.bogies:pivots.append(float(b.back))
-		trains.append({"kind":t.kind,"lengths":t.lengths,"backs":t.backs,"doors":t.door_stops,"bogies":t.bogies.size(),"bogie_offsets":pivots,"body_transforms":poses})
+			poses.append(_audit_pose(trans))
+		var pivots:Array=[];var trucks:Array=[];var leaves:Array=[]
+		for b in t.bogies:
+			pivots.append(float(b.back));trucks.append(_audit_pose(b.frame.global_transform))
+		for d in t.doors:leaves.append(_audit_pose(d.obj.global_transform))
+		trains.append({"kind":t.kind,"lengths":t.lengths,"backs":t.backs,"doors":t.door_stops,"bogies":t.bogies.size(),"bogie_offsets":pivots,"body_transforms":poses,"bogie_transforms":trucks,"active_leaves":leaves})
 	var station:Array=[]
 	for id in yard.audit_buffers:
 		if id not in [0,1,2]:continue
 		var data:PackedFloat32Array=yard.audit_buffers[id]
 		var out:=FileAccess.open(folder+"/sector_"+str(id)+".raw",FileAccess.WRITE)
 		out.store_buffer(data.to_byte_array());out.close();station.append({"id":id,"instances":data.size()/16})
-	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"indexed":Geom.indexed_metrics,"door_outboard_x":true,"trains":trains,"station":station},"\t"));f.close()
+	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","geometry_version":"0.2.2","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"indexed":Geom.indexed_metrics,"door_outboard_x":true,"trains":trains,"station":station},"\t"));f.close()
 	print("GEOMETRY_AUDIT ",folder," ",JSON.stringify(stats))
 	get_tree().quit()

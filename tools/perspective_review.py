@@ -7,7 +7,7 @@ KIND=emu/diesel. VIEW=hero,front,side,roof,cab,salon,bogie,second,canopy
 import sys,json,os
 from pathlib import Path
 import bpy, numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from math import radians, pi
 args=sys.argv[sys.argv.index('--')+1:]
 src,out=map(Path,args[:2]);src=src.resolve();out=out.resolve();out.mkdir(parents=True,exist_ok=True)
@@ -79,11 +79,41 @@ def car(j,k):
      for k1 in ('leaf','leaf_glass'):
       leaf=part(k1,(lr*sg*1.666,2.81,d-T['backs'][0]+sg*direction*.369),rev,'door')
       if M.get('door_outboard_x'):leaf.scale.x=lr
-for j in range(5 if kind=='emu' else 2):
+route='station' in views
+if route and (len(views)!=1 or kind!='emu'):raise ValueError("Use the station view alone and choose the EMU")
+for j in range(0 if route else 5 if kind=='emu' else 2):
  car(j,('ES2G_head' if j in (0,4) else 'ES2G_panto' if j in (1,3) else 'ES2G_middle') if kind=='emu' else '2TE25KM_section')
+# Station option: every placed train component uses a transform reported by the running
+# game, including each bogie and currently open door leaf. Do not straighten this view.
+if route:
+ B=np.array([[1,0,0,0],[0,0,-1,0],[0,1,0,0],[0,0,0,1]],dtype='f8')
+ def mx(d):
+  m=np.eye(4);m[:3,:3]=np.asarray(d['cols']).T;m[:3,3]=d['p'];return m
+ inv=np.linalg.inv(mx(T['body_transforms'][0]))
+ def worldpart(k,mat):
+  o=part(k,tag='route');o.matrix_world=Matrix(B@inv@mat@B.T);return o
+ for j,body in enumerate(T['body_transforms']):
+  k='ES2G_head' if j in (0,4) else 'ES2G_panto' if j in (1,3) else 'ES2G_middle'
+  m=mx(body)@(np.diag([-1,1,-1,1]) if j==4 else np.eye(4))
+  for su in ['','_glass','_interior']:worldpart(k+su,m)
+ for tr in T['bogie_transforms']:worldpart('bogie_emu',mx(tr))
+ for lf in T['active_leaves']:
+  for k in ['leaf','leaf_glass']:worldpart(k,mx(lf))
+ cube=np.array([[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],dtype='f4')
+ fs=np.array([[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,4,7],[0,7,3],[1,2,6],[1,6,5],[3,7,6],[3,6,2],[0,1,5],[0,5,4]],dtype='i4')
+ for sec in M['station']:
+  buf=np.fromfile(src/('sector_'+str(sec['id'])+'.raw'),'<f4').reshape(-1,16);assert len(buf)==sec['instances']
+  mats=buf[:,:12].reshape(-1,3,4);pts=np.einsum('nij,vj->nvi',mats[:,:,:3],cube)+mats[:,:,3][:,None,:]
+  vts=np.ascontiguousarray((pts.reshape(-1,3)@inv[:3,:3].T)+inv[:3,3],dtype='f4');n=len(vts);fcount=len(buf)*12
+  me=bpy.data.meshes.new('Section '+str(sec['id']));me.vertices.add(n);me.vertices.foreach_set('co',xyz(vts).ravel())
+  faces=np.ascontiguousarray((fs[None,:,:]+(np.arange(len(buf),dtype='i4')*8)[:,None,None]).ravel())
+  me.loops.add(len(faces));me.loops.foreach_set('vertex_index',faces)
+  me.polygons.add(fcount);me.polygons.foreach_set('loop_start',np.arange(0,len(faces),3,dtype='i4'));me.update(calc_edges=True)
+  c=me.color_attributes.new(name='source',type='BYTE_COLOR',domain='POINT');c.data.foreach_set('color_srgb',np.ascontiguousarray(np.repeat(buf[:,12:],8,axis=0)).ravel())
+  me.materials.append(material(False));add(bpy.data.objects.new(me.name,me))
 # Studio floor at actual wheel contact. Separate from model/engine.
 bpy.ops.mesh.primitive_plane_add(size=2000,location=(0,0,.345))
-floor=bpy.context.object;floor.name='Neutral diagnostic ground'
+floor=bpy.context.object;floor.name='Neutral diagnostic ground';floor.hide_render=route
 fm=bpy.data.materials.new('Neutral ground');fm.use_nodes=True;fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.24,.26,.28,1);fm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=1;floor.data.materials.append(fm)
 def area(name,pos,target,power,size,col):
  data=bpy.data.lights.new(name,'AREA');data.energy=power;data.shape='DISK';data.size=size;data.color=col
@@ -98,7 +128,7 @@ h=T['lengths'][0]/2;b=h
 # Offset relative to the physical coupler; coordinate z grows towards the rear.
 F=lambda z:z-h
 firstbog=T['bogie_offsets'][0]-T['backs'][0]
-V={'hero':((4.85,2.65,F(-5.4)),(0,2.6,F(1.38)),27.0),'front':((.02,2.72,F(-9.5)),(0,2.6,F(1.2)),40.),
+V={'station':((5.65,2.95,F(-7.3)),(0,2.64,F(2.28)),30.),'hero':((4.85,2.65,F(-5.4)),(0,2.6,F(1.38)),27.0),'front':((.02,2.72,F(-9.5)),(0,2.6,F(1.2)),40.),
  'side':((-32,3.8,0),(0,2.7,.0),32.),'pair':((13,7.3,F(-10)),(0,2.4,F(9)),35.),'roof':((-9,15.2,F(-5.4)),(0,3.6,F(6.6)),31.),
  'cab':((-.8,4.0,F(4.10 if kind=='emu' else 3.48)),(.40,2.95 if kind=='emu' else 3.20,F(2.42 if kind=='emu' else 1.53)),22.),
  'salon':((-.22,3.18,F(8.82)),(.20,2.95,F(16.3)),22.),

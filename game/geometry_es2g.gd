@@ -76,7 +76,7 @@ static func es2g_head(b:Builder,g:Builder,a:float):
 				es2g_surf(b,a,y0,y1,s*(sw0-.037),s*sw0,s*(sw1-.037),s*sw1,2,gasket)
 				bound0=sw0;bound1=sw1
 			else:
-				var u0:float=.69-.09*(y0-4.67)/.23;var u1:float=.69-.09*(y1-4.67)/.23
+				var u0:float=.645-.045*(y0-4.67)/.23;var u1:float=.645-.045*(y1-4.67)/.23
 				es2g_surf(b,a,y0,y1,0.,s*u0,0.,s*u1,16,pane);bound0=u0;bound1=u1
 			es2g_surf(b,a,y0,y1,s*bound0,s*PI*.50,s*bound1,s*PI*.50,20,cheek)
 			var ext:float=PI*.5+.75
@@ -106,26 +106,80 @@ static func es2g_head(b:Builder,g:Builder,a:float):
 	b.cylinder(pivot,joint,.015,gasket,9);b.cylinder(pivot+Vector3(.036,0,0),joint+Vector3(.022,0,0),.009,gasket,8)
 	b.cylinder(joint,wipe,.012,gasket,9);b.cylinder(wipe,blade,.018,gasket,10)
 	beveled(b,Vector3(0,1.49,a+1.14),Vector3(1.34,1.09,.12),.10,Color("#242a2c"))
-	var cp:=Vector3(0,1.355,a+.69)
-	b.cylinder(cp+Vector3.BACK*.13,cp+Vector3.BACK*.60,.128,Color("#434b4e"),20)
-	beveled(b,cp+Vector3(0,.14,.02),Vector3(.51,.21,.53),.072,Color("#333b3d"))
-	beveled(b,cp+Vector3(-.14,-.035,-.086),Vector3(.32,.23,.27),.06,Color("#647075"))
-	b.cylinder(cp+Vector3(.125,-.04,-.03),cp+Vector3(.125,-.04,-.205),.147,Color("#6b7172"),24,.088)
-	b.cylinder(cp+Vector3(-.16,-.03,-.21),cp+Vector3(-.16,-.03,-.25),.082,Color("#a3a39c"),20)
-	for s in [-1.,1.]:
-		es2g_path(b,[cp+Vector3(s*.36,-.015,.26),cp+Vector3(s*.37,-.20,.17),cp+Vector3(s*.31,-.34,.12),cp+Vector3(s*.23,-.27,.13)],.024,RUBBER)
-		for i in 28:
-			var t0:float=PI*.5*i/28.;var t1:float=PI*.5*(i+1)/28.
-			var p:=es2g_nose(a,s*t0,4.90);var q:=es2g_nose(a,s*t1,4.90)
-			var k:float=sin(t0);var f:float=sin(t1)
-			for j in 10:
-				var u:float=j/10.;var v:float=(j+1)/10.
-				var p0:=Vector3(lerpf(p.x,s*1.455*k,u),lerpf(p.y,4.37+.43*cos(t0),smoothstep(0.,1.,u)),lerpf(p.z,a+4.40,u))
-				var p1:=Vector3(lerpf(p.x,s*1.455*k,v),lerpf(p.y,4.37+.43*cos(t0),smoothstep(0.,1.,v)),lerpf(p.z,a+4.40,v))
-				var q0:=Vector3(lerpf(q.x,s*1.455*f,u),lerpf(q.y,4.37+.43*cos(t1),smoothstep(0.,1.,u)),lerpf(q.z,a+4.40,u))
-				var q1:=Vector3(lerpf(q.x,s*1.455*f,v),lerpf(q.y,4.37+.43*cos(t1),smoothstep(0.,1.,v)),lerpf(q.z,a+4.40,v))
-				b.quad(p0,q0,q1,p1,red if t0>.64 else pane,Vector3(s*(k+f)*.2,maxf(.15,cos((t0+t1)*.5)),.035))
-
+	es2g_coupling_assembly(b,a)
+	es2g_crest(b,a,red,pane)
+static func es2g_coupling_assembly(b:Builder,a:float):
+	# A visible, non-functional exterior representation of the distinctive
+	# automatic coupling equipment photographed in the ES2G nose cavity.
+	# Deep support bracket, shrouded upper face, lock head and cable returns,
+	# all within the original aperture and swept profile.
+	var dark:=Color("#292f32");var frame:=Color("#42484a");var steel:=Color("#707775")
+	var p:=Vector3(-.055,1.57,a+.76)
+	# Support cradle behind the assembly, fixed to the chassis bulkhead.
+	for lr in [-1.,1.]:
+		beveled(b,p+Vector3(lr*.297,-.04,.35),Vector3(.080,.68,.26),.018,dark)
+		b.block(p+Vector3(lr*.262,.37,.31),Vector3(.13,.15,.29),frame)
+		es2g_path(b,[p+Vector3(lr*.30,-.24,.36),p+Vector3(lr*.22,-.29,.17),p+Vector3(lr*.12,-.20,.04)],.025,frame,10)
+	b.cylinder(p+Vector3(0,-.179,.07),p+Vector3(0,-.179,.61),.106,dark,20)
+	beveled(b,p+Vector3(0,-.264,.21),Vector3(.43,.15,.56),.038,frame)
+	# Black weather-protected upper housing, with inset front and edge stiffeners.
+	beveled(b,p+Vector3(.035,.114,.065),Vector3(.56,.48,.29),.032,dark)
+	beveled(b,p+Vector3(.035,.117,-.090),Vector3(.504,.421,.036),.022,Color("#202729"))
+	var z:float=p.z-.119;var xx:float=p.x+.035
+	for lr in [-1.,1.]:
+		es2g_path(b,[Vector3(xx+lr*.228,p.y+.305,z),Vector3(xx+lr*.247,p.y+.28,z),Vector3(xx+lr*.247,p.y-.060,z),Vector3(xx+lr*.219,p.y-.084,z)],.011,frame,8)
+		es2g_path(b,[Vector3(xx+lr*.218,p.y+.28,z-.004),Vector3(xx+lr*.025,p.y+.094,z-.004)],.015,frame,8)
+		es2g_path(b,[Vector3(xx+lr*.188,p.y-.053,z-.003),Vector3(xx+lr*.035,p.y+.062,z-.003)],.012,frame,8)
+	for dy in [-.084,.305]:
+		b.cylinder(Vector3(xx-.227,p.y+dy,z),Vector3(xx+.227,p.y+dy,z),.012,frame,8)
+	beveled(b,p+Vector3(-.326,.105,.017),Vector3(.13,.31,.195),.022,Color("#554f49"))
+	b.block(p+Vector3(-.325,.14,-.095),Vector3(.115,.023,.02),steel.darkened(.32))
+	b.block(p+Vector3(-.111,.167,-.121),Vector3(.053,.046,.008),Color("#354a69"))
+	# Central dark, chamfered head. Polygonal lock face and split housing
+	# not an exposed light-painted hose or pair of identical cylinders.
+	var h:=p+Vector3(-.027,-.182,-.104)
+	beveled(b,h+Vector3(0,.039,.037),Vector3(.36,.215,.27),.059,dark)
+	beveled(b,h+Vector3(0,.029,-.094),Vector3(.245,.148,.098),.033,Color("#4e5656"))
+	beveled(b,h+Vector3(-.064,.018,-.146),Vector3(.083,.097,.033),.009,dark)
+	beveled(b,h+Vector3(.067,.018,-.146),Vector3(.077,.097,.025),.008,Color("#5c6564"))
+	for lr in [-1.,1.]:
+		var f:=p+Vector3(lr*.250,-.164,-.101)
+		beveled(b,f,Vector3(.095,.185,.07),.016,steel.darkened(.20))
+		for k in 2:
+			var q:=f+Vector3(0,-.054+k*.11,-.041)
+			b.cylinder(q,q+Vector3.FORWARD*.012,.013,Color("#777c74"),8)
+	# Curved hanging hoses return into the shadowed service compartment.
+	es2g_path(b,[p+Vector3(-.31,-.02,.08),p+Vector3(-.377,-.125,.13),p+Vector3(-.367,-.302,.18),p+Vector3(-.205,-.35,.35),p+Vector3(-.18,-.34,.52)],.021,Color("#513c36"),10)
+	es2g_path(b,[p+Vector3(.249,-.20,-.040),p+Vector3(.297,-.31,-.038),p+Vector3(.36,-.358,.15),p+Vector3(.375,-.24,.33),p+Vector3(.338,-.10,.44)],.023,Color("#303538"),10)
+	es2g_path(b,[p+Vector3(-.03,-.20,-.03),p+Vector3(.14,-.302,-.10),p+Vector3(.30,-.397,-.092),p+Vector3(.38,-.413,.022)],.021,Color("#33383a"),10)
+	es2g_path(b,[p+Vector3(-.21,-.37,.37),p+Vector3(.04,-.39,.24),p+Vector3(.30,-.35,.27),p+Vector3(.45,-.29,.43)],.009,Color("#73514a"),6)
+static func es2g_crest_pos(a:float,s:float,t:float,u:float)->Vector3:
+	var p:=es2g_nose(a,s*t,4.90)
+	var k:float=sin(t)
+	return Vector3(lerpf(p.x,s*1.455*k,u),lerpf(p.y,4.37+.43*cos(t),smoothstep(0.,1.,u)),lerpf(p.z,a+4.40,u))
+static func es2g_crest_normal(a:float,s:float,t:float,u:float)->Vector3:
+	var dt:Vector3=es2g_crest_pos(a,s,minf(PI*.5,t+.003),u)-es2g_crest_pos(a,s,maxf(0.,t-.003),u)
+	var du:Vector3=es2g_crest_pos(a,s,t,minf(1.,u+.003))-es2g_crest_pos(a,s,t,maxf(0.,u-.003))
+	var n:Vector3=du.cross(dt).normalized()*s
+	return n if n.length_squared()>.1 else Vector3(s*.7,.7,0.).normalized()
+static func es2g_crest(b:Builder,a:float,red:Color,pane:Color):
+	# Match the windscreen-top colour boundary exactly, carry it continuously
+	# across the crest; shared seam at both shoulders and the roof transition.
+	for lr in [-1.,1.]:
+		for j in 18:
+			var u:float=j/18.;var v:float=(j+1)/18.
+			var cut0:float=lerpf(.600,PI*.5-.006,smoothstep(0.,1.,u));var cut1:float=lerpf(.600,PI*.5-.006,smoothstep(0.,1.,v))
+			for part in [0,1]:
+				for i in 24:
+					var f:float=i/24.;var g:float=(i+1)/24.
+					var p:float=lerpf(0. if part==0 else cut0,cut0 if part==0 else PI*.5,f)
+					var q:float=lerpf(0. if part==0 else cut0,cut0 if part==0 else PI*.5,g)
+					var r:float=lerpf(0. if part==0 else cut1,cut1 if part==0 else PI*.5,f)
+					var t:float=lerpf(0. if part==0 else cut1,cut1 if part==0 else PI*.5,g)
+					var pa:=es2g_crest_pos(a,lr,p,u);var pb:=es2g_crest_pos(a,lr,q,u);var pc:=es2g_crest_pos(a,lr,t,v);var pd:=es2g_crest_pos(a,lr,r,v)
+					var na:=es2g_crest_normal(a,lr,p,u);var nb:=es2g_crest_normal(a,lr,q,u);var nc:=es2g_crest_normal(a,lr,t,v);var nd:=es2g_crest_normal(a,lr,r,v)
+					var col:Color=pane if part==0 else red
+					es2g_smooth_tri(b,pa,pb,pc,na,nb,nc,col);es2g_smooth_tri(b,pa,pc,pd,na,nc,nd,col)
 
 static func es2g_nose_detail(b:Builder,g:Builder,a:float):
 	var base:=Color("#959ea4");var edge:=Color("#565f65");var black:=Color("#282f33")
