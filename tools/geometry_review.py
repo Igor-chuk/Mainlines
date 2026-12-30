@@ -18,7 +18,8 @@ assert manifest['trains'][1]['lengths']==[20.,20.,14.6,14.6,14.6,14.6,14.6]
 assert manifest['trains'][0]['bogies']==10 and manifest['trains'][1]['bogies']==14
 assert len(manifest['trains'][0]['doors'])==10
 assert abs(np.ptp(raw['ES2G_head'][:,:,0])-3.48)<.15
-assert abs(np.ptp(raw['2TE25KM_section'][:,:,0])-3.12)<.30
+side=raw['2TE25KM_section'][:,:,:3].reshape(-1,3)
+assert abs(np.ptp(side[(side[:,1]>2.0)&(side[:,1]<2.3),0])-3.12)<.30
 def ray(t,o,d):
  e=t[:,1]-t[:,0];f=t[:,2]-t[:,0];h=np.cross(d,f);a=np.einsum('ij,ij->i',e,h)
  sel=np.abs(a)>1e-8;z=np.full_like(a,np.inf);u=np.zeros_like(a);v=np.zeros_like(a)
@@ -26,7 +27,43 @@ def ray(t,o,d):
  q=np.cross(s,e);v[sel]=q[sel]@d/a[sel];z[sel]=np.einsum('ij,ij->i',f,q)[sel]/a[sel]
  z[~((u>=0)&(v>=0)&(u+v<=1)&(z>.01)&sel)]=np.inf
  return float(z.min())
-for k,o in [('ES2G_head',(.67,3.31,3.57-13.0155)),('2TE25KM_section',(.67,3.59,2.95-10))]:
+# Independently extract the actual front profile from triangle-plane intersections,
+# not the input design parameters. References are measured point coordinates from the
+# privately viewed originals; no original raster data is distributed.
+refs={
+ 'ES2G_head':(26.031,[(117,638),(104,635),(84,629),(68,622),(49,610),(40,599)]),
+ '2TE25KM_section':(20.,[(143,32),(126,32),(101,35),(64,39),(45,47)])}
+profiles={}
+for k,(length,points) in refs.items():
+ a=np.concatenate([raw[k],raw[k+'_glass']])[:,:,:3]
+ rows=[]
+ for yy,xx in points:
+  y=.35+(148-yy)/(637/26.031) if length>20 else .35+(196-yy)*5.041/165
+  zref=(649-xx)/(637/26.031) if length>20 else (xx-20)/(622/20)
+  edge=[]
+  for i,j in [(0,1),(1,2),(2,0)]:
+   p=a[:,i];q=a[:,j];sel=((p[:,1]-y)*(q[:,1]-y)<=0)&(np.abs(p[:,1]-q[:,1])>1e-6)
+   p=p[sel];q=q[sel];u=(y-p[:,1])/(q[:,1]-p[:,1]);edge.extend(p[:,2]+u*(q[:,2]-p[:,2]))
+  measured=float(min(edge)+length/2)
+  rows.append([round(y,3),round(zref,3),round(measured,3),round(measured-zref,3)])
+ profiles[k]=rows
+ assert max(abs(p[3]) for p in rows)<.15,(k,rows)
+ print(k,'side nose outline, y / reference / mesh / difference (m):',rows)
+for j,k in [(0,'ES2G_head'),(1,'ES2G_panto')]:
+ t=manifest['trains'][0];base=t['backs'][j]-t['lengths'][j]/2
+ measured=[d-base for d in t['doors'][j*2:j*2+2]]
+ expected=[9.03,19.62] if j==0 else [6.55,18.22]
+ assert np.max(np.abs(np.asarray(measured)-expected))<.002
+ pts=[d-base for d in t['bogie_offsets'][j*2:j*2+2]]
+ reference=[4.58,22.76] if j==0 else [3.37,21.40]
+ assert np.max(np.abs(np.asarray(pts)-reference))<.06,(k,pts,reference)
+ for d in measured:
+  for lr in (-1.,1.):
+   # Door leaf omitted: a ray from outside must pass the opening, not hit body shell.
+   assert ray(raw[k][:,:,:3],np.array([lr*2.2,2.4,d-t['lengths'][j]/2]),np.array([-lr,0.,0.]))>1.0
+ print(k,'door centres',measured,'bogie centres',pts)
+t=manifest['trains'][1];assert np.max(np.abs(np.array(t['bogie_offsets'][:2])-[4.75,15.25]))<.001
+for k,o in [('ES2G_head',(.67,3.31,3.57-13.0155)),('2TE25KM_section',(.58,3.59,2.95-10))]:
  opaque=np.concatenate([raw[k],raw[k+'_interior']])[:,:,:3];glass=raw[k+'_glass'][:,:,:3]
  for y in (0.,.12):
   for x in (-.20,0.,.20):
@@ -44,12 +81,13 @@ def whole(k,kind,doors=True):
  if k+'_glass' in raw:a.append(raw[k+'_glass'])
  if k+'_interior' in raw:a.append(raw[k+'_interior'])
  bogie='bogie_emu' if kind=='emu' else 'bogie_3axle' if kind=='diesel' else 'bogie_hopper'
- span=9 if k=='ES2G_head' else 8.95 if kind=='emu' else 5.25 if kind=='diesel' else 4.65
- for sg in (-1,1):a.append(move(raw[bogie],(0,0,span*sg)))
+ t=manifest['trains'][0 if kind=='emu' else 1]
+ j=0 if k in ('ES2G_head','2TE25KM_section') else 1 if kind=='emu' else 2
+ for d in t['bogie_offsets'][j*2:j*2+2]:a.append(move(raw[bogie],(0,0,d-t['backs'][j])))
  if kind=='emu':
-  z0=-manifest['trains'][0]['lengths'][0]/2+.29 if k=='ES2G_head' else -24.8/2+.29
-  z1=-z0
-  for d in (z0+(5.25 if k=='ES2G_head' else 4.35),z1-4.34):
+  j=0 if k=='ES2G_head' else 1
+  back=manifest['trains'][0]['backs'][j]
+  for d in (x-back for x in manifest['trains'][0]['doors'][j*2:j*2+2]):
    for lr in (-1,1):
     for dr in (-1,1):
      for key in ('leaf','leaf_glass'):a.append(move(raw[key],(lr*1.666,2.81,d+dr*.369)))
@@ -102,6 +140,41 @@ with tempfile.TemporaryDirectory() as tmp:
   d.text((1080,745),'03  |  front',font=reg,fill='#96dfca');d.text((28,1060),'04  |  side elevation   •   Original Mainlines livery   •   geometry stage',font=reg,fill='#96dfca')
   im.save(out/(key+'-geometry-proof.png'))
 
+ # Strict-scale ortho elevations and private drawing landmark audit. No source pixels are included.
+ im=Image.new('RGB',(1740,1430),'#1d272e');d=ImageDraw.Draw(im)
+ d.text((25,14),'MAINLINES — measured reference landmarks / 0.2.1',font=big,fill='white')
+ d.text((25,68),'Gold: owner drawing readings   •   mint: actual FreeCager triangle intersections   •   metres',font=reg,fill='#dce6e1')
+ for n,(k,kind,j,length,center,span) in enumerate([
+     ('ES2G_head','emu',0,26.031,2.75,6.35),
+     ('ES2G_panto','emu',1,24.8,3.35,7.10),
+     ('2TE25KM_section','diesel',0,20.,2.75,6.35)]):
+  a=whole(k,kind);x0,y0=20,113+n*340;w,h=1700,290
+  im.paste(view(a,(1,0.,0),w,h,center=(0,center,0),span=span),(x0,y0))
+  sc=h/span;d=ImageDraw.Draw(im)
+  def xy(z,y):return (x0+w*.5+(z-length/2)*sc,y0+h*.5-(y-center)*sc)
+  for yy,zref,zmesh,err in profiles.get(k,[]):
+   ax,ay=xy(zref,yy);bx,by=xy(zmesh,yy)
+   d.line((ax,ay,bx,by),fill='#f0c66c',width=2)
+   d.ellipse((ax-5,ay-5,ax+5,ay+5),outline='#ffc762',width=2)
+   d.ellipse((bx-3,by-3,bx+3,by+3),fill='#64ffbc')
+  t=manifest['trains'][0 if kind=='emu' else 1];base=t['backs'][j]-length/2
+  for p in t['bogie_offsets'][j*2:j*2+2]:
+   px,py=xy(p-base,.35)
+   d.line((px,py-15,px,py+13),fill='#64ffbc',width=3)
+   d.text((px-48,py+13),f'{p-base:.2f} m',font=reg,fill='#64ffbc')
+  if kind=='emu':
+   for p in t['doors'][j*2:j*2+2]:
+    px,py=xy(p-base,3.9);d.line((px,py-24,px,py+10),fill='#ffc762',width=3)
+    d.text((px-48,py-47),f'{p-base:.2f} m',font=reg,fill='#ffc762')
+  d.text((35,y0+309),f'{k}  •  reference axis length {length:.3f} m  •  closure and bogie axes',font=reg,fill='#dce6e1')
+ # Exact front elevation, and roof fan/panto plan.
+ im.paste(view(whole('ES2G_head','emu'),(0,0,-1),415,250),(20,1140))
+ im.paste(view(whole('2TE25KM_section','diesel'),(0,0,-1),415,250),(435,1140))
+ # Top projection uses nonparallel up axis via small longitudinal yaw tilt.
+ im.paste(view(whole('2TE25KM_section','diesel'),(.00001,.999999,0),870,250),(850,1140))
+ d=ImageDraw.Draw(im);d.text((24,1400),'ES2G front',font=reg,fill='#dce6e1');d.text((439,1400),'2TE25KM front',font=reg,fill='#dce6e1');d.text((854,1400),'2TE25KM roof equipment',font=reg,fill='#dce6e1')
+ im.save(out/'Mainlines-reference-landmarks-0.2.1.png')
+ (out/'reference-landmarks.json').write_text(json.dumps(profiles,indent=2)+'\\n')
  # Separate close detail sheet: no exterior triangles are invented; cabin cutaway uses its genuine interior mesh group.
  im=Image.new('RGB',(1600,1180),'#1d272e');d=ImageDraw.Draw(im)
  d.text((40,16),'MAINLINES — chassis, cabin and salon geometry',font=big,fill='white')

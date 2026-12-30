@@ -31,9 +31,9 @@ for name in ['AUTHORS.md','COPYRIGHT.txt','LICENSE.txt','README.txt','SHA256SUMS
  entries['runtime/'+name]=f
 entries['Играть.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh "$@"\n'
 entries['Проверить_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./benchmark.sh "$@"\n'
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.2.0-geometry-alpha1','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-geometry','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'fictional 4.434 km training circuit; GDD stages 0/1 and first two type geometry candidates in stage 2'},indent=2)+'\n').encode()
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.2.1-geometry-alpha2','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-geometry','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'fictional 4.434 km training circuit; GDD stages 0/1 and first two type geometry candidates in stage 2'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-Geometry-0.2.0/'
+folder='Mainlines-Geometry-0.2.1/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

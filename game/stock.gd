@@ -7,6 +7,7 @@ var lengths:Array[float]=[]
 var body_frames:Array[Node3D]=[]
 var bogies:Array[Dictionary]=[]
 var spans:Array[float]=[]
+var bogie_centers:Array[float]=[]
 var doors:Array[Dictionary]=[]
 var door_stops:Array[float]=[]
 var train_id:int
@@ -31,6 +32,8 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		elif j<2:design=Geo.diesel()
 		else:design=Geo.hopper()
 		spans.append(float(design.bogie))
+		var pivot_shift:float=float(design.get("bogie_shift",0.))*(-1. if reversed else 1.)
+		bogie_centers.append(pivot_shift)
 		node_mesh(shell,design.mesh)
 		if design.glass:node_mesh(shell,design.glass)
 		if design.has("interior"):
@@ -38,8 +41,8 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if kind==0 or j<2:
 			for lr in [-1.,1.]:
 				var sign:=Label3D.new();sign.text="MAINLINES  /  ЭС2Г" if kind==0 else "MAINLINES  /  2ТЭ25КМ"
-				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#f0eee2")
-				sign.position=Vector3(lr*(1.75 if kind==0 else 1.49),2.02 if kind==0 else 4.43,-len*.24)
+				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#283136") if kind==0 else Color("#f5eee4")
+				sign.position=Vector3(lr*(1.75 if kind==0 else 1.565),2.06 if kind==0 else 2.90,-len*.035)
 				sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
 		# Independent bogie poses keep wheelset centres on rails even on the sharp ring.
 		var bogie_mesh:Mesh=Geo.bogie(kind==0,kind==1 and j>1)
@@ -47,35 +50,49 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			var frame:=Node3D.new();frame.name="Bogie_%d_%d_%d"%[id,j,sg];parent.add_child(frame)
 			var close_mesh:=node_mesh(frame,bogie_mesh);close_mesh.visibility_range_end=235.;close_mesh.visibility_range_end_margin=0.
 			var far_mesh:=node_mesh(frame,Geo.bogie_far(kind==0,kind==1 and j>1));far_mesh.visibility_range_begin=235.;far_mesh.visibility_range_begin_margin=0.
-			bogies.append({"frame":frame,"back":back+float(sg)*float(design.bogie)})
+			bogies.append({"frame":frame,"back":back+pivot_shift+float(sg)*float(design.bogie)})
 		for zz in design.doors:
 			var door_back:float=back+(-float(zz) if reversed else float(zz))
+			var index:=j*2
+			var err:=INF
+			for i in range(j*2,j*2+2):
+				var delta:=absf(door_back-float(Rail.q(33,i))*.001)
+				if delta<err:err=delta;index=i
+			assert(err<.002,"Native door axis and mesh disagree")
 			door_stops.append(door_back)
 			var leaf:Dictionary=Geo.door_leaf()
 			for lr in [-1.,1.]:
 				for dir in [-1.,1.]:
 					var door:=Node3D.new();door.position=Vector3(lr*1.666,2.81,float(zz)+dir*.369);shell.add_child(door)
 					node_mesh(door,leaf.mesh);node_mesh(door,leaf.glass)
-					doors.append({"obj":door,"base":door.position.z,"dir":dir,"lr":-lr if reversed else lr})
+					doors.append({"obj":door,"base":door.position.z,"dir":dir,"lr":-lr if reversed else lr,"index":index,"travel":0.})
 		audits.append({"mesh":design.mesh,"glass":design.glass,"kind":kind,"j":j,"reversed":reversed,"len":len,"back":back})
+	door_stops.sort()
 func update(alpha:float):
 	var head:=Rail.lead_s(train_id,alpha)
 	var side:=bool(Rail.q(110,train_id))
 	for j in cars.size():
 		var s:float=head-backs[j]
-		var first:Vector3=Rail.point(s+spans[j],side)
-		var last:Vector3=Rail.point(s-spans[j],side)
+		var first:Vector3=Rail.point(s-bogie_centers[j]+spans[j],side)
+		var last:Vector3=Rail.point(s-bogie_centers[j]-spans[j],side)
 		var chord:Basis=Basis.looking_at((first-last).normalized(),Vector3.UP)
-		cars[j].transform=Transform3D(chord*Basis(Vector3.BACK,-Rail.cant(s,side)),(first+last)*.5)
+		cars[j].transform=Transform3D(chord*Basis(Vector3.BACK,-Rail.cant(s,side)),(first+last)*.5+chord*Vector3(0,0,-bogie_centers[j]))
 		var roll:=Basis(Vector3.BACK,-Rail.body_tilt(train_id,j,alpha))
 		var pivot:=Vector3(0,1.1,0)
 		body_frames[j].transform=Transform3D(roll,pivot-roll*pivot)
 	for b in bogies:
 		var s:float=head-b.back
 		b.frame.transform=Transform3D(Rail.rail_basis(s,side),Rail.point(s,side))
-	var opening:=bool(Rail.q(105,train_id))
+	var mask:=Rail.q(156,train_id)
+	var progress:=Rail.q(160,train_id)/54.
+	var platform:=Rail.q(155,train_id)
 	for d in doors:
-		d.obj.position.z=d.base+(d.dir*.73 if opening and d.lr==(1. if side and Rail.q(113,train_id)==1 else -1.) else 0.)
+		var opening:bool=bool(mask&(1<<int(d.index))) and d.lr==(1. if side and platform==1 else -1.)
+		# Fixed-step monotone door motion, interpolated at the draw interval by real elapsed time.
+		d.travel=progress if opening else minf(float(d.travel),progress)
+		d.obj.position.z=d.base+d.dir*.73*float(d.travel)
+func door_is_open(index:int)->bool:
+	return Rail.q(159,train_id)==0 and bool(Rail.q(156,train_id)&(1<<index))
 func car_at(distance:float)->int:
 	for j in cars.size():
 		if distance<backs[j]+lengths[j]*.5:return j

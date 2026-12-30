@@ -1,7 +1,15 @@
 extends RefCounted
 # Exact series-specific, metric procedural geometry. See docs/GEOMETRY_REFERENCES.md.
 # All construction uses the same ArrayMesh buffers in native FreeCager and audit mode.
-const INK=Color("#26383c")
+const INK=Color("#20272a")
+const RED=Color("#bb232b")
+const VIVID=Color("#e63329")
+const APRON=Color("#df3324")
+const MASK=Color("#a3a8aa")
+const DARK=Color("#41484e")
+const ROOF_DARK=Color("#5c6266")
+const SILVER=Color("#b7bdc0")
+const LAMP=Color("#e5e9dd")
 const BODY=Color("#e4e6df")
 const TEAL=Color("#235b83")
 const BAND=Color("#183649")
@@ -10,10 +18,10 @@ const RUBBER=Color("#343b3c")
 const ROOF=Color("#85908d")
 const STEEL=Color("#6b7979")
 const ALLOY=Color("#9da7a4")
-const SEAT=Color("#497b89")
+const SEAT=Color("#345d98")
 const WALL=Color("#d6d7cd")
 const FLOOR=Color("#7b8482")
-const GLASS=Color(.32,.43,.48,.22)
+const GLASS=Color(.16,.26,.31,.43)
 const RAIL_Y=.35
 static var saved:Dictionary={}
 static var audit:=false
@@ -158,132 +166,211 @@ static func endgangway(b:Builder,z:float,half:float,low:float,high:float):
 		b.block(Vector3(0,high,zz),Vector3(2*w,.09,.085),RUBBER)
 		b.block(Vector3(0,low,zz),Vector3(2*w,.09,.085),FLOOR)
 static func head_face(b:Builder,g:Builder,front:float,emu:bool):
-	# Front grid across transverse and vertical profile; a single windshield for ES2G,
-	# two apertures separated by a real thin pillar on 2TE25KM. The face is NOT an opaque block.
-	var hw:float=1.74 if emu else 1.475
-	var shoulder:float=4.23 if emu else 4.65
-	var ridge:float=4.93 if emu else 5.24
-	# Vertically sampled stations from the exact variant references: ES2G smoothly
-	# rounded lower nose and large swept screen; 2TE25KM upright twin screen and flatter hood.
-	var ys:Array=([1.13,1.56,2.18,2.68,3.98,4.16,4.60,4.93] if emu else [1.32,1.65,2.23,3.04,4.30,4.51,4.94,5.24])
-	var widths:Array=([1.08,1.40,1.55,1.54,1.46,1.45,1.52,1.63] if emu else [1.39,1.46,1.48,1.48,1.43,1.43,1.43,1.45])
-	var zs:Array=([.16,.025,.02,.23,.69,.78,1.12,1.82] if emu else [.18,.04,.03,.13,.53,.73,.96,1.20])
-	var base_us:Array=[-1.,-.91,-.80,-.70,-.012,.012,.70,.80,.91,1.]
-	var us:Array=[]
-	for i in range(base_us.size()-1):
-		for z in 5:us.append(lerpf(base_us[i],base_us[i+1],z/5.))
-	us.append(1.)
+	# Profile sampled from owner-supplied ES2G side/cab and 2TE25KM front+side drawings.
+	# Face, rounded shoulders and upper hood are connected surfaces, not overlapping boxes.
+	var hw:=1.74 if emu else 1.56
+	var shoulder:=4.18 if emu else 4.43
+	var ridge:=4.50 if emu else 5.20
+	var ys:Array=[1.06,1.37,1.82,2.38,2.73,3.53,4.32,4.60,4.92] if emu else [.82,1.47,1.83,2.15,2.60,3.43,4.32,4.62,5.29]
+	var widths:Array=[1.06,1.37,1.52,1.59,1.56,1.50,1.38,1.31,1.20] if emu else [1.07,1.48,1.52,1.54,1.54,1.53,1.45,1.32,1.08]
+	var zs:Array=[.27,.14,.16,.33,.41,.76,1.30,1.67,1.96] if emu else [.24,.10,.12,.13,.17,.22,.28,.52,1.03]
+	var end_y:Array=[1.48,1.61,1.82,2.38,2.73,3.53,4.06,4.14,shoulder] if emu else [1.35,1.53,1.83,2.15,2.60,3.43,4.29,4.39,shoulder]
+	var end:float=front+(2.72 if emu else 1.76)
 	var at:=func(row:int,t:float,u:float)->Vector3:
 		var y:float=lerpf(ys[row],ys[row+1],t)
 		var width:float=lerpf(widths[row],widths[row+1],t)
 		var z:float=lerpf(zs[row],zs[row+1],t)
-		var crown:float=clampf((y-shoulder)/(ridge-shoulder),0.,1.)
-		var arc:float=1.-sqrt(maxf(.0,1.-u*u))
-		return Vector3(width*u,y-crown*(ridge-shoulder)*arc,front+z+arc*(.54 if emu else .20))
+		var a:float=1.-sqrt(maxf(.0,1.-u*u))
+		var crown:float=clampf((y-(3.90 if emu else 4.36))/1.0,0.,1.)
+		return Vector3(width*u,y-crown*(.63 if emu else .83)*a,front+z+a*(.57 if emu else .14))
+	var us:Array=[]
+	for i in 60:us.append(-1.+i/30.)
+	us.append(1.)
+	# Central windscreen is true transparent geometry, dark seal surround and lower red/gray mask.
+	# Coupler portal has actual thickness and an open silhouette at the lower end.
 	for i in range(ys.size()-1):
-		for v in 6:
-			var r0:float=v/6.;var r1:float=(v+1)/6.
-			for j in range(us.size()-1):
+		for v in 8:
+			var r0:float=v/8.;var r1:float=(v+1)/8.;var vm:float=(r0+r1)*.5
+			for j in 60:
 				var u0:float=us[j];var u1:float=us[j+1];var um:float=(u0+u1)*.5
-				var is_win:=i==3 and absf(um)<.8 and (emu or absf(um)>.012)
-				var coupler:=i==1 and absf(um)<.64 and emu
+				var screen:bool=(i==4 or i==5) if emu else i==5
+				var max_u:float=lerpf(.85,.76,clampf((i-4.+vm)/2.,0.,1.)) if emu else .76
+				var hole:bool=screen and absf(um)<max_u and (emu or absf(um)>.035)
+				var portal_width:float=lerpf(.39,.46,clampf((i+vm)/2.5,0.,1.)) if emu else .27
+				var portal:bool=(i<=1 or (emu and i==2 and vm<.48)) and absf(um)<portal_width
 				var p:Vector3=at.call(i,r0,u0);var q:Vector3=at.call(i,r0,u1);var r:Vector3=at.call(i,r1,u1);var sv:Vector3=at.call(i,r1,u0)
-				var normal:=Vector3(um*(.65 if emu else .34),.22 if i>=3 else -.06,-1.)
-				if is_win:g.quad(p,q,r,sv,GLASS,normal)
-				elif coupler:
-					b.quad(p+Vector3.BACK*.23,q+Vector3.BACK*.23,r+Vector3.BACK*.23,sv+Vector3.BACK*.23,INK,normal)
-				else:
-					var col:Color=TEAL if emu else BAND
-					if i==2:col=BODY
-					if i==4:col=INK if emu else BAND
-					if i>=5:col=ROOF
+				var normal:=Vector3(um*(.65 if emu else .18),.18 if i>=4 else -.02,-1.)
+				if hole:g.quad(p,q,r,sv,Color(.11,.18,.21,.53),normal)
+				elif not portal:
+					var col:=RED
+					if i==0:col=APRON
+					elif i==1:col=VIVID
+					elif i==2:col=(MASK if vm>=.48 and absf(um)<.60 else VIVID) if emu else DARK
+					elif i==3:col=(MASK if absf(um)<.60 else RED) if emu else MASK
+					elif screen and absf(um)<max_u+.065:col=INK
+					elif emu and i==6 and absf(um)<.78:col=INK
+					elif not emu and i>=6:col=ROOF_DARK
+					elif emu and i==7:col=ROOF_DARK
 					b.quad(p,q,r,sv,col,normal)
-	# Tangent-like side shoulders using a cubic blend, not one diagonal plane.
-	var end:float=front+(2.6 if emu else 2.1)
-	var end_y:Array=[1.42,1.60,2.18,2.68,3.70,3.90,4.07,shoulder] if emu else [1.51,1.72,2.30,3.04,4.30,4.48,4.57,shoulder]
-	var wrap:=func(row:int,v:float,t:float,side:float)->Vector3:
-		var p:Vector3=at.call(row,v,side)
+	# Deep centre pocket, tapered side returns and a continuous lower red sill.
+	var last_row:=2 if emu else 1
+	var last_t:=.48 if emu else 1.
+	var pu:=.46 if emu else .27
+	for lr in [-1.,1.]:
+		var a:Vector3=at.call(0,0.,lr*(.39 if emu else .27));var c:Vector3=at.call(last_row,last_t,lr*pu)
+		b.quad(a,c,c+Vector3.BACK*.56,a+Vector3.BACK*.56,DARK,Vector3(-lr,0,-.2))
+	var pocket0:Vector3=at.call(last_row,last_t,-pu);var pocket1:Vector3=at.call(last_row,last_t,pu)
+	b.quad(pocket0,pocket1,pocket1+Vector3.BACK*.56,pocket0+Vector3.BACK*.56,DARK,Vector3.DOWN)
+	b.block(Vector3(0,1.43,front+.75),Vector3(1.0,.62,.08),INK)
+	if emu:
+		beveled(b,Vector3(0,1.08,front+.37),Vector3(1.15,.12,.25),.037,VIVID)
+		beveled(b,Vector3(0,.92,front+.45),Vector3(2.40,.23,.46),.065,INK)
+	var side_at:=func(row:int,v:float,t:float,lr:float)->Vector3:
+		var p:Vector3=at.call(row,v,lr)
 		var y:float=lerpf(end_y[row],end_y[row+1],v)
-		var x:float=lerpf(absf(p.x),hw,1.-pow(1.-t,2.4))
-		return Vector3(x*side,lerpf(p.y,y,t*t*(3.-2.*t)),lerpf(p.z,end,t))
-	for side in [-1,1]:
+		return Vector3(lerpf(absf(p.x),hw,1.-pow(1.-t,2.5))*lr,lerpf(p.y,y,t*t*(3.-2.*t)),lerpf(p.z,end,t))
+	for lr in [-1.,1.]:
 		for i in range(ys.size()-1):
 			for v in 6:
-				for step in 16:
-					var t0:float=step/16.;var t1:float=(step+1)/16.
-					var p:Vector3=wrap.call(i,v/6.,t0,float(side))
-					var q:Vector3=wrap.call(i,(v+1)/6.,t0,float(side))
-					var r:Vector3=wrap.call(i,(v+1)/6.,t1,float(side))
-					var sv:Vector3=wrap.call(i,v/6.,t1,float(side))
-					b.quad(p,q,r,sv,TEAL if i<6 else ROOF,Vector3(side,.15,-(1.-t0)*.43))
-		# Close nose skirt bottom, and upper front to the actual roof.
-		var low:Vector3=at.call(0,0.,float(side))
-		b.quad(Vector3(0,low.y,low.z),low,Vector3(hw*side,1.42,end),Vector3(0,1.42,end),INK,Vector3.DOWN)
-		# Recessed lower light surround; emu uses slanted horizontal band, diesel pair.
+				for k in 18:
+					var t0:=k/18.;var t1:=(k+1)/18.
+					var p:Vector3=side_at.call(i,v/6.,t0,lr);var q:Vector3=side_at.call(i,(v+1)/6.,t0,lr)
+					var r:Vector3=side_at.call(i,(v+1)/6.,t1,lr);var sv:Vector3=side_at.call(i,v/6.,t1,lr)
+					var col:=RED
+					if i==0:col=DARK
+					elif i==1:col=APRON
+					elif i==2 or i==3:col=MASK if not emu else RED
+					elif i==7:col=ROOF_DARK
+					b.quad(p,q,r,sv,col,Vector3(lr,.13,-(1.-t0)*.43))
+		# Slanted silver headlamp housing follows exactly the front surface.
+		var ua:float=lr*.43;var ub:float=lr*.87
+		var p:Vector3=at.call(3,.09,ua)+Vector3.FORWARD*.025
+		var q:Vector3=at.call(3,.22,ub)+Vector3.FORWARD*.025
+		var r:Vector3=at.call(3,.94,ub)+Vector3.FORWARD*.025
+		var sv:Vector3=at.call(3,.87,ua)+Vector3.FORWARD*.025
+		b.quad(p,q,r,sv,INK,Vector3.FORWARD)
+		var cen:Vector3=(p+q+r+sv)*.25
+		b.quad(cen.lerp(p,.83)+Vector3.FORWARD*.012,cen.lerp(q,.83)+Vector3.FORWARD*.012,cen.lerp(r,.83)+Vector3.FORWARD*.012,cen.lerp(sv,.83)+Vector3.FORWARD*.012,MASK,Vector3.FORWARD)
 		if emu:
-			var x:float=side*1.14
-			b.quad(Vector3(x-side*.29,2.43,front+.23),Vector3(x+side*.28,2.53,front+.44),Vector3(x+side*.28,2.67,front+.48),Vector3(x-side*.29,2.58,front+.27),RUBBER,Vector3.FORWARD)
-			b.quad(Vector3(x-side*.19,2.46,front+.21),Vector3(x+side*.19,2.54,front+.37),Vector3(x+side*.19,2.63,front+.4),Vector3(x-side*.19,2.55,front+.23),Color("#eee9cb"),Vector3.FORWARD)
+			var a:Vector3=p.lerp(sv,.26).lerp(q.lerp(r,.26),.12)+Vector3.FORWARD*.025
+			var c:Vector3=p.lerp(sv,.26).lerp(q.lerp(r,.26),.92)+Vector3.FORWARD*.025
+			var e:Vector3=p.lerp(sv,.69).lerp(q.lerp(r,.69),.92)+Vector3.FORWARD*.025
+			var f:Vector3=p.lerp(sv,.69).lerp(q.lerp(r,.69),.12)+Vector3.FORWARD*.025
+			b.quad(a,c,e,f,ALLOY,Vector3.FORWARD)
+			for k in 3:
+				var w:float=.15+k*.23
+				var pt:Vector3=a.lerp(c,w).lerp(f.lerp(e,w),.52)
+				b.cylinder(pt,pt+Vector3.FORWARD*.026,.057,LAMP,18)
 		else:
-			beveled(b,Vector3(side*.93,2.48,front+.02),Vector3(.66,.38,.16),.055,ALLOY)
-			for x in [-.15,.15]:
-				b.cylinder(Vector3(side*.93+x,2.48,front-.071),Vector3(side*.93+x,2.48,front-.035),.128,INK,20)
-				b.cylinder(Vector3(side*.93+x,2.48,front-.080),Vector3(side*.93+x,2.48,front-.07),.093,Color("#d8d9c8"),16)
-	# Head light and actual coupler in the recess, center rather than painted.
-	beveled(b,Vector3(0,4.37 if emu else 4.93,front+(1.0 if emu else 1.15)),Vector3(.55,.35,.20),.07,INK)
-	beveled(b,Vector3(0,4.35 if emu else 4.91,front+(.885 if emu else 1.035)),Vector3(.43,.23,.08),.035,Color("#e9e9d8"))
-	beveled(b,Vector3(0,RAIL_Y+1.06,front+.20),Vector3(.55,.26,.68),.055,STEEL)
-	b.block(Vector3(0,RAIL_Y+.47,front+.32),Vector3(2.45 if emu else 2.86,.24,.64),INK)
-	# Body-mounted twin wipers trace the sloping screen. Real pivot and arm,
-	# not a line drawn onto a texture or an operational animation.
-	for lr in [-1.,1.]:
-		var bottom:Vector3=at.call(3,.055,lr*.5)+Vector3.FORWARD*.045
-		var middle:Vector3=at.call(3,.43,lr*.31)+Vector3.FORWARD*.050
-		var top:Vector3=at.call(3,.81,lr*.21)+Vector3.FORWARD*.048
-		b.cylinder(bottom,middle,.022,INK,10)
-		b.cylinder(middle,top,.013,INK,9)
-		var mid:Vector3=at.call(3,.65,lr*.25)+Vector3.FORWARD*.061
-		var tip:Vector3=at.call(3,.94,lr*.17)+Vector3.FORWARD*.060
-		b.cylinder(mid,tip,.019,RUBBER,10)
+			for u in [.44,.66]:
+				var p0:Vector3=at.call(3,.53,lr*u)+Vector3.FORWARD*.045
+				b.cylinder(p0,p0+Vector3.FORWARD*.038,.123,INK,28)
+				b.cylinder(p0+Vector3.FORWARD*.040,p0+Vector3.FORWARD*.055,.102,LAMP,28)
+		# Wiper pivot and blade on each half of the glass.
+		var bottom:Vector3=at.call(4 if emu else 5,.06,lr*.52)+Vector3.FORWARD*.05
+		var upper:Vector3=at.call(5,.68,lr*.29)+Vector3.FORWARD*.06
+		b.cylinder(bottom,upper,.020,INK,12)
+		var top:Vector3=at.call(5,.94,lr*.25)+Vector3.FORWARD*.062
+		b.cylinder(upper.lerp(bottom,.24),top,.017,INK,12)
 	if emu:
-		var da:Vector3=at.call(3,.82,-.63)+Vector3.FORWARD*.026
-		var db:Vector3=at.call(3,.82,.63)+Vector3.FORWARD*.026
-		var dc:Vector3=at.call(3,.98,.63)+Vector3.FORWARD*.026
-		var dd:Vector3=at.call(3,.98,-.63)+Vector3.FORWARD*.026
-		b.quad(da,db,dc,dd,INK,Vector3.FORWARD)
-	for j in range(us.size()-1):
+		var p:Vector3=at.call(6,.22,-.25)+Vector3.FORWARD*.018
+		var q:Vector3=at.call(6,.22,.25)+Vector3.FORWARD*.018
+		var r:Vector3=at.call(6,.87,.22)+Vector3.FORWARD*.018
+		var v:Vector3=at.call(6,.87,-.22)+Vector3.FORWARD*.018
+		b.quad(p,q,r,v,INK,Vector3.FORWARD)
+		var c:Vector3=(p+q+r+v)*.25
+		b.quad(c.lerp(p,.70)+Vector3.FORWARD*.014,c.lerp(q,.70)+Vector3.FORWARD*.014,c.lerp(r,.70)+Vector3.FORWARD*.014,c.lerp(v,.70)+Vector3.FORWARD*.014,LAMP,Vector3.FORWARD)
+	else:
+		var headlamp:Vector3=at.call(7,.5,0.)+Vector3.FORWARD*.075
+		beveled(b,headlamp,Vector3(.51,.28,.19),.066,INK)
+		beveled(b,headlamp+Vector3.FORWARD*.115,Vector3(.37,.19,.075),.035,LAMP)
+	beveled(b,Vector3(0,RAIL_Y+1.06,front+.20),Vector3(.54,.24,.68),.054,STEEL)
+	b.cylinder(Vector3(0,1.33,front+.08),Vector3(0,1.33,front+.70),.15,INK,20)
+	for lr in [-1.,1.]:
+		b.cylinder(Vector3(lr*.42,1.37,front+.23),Vector3(lr*.35,.87,front+.14),.045,RUBBER,12)
+		b.quad(Vector3(lr*.43,.73,front+.08),Vector3(lr*1.17,.73,front+.34),Vector3(lr*1.37,1.08,front+.47),Vector3(lr*.47,1.16,front+.18),DARK,Vector3.FORWARD)
+	# Roof cap and body shoulder share one section at the seam. The ES2G roof
+	# slopes gently back for a further 3.2 m, as shown on the owner’s side plan.
+	var roof_y:=func(u:float)->float:
+		var x:float=absf(u)*hw
+		if emu:return shoulder+(ridge-shoulder)*sqrt(maxf(0.,1.-u*u))
+		if x<=.76:return 5.20
+		if x<=1.04:return lerpf(5.20,5.12,(x-.76)/.28)
+		if x<=1.40:return lerpf(5.12,4.80,(x-1.04)/.36)
+		return lerpf(4.80,4.43,(x-1.40)/.16)
+	var section:=func(u:float,t:float)->Vector3:
+		var p:Vector3=at.call(7,1.,u)
+		var crest:float=roof_y.call(u)
+		if emu:crest+=.29*sqrt(maxf(0.,1.-u*u))
+		var q:=Vector3(hw*u,crest,end)
+		# Rounded loft, no lifted cap or disconnected roof nose.
+		var v:float=t*t*(3.-2.*t)
+		return Vector3(lerpf(p.x,q.x,1.-pow(1.-t,2.5)),lerpf(p.y,q.y,v),lerpf(p.z,q.z,t))
+	for j in 60:
 		var u0:float=us[j];var u1:float=us[j+1]
-		var p:Vector3=at.call(ys.size()-2,1.,u0)
-		var q:Vector3=at.call(ys.size()-2,1.,u1)
-		var r:=Vector3(hw*u1,shoulder+(ridge-shoulder)*sqrt(maxf(0.,1.-u1*u1)),end)
-		var sv:=Vector3(hw*u0,shoulder+(ridge-shoulder)*sqrt(maxf(0.,1.-u0*u0)),end)
-		for k in 6:
-			var t:float=k/6.;var f:float=(k+1)/6.
-			b.quad(p.lerp(sv,t),q.lerp(r,t),q.lerp(r,f),p.lerp(sv,f),ROOF,Vector3(0,1.,-.24))
+		for k in 14:
+			var t:=k/14.;var f:float=(k+1)/14.
+			b.quad(section.call(u0,t),section.call(u1,t),section.call(u1,f),section.call(u0,f),RED if emu and absf((u0+u1)*.5)>.74 else ROOF_DARK,Vector3(0,1.,-.24))
+		if emu:
+			var long:=front+5.94
+			for k in 24:
+				var p0:=k/24.;var p1:float=(k+1)/24.
+				var a:Vector3=section.call(u0,1.);var c:Vector3=section.call(u1,1.)
+				var e:=Vector3(hw*u1,roof_y.call(u1),long);var f:=Vector3(hw*u0,roof_y.call(u0),long)
+				var q0:=p0*p0*(3.-2.*p0);var q1:=p1*p1*(3.-2.*p1)
+				b.quad(Vector3(a.x,lerpf(a.y,f.y,q0),lerpf(a.z,long,p0)),Vector3(c.x,lerpf(c.y,e.y,q0),lerpf(c.z,long,p0)),Vector3(c.x,lerpf(c.y,e.y,q1),lerpf(c.z,long,p1)),Vector3(a.x,lerpf(a.y,f.y,q1),lerpf(a.z,long,p1)),ROOF_DARK,Vector3.UP)
 
-
+static func chair(b:Builder,x:float,z:float,dir:float,c:Color):
+	# A continuous formed seat/back shell with tapered upper shoulders and a padded seat;
+	# feet and tubular arms remain distinct components.
+	var yz:Array=[Vector2(2.07,-.29),Vector2(2.17,-.30),Vector2(2.23,-.25),Vector2(2.21,.09),Vector2(2.28,.13),Vector2(2.93,.235),Vector2(3.00,.28),Vector2(2.99,.36),Vector2(2.89,.38),Vector2(2.22,.255),Vector2(2.10,.19)]
+	var a:Array=[];var d:Array=[]
+	for p in yz:
+		var w:float=.227-.032*clampf((p.x-2.70)/.3,0.,1.)
+		a.append(Vector3(x-w,p.x,z+dir*p.y));d.append(Vector3(x+w,p.x,z+dir*p.y))
+	for k in yz.size():
+		var j:int=(k+1)%yz.size()
+		b.quad(a[k],a[j],d[j],d[k],c)
+	# Concave seat outline filled by two simple profile triangulations.
+	for k in range(1,4):
+		b.tri(a[0],a[k],a[k+1],DARK,Vector3.LEFT)
+		b.tri(d[0],d[k],d[k+1],DARK,Vector3.RIGHT)
+	for k in range(5,9):
+		b.tri(a[4],a[k],a[k+1],c,Vector3.LEFT)
+		b.tri(d[4],d[k],d[k+1],c,Vector3.RIGHT)
+	beveled(b,Vector3(x,1.93,z+dir*.06),Vector3(.17,.33,.23),.038,STEEL)
+	for lr in [-1.,1.]:
+		b.cylinder(Vector3(x+lr*.236,2.18,z+dir*.15),Vector3(x+lr*.236,2.39,z+dir*.12),.018,ALLOY,10)
+		b.cylinder(Vector3(x+lr*.236,2.39,z+dir*.12),Vector3(x+lr*.236,2.39,z-dir*.16),.024,RUBBER,10)
 static func seats(b:Builder,head:bool,z0:float,z1:float,doors:Array):
-	for k in range(ceili((z1-z0)/.88)):
-		var z:float=z0+k*.88
-		if z>z1-.35:break
-		var vestibule:=false
-		for d in doors:
-			if absf(z-d)<1.50:vestibule=true
-		if vestibule:continue
+	var anchor:float=z0-.29
+	var rows:Array=[]
+	if head:rows=[6.05,7.02,10.60,11.55,12.50,13.45,14.40,20.78,21.73,22.68,23.63,24.58,25.49]
+	else:rows=[.92,1.87,2.82,3.77,4.72,8.35,9.30,10.25,11.20,12.15,13.13,14.08,15.03,15.98,16.93,19.84,20.79,21.74,22.69,23.64]
+	for k in rows.size():
+		var z:float=anchor+float(rows[k])
+		if z>z1-.27:continue
 		for x in [-1.34,-.81,.50,.96,1.42]:
-			if head and z<z0+.5:continue
-			beveled(b,Vector3(x,1.94,z),Vector3(.44,.16,.48),.045,SEAT)
-			beveled(b,Vector3(x,2.38,z+.23),Vector3(.43,.88,.145),.054,SEAT)
-			b.block(Vector3(x,1.75,z+.12),Vector3(.10,.30,.15),STEEL)
-		for x in [-1.57,-1.07,-.56,.26,.73,1.18,1.63]:
-			b.cylinder(Vector3(x,2.12,z-.16),Vector3(x,2.12,z+.31),.027,ALLOY,8)
-	# Curved ceiling beam and overhead luggage racks.
-	for side in [-1.,1.]:
-		b.block(Vector3(side*1.28,3.54,(z0+z1)*.5),Vector3(.54,.075,z1-z0),WALL)
-		b.cylinder(Vector3(side*.99,3.56,z0),Vector3(side*.99,3.56,z1),.023,ALLOY,10)
-		for z in doors:
-			b.cylinder(Vector3(side*1.13,1.76,z-1.10),Vector3(side*1.13,3.85,z-1.10),.026,ALLOY,10)
-	for side in [-.73,.73]:b.block(Vector3(side,4.0,(z0+z1)*.5),Vector3(.21,.045,z1-z0),Color("#eff1e7"))
+			chair(b,x,z,1. if k%4<2 else -1.,SEAT)
+	if head:
+		# Accessible compartment and toilet shell read directly from the head-car top diagram.
+		for zz in [17.02,18.02]:
+			for x in [-1.34,-.81]:chair(b,x,anchor+zz,1.,Color("#418274"))
+		beveled(b,Vector3(1.05,2.75,anchor+16.47),Vector3(1.22,1.98,2.25),.20,WALL)
+		b.block(Vector3(.414,2.79,anchor+16.47),Vector3(.033,1.98,.85),Color("#929a97"))
+		for side in [-1.,1.]:
+			b.block(Vector3(side*1.14,2.75,anchor+5.33),Vector3(1.08,2.0,.10),WALL)
+		b.block(Vector3(0,3.88,anchor+5.33),Vector3(3.25,.25,.10),WALL)
+	for lr in [-1.,1.]:
+		var begin:float=anchor+5.42 if head else z0+.22
+		b.block(Vector3(lr*1.26,3.58,(begin+z1)*.5),Vector3(.61,.065,z1-begin),WALL)
+		b.cylinder(Vector3(lr*.98,3.60,begin),Vector3(lr*.98,3.60,z1),.023,ALLOY,12)
+		for dz in doors:
+			for z in [dz-1.10,dz+1.10]:
+				b.cylinder(Vector3(lr*1.06,1.76,z),Vector3(lr*1.06,3.90,z),.026,ALLOY,14)
+	for lr in [-.76,.76]:
+		var begin:float=anchor+5.42 if head else z0+.22
+		b.block(Vector3(lr,4.10,(begin+z1)*.5),Vector3(.22,.038,z1-begin),Color("#eff1e7"))
 static func cab(b:Builder,front:float,emu:bool):
 	# Distinct desks: ES2G curved wraparound layout, 2TE25KM blue split desk with
 	# two main modules, analog gauge pair and the characteristic open work surface.
@@ -302,7 +389,12 @@ static func cab(b:Builder,front:float,emu:bool):
 			var rear:float=z+absf(xc)*.05+xc*xc*.13
 			var width:float=.36 if absf(xc)<1.0 else .30
 			var bottom:float=console_y+.03;var top:float=console_y+.32
-			b.quad(Vector3(xc-width*.5,bottom,rear-.601),Vector3(xc+width*.5,bottom,rear-.601),Vector3(xc+width*.5,top,rear-.831),Vector3(xc-width*.5,top,rear-.831),Color("#749596"),Vector3(0,.75,.7))
+			b.quad(Vector3(xc-width*.5,bottom,rear-.601),Vector3(xc+width*.5,bottom,rear-.601),Vector3(xc+width*.5,top,rear-.831),Vector3(xc-width*.5,top,rear-.831),Color("#33464c"),Vector3(0,.75,.7))
+			for k in 6:
+				var yy:float=bottom+.045+k*.033
+				var zz:float=rear-.605-(yy-bottom)*.79+.010
+				var bar:float=width*(.32+.36*float((k+int((xc+2.)*9))%3)/2.)
+				b.quad(Vector3(xc-width*.40,yy,zz),Vector3(xc-width*.40+bar,yy,zz),Vector3(xc-width*.40+bar,yy+.010,zz-.007),Vector3(xc-width*.40,yy+.010,zz-.007),Color("#96bdb2") if k%3 else Color("#cfa75b"),Vector3(0,.70,.70))
 			for j in 5:
 				b.cylinder(Vector3(xc-width*.5-.035,bottom+.025+j*.051,rear-.613-j*.04),Vector3(xc-width*.5-.035,bottom+.030+j*.051,rear-.588-j*.04),.015,GOLD if j==0 else ALLOY,10)
 		for x in [-1.18,-.95,-.55,-.39,.06,.24,.71,.94,1.15]:
@@ -315,14 +407,17 @@ static func cab(b:Builder,front:float,emu:bool):
 	else:
 		# Distinct diesel geometry from the manufacturer's photographed console:
 		# narrow left speed display, broad central pale screen, two round right instruments.
-		beveled(b,Vector3(0,console_y-.43,z+.00),Vector3(2.75,.78,.58),.075,INK)
+		beveled(b,Vector3(0,console_y-.43,z+.00),Vector3(2.75,.78,.58),.075,col)
 		beveled(b,Vector3(0,console_y,z+.02),Vector3(2.77,.16,.99),.06,col)
+		for lr in [-1.,1.]:
+			beveled(b,Vector3(lr*1.02,console_y,z+.63),Vector3(.75,.16,.65),.075,col)
+			beveled(b,Vector3(lr*1.06,console_y-.38,z+.51),Vector3(.61,.67,.59),.075,col)
 		for f in [[-.92,.54],[.02,.68],[.96,.68]]:
 			var x:float=f[0];var w:float=f[1]
 			b.quad(Vector3(x-w*.5,console_y+.06,z-.48),Vector3(x+w*.5,console_y+.06,z-.48),Vector3(x+w*.5,console_y+.52,z-.79),Vector3(x-w*.5,console_y+.52,z-.79),INK,Vector3(0,.7,.7))
 		b.quad(Vector3(-1.16,console_y+.11,z-.50),Vector3(-.69,console_y+.11,z-.50),Vector3(-.69,console_y+.46,z-.745),Vector3(-1.16,console_y+.46,z-.745),Color("#303d42"),Vector3(0,.8,.55))
 		b.quad(Vector3(-.26,console_y+.12,z-.505),Vector3(.30,console_y+.12,z-.505),Vector3(.30,console_y+.46,z-.745),Vector3(-.26,console_y+.46,z-.745),Color("#a1b3ad"),Vector3(0,.8,.55))
-		for x in [.77,1.09]:
+		for x in [.67,.97,1.26]:
 			var center:=Vector3(x,console_y+.32,z-.65)
 			b.cylinder(center,center+Vector3(0,.019,.032),.125,ALLOY,28)
 			b.cylinder(center+Vector3(0,.020,.034),center+Vector3(0,.032,.054),.103,Color("#e9e9dc"),28)
@@ -335,6 +430,9 @@ static func cab(b:Builder,front:float,emu:bool):
 		beveled(b,Vector3(-.66,console_y+.095,z+.25),Vector3(.34,.05,.28),.018,INK)
 		b.cylinder(Vector3(-.61,console_y+.11,z+.25),Vector3(-.61,console_y+.33,z+.18),.037,STEEL,14)
 		beveled(b,Vector3(-.61,console_y+.34,z+.18),Vector3(.23,.105,.11),.03,INK)
+		beveled(b,Vector3(.95,console_y+.105,z+.48),Vector3(.46,.065,.37),.02,INK)
+		b.cylinder(Vector3(.95,console_y+.14,z+.48),Vector3(.95,console_y+.27,z+.48),.105,DARK,20)
+		b.cylinder(Vector3(.95,console_y+.27,z+.48),Vector3(.74,console_y+.37,z+.43),.045,Color("#a26a43"),18)
 		for x in [-1.14,-.96,-.31,.53,.73,1.03,1.2]:
 			b.cylinder(Vector3(x,console_y+.09,z+.12),Vector3(x,console_y+.14,z+.12),.043,INK,14)
 		for x in [-1.0,-.83,-.66,-.49]:
@@ -342,7 +440,9 @@ static func cab(b:Builder,front:float,emu:bool):
 	for x in [-.67,.67]:
 		b.cylinder(Vector3(x,1.76 if emu else 1.85,z+1.30),Vector3(x,2.04,z+1.30),.15,STEEL,16)
 		beveled(b,Vector3(x,2.11,z+1.28),Vector3(.48,.16,.52),.055,SEAT if emu else Color("#505d6b"))
-		beveled(b,Vector3(x,2.55,z+1.55),Vector3(.48,.88,.15),.065,SEAT if emu else Color("#505d6b"))
+		beveled(b,Vector3(x,2.48,z+1.55),Vector3(.51,.68,.17),.085,SEAT if emu else Color("#505d6b"))
+		beveled(b,Vector3(x,2.94,z+1.59),Vector3(.39,.25,.19),.065,DARK)
+		for lr in [-1.,1.]:beveled(b,Vector3(x+lr*.211,2.48,z+1.46),Vector3(.095,.58,.17),.026,SEAT if emu else DARK)
 		for lr in [-1.,1.]:beveled(b,Vector3(x+lr*.27,2.38,z+1.26),Vector3(.09,.09,.41),.025,INK)
 	# Rear bulkhead with an actual central opening.
 	var bulk:float=front+(4.10 if emu else 3.40)
@@ -358,6 +458,22 @@ static func underframe(b:Builder,z0:float,z1:float,emu:bool):
 		for side in [-1.,1.]:
 			b.block(Vector3(side*.998,1.08,zz),Vector3(.045,.34,1.12),INK)
 			for k in 5:b.block(Vector3(side*1.027,1.08,zz-.42+k*.21),Vector3(.025,.205,.024),ALLOY)
+static func emu_underframe(b:Builder,anchor:float,z0:float,z1:float,head:bool):
+	beveled(b,Vector3(0,1.43,(z0+z1)*.5),Vector3(2.84,.22,z1-z0),.065,DARK)
+	var units:Array=[[10.95,1.53,.47],[13.17,.77,.48],[16.08,2.7,.58]] if head else [[8.34,1.28,.59],[10.61,1.88,.56],[13.09,1.42,.51],[15.25,1.04,.59],[16.49,.79,.43]]
+	for eq in units:
+		var z:float=anchor+float(eq[0]);var ln:float=eq[1];var h:float=eq[2]
+		beveled(b,Vector3(0,1.12-h*.18,z),Vector3(2.08,h,ln),.055,STEEL)
+		for lr in [-1.,1.]:
+			beveled(b,Vector3(lr*1.065,1.13-h*.18,z),Vector3(.045,h*.78,ln*.88),.018,DARK)
+			for k in floori(ln/.16):b.block(Vector3(lr*1.09,1.13-h*.18,z-ln*.4+k*.14),Vector3(.028,h*.54,.043),ALLOY)
+			for zz in [-ln*.42,ln*.42]:
+				b.block(Vector3(lr*.84,1.37,z+zz),Vector3(.13,.21,.08),STEEL)
+	for lr in [-1.,1.]:
+		var z:float=anchor+(11.25 if head else 16.20)
+		b.cylinder(Vector3(lr*.66,.93,z-.73),Vector3(lr*.66,.93,z+.73),.135,DARK,22)
+		for dz in [-.5,.5]:b.cylinder(Vector3(lr*.66,.93,z+dz-.035),Vector3(lr*.66,.93,z+dz+.035),.149,ALLOY,22,.135)
+		b.cylinder(Vector3(lr*1.13,1.38,z0+.22),Vector3(lr*1.13,1.38,z1-.22),.044,INK,12)
 static func bogie(emu:bool,hopp:bool=false)->ArrayMesh:
 	var key:String="bogie_emu" if emu else "bogie_hopper" if hopp else "bogie_3axle"
 	if saved.has(key):return saved[key]
@@ -368,6 +484,13 @@ static func bogie(emu:bool,hopp:bool=false)->ArrayMesh:
 	var depth:float=(axles[-1]-axles[0])+1.13
 	for side in [-1.,1.]:
 		beveled(b,Vector3(side*.96,y+.22,0),Vector3(.22,.42,depth),.065,INK)
+		if not emu and not hopp:
+			for ax in axles:
+				beveled(b,Vector3(side*.98,y+.30,ax),Vector3(.39,.55,1.08),.105,STEEL)
+				b.cylinder(Vector3(side*1.16,y+.18,ax),Vector3(side*1.21,y+.18,ax),.18,DARK,24)
+			for ax in [-.92,.92]:
+				beveled(b,Vector3(side*.92,y+.52,ax),Vector3(.43,.36,.78),.07,STEEL)
+				b.cylinder(Vector3(side*.93,y+.55,ax-.34),Vector3(side*.93,y+.55,ax+.34),.091,ALLOY,16)
 		beveled(b,Vector3(side*.61,y+.34,0),Vector3(.39,.30,depth-.53),.07,STEEL)
 	for zz in axles:
 		if not hopp:
@@ -398,72 +521,117 @@ static func bogie(emu:bool,hopp:bool=false)->ArrayMesh:
 	var m:=b.finalize(key)
 	saved[key]=m;return m
 static func pantograph(b:Builder,z:float):
-	beveled(b,Vector3(0,4.98,z),Vector3(1.82,.22,2.25),.095,STEEL)
-	for d in [-.52,.52]:
-		for zo in [-.72,.72]:
-			var p:=Vector3(d,5.08,z+zo)
-			b.cylinder(p,p+Vector3.UP*.30,.11,INK,16)
-			for k in 4:b.cylinder(p+Vector3.UP*(.03+k*.067),p+Vector3.UP*(.06+k*.067),.158,ALLOY,16)
-		b.cylinder(Vector3(d,5.25,z-.58),Vector3(d,5.92,z+.48),.047,STEEL,12)
-		b.cylinder(Vector3(d,5.92,z+.48),Vector3(d*.68,6.53,z-.11),.038,INK,12)
-	for dz in [-.08,.08]:b.cylinder(Vector3(-.92,6.56,z+dz),Vector3(.92,6.56,z+dz),.035,INK,12)
+	beveled(b,Vector3(0,4.61,z),Vector3(1.42,.09,2.13),.04,STEEL)
+	for d in [-.48,.48]:
+		for zo in [-.69,.69]:
+			var p:=Vector3(d,4.65,z+zo)
+			b.cylinder(p,p+Vector3.UP*.32,.085,INK,18)
+			for k in 5:b.cylinder(p+Vector3.UP*(.032+k*.054),p+Vector3.UP*(.061+k*.054),.14,ALLOY,18)
+		var lower:=Vector3(d,5.02,z+.63);var joint:=Vector3(d,5.73,z-.95)
+		b.cylinder(lower,joint,.057,RED,16)
+		b.cylinder(Vector3(d,5.03,z+.28),joint+Vector3(0,-.045,.04),.026,STEEL,12)
+		b.cylinder(joint,Vector3(d*.52,6.52,z+.78),.035,RED,14)
+		b.cylinder(joint+Vector3(0,.045,-.12),Vector3(d*.52,6.46,z+.68),.022,STEEL,12)
+		b.cylinder(lower,lower+Vector3(0,.19,-.52),.083,STEEL,14)
+	b.cylinder(Vector3(-.57,5.73,z-.95),Vector3(.57,5.73,z-.95),.065,STEEL,20)
+	for dz in [-.11,.11]:
+		for lr in [-1.,1.]:
+			b.cylinder(Vector3(lr*.94,6.43,z+.78+dz),Vector3(lr*.71,6.55,z+.78+dz),.029,INK,12)
+		b.cylinder(Vector3(-.71,6.55,z+.78+dz),Vector3(.71,6.55,z+.78+dz),.026,INK,12)
+static func clip_poly(poly:Array,plane:Callable)->Array:
+	var result:Array=[]
+	if poly.is_empty():return result
+	for i in poly.size():
+		var a:Vector3=poly[i];var c:Vector3=poly[(i+1)%poly.size()]
+		var ea:float=plane.call(a);var ec:float=plane.call(c)
+		if ea>=0.:result.append(a)
+		if (ea>=0.)!=(ec>=0.):result.append(a.lerp(c,ea/(ea-ec)))
+	return result
+static func door_ribbon(b:Builder,doors:Array,w:float):
+	# The owner photograph shows a diagonal red ribbon, shifted left at roof
+	# height and right near the sill. Clip only actual opaque skin triangles;
+	# never paste color over a window aperture or use a rectangular sprite.
+	var count:=b.vertices.size()
+	for i in range(0,count,3):
+		if b.colors[i]!=SILVER:continue
+		var p:Array=[b.vertices[i],b.vertices[i+1],b.vertices[i+2]]
+		var lr:=signf(p[0].x)
+		if absf(absf(p[0].x)-w)>.0005 or absf(p[1].x-p[0].x)>.0005 or absf(p[2].x-p[0].x)>.0005:continue
+		var low:float=minf(p[0].z,minf(p[1].z,p[2].z));var high:float=maxf(p[0].z,maxf(p[1].z,p[2].z))
+		for d in doors:
+			if low>d+3. or high<d-3.:continue
+			for k in 14:
+				var f0:=k/14.;var f1:float=(k+1)/14.
+				var y0:=lerpf(1.94,4.18,f0);var y1:=lerpf(1.94,4.18,f1)
+				var s0:float=f0*f0*(3.-2.*f0);var s1:float=f1*f1*(3.-2.*f1)
+				var z0:float=d-1.01-1.65*s0;var z1:float=d-1.01-1.65*s1
+				var right0:float=d+1.01+1.65*(1.-s0);var right1:float=d+1.01+1.65*(1.-s1)
+				var a:=clip_poly(p,func(v:Vector3)->float:return v.y-y0)
+				a=clip_poly(a,func(v:Vector3)->float:return y1-v.y)
+				a=clip_poly(a,func(v:Vector3)->float:return v.z-lerpf(z0,z1,(v.y-y0)/(y1-y0)))
+				a=clip_poly(a,func(v:Vector3)->float:return lerpf(right0,right1,(v.y-y0)/(y1-y0))-v.z)
+				if a.size()>=3:
+					for j in range(1,a.size()-1):
+						b.tri(a[0]+Vector3(lr*.009,0,0),a[j]+Vector3(lr*.009,0,0),a[j+1]+Vector3(lr*.009,0,0),RED,Vector3(lr,0,0))
 static func emu_car(axis_len:float,head:bool,panto:bool)->Dictionary:
 	var label:String="ES2G_head" if head else "ES2G_panto" if panto else "ES2G_middle"
 	if saved.has(label):return saved[label]
 	var b:=Builder.new();var g:=Builder.new();var interior:=Builder.new()
-	var z0:float=-axis_len*.5+.29;var z1:float=axis_len*.5-.29
-	var nose_end:float=z0+2.60 if head else z0
-	var shell_start:float=nose_end
+	var anchor:float=-axis_len*.5
+	var z0:float=anchor+.29;var z1:float=-anchor-.29
+	var shell_start:float=z0+2.72 if head else z0
 	var w:float=1.74
-	# Structural side panel runs and two real end/near-end door portals per side.
-	var doors:Array=[z0+5.25 if head else z0+4.35,z1-4.34]
-	beveled(b,Vector3(0,1.65,(shell_start+z1)*.5),Vector3(3.38,.22,z1-shell_start),.075,FLOOR)
-	underframe(b,shell_start,z1,true)
-	roof_arch(b,shell_start,z1,w,4.23,4.93,ROOF)
+	# These centre offsets come from the supplied head/trailer side and seating plans.
+	var doors:Array=[anchor+9.03,anchor+19.62] if head else [anchor+6.55,anchor+18.22]
+	beveled(b,Vector3(0,1.62,(shell_start+z1)*.5),Vector3(3.38,.26,z1-shell_start),.075,DARK)
+	emu_underframe(b,anchor,shell_start,z1,head)
+	roof_arch(b,z0+5.94 if head else shell_start,z1,w,4.18,4.50,ROOF_DARK)
 	for side in [-1,1]:
-		var sections:Array=[[shell_start,doors[0]-1.01],[doors[0]+1.01,doors[1]-1.01],[doors[1]+1.01,z1]]
+		var start:float=shell_start
+		if head:
+			# Driver side window, narrow cab access door, then two visible rows of salon seats.
+			window(b,g,side,w,start,anchor+4.87,1.72,4.18,2.94,3.94,RED,.96)
+			side_quad(b,side,w,anchor+4.87,anchor+5.47,1.72,4.18,SILVER)
+			side_quad(b,side,w+.011,anchor+4.89,anchor+5.43,1.84,3.92,DARK)
+			side_quad(b,side,w+.020,anchor+4.92,anchor+5.40,1.88,3.88,SILVER)
+			start=anchor+5.47
+		var sections:Array=[[start,doors[0]-1.01,1 if head else 2],[doors[0]+1.01,doors[1]-1.01,4 if head else 4],[doors[1]+1.01,z1,2]]
 		for section in sections:
-			var start:float=section[0];var end:float=section[1]
-			if head and start<z0+5.0:
-				window(b,g,side,w,start,end,1.63,4.23,2.77,3.60,TEAL,maxf(.32,(end-start)*.42))
-				continue
-			var n:=maxi(1,floori((end-start)/2.0))
+			var a:float=section[0];var e:float=section[1];var n:int=section[2]
 			for j in n:
-				var za:float=lerpf(start,end,j/float(n));var zb:float=lerpf(start,end,(j+1)/float(n))
-				window(b,g,side,w,za,zb,1.63,4.23,2.44,3.57,BODY,minf(1.82,(zb-za)*.79))
-			side_quad(b,side,w+.004,start,end,1.67,1.86,TEAL)
-			side_quad(b,side,w+.006,start,end,4.11,4.18,TEAL)
-			side_quad(b,side,w+.007,start,end,1.91,1.96,GOLD)
+				var za:float=lerpf(a,e,j/float(n));var zb:float=lerpf(a,e,(j+1)/float(n))
+				window(b,g,side,w,za,zb,1.72,4.18,2.61,3.71,SILVER,(zb-za)*.86)
+			side_quad(b,side,w+.004,a,e,1.72,1.94,DARK)
 		for dz in doors:
-			side_quad(b,side,w,dz-1.01,dz+1.01,1.63,1.76,TEAL)
-			side_quad(b,side,w,dz-1.01,dz+1.01,3.86,4.23,TEAL)
-			side_quad(b,side,w,dz-1.01,dz-.73,1.76,3.86,TEAL)
-			side_quad(b,side,w,dz+.73,dz+1.01,1.76,3.86,TEAL)
-			# Deep door reveal frame and lower step.
+			side_quad(b,side,w,dz-1.01,dz+1.01,1.72,1.77,DARK)
+			side_quad(b,side,w,dz-1.01,dz+1.01,3.86,4.18,RED)
+			side_quad(b,side,w,dz-1.01,dz-.73,1.76,3.86,RED)
+			side_quad(b,side,w,dz+.73,dz+1.01,1.76,3.86,RED)
 			b.block(Vector3(side*(w-.063),2.82,dz-.736),Vector3(.17,2.12,.045),RUBBER)
 			b.block(Vector3(side*(w-.063),2.82,dz+.736),Vector3(.17,2.12,.045),RUBBER)
-			beveled(b,Vector3(side*1.55,1.57,dz),Vector3(.36,.13,1.48),.03,ALLOY)
+			beveled(b,Vector3(side*1.55,1.67,dz),Vector3(.36,.13,1.48),.03,ALLOY)
 			b.block(Vector3(side*(w-.20),3.93,dz),Vector3(.26,.13,1.58),WALL)
-	# Fill end wall around a passage, never a solid cube across the vestibule.
+	door_ribbon(b,doors,w)
+	# Inter-car vestibule, real aperture and dark gangway bellows.
 	for z in ([z1] if head else [z0,z1]):
-		for side in [-1.,1.]:
-			b.block(Vector3(side*1.18,2.75,z),Vector3(1.09,2.29,.14),BODY)
-		b.block(Vector3(0,4.02,z),Vector3(3.4,.38,.16),BODY)
+		for side in [-1.,1.]:b.block(Vector3(side*1.18,2.75,z),Vector3(1.09,2.29,.14),RED)
+		b.block(Vector3(0,4.02,z),Vector3(3.4,.38,.16),SILVER)
 		endgangway(b,z,.64,1.76,3.79)
-	for j in range(3):
-		var zz:float=z0+5.8+j*6.4
-		if zz>z1-2:continue
-		beveled(b,Vector3(0,4.98,zz),Vector3(2.18,.42,3.25),.145,ROOF)
-		for k in 18:b.block(Vector3(0,5.198,zz-1.13+k*.125),Vector3(1.52,.025,.048),STEEL)
-	if panto:pantograph(b,z0+4.4)
+	var equipment:Array=[[10.65,1.62],[15.85,4.85],[23.36,3.37]] if head else [[5.72,1.65],[11.28,5.08],[15.39,1.74]]
+	for eq in equipment:
+		var zz:float=anchor+float(eq[0]);var ln:float=eq[1]
+		beveled(b,Vector3(0,4.82,zz),Vector3(2.13,.59,ln),.115,ROOF_DARK)
+		for side in [-1.,1.]:
+			for k in floori(ln/.145):
+				b.block(Vector3(side*1.067,4.87,zz-ln*.45+k*.13),Vector3(.027,.27,.078),INK)
+	if panto:pantograph(b,anchor+20.20)
 	if head:
 		head_face(b,g,z0,true)
 		cab(interior,z0,true)
-
-	seats(interior,head,z0+6.85 if head else z0+.72,z1-.72,doors)
+	seats(interior,head,z0,z1,doors)
 	var mesh=b.finalize(label)
 	var glazed=g.finalize(label+"_glass",true)
-	var entry={"mesh":mesh,"glass":glazed,"interior":interior.finalize(label+"_interior"),"doors":doors,"bogie":9.0 if head else 8.95}
+	var entry={"mesh":mesh,"glass":glazed,"interior":interior.finalize(label+"_interior"),"doors":doors,"bogie":9.09 if head else 9.015,"bogie_shift":.6545 if head else -.015}
 	saved[label]=entry
 	return entry
 static func door_leaf()->Dictionary:
@@ -471,7 +639,7 @@ static func door_leaf()->Dictionary:
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var g:=Builder.new()
 	for side in [-1,1]:
-		window(b,g,side,.058,-.359,.359,-1.04,1.04,-.05,.77,TEAL,.49)
+		window(b,g,side,.058,-.359,.359,-1.04,1.04,-.40,.86,RED,.51)
 		beveled(b,Vector3(side*.067,-.12,.23),Vector3(.025,.185,.045),.009,ALLOY)
 	b.block(Vector3(0,-1.02,0),Vector3(.116,.055,.72),INK)
 	var m={"mesh":b.finalize(key),"glass":g.finalize(key+"_glass",true)}
@@ -480,47 +648,88 @@ static func diesel()->Dictionary:
 	var key:="2TE25KM_section"
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var g:=Builder.new();var interior:=Builder.new()
-	var z0:float=-9.73;var z1:float=9.73;var w:float=1.475
-	underframe(b,z0+.35,z1,false)
-	beveled(b,Vector3(0,1.58,0),Vector3(3.12,.34,19.35),.11,BAND)
-	beveled(b,Vector3(0,.96,.6),Vector3(2.48,.65,4.42),.13,STEEL)
-	for x in [-1.11,1.11]:
-		b.cylinder(Vector3(x,.92,-2.62),Vector3(x,.92,-1.12),.20,INK,22)
-	var s:float=z0+2.1
-	roof_arch(b,s,z1,w,4.65,5.24,ROOF)
+	var z0:float=-9.73;var z1:float=9.73;var w:float=1.56
+	# Main sill and fuel tank, proportioned to the actual section drawing.
+	beveled(b,Vector3(0,1.52,0),Vector3(3.12,.34,19.35),.095,DARK)
+	beveled(b,Vector3(0,.96,.15),Vector3(2.42,.66,4.35),.085,STEEL)
+	for lr in [-1.,1.]:
+		for z in [-2.20,-1.30,1.50,2.1]:
+			b.cylinder(Vector3(lr*1.01,1.06,z),Vector3(lr*1.27,1.06,z),.096,INK,18)
+		for z in [-3.1,3.05]:
+			beveled(b,Vector3(lr*.89,1.05,z),Vector3(.51,.46,1.02),.06,STEEL)
+	var start:float=z0+1.76
+	# Angular roof section: the actual cross-elevation is a broad flat ridge flanked
+	# by shallow chamfer panels then the near-vertical shoulder, not a barrel roof.
+	var roof:Array=[Vector2(-1.56,4.43),Vector2(-1.40,4.80),Vector2(-1.04,5.12),Vector2(-.76,5.20),Vector2(.76,5.20),Vector2(1.04,5.12),Vector2(1.40,4.80),Vector2(1.56,4.43)]
+	for k in range(roof.size()-1):
+		var a:Vector2=roof[k];var c:Vector2=roof[k+1]
+		b.quad(Vector3(a.x,a.y,start),Vector3(c.x,c.y,start),Vector3(c.x,c.y,z1),Vector3(a.x,a.y,z1),ROOF_DARK,Vector3(0,1.,0.))
 	for side in [-1,1]:
-		window(b,g,side,w,s,z0+3.45,1.72,4.65,3.20,4.25,TEAL,.94)
-		# The machine room side is corrugated, with distinct half-height doors and vent banks.
-		side_quad(b,side,w,z0+3.45,z1,1.72,4.65,BODY)
-		side_quad(b,side,w+.004,z0+3.45,z1,1.77,2.08,BAND)
-		side_quad(b,side,w+.006,z0+3.45,z1,2.08,2.15,GOLD)
-		for j in 9:
-			b.block(Vector3(side*(w+.025),2.19+j*.155,(z0+3.45+z1)*.5),Vector3(.064,.062,z1-(z0+3.45)-.21),ALLOY)
-		for zz in [z0+4.5,-1.85,1.95,5.96,8.35]:
-			beveled(b,Vector3(side*(w+.018),3.84,zz),Vector3(.10,1.27,1.26 if zz<5 else 1.98),.04,INK)
-			for k in 11:
-				b.block(Vector3(side*(w+.058),3.30+k*.092,zz),Vector3(.045,.036,1.12 if zz<5 else 1.85),STEEL)
-		# Cab step and real 3D grab rails.
-		for zz in [z0+3.36,z1-.56]:
-			for k in 4:b.block(Vector3(side*1.39,.61+k*.237,zz),Vector3(.30,.055,.44),ALLOY)
+		window(b,g,side,w,start,z0+3.06,1.69,4.43,3.36,4.07,RED,.96)
+		# Cab service door and actual inboard step well (not merely a painted outline).
+		var dz:float=z0+3.70
+		side_quad(b,side,w,z0+3.06,z0+4.28,1.69,4.43,RED)
+		beveled(b,Vector3(side*(w+.013),2.95,dz),Vector3(.046,2.40,.77),.022,DARK)
+		beveled(b,Vector3(side*(w+.042),2.96,dz),Vector3(.047,2.29,.70),.021,RED)
+		beveled(b,Vector3(side*(w+.073),2.84,dz+.24),Vector3(.036,.16,.045),.009,ALLOY)
+		# Gray flank with the actual diagonal red section boundary and thin red roof stripe.
+		side_quad(b,side,w,z0+4.28,z1,1.69,4.43,SILVER)
+		var a:float=z0+4.28
+		b.quad(Vector3(side*(w+.006),1.85,a),Vector3(side*(w+.006),1.85,z0+4.66),Vector3(side*(w+.006),4.43,z0+6.84),Vector3(side*(w+.006),4.43,a),RED,Vector3(side,0,0))
+		side_quad(b,side,w+.012,a,z1,4.20,4.36,RED)
+		side_quad(b,side,w+.013,start,z1,1.70,1.89,DARK)
+		side_quad(b,side,w+.015,start,z1,1.89,2.14,MASK)
+		# Longitudinal corrugation, interrupted by separate machine-room access panels.
+		for zz in [z0+5.25,z0+7.82,z0+10.20,z0+12.65,z0+14.28]:
+			for k in 10:
+				var y:=2.22+k*.164
+				var col:=ROOF_DARK if y>3.76 else MASK
+				b.block(Vector3(side*(w+.025),y,zz),Vector3(.044,.045,2.08 if zz<4.0 else 1.09),col)
+			b.block(Vector3(side*(w+.026),3.12,zz-1.11),Vector3(.033,2.06,.035),DARK)
+		for zz in [z0+10.95,z0+12.27,z0+13.62]:
+			beveled(b,Vector3(side*(w+.028),3.84,zz),Vector3(.047,.45,.83),.065,INK)
+			beveled(b,Vector3(side*(w+.054),3.84,zz),Vector3(.025,.35,.72),.04,Color("#62717a"))
+		# Two rear radiator banks; distinct vertical deep fins in a dark aperture.
+		for zz in [z0+16.47,z0+18.28]:
+			beveled(b,Vector3(side*(w+.008),3.22,zz),Vector3(.028,1.91,1.76),.027,INK)
+			for k in 22:b.block(Vector3(side*(w+.030),3.20,zz-.80+k*.076),Vector3(.045,1.77,.035),STEEL)
+			for y in [2.28,4.16]:b.block(Vector3(side*(w+.032),y,zz),Vector3(.045,.065,1.77),MASK)
+		# Cab access and inward-end grab rails, foot treads and mirror bracket.
+		for zz in [dz,z1-.56]:
+			for k in 4:b.block(Vector3(side*1.39,.61+k*.237,zz),Vector3(.32,.058,.44),ALLOY)
 			for d in [-.32,.32]:
-				b.cylinder(Vector3(side*(w+.052),1.25,zz+d),Vector3(side*(w+.052),3.06,zz+d),.025,GOLD,14)
-		for zz in [z0+3.53,z1-.5]:b.block(Vector3(side*(w+.022),3.17,zz),Vector3(.052,1.87,.041),INK)
-	# Four raised roof sections and recognizable cooling arrays.
-	for zz in [-5.0,-1.75,2.6,6.95]:
-		beveled(b,Vector3(0,5.04,zz),Vector3(2.08,.60,2.42),.16,ROOF)
-		for lr in [-.53,.53]:
-			b.cylinder(Vector3(lr,5.335,zz),Vector3(lr,5.39,zz),.42,INK,28,.32)
+				b.cylinder(Vector3(side*(w+.048),1.24,zz+d),Vector3(side*(w+.048),3.04,zz+d),.025,STEEL,14)
+		b.cylinder(Vector3(side*1.52,3.56,start+.13),Vector3(side*1.76,3.59,start+.02),.033,DARK,12)
+		beveled(b,Vector3(side*1.77,3.62,start+.02),Vector3(.09,.29,.17),.035,INK)
+		# Segmental roof vent panels follow the sloping real roof instead of horizontal boxes.
+		for zz in [z0+4.74,z0+6.82,z0+9.35,z0+12.1]:
+			b.quad(Vector3(side*1.44,4.75,zz-.85),Vector3(side*1.44,4.75,zz+.85),Vector3(side*1.04,5.135,zz+.85),Vector3(side*1.04,5.135,zz-.85),INK,Vector3(side,.5,0))
 			for k in 12:
-				var a:float=TAU*k/12.
-				var p:=Vector3(lr+.10*cos(a),5.37,zz+.10*sin(a))
-				var q:=Vector3(lr+.34*cos(a+.3),5.37,zz+.34*sin(a+.3))
-				b.cylinder(p,q,.038,STEEL,8)
+				var z:float=zz-.75+k*.135
+				b.cylinder(Vector3(side*1.44,4.76,z),Vector3(side*1.04,5.145,z),.022,STEEL,10)
+	# Four cooling fan discs are confined to the aft pair of roof panels per roof plan.
+	for zz in [6.8,8.48]:
+		for lr in [-.49,.49]:
+			b.cylinder(Vector3(lr,5.205,zz),Vector3(lr,5.274,zz),.465,INK,32,.401)
+			b.cylinder(Vector3(lr,5.207,zz),Vector3(lr,5.226,zz),.398,DARK,32)
+			for k in 11:
+				var a:float=TAU*k/11.
+				var p:=Vector3(lr+.075*cos(a),5.231,zz+.075*sin(a))
+				var q:=Vector3(lr+.36*cos(a+.29),5.231,zz+.36*sin(a+.29))
+				b.cylinder(p,q,.034,STEEL,10)
+			b.cylinder(Vector3(lr,5.23,zz),Vector3(lr,5.26,zz),.095,ALLOY,20)
 	head_face(b,g,z0,false)
 	cab(interior,z0,false)
-	for lr in [-1.,1.]:b.block(Vector3(lr*1.05,3.16,z1),Vector3(.92,2.74,.19),BODY)
+	# Inward end with a gangway, side plates and actual equipment below it.
+	for lr in [-1.,1.]:
+		b.block(Vector3(lr*1.08,3.0,z1),Vector3(.94,2.93,.19),SILVER)
+		b.block(Vector3(lr*1.36,1.53,z1-.10),Vector3(.28,.11,.44),DARK)
+		for k in 3:b.block(Vector3(lr*1.20,.57+k*.26,z1),Vector3(.27,.055,.34),ALLOY)
 	endgangway(b,z1,.62,1.78,3.95)
-	b.block(Vector3(0,4.61,z1),Vector3(2.95,.65,.16),ROOF)
+	b.block(Vector3(0,4.27,z1),Vector3(3.08,.64,.16),SILVER)
+	for k in range(roof.size()-1):
+		var a:Vector2=roof[k];var c:Vector2=roof[k+1]
+		b.quad(Vector3(a.x,a.y,z1),Vector3(c.x,c.y,z1),Vector3(c.x,4.42,z1),Vector3(a.x,4.42,z1),ROOF_DARK,Vector3.BACK)
 	beveled(b,Vector3(0,RAIL_Y+1.06,9.78),Vector3(.55,.28,.40),.05,INK)
 	var entry={"mesh":b.finalize(key),"glass":g.finalize(key+"_glass",true),"interior":interior.finalize(key+"_interior"),"doors":[],"bogie":5.25}
 	saved[key]=entry;return entry

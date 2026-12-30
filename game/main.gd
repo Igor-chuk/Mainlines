@@ -6,7 +6,7 @@ const Geom=preload("res://geometry.gd")
 const ControlPanel=preload("res://panel.gd")
 const NAMES=["Северная","Литейная","Озёрная"]
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.2.0-geometry-alpha1"
+const BLOCK="0.2.1-geometry-alpha2"
 var yard
 var panel
 var cam:Camera3D
@@ -239,7 +239,7 @@ func _key(k:int):
 		KEY_S:Rail.q(3,Rail.q(103,current)-1)
 		KEY_D:Rail.q(4,Rail.q(104,current)+1)
 		KEY_A:Rail.q(4,Rail.q(104,current)-1)
-		KEY_SPACE:Rail.q(3,0);Rail.q(4,7)
+		KEY_SPACE:Rail.q(36)
 		KEY_Y:
 			if Rail.q(9):panel.notice("Подтверждено. Поставь ручку тормоза в положение 5, затем отпусти")
 			else:panel.notice("Подтверждение после полной остановки")
@@ -274,10 +274,12 @@ func _access():
 	if role=="driver":panel.notice("Сначала F: передать кабину ИИ");return
 	if role=="platform":
 		for i in 3:
-			if Rail.q(113,i)!=platform or Rail.q(102,i)>80:continue
+			if Rail.q(155,i)!=platform or Rail.q(102,i)>80:continue
 			if Rail.q(107,i)==0 and not Rail.q(105,i):continue
 			var side:=_open_side(i,platform)
 			if side*walk_l<=0.:continue
+			var edge:=9.83 if side>0. else -1.83
+			if absf(walk_l-edge)>2.0:continue
 			var h:float=Rail.q(100,i)*.001
 			var along:float=fposmod(h-walk_s,Rail.q(14)*.001)
 			if Rail.q(107,i)==1:
@@ -285,18 +287,19 @@ func _access():
 					current=i;role="passenger";inside=2.8;inside_l=.3;outside=false;yaw_look=0.;panel.notice("Ты в кабине грузового");return
 				continue
 			if along>Rail.q(122,i)*.001:continue
-			for d in fleet[i].door_stops:
-				var door:float=d
-				if absf(along-door)<2.3:
+			for idx in 10:
+				var door:=float(Rail.q(33,idx))*.001
+				if fleet[i].door_is_open(idx) and absf(along-door)<2.3:
 					current=i;role="passenger";inside=door;inside_l=side*.45;outside=false;yaw_look=0.;panel.notice("Ты в салоне");return
 		panel.notice("Подойди к открытой двери стоящей электрички")
 	elif role=="passenger":
-		var k:int=Rail.q(113,current)
+		var k:int=Rail.q(155,current)
 		if k<0 or Rail.q(102,current)>80 or (not Rail.q(105,current) and Rail.q(107,current)==0):
 			panel.notice("Выход только на остановке при открытых дверях");return
 		var ok:bool=Rail.q(107,current)==1 and inside<=8.
-		for door in fleet[current].door_stops:
-			if absf(inside-door)<2.3:ok=true
+		if Rail.q(107,current)==0:
+			for idx in 10:
+				if fleet[current].door_is_open(idx) and absf(inside-float(Rail.q(33,idx))*.001)<2.3:ok=true
 		if not ok:panel.notice("Подойди к двери вагона");return
 		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
 		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k])
@@ -362,7 +365,7 @@ func _update_cam(alpha:float):
 	elif role=="passenger":
 		s-=inside;lateral=inside_l;y=3.31;b=Rail.basis_at(s,side)
 	else:
-		s-=3.57 if Rail.q(107,current)==0 else 2.95;y=3.31 if Rail.q(107,current)==0 else 3.59;lateral=.67;b=Rail.basis_at(s,side)
+		s-=3.57 if Rail.q(107,current)==0 else 2.95;y=3.31 if Rail.q(107,current)==0 else 3.59;lateral=.67 if Rail.q(107,current)==0 else .58;b=Rail.basis_at(s,side)
 	if role=="platform":
 		cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
 		return
@@ -421,6 +424,7 @@ func _ui(dt):
 	if role=="driver" and v>Rail.q(118,current)*.0036+1.:line+="   •   ПРЕВЫШЕНИЕ"
 	if role=="driver" and Rail.q(105,current):text="O закрыть двери, A отпустить тормоз, W добавить тягу\nF1 управление  ·  Esc пауза"
 	if role=="passenger":text="WASD по салону  ·  E выход на остановке\nF кабина в голове состава  ·  V вид"
+	if Rail.q(157,current):line="ЭКСТРЕННОЕ ТОРМОЖЕНИЕ";text="Тяга отключена до полной остановки"
 	var safety:int=Rail.q(126,current)
 	if safety!=0:
 		line=["","КРАСНЫЙ / автоматическое торможение","СТОП / требуется подтверждение Y","СТОП / установить тормоз D ≥ 5","СТОП / отпустить тормоз A до нуля","Ожидание свободного блока / отпуск","КОНТАКТ / начать новый рейс"][safety]
@@ -508,7 +512,9 @@ func _dump_geometry():
 		for car in t.body_frames:
 			var trans:Transform3D=car.global_transform
 			poses.append({"p":[trans.origin.x,trans.origin.y,trans.origin.z],"cols":[[trans.basis.x.x,trans.basis.x.y,trans.basis.x.z],[trans.basis.y.x,trans.basis.y.y,trans.basis.y.z],[trans.basis.z.x,trans.basis.z.y,trans.basis.z.z]]})
-		trains.append({"kind":t.kind,"lengths":t.lengths,"backs":t.backs,"doors":t.door_stops,"bogies":t.bogies.size(),"body_transforms":poses})
+		var pivots:Array=[]
+		for b in t.bogies:pivots.append(float(b.back))
+		trains.append({"kind":t.kind,"lengths":t.lengths,"backs":t.backs,"doors":t.door_stops,"bogies":t.bogies.size(),"bogie_offsets":pivots,"body_transforms":poses})
 	var station:Array=[]
 	for id in yard.audit_buffers:
 		if id not in [0,1,2]:continue

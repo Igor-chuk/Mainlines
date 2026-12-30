@@ -19,6 +19,13 @@ func key(k:int):
 		var ev:=InputEventKey.new()
 		ev.keycode=k;ev.physical_keycode=k;ev.pressed=down
 		app.get_viewport().push_input(ev,true)
+func hold(k:int,n:int):
+	for down in [true]:
+		var e:=InputEventKey.new();e.keycode=k;e.physical_keycode=k;e.pressed=down
+		Input.parse_input_event(e)
+	await frame(n)
+	var e:=InputEventKey.new();e.keycode=k;e.physical_keycode=k;e.pressed=false
+	Input.parse_input_event(e)
 func click_index(idx:int):
 	await app.get_tree().process_frame
 	var b:Button=app.panel.choices.get_child(idx)
@@ -55,6 +62,40 @@ func run(scene):
 	var tick:=Rail.q(20)
 	await frame(24);ck(tick==Rail.q(20),"pause halts model")
 	key(KEY_ESCAPE);await frame(5);ck(not app.paused_local and Rail.q(20)>tick,"resume")
+	# Reproduce the reported door failure via ordinary menu, controls, real movement and stop.
+	key(KEY_ESCAPE);await click_prefix("Сначала");await settle()
+	for _i in 7:key(KEY_A)
+	for _i in 8:key(KEY_W)
+	key(KEY_O)
+	for _i in 700:
+		if Rail.q(114,0)>=4200:break
+		await frame(1)
+	key(KEY_SPACE)
+	for _i in 700:
+		if Rail.q(102,0)==0:break
+		await frame(1)
+	var offset_m:float=Rail.q(114,0)*.001
+	ck(offset_m>7. and offset_m<14. and Rail.q(113,0)==-1 and Rail.q(155,0)==0,"actual arrival offset beyond exact stop marker")
+	key(KEY_A);key(KEY_O)
+	ck(Rail.q(105,0)==1,"reopen at offset while beside platform")
+	await frame(60)
+	var on_side:=true;var off_side:=true
+	for d in app.fleet[0].doors:
+		if d.lr<0.:on_side=on_side and absf(d.obj.position.z-d.base)>.72
+		else:off_side=off_side and absf(d.obj.position.z-d.base)<.001
+	ck(on_side and off_side and Rail.q(159,0)==0,"actual visible leaf travel only on platform side")
+	key(KEY_F)
+	ck(app.role=="passenger","handover at offset with doors open")
+	var from:float=app.inside
+	await hold(KEY_S,185)
+	print("OFFSET_PLATFORM ",offset_m," m; walking ",from," to ",app.inside)
+	ck(absf(app.inside-float(Rail.q(33,0))*.001)<2.3,"walk inside from cab to relocated doorway")
+	key(KEY_E);ck(app.role=="platform","alight at offset")
+	var old_l:float=app.walk_l
+	app.walk_l=3.6;key(KEY_E);ck(app.role=="platform","wrong side cannot board")
+	app.walk_l=old_l;key(KEY_E);ck(app.role=="passenger","board with E at offset")
+	await frame(400)
+	ck(Rail.q(105,0)==0 and Rail.q(159,0)==0,"AI dwell closes leaves after handover")
 	key(KEY_ESCAPE);await click_prefix("04");await settle()
 	ck(app.role=="platform","walk from menu")
 	var mark:float=Rail.q(15,0)*.001

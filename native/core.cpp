@@ -34,6 +34,12 @@ constexpr double FR_CARS[]={20.,20.,14.6,14.6,14.6,14.6,14.6};
 int car_count(int kind){return kind?7:5;}
 double unit_length(int kind,int j){return kind?FR_CARS[j]:ES_CARS[j];}
 double unit_back(int kind,int j){double s=unit_length(kind,j)*.5;for(int k=0;k<j;k++)s+=unit_length(kind,k);return s;}
+// Door centre from the outer coupling axis or the start of an intermediate unit.
+// Shared by visual stock and authority; door index increases in running direction.
+constexpr double HEAD_DOORS[]={9.03,19.62}, MID_DOORS[]={6.55,18.22};
+double door_back(int n){int j=n/2,k=n%2;double len=ES_CARS[j],base=unit_back(0,j)-len*.5;
+ return base+(j==0?HEAD_DOORS[k]:j==4?len-HEAD_DOORS[1-k]:MID_DOORS[k]);}
+
 
 constexpr double NTL[9]={0,.025,.07,.14,.24,.39,.57,.78,1.};
 double curve_acc(double k){return 9.81*.90*std::abs(k);}
@@ -51,13 +57,27 @@ double rated_force(int kind,int notch,double v){
 enum Safety:int {NORMAL=0,TRIPPED=1,AWAIT_ACK=2,AWAIT_SET=3,AWAIT_RELEASE=4,WAIT_CLEAR=5,COLLISION=6};
 struct Train{double s=0,prev=0,v=0,prev_v=0,mass=0,len=0,acc=0,pressure=0,odo=0;
  int kind=0,traction=0,brake=0,target=0,served=0,missed=0,last_grade=0,lap=0,safety=NORMAL;
- double motor=0,trip_odo=0,trip_speed=0,trip_stop_distance=0;
+ double motor=0,trip_odo=0,trip_speed=0,trip_stop_distance=0;bool manual_emergency=false;int door_mask=0,door_motion=0,door_position=0;
  std::array<double,NC> tilt{},prev_tilt{},tilt_rate{};
  bool ai=true,doors=false,side=false,scheduled=true,atstop=false;int dwell=0;int64_t due=0,depart=0,late_ticks=0;};
-struct Sim{std::array<Train,N> tr{};int64_t tick=0;int driver=-1,weather=0,route=0,refused=0,emergency=0,conflicts=0;int owner[2*NB]{};};
+struct Sim{std::array<Train,N> tr{};int64_t tick=0;int driver=-1,weather=0,route=0,refused=0,emergency=0,conflicts=0;int owner[2*NB]{};int collisions=0;};
 Sim sim;
 constexpr int D=300;
 int st_here(const Train&t){for(int j=0;j<3;j++){double e=std::fabs(wrap(t.s-stations[j]+.5*L)-.5*L);if(e<=7.)return j;}return -1;}
+double signed_gap(double from,double to){return wrap(to-from+.5*L)-.5*L;}
+int platform_for(const Train&t){
+ for(int j=0;j<3;j++){
+   // On the branch the middle station has a platform on its outside.
+   if(j==1 && t.side && offset(stations[j])<7.9)continue;
+   if(t.kind){double a=signed_gap(stations[j],t.s-3.0);if(a>=-145.&&a<=29.)return j;}
+   else for(int n=0;n<10;n++){double a=signed_gap(stations[j],t.s-door_back(n));if(a>=-145.&&a<=29.)return j;}
+ }return -1;
+}
+int platform_mask(const Train&t){int p=platform_for(t);if(p<0||t.kind)return 0;int mask=0;
+ for(int n=0;n<10;n++){double a=signed_gap(stations[p],t.s-door_back(n));
+   if(a>=-145.&&a<=29.)mask|=1<<n;}return mask;}
+void close_doors(Train&t){if(t.doors)t.door_motion=t.door_position;t.doors=false;t.door_mask=0;}
+bool open_doors(Train&t){if(t.kind||t.v>.08)return false;t.door_mask=platform_mask(t);t.doors=t.door_mask!=0;if(t.doors)t.door_motion=54-t.door_position;return t.doors;}
 void occupy(){
  std::fill(std::begin(sim.owner),std::end(sim.owner),-1);
  for(int i=0;i<N;i++){const auto&t=sim.tr[i];for(double d=0;d<t.len+4;d+=3){int k=key(t.s-std::min(d,t.len),t.side);if(sim.owner[k]!=-1&&sim.owner[k]!=i)sim.conflicts++;sim.owner[k]=i;}}
@@ -104,22 +124,45 @@ void body_suspension(Train&t){
 int nearest_next(double s){int j=0;for(int k=1;k<3;k++)if(gap(s,stations[k])<gap(s,stations[j]))j=k;return j;}
 double limit(const Train&t){int b=blk(t.s);if(b>=4&&b<9&&t.side)return t.kind?12.:13.;if((b>=10&&b<=15)||(b>=26))return t.kind?15.:20.;return t.kind?17.:25.;}
 int64_t leg_ticks(const Train&t,int from,int to){return std::llround((gap(stations[from],stations[to])/(t.kind?10.7:14.5)+(t.kind?22.:18.))*60.);}
-void reset(){sim=Sim{};for(int i=0;i<N;i++){auto&t=sim.tr[i];t.kind=i==1;t.mass=t.kind?613000.:260200.;t.len=t.kind?113.:126.462;t.s=i==0?stations[0]:i==1?stations[1]:stations[2];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;t.doors=!t.kind;t.target=(i+1)%3;t.last_grade=i;t.due=t.depart+leg_ticks(t,i,t.target);}occupy();}
+void reset(){sim=Sim{};for(int i=0;i<N;i++){auto&t=sim.tr[i];t.kind=i==1;t.mass=t.kind?613000.:260200.;t.len=t.kind?113.:126.462;t.s=i==0?stations[0]:i==1?stations[1]:stations[2];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;if(!t.kind)open_doors(t);t.door_position=t.doors?54:0;t.door_motion=0;t.target=(i+1)%3;t.last_grade=i;t.due=t.depart+leg_ticks(t,i,t.target);}occupy();}
 bool stopped(const Train&t){return t.v<.08;}
 bool switch_available(){for(auto&t:sim.tr){double d=gap(t.s,SPLIT);if(d<90)return false;double aft=gap(SPLIT,t.s);if(aft<t.len+6)return false;}return true;}
 double adhesive(){return sim.weather==2?.59:sim.weather==1?.76:1.;}
+void contacts(){
+ // Swept longitudinal coupler contact using old and proposed positions. At impact,
+ // a perfectly inelastic game contact conserves momentum; both trains brake.
+ // This is a safe simulated stop outcome, not derailment or operational modeling.
+ for(int pass=0;pass<2;pass++)for(int i=0;i<N;i++)for(int j=0;j<N;j++)if(i!=j){
+   Train&a=sim.tr[i];Train&b=sim.tr[j];
+   double da=gap(a.prev,a.s),db=gap(b.prev,b.s);
+   double g=signed_gap(a.prev,b.prev-b.len)-.18;
+   if(g<-.005||g>da-db+.000001||da<db+.000001)continue;
+   double f=clamp(g/(da-db),0.,1.);
+   auto pa=pose(a.prev+da*f,a.side),pb=pose(b.prev+db*f-b.len,b.side);
+   if(std::hypot(pa.x-pb.x,pa.z-pb.z)>2.90)continue;
+   double va=a.prev_v+(a.v-a.prev_v)*f,vb=b.prev_v+(b.v-b.prev_v)*f;
+   double common=std::max(0.,(a.mass*va+b.mass*vb)/(a.mass+b.mass));
+   double tail=common*H*(1.-f);
+   // No discontinuous position changes: only integrate up to impact and then jointly.
+   double na=da*f+tail,nb=db*f+tail;
+   a.s=wrap(a.prev+na);b.s=wrap(b.prev+nb);a.odo+=na-da;b.odo+=nb-db;
+   a.v=b.v=common;
+   if(a.safety!=COLLISION||b.safety!=COLLISION)sim.collisions++;
+   for(Train*t:{&a,&b}){t->safety=COLLISION;t->traction=0;t->motor=0;t->atstop=false;close_doors(*t);}
+ }
+}
 void step(){
  sim.tick++;occupy();
  for(int i=0;i<N;i++){
- auto&t=sim.tr[i];t.prev=t.s;t.prev_v=t.v;double old=t.s, dst=gap(t.s,stations[t.target]);double red=red_distance(i);
- if(t.atstop){if(t.dwell>0)t.dwell--;if(t.ai&&t.dwell==0){t.doors=false;t.atstop=false;}else if(t.dwell==0&&!t.doors&&t.traction>0){t.atstop=false;}}
- if(t.safety!=NORMAL)t.traction=0;
- if(t.ai&&t.safety==NORMAL){
+ auto&t=sim.tr[i];if(t.door_motion>0){t.door_motion--;t.door_position+=t.doors?1:-1;}t.prev=t.s;t.prev_v=t.v;double old=t.s, dst=gap(t.s,stations[t.target]);double red=red_distance(i);
+ if(t.atstop){if(t.dwell>0)t.dwell--;if(t.ai&&t.dwell==0){close_doors(t);t.atstop=false;}else if(t.dwell==0&&!t.doors&&t.traction>0){t.atstop=false;}}
+ if(t.safety!=NORMAL||t.manual_emergency)t.traction=0;
+ if(t.ai&&t.safety==NORMAL&&!t.manual_emergency){
  double stop=std::min(t.scheduled?dst:INF,red-2.);
  double bnom=(t.kind?.24:.42)*adhesive();
  // Feedforward braking plus bounded velocity error; asymptotic low-speed approach.
  double desired=std::min(limit(t)*.87,std::min(std::sqrt(std::max(0.,2*bnom*(stop-.42))),std::max(0.,(stop-.4)*.52)));
- if(t.atstop||t.doors)desired=0.;
+ if(t.atstop||t.doors||t.door_motion>0)desired=0.;
  if(desired<.16){t.brake=6;t.traction=0;}
  else if(t.v>desired-.05){t.traction=0;
  double feed=(desired<limit(t)*.87-.05)?bnom:0;
@@ -130,24 +173,29 @@ void step(){
  t.traction=notch;}
  }
  bool permitted=t.safety==WAIT_CLEAR&&!current_has_other(i)&&red_distance(i)>4.&&clearance(i)>40.;
- double p=t.safety!=NORMAL?(permitted?0.:1.):t.brake/7.;t.pressure+=(p-t.pressure)*(1-std::exp(-H/(t.kind?(p>t.pressure?1.9:2.4):(p>t.pressure?.48:.73))));
- const double requested=(t.doors||t.atstop||t.brake>0||t.safety!=NORMAL)?0.:rated_force(t.kind,t.traction,t.v);
+ // Emergency is a separate, faster response from routine service braking. These
+ // are authored simulator accelerations, not measured protection or brake settings.
+ bool emergency=(t.safety!=NORMAL&&!permitted)||t.manual_emergency;
+ double p=emergency?1.:(permitted?0.:t.brake/7.);
+ double tau=p>t.pressure?(emergency?(t.kind?.55:.23):(t.kind?1.9:.48)):(t.kind?2.4:.73);
+ t.pressure+=(p-t.pressure)*(1-std::exp(-H/tau));
+ const double requested=(t.doors||t.door_motion>0||t.atstop||t.brake>0||t.safety!=NORMAL||t.manual_emergency)?0.:rated_force(t.kind,t.traction,t.v);
  t.motor+=(requested-t.motor)*(1-std::exp(-H/(requested<t.motor?.25:(t.kind?1.25:.43))));
- if(t.doors||t.safety!=NORMAL)t.motor=0.;
- double brk=t.mass*(t.kind?.76:1.08)*adhesive()*t.pressure;
+ if(t.doors||t.door_motion>0||t.safety!=NORMAL||t.manual_emergency)t.motor=0.;
+ double design_mass=t.kind?613000.:260200.;
+ // A partial load compensation preserves the mass dependence of braking force.
+ // Nominal decel is bounded by the game wheel/rail adhesion law in every weather state.
+ double response=(emergency?(t.kind?1.13:1.52):(t.kind?.76:1.08));
+ double brk=std::min(design_mass*clamp(std::sqrt(t.mass/design_mass),.75,1.25)*response,t.mass*response*1.25)*adhesive()*t.pressure;
  double drag=t.mass*(davis_acc(t.kind,t.v)+curve_acc(train_curvature(t))+9.81*train_grade(t));
  t.acc=(t.motor-brk-drag)/t.mass;
  if(t.v<.01&&t.motor<100&&t.brake>0)t.acc=std::min(0.,t.acc);
  double v=std::max(0.,t.v+t.acc*H);
- if((t.doors||t.atstop)&&stopped(t))v=0;double ds=(v+t.v)*.5*H;
+ if((t.doors||t.door_motion>0||t.atstop)&&stopped(t))v=0;double ds=(v+t.v)*.5*H;
  // A missed red is a game event, then brakes build normally. No velocity/position snap.
  if(t.safety==NORMAL&&red<INF&&ds>red&&t.v>.08){
    t.safety=TRIPPED;t.trip_odo=t.odo+red;t.trip_speed=t.v;t.traction=0;t.brake=0;t.motor=0;sim.emergency++;
  }
- // Blocking game detects actual buffer/contact separately from restrictive signalling.
- const double separation=clearance(i);
- if(ds>separation&&separation<INF){ds=separation;v=0.;t.safety=COLLISION;t.motor=0;}
- if(t.safety==COLLISION){ds=0.;v=0.;if(separation<INF&&t.v>0.)ds=separation;}
  if(t.ai&&t.scheduled&&!t.atstop&&dst<=ds&&v<.05){ds=dst;v=0;}
  t.v=v;t.s=wrap(old+ds);t.odo+=ds;t.lap+=t.s+.001<old;
  body_suspension(t);
@@ -158,7 +206,7 @@ void step(){
  }
  if(blk(old)<4&&blk(t.s)==4)t.side=t.ai?(i==1):sim.route!=0;
  if(t.safety==NORMAL&&t.scheduled&&!t.atstop&&t.v<.16&&st_here(t)==t.target){
- int arrived=t.target;t.served++;t.last_grade=arrived;t.target=(arrived+1)%3;t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+D,t.due+D);t.dwell=int(t.depart-sim.tick);t.due=t.depart+leg_ticks(t,arrived,t.target);t.doors=!t.kind&&t.ai;t.traction=0;t.brake=5;t.v=0;
+ int arrived=t.target;t.served++;t.last_grade=arrived;t.target=(arrived+1)%3;t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+D,t.due+D);t.dwell=int(t.depart-sim.tick);t.due=t.depart+leg_ticks(t,arrived,t.target);if(!t.kind&&t.ai)open_doors(t);t.traction=0;t.brake=5;t.v=0;
  }else if(t.scheduled&&!t.atstop&&dst<=ds&&st_here(t)!=-1&&v>=.16){
  // Let a human stop up to 7 m beyond the marker. Mark a missed stop only after leaving its tolerance.
  }
@@ -166,44 +214,54 @@ void step(){
  // Update occupancy after this train's move to serialize competing reservations at a junction.
  occupy();
  }
+ contacts();occupy();
 }
 int64_t q(int64_t op,int64_t a){
  if(op>=10&&op<=13){int side=int(a&1);double s=(a>>1)*.001;auto p=pose(s,side);double val=op==10?p.x:op==11?p.y:op==12?p.z:p.yaw;return std::llround(val*(op==13?1e6:1000));}
  #ifdef MAINLINES_TESTS
  // Only a separately compiled test fixture reads these scenario commands; the shipped library has no injector.
- if(op==900){reset();auto&t=sim.tr[0];sim.driver=0;t.ai=false;t.scheduled=false;t.side=false;t.s=a>=0?a:0;t.prev=t.s;t.v=t.prev_v=0;t.atstop=t.doors=false;t.dwell=0;t.brake=0;t.pressure=0;
- for(int j=1;j<N;j++){auto&u=sim.tr[j];u.s=wrap(t.s+L*(.33*j));u.prev=u.s;u.atstop=true;u.ai=false;u.scheduled=false;u.doors=false;u.brake=7;u.pressure=1;u.dwell=999999;}
+ if(op==900){reset();auto&t=sim.tr[0];sim.driver=0;t.ai=false;t.scheduled=false;t.side=false;t.s=a>=0?a:0;t.prev=t.s;t.v=t.prev_v=0;t.atstop=t.doors=false;t.door_mask=0;t.door_motion=0;t.door_position=0;t.dwell=0;t.brake=0;t.pressure=0;
+ for(int j=1;j<N;j++){auto&u=sim.tr[j];u.s=wrap(t.s+L*(.33*j));u.prev=u.s;u.atstop=true;u.ai=false;u.scheduled=false;u.doors=false;u.door_mask=0;u.door_motion=0;u.door_position=0;u.brake=7;u.pressure=1;u.dwell=999999;}
  occupy();return 1;}
  if(op==901){sim.tr[0].v=sim.tr[0].prev_v=a*.001;return 1;}
  if(op==902){auto&u=sim.tr[1];u.s=wrap(a);u.prev=u.s;u.side=false;occupy();return 1;}
+ if(op==904){auto&t=sim.tr[0];t.kind=bool(a);t.mass=t.kind?613000.:260200.;t.len=t.kind?113.:126.462;return 1;}
+ if(op==907){auto&t=sim.tr[0];t.side=bool(a);return 1;}
+ if(op==905){auto&u=sim.tr[1];u.v=u.prev_v=a*.001;u.atstop=false;u.brake=0;u.pressure=0;return 1;}
+ if(op==906){auto&t=sim.tr[0];t.mass=a;return 1;}
  if(op==903){auto&t=sim.tr[0];return std::llround((davis_acc(t.kind,t.v)+curve_acc(train_curvature(t)))*1e6);}
  #endif
  if(op==14)return std::llround(L*1000);if(op==15)return (a>=0&&a<3)?std::llround(stations[a]*1000):-1;
  if(op==16)return std::llround(BL*1000);if(op==17)return NB;
  if(op==30)return car_count(int(a!=0));
  if(op==31||op==32){int kind=(a>>4)&1,j=a&15;if(j>=car_count(kind))return -1;return std::llround((op==31?unit_length(kind,j):unit_back(kind,j))*1000);}
+ if(op==33)return a>=0&&a<10?std::llround(door_back(a)*1000):-1;
  if(op==18)return std::llround(bank((a>>1)*.001,bool(a&1))*1e6);
  switch(op){
  case 0:reset();return 1;
  case 1:for(int j=0;j<clamp(a,0,6000);j++)step();return sim.tick;
- case 2:{if(a < -1 || a>=N)return 0;if(a==sim.driver)return 1;if(sim.driver>=0&&(!stopped(sim.tr[sim.driver])||sim.tr[sim.driver].safety!=NORMAL))return 0;if(a>=0&&(!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL))return 0;
- if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=true;old.target=old.atstop?(old.last_grade+1)%3:nearest_next(old.s);}
+ case 2:{if(a < -1 || a>=N)return 0;if(a==sim.driver)return 1;if(sim.driver>=0&&(!stopped(sim.tr[sim.driver])||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency))return 0;if(a>=0&&(!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL))return 0;
+ if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=true;old.target=old.atstop?(old.last_grade+1)%3:nearest_next(old.s);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
  sim.driver=int(a);if(a>=0){auto&t=sim.tr[a];t.ai=false;t.traction=0;t.brake=5;}return 1;}
- case 3:if(sim.driver<0||sim.tr[sim.driver].safety!=NORMAL)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
+ case 3:if(sim.driver<0||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
  case 4:{
  if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];
  if(t.safety==AWAIT_SET){if(a>=5)t.safety=AWAIT_RELEASE;}
  else if(t.safety==AWAIT_RELEASE){if(a==0)t.safety=WAIT_CLEAR;}
  else if(t.safety!=NORMAL)return 0;
+ if(t.manual_emergency){if(!stopped(t))return 0;if(a<7)t.manual_emergency=false;}
  t.brake=int(clamp(a,0,7));return 1;}
  case 9:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.safety!=AWAIT_ACK||!stopped(t))return 0;
  t.safety=AWAIT_SET;return 1;}
 
- case 5:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.kind||!stopped(t)||st_here(t)<0)return 0;t.doors=!t.doors;if(!t.doors)t.dwell=0;return 1;}
+ case 5:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.kind||!stopped(t)||t.safety!=NORMAL)return 0;
+ if(t.doors){close_doors(t);t.dwell=0;return 1;}return open_doors(t);}
+ case 36:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.safety!=NORMAL)return 0;t.manual_emergency=true;t.brake=7;t.traction=0;t.motor=0;return 1;}
  case 6:sim.weather=int(clamp(a,0,2));return 1;
  case 7:if(!switch_available()){sim.refused++;return 0;}sim.route=int(a!=0);return 1;
  case 8:if(sim.driver<0)return 0;sim.tr[sim.driver].scheduled=(a!=0);if(!a)sim.tr[sim.driver].dwell=0;return 1;
  case 20:return sim.tick; case 21:return sim.driver;case 22:return sim.weather;case 23:return sim.route;case 24:return sim.conflicts;case 25:return sim.emergency;case 26:return sim.refused;
+ case 37:return sim.collisions;
  case 27:return switch_available();case 28:return a>=0&&a<2*NB?sim.owner[a]:-2;
  case 29:return a>=0&&a<N?aspect(int(a),1):-1;
  }
@@ -212,7 +270,7 @@ int64_t q(int64_t op,int64_t a){
  case 100:return std::llround(t.s*1000);case 101:return std::llround(t.prev*1000);
  case 102:return std::llround(t.v*1000);case 103:return t.traction;case 104:return t.brake;case 105:return t.doors;case 106:return t.ai;case 107:return t.kind;case 108:return t.target;
  case 109:return t.served;case 110:return t.side;case 111:return t.atstop;case 112:return t.dwell;case 113:return st_here(t);case 114:return std::llround(t.odo*1000);
- case 115:return std::llround(red_distance(int(a))*1000);case 116:return t.missed;case 117:return t.lap;case 118:return std::llround(limit(t)*1000);case 119:return std::llround(t.pressure*1000);case 120:return t.scheduled;case 121:return blk(t.s);case 122:return std::llround(t.len*1000);case 123:return t.due;case 124:return t.depart;case 125:return t.late_ticks;case 126:return t.safety;case 127:return std::llround(t.trip_stop_distance*1000);case 128:return std::llround(t.trip_speed*1000);case 129:return std::llround(t.acc*1000000);case 154:return std::llround(t.mass);}}
+ case 115:return std::llround(red_distance(int(a))*1000);case 116:return t.missed;case 117:return t.lap;case 118:return std::llround(limit(t)*1000);case 119:return std::llround(t.pressure*1000);case 120:return t.scheduled;case 121:return blk(t.s);case 122:return std::llround(t.len*1000);case 123:return t.due;case 124:return t.depart;case 125:return t.late_ticks;case 126:return t.safety;case 127:return std::llround(t.trip_stop_distance*1000);case 128:return std::llround(t.trip_speed*1000);case 129:return std::llround(t.acc*1000000);case 154:return std::llround(t.mass);case 155:return platform_for(t);case 156:return t.door_mask;case 157:return t.manual_emergency;case 158:return platform_mask(t);case 159:return t.door_motion;case 160:return t.door_position;}}
  return -1;
 }
 }
