@@ -1,0 +1,82 @@
+extends RefCounted
+const Rail=preload("res://rail.gd")
+const PIN="D8A35C770F"
+var failed:Array=[]
+var passed:=0
+var a
+static func run(scene):
+	var r=load("res://duty_test.gd").new()
+	await r.dispatch(scene)
+func ck(b:bool,label:String):
+	if b:passed+=1
+	else:failed.append(label);printerr("FAIL_STAGE3 ",label)
+func wait_frames(n:int):
+	for _i in n:await a.get_tree().physics_frame
+func check_until(fn:Callable,ms:int)->bool:
+	var deadline:=Time.get_ticks_msec()+ms
+	while Time.get_ticks_msec()<deadline:
+		if fn.call():return true
+		await a.get_tree().process_frame
+	return false
+func key(k:int):
+	for down in [true,false]:
+		var e:=InputEventKey.new();e.keycode=k;e.physical_keycode=k;e.pressed=down;a.get_viewport().push_input(e,true)
+func dispatch(scene):
+	a=scene
+	for _i in 8:await a.get_tree().process_frame
+	var port:=27944
+	for t in a.args:
+		if t.begins_with("--port="):port=t.get_slice("=",1).to_int()
+	if a.args.has("--room-host-test"):
+		a.start_role("electric")
+		ck(a.link.host_game(port,true,PIN)==PIN,"private ENet listener");print("ROOM_READY");var ok:=await check_until(func():return a.link.accepted_commands>2,35000)
+		ck(ok,"host accepts independent guest input");ck(Rail.q(21)==0 and Rail.q(224)==1 and Rail.q(106,2)==1,"host / guest / third AI distinct")
+		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"guest and AI moved in host world")
+		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2)
+		ck(await check_until(func():return a.link.trusted==0,25000),"guest left")
+		ck(Rail.q(106,1)==1 and Rail.q(21)==0,"AI takes back guest train")
+		end("ROOM_HOST",{"guest_mm":dist,"ai_mm":ai,"commands":a.link.accepted_commands,"snapshots":a.link.sent})
+	elif a.args.has("--room-denied-test"):
+		ck(a.link.join_game("127.0.0.1","BADBADBADA",port),"attempt wrong code")
+		ck(await check_until(func():return a.link.mode=="solo",11000),"invalid code rejected")
+		ck(a.link.received==0 and not a.started,"zero world snapshots disclosed");end("ROOM_DENIED",{})
+	elif a.args.has("--room-client-test"):
+		ck(a.link.join_game("127.0.0.1",PIN,port),"join client")
+		ck(await check_until(func():return a.started and not a.link.client_first,12000),"first host world")
+		a.link.request_seat(0);await wait_frames(25);ck(a.role=="passenger","cannot claim host's cab")
+		a.link.request_seat(1)
+		ck(await check_until(func():return a.role=="driver" and a.current==1,7000),"guest takes 2TE25KM")
+		for _i in 7:a.link.send_control(4,0)
+		a.link.send_control(3,8)
+		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"receive moving guest + AI")
+		ck(a.link.received>=10 and Rail.net_active,"interpolated authoritative snapshots")
+		ck(not a.desk.save_world(),"client cannot overwrite host world")
+		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2);var n:int=a.link.received
+		a.link.leave();end("ROOM_CLIENT",{"guest_mm":dist,"ai_mm":ai,"snapshots":n})
+	else:
+		key(KEY_F2);ck(a.desk.panel.visible,"ordinary F2 opens dispatch window")
+		var p:Dictionary=a.desk.DEFAULT.duplicate();p.train="ride";p.seed=2923;p.demand=2;p.stops=5;p.weather=1;p.load=40;p.wagons=3;p.dwell=8;p.start=1095
+		a.desk.populate(p);ck(a.desk.collect()==p,"real editor controls round-trip");ck(a.desk.export_plan(a.desk.collect()) and a.desk.import_plan()==p,"disk scenario import/export")
+		var junk:=p.duplicate();junk.stops=1;ck(not a.desk.export_plan(junk) and a.desk.import_plan()==p,"invalid timetable cannot overwrite last scenario")
+		a.desk.hide();a.start_role(p.train,p);ck(await check_until(func():return not a.loading_start,7000),"streaming settles")
+		ck(Rail.q(216)==1095 and Rail.q(217)==5 and Rail.q(22)==1 and Rail.q(154,1)==381120 and Rail.q(122,1)==83800 and a.fleet[1].cars.size()==5,"scenario affects actual clock, route, weather and mass")
+		ck(a.desk.ticket_to==2 and a.role=="passenger","ticket obeys chosen service")
+		Rail.q(1,360);ck(Rail.q(218,0)>0 and Rail.q(218,1)==0,"passengers enter open ES2G only")
+		var before:=Rail.pack_world();key(KEY_F5);Rail.q(1,4800);var expected:=Rail.pack_world()
+		key(KEY_F9);ck(Rail.pack_world()==before,"F9 restores all simulator fields exactly")
+		Rail.q(1,4800);ck(Rail.pack_world()==expected,"resimulate 80s bit-exactly")
+		var cut:=before.duplicate();cut.resize(16);ck(not Rail.unpack_world(cut) and Rail.pack_world()==expected,"truncated save no mutation")
+		var corrupt:=before.duplicate();corrupt.encode_u32(0,0);ck(not Rail.unpack_world(corrupt) and Rail.pack_world()==expected,"corrupt save no mutation")
+		var ok:=false
+		for i in 550:
+			Rail.q(1,60)
+			if Rail.q(155,0)==2 and Rail.q(105,0) and Rail.q(160,0)==54:ok=true;break
+		ck(ok and Rail.q(109,0)>=1,"full scheduled trip through skipped stop")
+		a.fleet[0].update(1.);a.inside=Rail.q(33,0)*.001;a._access()
+		ck(a.role=="platform" and a.platform==2 and a.desk.ticket_done,"leave through real open door at ticket destination")
+		var live:=Rail.q(220)
+		for j in 3:live+=Rail.q(218,j)+Rail.q(219,j)
+		ck(live==Rail.q(221) and Rail.q(220)>0,"conserve passengers across queues, onboard, arrivals")
+		end("DUTY",{"tick":Rail.q(20),"distance_m":Rail.q(114,0)*.001,"passengers_generated":Rail.q(221),"arrivals":Rail.q(220),"snap_bytes":before.size()})
+func end(label:String,meta:Dictionary):
+	meta["passed"]=passed;meta["failed"]=failed;print("MAINLINES_"+label+" "+JSON.stringify(meta));a.get_tree().quit(0 if failed.is_empty() else 31)

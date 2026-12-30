@@ -7,3 +7,5 @@ out/
 game/bin/*.so
 game/bench-results/
 __pycache__/
+
+runtime/

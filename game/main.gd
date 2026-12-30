@@ -6,9 +6,11 @@ const Geom=preload("res://geometry.gd")
 const ControlPanel=preload("res://panel.gd")
 const NAMES=["Северная","Литейная","Озёрная"]
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.2.4-geometry-refinement"
+const BLOCK="0.3.0-service-desk"
 var yard
 var panel
+var desk=preload("res://service_desk.gd").new()
+var link=preload("res://room.gd").new()
 var cam:Camera3D
 var env:Environment
 var sun:DirectionalLight3D
@@ -89,11 +91,14 @@ func _ready():
 	_signage()
 	cam=Camera3D.new();cam.near=.10;cam.far=3500;cam.fov=65;add_child(cam)
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
+	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self)
 	yard.center(Rail.q(100,0)*.001)
 	_set_weather(0)
 	_menu_view()
 	_ui(0.)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--stage3-test") or args.has("--room-host-test") or args.has("--room-client-test") or args.has("--room-denied-test"):
+		var module=preload("res://duty_test.gd");module.run.call_deferred(self);return
 	if args.has("--vehicle-frames") or args.has("--vehicle-poses"):
 		var review=preload("res://model_review.gd");review.run.call_deferred(self,args.has("--vehicle-poses"));return
 	if Geom.audit:call_deferred("_dump_geometry")
@@ -176,11 +181,22 @@ func _menu_view():
 	var side:=bool(Rail.q(110,current))
 	cam.global_position=Rail.pos(s+26.,-23.,6.8,side)
 	cam.look_at(Rail.pos(s-20.,1.,1.9,side),Vector3.UP)
-func start_role(mode:String):
+func sync_consist():
+	if fleet.size()!=3 or fleet[1].cars.size()==Rail.q(30,1):return
+	var old=fleet[1]
+	for c in old.cars:c.queue_free()
+	for b in old.bogies:b.frame.queue_free()
+	var t=Stock.new();t.build(self,1,yard.voxel);fleet[1]=t;t.update(1.)
+func start_role(mode:String,plan:Dictionary={}):
+	if link.mode!="solo":panel.notice("Заверши сетевую комнату перед сменой сценария");return
 	if recording:finish_record()
 	automated_time=0.;elapsed_us=0;last_us=0
 	Rail.q(0)
-	_set_weather(0)
+	var use_plan:Dictionary=desk.DEFAULT.duplicate() if plan.is_empty() else plan.duplicate()
+	use_plan.train=mode
+	if not desk.apply(use_plan):return
+	sync_consist()
+	_set_weather(Rail.q(22))
 	current=1 if mode=="freight" else 0
 	platform=1 if current==1 else 0
 	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear()
@@ -190,7 +206,7 @@ func start_role(mode:String):
 		Rail.q(8,int(role=="electric"))
 		role="driver"
 	elif role=="ride":
-		role="passenger"
+		role="passenger";desk.begin_ticket(platform)
 	else:
 		role="platform"
 	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if current!=1 else 3.0)
@@ -221,20 +237,29 @@ func quit_game():
 	_drain_profile(true)
 	get_tree().quit()
 func _key(k:int):
+	if k==KEY_F2:desk.show();return
+	if k==KEY_F5:panel.notice("Мир сохранён" if desk.save_world() else "Сохраняет только хозяин активного мира");return
+	if k==KEY_F9:panel.notice("Мир восстановлен" if desk.load_world() else "Нет доступного одиночного сохранения");return
+	if k==KEY_F6 and link.mode=="client":link.request_seat((current+1)%3);return
+	if k==KEY_F7 and link.mode=="client":link.request_seat(-1);return
 	if k==KEY_F1:panel.set_help(not panel.help_card.visible);return
 	if k==KEY_ESCAPE:
 		if panel.help_card.visible:panel.set_help(false)
 		else:pause_game()
 		return
 	if paused_local:return
-	if k==KEY_F4:_set_weather((Rail.q(22)+1)%3);panel.notice(WEATHER[Rail.q(22)])
+	if k==KEY_F4 and link.mode!="client":_set_weather((Rail.q(22)+1)%3);panel.notice(WEATHER[Rail.q(22)])
 	if k==KEY_F8:toggle_record()
 	if k==KEY_F12:capture_frame()
 	if k==KEY_V and role!="platform":
 		outside=not outside;yaw_look=0.;pitch_look=0.
 	if k==KEY_E:_access()
-	if k==KEY_F:_seat()
+	if k==KEY_F and link.mode!="client":_seat()
 	if role!="driver":return
+	if link.mode=="client":
+		var keys={KEY_W:[3,mini(Rail.q(103,current)+1,8)],KEY_S:[3,maxi(Rail.q(103,current)-1,0)],KEY_D:[4,mini(Rail.q(104,current)+1,7)],KEY_A:[4,maxi(Rail.q(104,current)-1,0)],KEY_O:[5,0],KEY_SPACE:[36,0],KEY_Y:[9,0]}
+		if keys.has(k):link.send_control(keys[k][0],keys[k][1])
+		return
 	match k:
 		KEY_W:
 			if not Rail.q(3,Rail.q(103,current)+1):panel.notice("Тяга заблокирована системой безопасности")
@@ -292,7 +317,7 @@ func _access():
 			for idx in 10:
 				var door:=float(Rail.q(33,idx))*.001
 				if fleet[i].door_is_open(idx) and absf(along-door)<2.3:
-					current=i;role="passenger";inside=door;inside_l=side*.45;outside=false;yaw_look=0.;panel.notice("Ты в салоне");return
+					current=i;role="passenger";desk.begin_ticket(platform);inside=door;inside_l=side*.45;outside=false;yaw_look=0.;panel.notice("Ты в салоне");return
 		panel.notice("Подойди к открытой двери стоящей электрички")
 	elif role=="passenger":
 		var k:int=Rail.q(155,current)
@@ -304,10 +329,10 @@ func _access():
 				if fleet[current].door_is_open(idx) and absf(inside-float(Rail.q(33,idx))*.001)<2.3:ok=true
 		if not ok:panel.notice("Подойди к двери вагона");return
 		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
-		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k])
+		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
 func _physics_process(dt):
 	if paused_local or loading_start or fleet.size()!=3:return
-	Rail.q(1,1)
+	if link.mode!="client":Rail.q(1,1)
 	if role=="platform" or role=="passenger":
 		var f:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
 		var r:=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
@@ -417,7 +442,7 @@ func _ui(dt):
 	var k:=Rail.q(113,current)
 	var line:String=("Следующая: "+NAMES[mark]+"   ·   %.0f м"%dist) if Rail.q(120,current) else "Свободный рейс   ·   Северное кольцо"
 	if Rail.q(120,current):
-		var due:=int(Rail.q(123,current)/60)+7*3600+42*60
+		var due:=int(Rail.q(123,current)/60)+Rail.q(216)*60
 		line+="  ·  %02d:%02d"%[(due/3600)%24,(due/60)%60]
 	if Rail.q(111,current) and k>=0:line="Стоянка: "+NAMES[k]+"   ·   отправление через %d с"%ceili(Rail.q(112,current)/60.)
 	var tag:String={"menu":"ПОЛИГОН","driver":"КАБИНА","passenger":"ПАССАЖИР","platform":"ПЛАТФОРМА"}.get(role,"ПОЛИГОН")
@@ -431,7 +456,10 @@ func _ui(dt):
 	if safety!=0:
 		line=["","КРАСНЫЙ / автоматическое торможение","СТОП / требуется подтверждение Y","СТОП / установить тормоз D ≥ 5","СТОП / отпустить тормоз A до нуля","Ожидание свободного блока / отпуск","КОНТАКТ / начать новый рейс"][safety]
 		text=["","Автоматическое торможение; тяга отключена","Y подтвердить после полной остановки","D установить тормоз до 5/7","A полностью отпустить ручку тормоза","Тяга вернётся только после освобождения пути","Столкновение: новый рейс через Esc"][safety]
-	var secs:=int(Rail.q(20)/60)+7*3600+42*60
+	if role=="passenger" and desk.ticket_to>=0:
+		text+="\nБилет: "+NAMES[desk.ticket_from]+" → "+NAMES[desk.ticket_to]+(" · пройден" if desk.ticket_done else "")
+	if role!="menu":line+=" · "+("ждут %d"%Rail.q(219,platform) if role=="platform" else "в салоне %d"%Rail.q(218,current) if Rail.q(107,current)==0 else "масса %.0f т"%(Rail.q(154,current)*.001))
+	var secs:=int(Rail.q(20)/60)+Rail.q(216)*60
 	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"2ТЭ25КМ" if current==1 else "ЭС2Г","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
 func toggle_record():
 	if recording:finish_record();return
