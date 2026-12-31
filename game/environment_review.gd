@@ -66,7 +66,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 				write_buffer(key,b);data.mm.append({"key":"cube","buffer":key})
 			if old:continue
 			var entry:Dictionary=app.yard.audit_scene[id]
-			for region in ["land","water","roads"]:
+			for region in ["land","water","roads","ballast"]:
 				if entry.scenery[region].is_empty():continue
 				var k:=dump_arrays(name+"_"+region+str(id),entry.scenery[region])
 				data.objects.append({"mesh":k,"x":xf(Transform3D.IDENTITY)})
@@ -90,11 +90,13 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 						if rawkey.begins_with("tree_") and node.visibility_range_end>0. and distance>node.visibility_range_end:
 							var far_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_2"))
 							if far_node:node=far_node
-					if not has_lod and node.visibility_range_end>0.:
+					if not has_lod and (node.visibility_range_end>0. or node.visibility_range_begin>0.):
 						var lo:=Vector3.INF;var hi:=Vector3(-INF,-INF,-INF)
 						for j in range(0,p.size(),16):
 							var q:=Vector3(p[j+3],p[j+7],p[j+11]);lo=lo.min(q);hi=hi.max(q)
-						if ((lo+hi)*.5).distance_to(eye)>node.visibility_range_end:continue
+						var range_distance:=((lo+hi)*.5).distance_to(eye)
+						if node.visibility_range_end>0. and range_distance>node.visibility_range_end:continue
+						if node.visibility_range_begin>0. and range_distance<node.visibility_range_begin:continue
 					asset=node.multimesh.mesh
 				if not asset:continue
 				var k:=dumpmesh(asset)

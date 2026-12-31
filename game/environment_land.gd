@@ -14,6 +14,7 @@ var coasts:Array=[]
 var landmarks:Array=[]
 var lot_exclusions:Array=[]
 var vertex_cache:Dictionary={}
+var micro_cache:Dictionary={}
 var map_id:=0
 var count:=0
 var unit:=0.
@@ -257,17 +258,50 @@ func grid_height(ix:int,iz:int)->float:
 	var tile:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
 	var refs:Array=tile_plan.get(tile,{}).get("refs",[])
 	var h:=hill(p,nearest(p,refs));vertex_cache[key]=h;return h
+# Every original coarse triangle has one actual interior raised/depressed
+# centroid. Edge vertices are unchanged, so there is no adaptive seam and
+# no expensive four-times full terrain sampling. This is a true continuous
+# piecewise-linear surface; ground_at returns precisely that surface.
+func micro_delta(ix:int,iz:int,half:int)->float:
+	var key:=Vector3i(ix,iz,half)
+	if micro_cache.has(key):return micro_cache[key]
+	var p:=Vector3((ix+(1./3. if half==0 else 2./3.))*8.,0.,(iz+(1./3. if half==0 else 2./3.))*8.)
+	var tile:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
+	var refs:Array=tile_plan.get(tile,{}).get("refs",[])
+	var pick:=nearest(p,refs);var t:=town_at(p);var distance:float=pick[0]
+	var urban:bool=t[0]<urban_radius(t[1])
+	var noise:=.58*sin(p.x*.57+.42*sin(p.z*.21))+.30*cos(p.z*.72-p.x*.21)+.12*sin(p.x*.94+p.z*.53)
+	var amp:=.035 if urban else .29 if t[1] in [12,14,15,16] else .19
+	var shoulder:=smoothstep(4.5,9.5,distance)
+	var river:=river_hit(p)
+	if not river.is_empty():amp*=smoothstep(.85,5.5,float(river.edge))
+	if reserved(p,2.) or t[0]<47.:amp=0.
+	var h:float=noise*amp*shoulder
+	micro_cache[key]=h;return h
 func ground_at(p:Vector3)->float:
-	var key:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
-	var refs:Array=tile_plan.get(key,{}).get("refs",[])
-	# Surface height is from the exact submitted triangulation, not an
-	# independent analytic noise query that could intersect a paved road.
 	var x0:=floorf(p.x/8.)*8.;var z0:=floorf(p.z/8.)*8.
 	var dx:float=(p.x-x0)/8.;var dz:float=(p.z-z0)/8.
-	var a:=Vector3(x0,0.,z0);var b:=a+Vector3.RIGHT*8.;var c:=a+Vector3.BACK*8.;var d:=b+Vector3.BACK*8.
 	var ix:=roundi(x0/8.);var iz:=roundi(z0/8.)
 	var h0:=grid_height(ix,iz);var h1:=grid_height(ix+1,iz);var h2:=grid_height(ix,iz+1);var h3:=grid_height(ix+1,iz+1)
-	return h0*(1.-dx-dz)+h1*dx+h2*dz if dx+dz<=1. else h1*(1.-dz)+h2*(1.-dx)+h3*(dx+dz-1.)
+	if dx+dz<=1.:
+		var w0:=1.-dx-dz
+		return h0*w0+h1*dx+h2*dz+3.*minf(w0,minf(dx,dz))*micro_delta(ix,iz,0)
+	var w1:=1.-dz;var w2:=1.-dx;var w3:=dx+dz-1.
+	return h1*w1+h2*w2+h3*w3+3.*minf(w1,minf(w2,w3))*micro_delta(ix,iz,1)
+func relief_triangle(out:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color,na:Vector3,nb:Vector3,nc:Vector3,ix:int,iz:int,half:int,cuts:Array):
+	var m:=(a+b+c)/3.;var delta:=micro_delta(ix,iz,half);m.y+=delta
+	var average:=ca.lerp(cb,.5).lerp(cc,1./3.)
+	var shade:=average.darkened(.032+absf(delta)*.09) if delta<0. else average.lightened(.025+delta*.075)
+	var nm:=(na+nb+nc).normalized()
+	var pp:=[a,b,c];var col:=[ca,cb,cc];var normals:=[na,nb,nc]
+	for j in 3:
+		var k:=(j+1)%3
+		var face:Vector3=(m-pp[j]).cross(pp[k]-pp[j]).normalized()
+		if face.y<0.:face=-face
+		if cuts.is_empty():
+			tri(out,pp[j],pp[k],m,col[j],col[k],shade,[normals[j].lerp(face,.38).normalized(),normals[k].lerp(face,.38).normalized(),nm.lerp(face,.74).normalized()])
+		else:triangle_land(out,pp[j],pp[k],m,col[j],col[k],shade,cuts)
+
 func scenic_road_grade(p:Vector3,cross:Vector3)->float:
 	# Common grade for both touching ribbon segments, including the
 	# synthetic bridge approach. Crossfall never cuts across the road.
@@ -324,16 +358,51 @@ func free_plot(p:Vector3,w:float,d:float,occupied:Array,refs:Array,rail_clear:fl
 			if nearest(q,refs)[0]<rail_clear or reserved(q,.7) or not river_hit(q).is_empty():return false
 			low=minf(low,ground_at(q));high=maxf(high,ground_at(q))
 	return high-low<.55
+# Continuous profile over canonical terrain. Curbs have real face depth;
+# a ramp falls flush with the road at corners. All seams share samples.
+func road_ramp(p:Vector3,axis:int)->float:
+	var along:=p.z if axis==0 else p.x
+	var cross:=roundf(along/64.)*64.
+	var q:=Vector3(p.x,0,cross) if axis==0 else Vector3(cross,0,p.z)
+	var w:=street_half(q)
+	return smoothstep(w+(2.35 if w>4.5 else 1.65),w+(2.35 if w>4.5 else 1.65)+3.6,absf(along-cross))
+func road_point(p:Vector3,across:Vector3,ofs:float,h:float)->Vector3:
+	var r:=p+across*ofs;r.y=ground_at(r)+h;return r
+func paved_quad(out:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:Color):
+	tri(out,a,b,c,col,col,col);tri(out,b,d,c,col,col,col)
+func road_section(roads:PackedFloat32Array,p:Vector3,q:Vector3,axis:int,wp:float,wq:float,walkcol:Color):
+	var across:=Vector3.RIGHT if axis==0 else Vector3.BACK
+	var road:=Color("#676a67");var gutter:=Color("#83837a");var curb:=Color("#a3a39b")
+	var rp:=road_ramp(p,axis);var rq:=road_ramp(q,axis)
+	var sp:=2.35 if wp>4.5 else 1.65;var sq:=2.35 if wq>4.5 else 1.65
+	var v0:=[Vector2(-wp-sp, .13+.14*rp),Vector2(-wp-.18,.13+.14*rp),Vector2(-wp,.13+.13*rp),Vector2(-wp,.13),Vector2(-wp+.22,.13),Vector2(-wp*.53,.13+.032*rp),Vector2(0,.13+.065*rp),Vector2(wp*.53,.13+.032*rp),Vector2(wp-.22,.13),Vector2(wp,.13),Vector2(wp,.13+.13*rp),Vector2(wp+.18,.13+.14*rp),Vector2(wp+sp,.13+.14*rp)]
+	var v1:=[Vector2(-wq-sq,.13+.14*rq),Vector2(-wq-.18,.13+.14*rq),Vector2(-wq,.13+.13*rq),Vector2(-wq,.13),Vector2(-wq+.22,.13),Vector2(-wq*.53,.13+.032*rq),Vector2(0,.13+.065*rq),Vector2(wq*.53,.13+.032*rq),Vector2(wq-.22,.13),Vector2(wq,.13),Vector2(wq,.13+.13*rq),Vector2(wq+.18,.13+.14*rq),Vector2(wq+sq,.13+.14*rq)]
+	var a:Array=[];var b:Array=[]
+	for i in v0.size():
+		a.append(road_point(p,across,v0[i].x,v0[i].y));b.append(road_point(q,across,v1[i].x,v1[i].y))
+	for i in range(a.size()-1):
+		var col:=walkcol if i in [0,11] else curb if i in [1,2,9,10] else gutter if i in [3,8] else road
+		col=road.lerp(col,maxf(rp,rq)) if i in [0,1,2,9,10,11] else col
+		if i in [2,9] and rp+rq<.001:continue
+		paved_quad(roads,a[i],a[i+1],b[i],b[i+1],col)
+	# Vertically close the outer sidewalk lips to the actual ground.
+	for i in [0,a.size()-1]:
+		var ap:Vector3=a[i];var bp:Vector3=b[i]
+		var aa:=ap;var bb:=bp;aa.y=ground_at(aa)-.035;bb.y=ground_at(bb)-.035
+		paved_quad(roads,ap,bp,aa,bb,curb.darkened(.13))
 func walk_strip(roads:PackedFloat32Array,p:Vector3,q:Vector3,width:float,col:Color):
 	var d:=(q-p).normalized();d.y=0.;d=d.normalized()
 	var cross:=Vector3(-d.z,0,d.x)*width*.5
-	var steps:=maxi(1,ceili(p.distance_to(q)/2.0))
+	var steps:=maxi(1,ceili(p.distance_to(q)/1.5))
 	for j in steps:
 		var u:=p.lerp(q,j/float(steps));var v:=p.lerp(q,(j+1)/float(steps))
 		var a:=u-cross;var b:=u+cross;var c:=v-cross;var e:=v+cross
 		a.y=ground_at(a)+.11;b.y=ground_at(b)+.11;c.y=ground_at(c)+.11;e.y=ground_at(e)+.11
-		var cl:=col.darkened(.025*(j%3))
-		tri(roads,a,b,c,cl,cl,cl);tri(roads,b,e,c,cl,cl,cl)
+		var cl:=col.darkened(.025*(j%3));paved_quad(roads,a,b,c,e,cl)
+		for edge in [[a,c],[b,e]]:
+			var aa:Vector3=edge[0];var bb:Vector3=edge[1]
+			var low0:=aa;var low1:=bb;low0.y=ground_at(low0)-.02;low1.y=ground_at(low1)-.02
+			paved_quad(roads,aa,bb,low0,low1,cl.darkened(.13))
 
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
@@ -358,11 +427,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	for j in GRID:
 		for i in GRID:
 			var a:=j*(GRID+1)+i;var b:=a+1;var d:=a+GRID+1;var e:=d+1
-			if cuts.is_empty():
-				tri(out,points[a],points[b],points[d],cols[a],cols[b],cols[d],[normals[a],normals[b],normals[d]]);tri(out,points[b],points[e],points[d],cols[b],cols[e],cols[d],[normals[b],normals[e],normals[d]])
-			else:
-				triangle_land(out,points[a],points[b],points[d],cols[a],cols[b],cols[d],cuts)
-				triangle_land(out,points[b],points[e],points[d],cols[b],cols[e],cols[d],cuts)
+			var ix:=key.x*GRID+i;var iz:=key.y*GRID+j
+			relief_triangle(out,points[a],points[b],points[d],cols[a],cols[b],cols[d],normals[a],normals[b],normals[d],ix,iz,0,cuts)
+			relief_triangle(out,points[b],points[e],points[d],cols[b],cols[e],cols[d],normals[b],normals[e],normals[d],ix,iz,1,cuts)
 			var h:float=maxf(maxf(wet[a],wet[b]),maxf(wet[d],wet[e]))
 			if h> -1.e5 and minf(minf(points[a].y,points[b].y),minf(points[d].y,points[e].y))<h:
 				var p:Vector3=points[a];var q:Vector3=points[b];var r:Vector3=points[e];var s:Vector3=points[d]
@@ -397,41 +464,32 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					var sidewalk:=2.35 if wp>4.5 else 1.65
 					var crossroad:=e%16<=ceili(wp/4.) or e%16>=16-ceili(wp/4.)
 					var road:=Color("#656861");var walkcol:=Color("#bdb9ac") if to[1] in [1,2,6,8,14] else Color("#b4b1a6")
-					for strip in [[-1.,-1.,-sidewalk,0.,walkcol],[-1.,-.50,0.,0.,road],[-.50,0.,0.,0.,road],[0.,.50,0.,0.,road],[.50,1.,0.,0.,road],[1.,1.,0.,sidewalk,walkcol]]:
-						var outer:bool=strip[0]==strip[1];var color_:Color=road if crossroad else strip[4]
-						var height:=.42 if outer and not crossroad else .25
-						var a:Vector3=p+across*(wp*strip[0]+strip[2]);var b:Vector3=p+across*(wp*strip[1]+strip[3])
-						var d:Vector3=q+across*(wq*strip[0]+strip[2]);var f:Vector3=q+across*(wq*strip[1]+strip[3])
-						a.y=ground_at(a)+height;b.y=ground_at(b)+height;d.y=ground_at(d)+height;f.y=ground_at(f)+height
-						tri(roads,a,b,d,color_,color_,color_);tri(roads,b,f,d,color_,color_,color_)
-						if outer and not crossroad:
-							var pos0:Vector3=a if strip[0]>0 else b;var pos1:Vector3=d if strip[0]>0 else f
-							var side:=signf(strip[0]);var curb:=Color("#9c9b8e")
-							var u:Vector3=pos0+across*side*.17;var v:Vector3=pos1+across*side*.17
-							tri(roads,pos0,pos1,u,curb,curb,curb);tri(roads,u,pos1,v,curb,curb,curb)
-							tri(roads,pos0-Vector3.UP*.17,pos1-Vector3.UP*.17,pos0,curb,curb,curb);tri(roads,pos0,pos1-Vector3.UP*.17,pos1,curb,curb,curb)
+					for sub in 2:
+						var u:=p.lerp(q,sub*.5);var v:=p.lerp(q,(sub+1)*.5)
+						road_section(roads,u,v,axis,street_half(u),street_half(v),walkcol)
 					if e%4==0 and not crossroad:
-						var a:=p;var b:=p+dir*2.8;a.y=ground_at(a)+.274;b.y=ground_at(b)+.274
+						var a:=p;var b:=p+dir*minf(p.distance_to(q),2.8)
+						a.y=ground_at(a)+.132+.065*road_ramp(a,axis)+.007;b.y=ground_at(b)+.132+.065*road_ramp(b,axis)+.007
 						var col:=Color("#ddd6bd");var d:=across*.065
-						tri(roads,a-d,a+d,b-d,col,col,col);tri(roads,a+d,b+d,b-d,col,col,col)
-					if e%16==3 and wp>4.5:
+						paved_quad(roads,a-d,a+d,b-d,b+d,col)
+					if e%16==3 and wp>4.5 and p.distance_to(q)>2.70:
 						for j in 9:
 							var ofs:float=-wp+(j+.50)*2.*wp/9.
-							var a:=p+across*ofs;var b:=a+dir*2.70
-							a.y=ground_at(a)+.276;b.y=ground_at(b)+.276
-							var d:=across*.27;var cc:=Color("#ddd9ca")
-							tri(roads,a-d,a+d,b-d,cc,cc,cc);tri(roads,a+d,b+d,b-d,cc,cc,cc)
+							var a:=p+across*ofs;var b:=a+dir*2.7
+							var cross_h:=lerpf(.065,0.,absf(ofs)/wp)
+							a.y=ground_at(a)+.13+cross_h*road_ramp(p,axis)+.012;b.y=ground_at(b)+.13+cross_h*road_ramp(p+dir*2.7,axis)+.012
+							var d:=across*.27;paved_quad(roads,a-d,a+d,b-d,b+d,Color("#ddd9ca"))
 					if e%7==3 and not crossroad:
 						for side in [-1,1]:
 							var pos:Vector3=p+across*side*(wp+sidewalk*.75)
-							pos.y=ground_at(pos)+.43
+							pos.y=ground_at(pos)+.276
 							inst(groups,"detail_city_lamp" if to[1] in [1,2,3,5,6,8,14,17] else "streetprop_0",pos,Vector3.ONE,PI*.5 if axis==1 else 0.)
 					if e%9==4 and not crossroad and rng.randf()<.82:
-						var pcar:=p+dir*1.50+across*(wp-1.10)*(1. if axis==1 else -1.);pcar.y=ground_at(pcar)+.27
+						var pcar:=p+dir*1.50+across*(wp-1.10)*(1. if axis==1 else -1.);pcar.y=ground_at(pcar)+.152
 						if wp>5. and rng.randf()<.22:inst(groups,"streetprop_1",pcar,Vector3.ONE,PI*.5 if axis else 0.)
 						else:inst(groups,"car_%d"%rng.randi_range(0,3),pcar,Vector3.ONE,PI*.5 if axis else 0.)
 					if e%16==6 and axis==0 and line>1.:
-						var pos:=p+across*(wp+sidewalk*.58);pos.y=ground_at(pos)+.43
+						var pos:=p+across*(wp+sidewalk*.58);pos.y=ground_at(pos)+.276
 						inst(groups,"streetprop_4",pos,Vector3(.92,.9,.80),PI*.5)
 		# Street-front parcels, not random detached blocks. For each city
 		# the frontage depth, width and use reflect its silhouette.

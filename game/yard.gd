@@ -19,6 +19,7 @@ var timings:PackedFloat32Array=[]
 var stage_instances:Dictionary={}
 var current_groups:Dictionary={}
 var route_road:=PackedFloat32Array()
+var route_ballast:=PackedFloat32Array()
 
 var N:=32
 const RADIUS=5
@@ -76,7 +77,7 @@ func boot():
 	for kind in 4:
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	for i in 2:Assets.shrub(i)
-	Assets.tuft();Assets.mesh_for("grass_patch");Assets.ballast();Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
+	Assets.tuft();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
 	for i in 10:Station.station_mesh(i)
 	var seen:Dictionary={}
@@ -168,7 +169,7 @@ func pump():
 		var ins:=MultiMeshInstance3D.new();ins.multimesh=m;ins.name="Section_%02d"%id
 		ins.hide();add_child(ins)
 		var jobs:Array=[]
-		for key in ["land","water","roads"]:
+		for key in ["land","water","roads","ballast"]:
 			if not entry.scenery[key].is_empty():jobs.append({"kind":"surface","key":key})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
@@ -221,9 +222,11 @@ func _worker():
 		var ok:bool=d.get("id",-1)==id
 		current_groups={}
 		route_road=PackedFloat32Array()
-		land.vertex_cache.clear()
+		route_ballast=PackedFloat32Array()
+		land.vertex_cache.clear();land.micro_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
+		scenery["ballast"]=Land.mesh_arrays(route_ballast)
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
 			if scenery.roads.is_empty():scenery.roads=room
@@ -248,12 +251,17 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 	for k in groups:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
-		var heavy:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("forest_") or k.begins_with("house_") or k.begins_with("town") or k in ["grass","grass_patch","rock","stone","paver","tactile","sleeper"] or k.begins_with("shrub_")
-		if not heavy or buf.size()<16*22 and not bus:
-			result[k]=buf
-			continue
+		var lod:=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_")
+		var side:=32. if k=="stone_dense" else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
+		if not heavy or buf.size()<=16:
+			result[k]=buf;continue
+		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
 		for i in range(0,buf.size(),16):
-			var side:=48. if bus else 64. if k in ["stone","paver","tactile","grass","grass_patch"] else 96. if k=="sleeper" or k.begins_with("tree_") or k.begins_with("treemid_") else 256.
+			var q:=Vector2(buf[i+3],buf[i+11]);lo=lo.min(q);hi=hi.max(q)
+		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense":
+			result[k]=buf;continue
+		for i in range(0,buf.size(),16):
 			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
 			var key:String=k+"__%d_%d"%[x,z]
 			if not result.has(key):result[key]=PackedFloat32Array()
@@ -272,6 +280,31 @@ static func stripe(a:PackedFloat32Array,p0:Vector3,p1:Vector3,w:float,h:float,co
 	var p:Vector3=(p0+p1)*.5
 	a.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,p.y,b.x.z,b.y.z,b.z.z,p.z,col.r,col.g,col.b,1.]))
 
+# Sculpted continuous metric ballast bed. The route and sleeper geometry
+# stay at their original physics elevations. Outer shoulders meet the
+# exact canonical terrain and no longer resemble a rectangular plate.
+func ballast_profile(s:float,side:bool,bridge:bool)->Array:
+	var pts:Array=[]
+	var profile:=[Vector2(-3.05,-.28),Vector2(-2.60,-.15),Vector2(-2.08,-.035),Vector2(-1.60,.075),Vector2(-1.38,.112),Vector2(0.,.108),Vector2(1.38,.112),Vector2(1.60,.075),Vector2(2.08,-.035),Vector2(2.60,-.15),Vector2(3.05,-.28)]
+	for i in profile.size():
+		var v:Vector2=profile[i];var x:=v.x;var h:=v.y
+		var p:=Rail.track_pos(s,x,h,side)
+		if bridge and absf(x)>2.35:
+			p=Rail.track_pos(s,signf(x)*(2.08+(absf(x)-2.08)*.28),h,side);p.y=Rail.point(s,side).y+h*.58-.04
+		elif not bridge and (i==0 or i==profile.size()-1):
+			p.y=land.ground_at(p)+.025
+		else:
+			p.y+=.007*sin(s*.79+x*6.4)+.006*cos(s*.52+x*8.1)
+		pts.append(p)
+	return pts
+func ballast_segment(s:float,e:float,side:bool,bridge:bool):
+	var a:=ballast_profile(s,side,bridge);var b:=ballast_profile(e,side,bridge)
+	var cols:=[Color("#716e60"),Color("#7f7767"),Color("#84796b"),Color("#7c7467"),Color("#756d60"),Color("#736d61"),Color("#7c7467"),Color("#84796b"),Color("#7f7767"),Color("#716e60")]
+	for k in range(a.size()-1):
+		var col:Color=cols[k].lightened(.05*sin(s*.61+k*2.7))
+		var next_col:Color=cols[k].lightened(.05*sin(e*.61+k*2.7))
+		Land.tri(route_ballast,a[k],a[k+1],b[k],col,col,next_col)
+		Land.tri(route_ballast,a[k+1],b[k+1],b[k],col,next_col,next_col)
 func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	var a:=PackedFloat32Array()
 	var u:float=unit
@@ -306,13 +339,8 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				if j%5==0:
 					var height:float=maxf(3.,centre.y-bridge.water+1.6)
 					box(a,centre-Vector3.UP*(height*.5+.53),Vector3(3.2,height,1.3),Rail.yaw(m,side),Color("#aaa99d"))
-			else:
-				# Sloping shoulders, not a miles-high rectangular embankment.
-				stripe(a,Rail.pos(s,0,-.38,side),Rail.pos(e,0,-.38,side),5.8,.51,Color("#8d9070"))
-			for lr in [-1,1]:
-				var p0:=Rail.track_pos(s,lr*1.89,-.055,side);var p1:=Rail.track_pos(e,lr*1.89,-.055,side)
-				stripe(a,p0,p1,1.05,.26,shoulder)
-			stripe(a,Rail.track_pos(s,0,.01,side),Rail.track_pos(e,0,.01,side),3.12,.24,base_c)
+			# Subdivided cross-section, joined continuously to the next segment.
+			ballast_segment(s,e,side,is_bridge)
 			for off in [-rail_half,rail_half]:
 				for profile in [[.325,.074,.050,rail_c],[.257,.038,.115,Color("#687578")],[.196,.132,.029,Color("#575b59")]]:
 					stripe(a,Rail.track_pos(s,off,profile[0],side),Rail.track_pos(e,off,profile[0],side),profile[1],profile[2],profile[3])
@@ -334,15 +362,20 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				kbuf.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,p.y,b.x.z,b.y.z,b.z.z,p.z,hue.r/.60,hue.g/.60,hue.b/.60,1.]))
 				current_groups["sleeper"]=kbuf
 			else:box(a,p+b*Vector3(0,.125,0),Vector3(2.63,.15,.25),yaw,hue,-cant)
+			# Three genuine 3D granular strips between and outside the
+			# rails. Limit close stones by spatial batch and distance LOD.
+			for x in [-1.34,0.,1.34]:
+				var hp:=.065 if absf(x)>1. else .104
+				Land.inst(current_groups,"stone_dense",p+b*Vector3(x,hp,.28),Vector3.ONE,-yaw+(j%2)*PI)
 			if j%2==0:
-				Land.inst(current_groups,"stone",p+b*Vector3(0.,.024,.28),Vector3(.90,.72,.90),-yaw+(j%4)*PI*.5)
+				Land.inst(current_groups,"stone",p+b*Vector3(0.,.075,.28),Vector3(.90,.72,.90),-yaw+(j%4)*PI*.5)
 			for sign_ in [-1,1]:
 				box(a,p+b*Vector3(sign_*rail_half,.202,0),Vector3(.22,.044,.18),yaw,Color("#505a5a"),-cant)
 				# Small visual fastening hardware only; generic fictional profile.
 				for side_ in [-1,1]:
 					box(a,p+b*Vector3(sign_*rail_half+side_*.102,.235,0),Vector3(.054,.045,.089),yaw,Color("#4a4b49"),-cant)
-				if j%2==0 and sign_==1:Land.inst(current_groups,"stone",p+b*Vector3(1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
-				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
+				if j%2==0 and sign_==1:Land.inst(current_groups,"stone",p+b*Vector3(1.7,.035,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
+				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.035,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 	# Civilian landscaped fence/footpath along selected urban cuttings.
 	# This is a fictional scenery feature and does not model any signal
 	# protection or operational boundary.
@@ -724,7 +757,9 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=22.
 			else:n.visibility_range_end=radius;n.visibility_range_end_margin=22.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	if model_key in ["grass","grass_patch","stone","paver","tactile"]:
-		n.visibility_range_end=88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.;n.visibility_range_end_margin=14.
+	if model_key in ["grass","grass_patch","stone","stone_dense","paver","tactile"]:
+		n.visibility_range_end=38. if model_key=="stone_dense" else 88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.
+		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.
+		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	installing.instance_total+=mm.instance_count

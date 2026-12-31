@@ -268,6 +268,32 @@ static func sleeper()->ArrayMesh:
 		for j in 4:b.quad(sections[i][j],sections[i][(j+1)%4],sections[i+1][(j+1)%4],sections[i+1][j],Color("#9a998f").darkened(.035*j))
 	for i in [0,sections.size()-1]:b.quad(sections[i][0],sections[i][1],sections[i][2],sections[i][3],Color("#8b8a80"))
 	var m:=b.finalize(key);saved[key]=m;return m
+static func ballast_dense()->ArrayMesh:
+	var key:="stone_dense"
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	# Dense interlocking angular ballast at real grain scale. Every
+	# individual stone is a closed irregular faceted solid, not a billboard.
+	for j in 7:
+		for i in 10:
+			var id:=i+j*10
+			var x:=-.425+(i+.50)*.085+.018*sin(id*4.77)
+			var z:=-.286+(j+.50)*.082+.017*cos(id*3.13)
+			var p:=Vector3(x,.002,z)
+			var rx:=.035+.016*absf(sin(id*2.5));var rz:=.034+.016*absf(cos(id*4.11))
+			var h:=.023+.023*absf(sin(id*3.91))
+			var c:=Color("#887c6c").lerp(Color("#525251"),.25+.24*sin(id*2.11)).lightened(.10*cos(id*4.1))
+			var bottom:Array=[];var top:Array=[]
+			for k in 5:
+				var a:=TAU*k/5.+id*.91;var f:=.78+.22*sin(k*3.7+id)
+				bottom.append(p+Vector3(rx*cos(a)*f,0.,rz*sin(a)*f))
+				top.append(p+Vector3(rx*cos(a)*f*.66+.005*sin(id),h*(.76+.18*sin(k*3.2+id)),rz*sin(a)*f*.70))
+			var crest:=p+Vector3(.008*sin(id*3.3),h,.008*cos(id*2.7))
+			for k in 5:
+				var q:=(k+1)%5
+				b.quad(bottom[k],bottom[q],top[q],top[k],c.darkened(.06*float(k%3)))
+				b.tri(crest,top[k],top[q],c.lightened(.025*(k%2)))
+	var m:=b.finalize(key);saved[key]=m;return m
 static func ballast()->ArrayMesh:
 	var key:="stones"
 	if saved.has(key):return saved[key]
@@ -592,7 +618,7 @@ static func mesh_for(key:String)->Mesh:
 		"house":return building(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0,a[4].to_int()!=0)
 		"shrub":return shrub(a[1].to_int())
 		"grass":return tuft() if a.size()==1 else Detail.load_mesh("grass_patch","meadow_atlas.png")
-		"stone":return ballast()
+		"stone":return ballast_dense() if a.size()>1 else ballast()
 		"paver":return paving_patch()
 		"tactile":return tactile()
 		"sleeper":return sleeper()
