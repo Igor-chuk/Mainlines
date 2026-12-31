@@ -242,8 +242,13 @@ func dispatch(scene,nmode:bool):
 				await record_view("city_river",st,bay.p+towards*(float(bay.r)+11.)+Vector3.UP*14.,target,70.);break
 	elif app.args.has("--review-city"):
 		var ordinary_fov:float=app.cam.fov
-		if not app.args.has("--review-panorama-only"):await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
-		await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
+		if app.args.has("--review-vertical-street"):
+			await ready_at(st)
+			var eye:=Rail.pos(st-41.,-49.,0.);eye.y=app.yard.land.ground_at(eye)+1.73
+			await record_view("station_entry_eye",st,eye,Rail.pos(st-22.,-9.35,5.25),70.)
+			await record("station_hall_eye",st-22.,-9.35,3.12,12.,-9.35,3.22,74.)
+		if not app.args.has("--review-panorama-only") and not app.args.has("--review-vertical-only"):await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
+		if not app.args.has("--review-vertical-only"):await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
 		if app.args.has("--review-driver-forward"):
 			# Ordinary driver's actual camera chain, at the route's actual
 			# initial train. Review only: no coordinate teleport or asset swap.

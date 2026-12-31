@@ -90,6 +90,7 @@ func boot():
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
 	for i in 11:Station.station_mesh(i)
+	if preload("res://material_slice.gd").vertical() and map_id==17:Station.station_mesh(11)
 	Station.modern_concourse(true)
 	for j in 3:
 		for metro in [false,true]:
@@ -619,7 +620,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	return a
 
 func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
-	var typ:=Station.family(Rail.q(235,k),k,map_id)
+	var typ:=Station.family(Rail.q(235,k),k,map_id,preload("res://material_slice.gd").vertical())
 	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ%6]
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
 	if map_id>=17:
@@ -647,7 +648,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		for n in range(-136,22,8):
 			if n>=-128 and n<=-88:continue
 			var s:float=mark+n
-			var shape:=0 if typ==10 else typ%3
+			var shape:=1 if typ==11 else 0 if typ==10 else typ%3
 			Land.inst(current_groups,"canopy_%d_%d"%[shape,int(map_id>=17)],Rail.pos(s+3.99,lat,0.),Vector3.ONE,-ang)
 			for dx in [-1.63,1.63]:
 				var top:=Station.canopy_y(dx,shape)-.15
@@ -722,7 +723,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		var stair_low:=mark-124.
 		# Bollards and signs are on the outside strip, not in the queue / door aisle.
 		for n in [-141,-84,-65,-41,8,24]:
-			var shape:=0 if typ==10 else typ%3
+			var shape:=1 if typ==11 else 0 if typ==10 else typ%3
 			var roofed:=Station.canopy_covers(n)
 			var lamp_y:=minf(Station.canopy_y(sg*1.80,shape),Station.canopy_y(sg*1.48,shape))-.24 if roofed else 5.22
 			box(a,Rail.pos(mark+n,lat+sg*1.80,(1.47+lamp_y-.06)*.5),Vector3(.095,lamp_y-1.53,.11),ang,steel)
@@ -922,6 +923,20 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if model_key=="station_11":
+		for j in range(0,buf.size(),16):
+			var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
+			var root:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+			for li in 4:
+				var z:float=[-13.,-4.5,4.5,13.][li]
+				var fixture:=OmniLight3D.new();fixture.name="VerticalHallLamp_%d_%d"%[j/16,li];fixture.position=root+basis*Vector3(0.,Station.metro7_height(0.,z)-.67,z);fixture.light_color=Color("#e9f1f0");fixture.light_energy=.34;fixture.omni_range=6.9;fixture.shadow_enabled=false;parent.add_child(fixture)
+			# True extruded enamel civic place sign on the cantilever fascia.
+			var tm:=TextMesh.new();tm.text="КУНЦЕВСКАЯ";tm.font_size=42;tm.pixel_size=.0105;tm.depth=.027
+			var enamel:=StandardMaterial3D.new();enamel.albedo_color=Color("#eceee9");enamel.roughness=.38;enamel.metallic=.06
+			var marker:=MeshInstance3D.new();marker.name="VerticalHallPlaceSign_%d"%(j/16);marker.mesh=tm;marker.material_override=enamel
+			var xx:=Station.metro7_eave(0.)-.047
+			marker.transform=Transform3D(basis*Basis(Vector3.UP,-PI*.5),root+basis*Vector3(xx,Station.metro7_height(xx,0.)-.22,0.))
+			parent.add_child(marker)
 	if model_key.begins_with("canopy_"):
 		# True separate near-distance geometry for thin folded metal lips.
 		# Main roof stays continuous and casts actual shadows at all ranges.

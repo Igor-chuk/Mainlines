@@ -25,9 +25,10 @@ static func walkway(n:float,x:float,mid:float,reference:float=1.47)->float:
 	if mid<0. and x<-18.5 and x>=-28.0 and n>=-42. and n<=-2.0:return 1.47
 	if mid<0. and n>=-24. and n<=-20. and x<-28. and x>=-31.72:return 1.47-clampf(floorf((-x-28.)/.31),0.,11.)*.145
 	return -999.
-static func family(node:int,local_id:int,map_id:int)->int:
+static func family(node:int,local_id:int,map_id:int,vertical:bool=false)->int:
 	if map_id==0:return local_id%3
 	if map_id==1:return [6,0,6][local_id%3]
+	if vertical and map_id==17 and node==19:return 11
 	if map_id>=17 and node==18:return 10
 	if map_id>=17:return 6 if node in [21,24,29,31,37,40,45,46] else 3 if node in [22,23,30,32] else 3 if node%2==0 else 0
 	if node==9:return 6
@@ -69,6 +70,7 @@ static func dome(b:G.Builder,x:float,z:float,y:float,r:float,tall:float,col:Colo
 	b.cylinder(Vector3(x,y+tall,z),Vector3(x,y+tall+.85,z),r*.09,col,10)
 static func station_mesh(typ:int)->ArrayMesh:
 	if typ==10:return modern_concourse()
+	if typ==11:return metropolitan_hall()
 	var k:="stationfamily"+str(typ)
 	if G.saved.has(k):return G.saved[k]
 	var original:=typ
@@ -498,3 +500,124 @@ static func modern_concourse(glass:bool=false)->ArrayMesh:
 					if y<minf(h0,h1)-.09:G.beam(b,Vector3(x,y,z),Vector3(xx,y,z),.075,dark)
 				G.beam(b,Vector3(x,h0,z),Vector3(xx,h1,z),.13,dark)
 	var m:=b.finalize(key,glass);G.saved[key]=m;return m
+
+# Original new round-7 public station (NOT a real current infrastructure
+# layout). Inspired by the publicly published Kuntsevskaya architectural
+# design language: dramatic sloped plane, steel glazing, bright interior.
+# Retain the game's exact 36m walkway footprint, 1.47m floor and both
+# existing side entrance apertures. Entirely original visual geometry.
+static func metro7_height(x:float,z:float)->float:
+	return 7.45-.34*x+.030*z+.15*sin(z*.13)
+static func metro7_eave(z:float)->float:
+	return -3.76-2.0*(1.-smoothstep(5.5,18.9,absf(z)))
+static func add_surface(mesh:ArrayMesh,b:G.Builder,key:String,material:Material):
+	var temp:=b.finalize(key)
+	if temp.get_surface_count()==0:return
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,temp.surface_get_arrays(0))
+	mesh.surface_set_material(mesh.get_surface_count()-1,material)
+static func metro7_lights()->Material:
+	var m:=StandardMaterial3D.new();m.albedo_color=Color("#e9eee9");m.roughness=.38;m.emission_enabled=true;m.emission=Color("#d9e7ea");m.emission_energy_multiplier=.85;return m
+static func metro7_glass()->Material:
+	var m:=StandardMaterial3D.new();m.albedo_color=Color(.74,.87,.91,.24);m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED;m.roughness=.075;m.metallic=.035;m.metallic_specular=.78;m.clearcoat_enabled=true;m.clearcoat=.32;m.clearcoat_roughness=.10
+	m.set_meta("mainlines_vertical_station_glazing",true);return m
+static func metropolitan_hall()->ArrayMesh:
+	var key:="stationfamily11"
+	if G.saved.has(key):return G.saved[key]
+	var slice=load("res://material_slice.gd")
+	var roof:=G.Builder.new();var stone:=G.Builder.new();var steel:=G.Builder.new();var glass:=G.Builder.new();var light:=G.Builder.new();var timber:=G.Builder.new()
+	var graphite:=Color("#434c52");var frame:=Color("#35434a");var polished:=Color("#adbac0");var white:=Color("#d9ddda");var mineral:=Color("#a6aaa5");var darkstone:=Color("#747b7b")
+	stone.block(Vector3(0,.715,0),Vector3(6.40,1.43,36.32),mineral)
+	# True continuous terrazzo floor panels and the tactile/entrance
+	# threshold are formed on the ORIGINAL playable deck plane.
+	for j in 18:
+		for i in 4:
+			var p:=Vector3(-2.31+i*1.54,1.448,-17.+j*2.)
+			stone.block(p,Vector3(1.532,.034,1.992),mineral.darkened(.026*((i+j)%3)))
+	for sg in [-1.,1.]:
+		for j in 6:
+			steel.block(Vector3(sg*2.35,1.49,-1.43+j*.55),Vector3(.34,.026,.53),darkstone)
+	# Shell: curved-plan cantilever, continuously sloping roof with real
+	# fascia thickness and staggered visible structural underside.
+	for j in 22:
+		var z:float=-19.8+j*39.6/22.;var zz:float=z+39.6/22.;var xl:=metro7_eave(z);var xll:=metro7_eave(zz);var xa:=3.92
+		var a:=Vector3(xl,metro7_height(xl,z),z);var b:=Vector3(xa,metro7_height(xa,z),z);var c:=Vector3(xa,metro7_height(xa,zz),zz);var d:=Vector3(xll,metro7_height(xll,zz),zz)
+		roof.quad(a,b,c,d,graphite.lightened(.018*sin(j*2.39)))
+		for k in 2:
+			var l:float=xl if k==0 else -3.13;var r:float=-3.13 if k==0 else xa;var ll:float=xll if k==0 else -3.13
+			roof.quad(Vector3(l,metro7_height(l,z)-.39,z),Vector3(r,metro7_height(r,z)-.39,z),Vector3(r,metro7_height(r,zz)-.39,zz),Vector3(ll,metro7_height(ll,zz)-.39,zz),graphite if k==0 else white,Vector3.DOWN)
+		for ends in [[a,d],[b,c]]:
+			var u:Vector3=ends[0];var v:Vector3=ends[1];roof.quad(u,v,v-Vector3.UP*.43,u-Vector3.UP*.43,graphite)
+		if j%2==0:
+			# Clear structural rib, not decorative coplanar bars on the roof.
+			var left:=Vector3(xl+.19,metro7_height(xl+.19,z)-.48,z);var right:=Vector3(3.64,metro7_height(3.64,z)-.48,z)
+			G.beam(steel,left,right,.13,frame)
+			G.beam(steel,left+Vector3.DOWN*.22,Vector3(-3.13,metro7_height(-3.13,z)-.46,z),.095,frame)
+			G.beam(steel,Vector3(-2.86,metro7_height(-2.86,z)-.55,z),Vector3(2.84,metro7_height(2.84,z)-.55,z),.065,polished)
+			light.block(Vector3(-.2,metro7_height(-.2,z)-.61,z),Vector3(4.62,.035,.075),white)
+	for end in [-19.8,19.8]:
+		var a:=Vector3(metro7_eave(end),metro7_height(metro7_eave(end),end),end);var b:=Vector3(3.92,metro7_height(3.92,end),end)
+		roof.quad(a,b,b-Vector3.UP*.43,a-Vector3.UP*.43,graphite)
+	# Open actual two side portals. Panes occupy individual physically
+	# separated bays, not opaque wall rectangles; underframe and plinth
+	# are separate layers and receive different PBR materials.
+	var bays:=0;var panes:=0
+	for sg in [-1.,1.]:
+		var x:float=sg*3.13;var cuts:=[-18.,-16.2,-14.4,-12.6,-10.8,-9.,-7.2,-5.4,-3.6,-2.05,2.05,3.6,5.4,7.2,9.,10.8,12.6,14.4,16.2,18.]
+		for j in range(cuts.size()-1):
+			var z:float=cuts[j];var zz:float=cuts[j+1];var oc:bool=z>=-2.06 and zz<=2.06
+			var top0:=metro7_height(x,z)-.43;var top1:=metro7_height(x,zz)-.43;var bot:=4.30 if oc else 2.02
+			if not oc:
+				stone.block(Vector3(x,1.735,(z+zz)*.5),Vector3(.22,.53,zz-z-.012),darkstone)
+				steel.block(Vector3(x,2.055,(z+zz)*.5),Vector3(.17,.085,zz-z-.012),frame)
+				steel.block(Vector3(x,(2.02+top0)*.5,z),Vector3(.115,top0-2.02,.12),frame)
+			else:
+				for zc in [z,zz]:steel.block(Vector3(x,(1.47+top0)*.5,zc),Vector3(.23,top0-1.47,.23),frame)
+				steel.block(Vector3(x,4.27,0),Vector3(.27,.16,4.24),frame)
+			var bottom:=bot
+			for sill in [3.83,5.46,7.12,10.]:
+				var top:=minf(sill,minf(top0,top1))
+				if top<=bottom+.11:continue
+				var inset:float=x-sg*.042
+				glass.quad(Vector3(inset,bottom+.047,z+.066),Vector3(inset,bottom+.047,zz-.066),Vector3(inset,top-.042,zz-.066),Vector3(inset,top-.042,z+.066),Color.WHITE)
+				panes+=1
+				if top<minf(top0,top1)-.10:steel.block(Vector3(x,top,(z+zz)*.5),Vector3(.075,.078,zz-z-.025),frame)
+				bottom=top
+			# Triangular top panes directly follow the angled slab without gaps.
+			if absf(top0-top1)>.036:
+				var inset:float=x-sg*.042;var lo:=minf(top0,top1)-.043
+				glass.quad(Vector3(inset,lo,z+.066),Vector3(inset,lo,zz-.066),Vector3(inset,top1-.033,zz-.066),Vector3(inset,top0-.033,z+.066),Color.WHITE);panes+=1
+			G.beam(steel,Vector3(x,top0,z),Vector3(x,top1,zz),.11,frame);bays+=1
+		for k in [-16.,-11.,-6.,6.,11.,16.]:
+			var p:=Vector3(sg*2.28,1.93,k)
+			for i in 5:timber.block(p+Vector3(-.22+i*.11,0,0),Vector3(.104,.068,2.14),Color("#86735b"))
+			for i in 5:timber.block(p+Vector3(sg*.30,.099+i*.080,0),Vector3(.055,.075,2.14),Color("#86735b"))
+			for az in [-.82,.82]:G.pipe(steel,[p+Vector3(0,-.43,az),p+Vector3(0,-.05,az),p+Vector3(-sg*.29,.014,az)],[.037,.040,.034],polished,9)
+	for sg in [-1.,1.]:
+		var z:float=sg*17.98
+		for i in 7:
+			var x:float=-3.13+i*6.26/7.;var xx:=x+6.26/7.;var top0:=metro7_height(x,z)-.43;var top1:=metro7_height(xx,z)-.43
+			stone.block(Vector3((x+xx)*.5,1.735,z),Vector3(xx-x,.53,.22),darkstone)
+			steel.block(Vector3(x,(2.02+top0)*.5,z),Vector3(.105,top0-2.02,.115),frame)
+			glass.quad(Vector3(x+.06,2.10,z-sg*.035),Vector3(xx-.06,2.10,z-sg*.035),Vector3(xx-.06,top1-.06,z-sg*.035),Vector3(x+.06,top0-.06,z-sg*.035),Color.WHITE);panes+=1
+			for y in [3.82,5.46]:
+				if y<minf(top0,top1):steel.block(Vector3((x+xx)*.5,y,z),Vector3(xx-x-.012,.075,.09),frame)
+			G.beam(steel,Vector3(x,top0,z),Vector3(xx,top1,z),.12,frame)
+	# Visible cantilever posts and branched supports outside the actual
+	# entry aperture. No rail/civil circulation topology alteration.
+	for z in [-11.4,-3.55,3.55,11.4]:
+		var a:=Vector3(-4.42,1.47,z);var b:=Vector3(-4.42,metro7_height(-4.42,z)-.51,z)
+		G.beveled(steel,(a+b)*.5,Vector3(.29,b.y-a.y,.29),.032,frame)
+		for k in [-1.,1.]:G.beam(steel,b+Vector3.DOWN*.51,Vector3(-3.30,metro7_height(-3.30,z+k*1.35)-.46,z+k*1.35),.12,frame)
+	# In-world public ticket furniture, no replicated operational equipment.
+	for z in [-4.6,4.6]:
+		var p:=Vector3(2.52,2.25,z);G.beveled(steel,p,Vector3(.52,1.48,1.10),.063,graphite)
+		steel.block(p+Vector3(-.275,.30,0),Vector3(.035,.65,.82),frame);light.block(p+Vector3(-.296,.32,0),Vector3(.017,.41,.61),Color("#72908c"))
+		steel.block(p+Vector3(-.29,-.19,0),Vector3(.05,.08,.42),polished)
+	for z in [-15.,15.]:
+		steel.block(Vector3(0,2.85,z),Vector3(1.40,.11,.08),frame)
+		light.block(Vector3(0,3.38,z),Vector3(1.38,.42,.045),Color("#dfe3dd"))
+	var m:=ArrayMesh.new()
+	add_surface(m,stone,"v7_mineral",slice.material(16));add_surface(m,roof,"v7_roof",slice.material(15));add_surface(m,steel,"v7_steel",slice.material(17));add_surface(m,glass,"v7_glazing",metro7_glass());add_surface(m,light,"v7_emit",metro7_lights());add_surface(m,timber,"v7_wood",slice.material(13))
+	m.set_meta("mainlines_vertical_station",{"style":"Kuntsevskaya-inspired original fictional public hall","glazing_panes":panes,"side_bays":bays,"surfaces":m.get_surface_count(),"open_portals":2,"roof_extent":metro7_eave(0.),"height":metro7_height(metro7_eave(0.),0.),"playable_floor":1.47})
+	G.saved[key]=m;return m

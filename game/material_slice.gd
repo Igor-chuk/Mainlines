@@ -15,6 +15,10 @@ static func active()->bool:
 	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
 static func cinematic()->bool:
 	return OS.get_cmdline_user_args().has("--tsw3-cinematic-slice") and Rail.q(231) in [5,17]
+# The previous complete 0.5.9 comparison remains available as an exact
+# reversible baseline. Ordinary play uses neither experimental pass.
+static func vertical()->bool:
+	return cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-vertical")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -35,7 +39,10 @@ static func description(mode:int)->Dictionary:
 			9:[["concrete_detail","concrete_detail","concrete_detail"],[1.0,1.0,1.0]],
 			10:[["ballast_coarse","ballast_coarse","forest_detail"],[.50,.50,.317]] if not OS.get_cmdline_user_args().has("--native-legacy-verge") else [["ballast","ballast","forest_detail"],[.50,.50,.317]],
 			13:[["wood_detail","plaster_detail","pavers"],[.50,1.0,.63]],
-			14:[["steel_detail","plaster_detail","plaster_detail"],[2.0,1.0,1.0]]}
+			14:[["steel_detail","plaster_detail","plaster_detail"],[2.0,1.0,1.0]],
+			15:[["steel_detail","concrete_detail","plaster_detail"],[1.0,1.0,1.0]],
+			16:[["concrete_detail","pavers","plaster_detail"],[.75,.63,.75]],
+			17:[["steel_detail","steel_detail","plaster_detail"],[2.0,3.5,1.0]]}
 		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
@@ -56,6 +63,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("green_meadow",not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"))
 		m.set_shader_parameter("natural_toe",not OS.get_cmdline_user_args().has("--native-legacy-verge"))
 		m.set_shader_parameter("ecological_ground",not OS.get_cmdline_user_args().has("--native-legacy-ecotone"))
+		m.set_shader_parameter("vertical_finish",vertical())
 	for i in 3:
 		var a:String=["a","b","c"][i];var tex:String=d.textures[i]
 		for st in ["albedo","normal","arm"]:m.set_shader_parameter(st+"_"+a,texture(tex+"_"+st))

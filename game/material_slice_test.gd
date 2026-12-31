@@ -46,6 +46,24 @@ func roof_support_audit(entry:Dictionary)->Dictionary:
 									if penetration>largest:largest=penetration;worst={"center":str(center),"corner":str(c),"size":str(Vector3(xx.length(),yy.length(),zz.length())),"shape":shape}
 									if penetration>.025:bad+=1
 	return {"canopies":roof_count,"sampled":sampled,"penetrating_corners":bad,"max_penetration_m":largest,"worst":worst}
+# Independently ray-test the actual installed six-surface hull, including
+# real glass and frame; central entrances remain through apertures.
+func vertical_portal_clear(m:Mesh)->Dictionary:
+	var checks:=0;var bad:=0
+	for y in [1.90,2.50,3.38,4.0]:
+		for z in [-1.60,-.82,0.,.82,1.60]:
+			var origin:=Vector3(-6.1,y,z);var blocked:=false
+			for surface in m.get_surface_count():
+				var ar:Array=m.surface_get_arrays(surface);var v:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var ii:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+				for j in range(0,ii.size(),3):
+					var p:Vector3=v[ii[j]];var q:Vector3=v[ii[j+1]];var u:Vector3=v[ii[j+2]]
+					if y<minf(p.y,minf(q.y,u.y)) or y>maxf(p.y,maxf(q.y,u.y)) or z<minf(p.z,minf(q.z,u.z)) or z>maxf(p.z,maxf(q.z,u.z)):continue
+					var h=Geometry3D.ray_intersects_triangle(origin,Vector3.RIGHT,p,q,u)
+					if h!=null and h.x<4.2:blocked=true;break
+				if blocked:break
+			checks+=1
+			if blocked:bad+=1
+	return {"rays":checks,"blocked":bad}
 func dispatch(a):
 	var until:=Time.get_ticks_msec()+60000
 	while a.yard.cells.size()<a.yard.wanted.size() and Time.get_ticks_msec()<until:await a.get_tree().process_frame
@@ -281,6 +299,30 @@ func dispatch(a):
 		if Rail.q(231)==5:
 			ck(natural_instances>0 and meadow_instances>0 and cleared>0,"actual source meadow and natural instances on the rural route")
 			ck(bad_clearance==0,"sampled source plants off fictional road and rail envelope")
+		if Rail.q(231)==17 and Slice.vertical():
+			var hall_count:=0;var lamp_count:=0;var sign_count:=0;var hall_rays:=0;var hall_blocked:=0;var hall_meta:Dictionary={};var material_ok:=true
+			for sec in a.yard.cells.values():
+				lamp_count+=sec.find_children("VerticalHallLamp*","OmniLight3D",true,false).size()
+				for sign_ in sec.find_children("VerticalHallPlaceSign*","MeshInstance3D",true,false):
+					if sign_.mesh is TextMesh and sign_.mesh.text=="КУНЦЕВСКАЯ" and sign_.mesh.depth>.01:sign_count+=1
+				for node in sec.find_children("*","MultiMeshInstance3D",true,false):
+					var mesh:Mesh=node.multimesh.mesh
+					if not mesh or not mesh.has_meta("mainlines_vertical_station"):continue
+					hall_count+=node.multimesh.instance_count;hall_meta=mesh.get_meta("mainlines_vertical_station")
+					var a0:=vertical_portal_clear(mesh);hall_rays+=a0.rays;hall_blocked+=a0.blocked
+					if mesh.get_surface_count()!=6:material_ok=false;continue
+					for j in [0,1,2]:
+						var mat:Material=mesh.surface_get_material(j)
+						if not mat is ShaderMaterial or mat.get_meta("mainlines_material_slice",{}).get("mode",-1)!=[16,15,17][j] or mat.get_shader_parameter("normal_a")==null or mat.get_shader_parameter("arm_a")==null:material_ok=false
+					var gm:Material=mesh.surface_get_material(3)
+					if not gm is StandardMaterial3D or gm.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS or gm.roughness>.16:material_ok=false
+					var lm:Material=mesh.surface_get_material(4)
+					if not lm is StandardMaterial3D or not lm.emission_enabled:material_ok=false
+			if a.args.has("--station-node=19") or hall_count>0:
+				ck(hall_count>0 and hall_meta.glazing_panes>100 and hall_meta.open_portals==2 and hall_meta.height>8.5,"actual unique metropolitan hall with true connected glazed apertures and cantilever roof")
+				ck(material_ok and lamp_count==4*hall_count and sign_count==hall_count,"actual mineral/roof/metal PBR layers, separate depth-pass glass and real emissive/hall lamps and extruded place lettering")
+				ck(hall_rays>=20 and hall_blocked==0,"actual existing central walk aperture remains clear through all new geometry surfaces")
+			modes["vertical_hall_materials_ok"]=material_ok;modes["vertical_hall_instances"]=hall_count;modes["vertical_hall_lamps"]=lamp_count;modes["vertical_hall_signs"]=sign_count;modes["vertical_hall_meta"]=hall_meta;modes["vertical_portal_rays"]=hall_rays;modes["vertical_portal_blocked"]=hall_blocked
 		if Rail.q(231)==17:
 			var roof_count:=0;var roof_samples:=0;var roof_bad:=0;var max_roof:=-1.e6;var worst_roof:Dictionary={}
 			for entry in a.yard.audit_scene.values():

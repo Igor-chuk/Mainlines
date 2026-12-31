@@ -7,6 +7,7 @@ uniform int slice_mode=0;
 uniform bool green_meadow=true;
 uniform bool natural_toe=true;
 uniform bool ecological_ground=true;
+uniform bool vertical_finish=true;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -228,6 +229,38 @@ void fragment(){
 		float sw=max(.001,fwidth(object_p.x));
 		float seam=(1.-smoothstep(.010,.010+sw,seam_dist))*(1.-smoothstep(.018,.064,sw));
 		albedo=base*(.88+.12*micro)*(1.-.036*seam);rough=.66+.05*seam;metal=.24;coat=.10;
+	}else if(slice_mode==15){
+		// Broad dark standing-seam roof, distinct composite fascia and
+		// smooth pale soffit. Physically photographed metal/normal/ARM,
+		// no moire-inducing extruded subpixel ribs in distant geometry.
+		bool pale=l>.57;
+		vec3 t=triple(albedo_a,p,nn,scale_a);
+		vec3 a=triple(arm_a,p,nn,scale_a);
+		float foot=max(.0001,fwidth(object_p.z));
+		float phase=fract(object_p.z/.93),dist=min(phase,1.-phase)*.93;
+		float seam=(1.-smoothstep(.007,.007+foot,dist))*(1.-smoothstep(.021,.060,foot));
+		albedo=relative_map(base,t,pale?.16:.36,.118)*(.90+.10*macro)*(1.-.065*seam);
+		if(pale){rough=.73;metal=.02;strength=.12;ao=.89+.11*a.r;}
+		else{rough=clamp(.42+.30*a.g,.37,.79);metal=.34;coat=.12;strength=.26;ao=a.r;}
+		bump=trinormal(normal_a,p,nn,scale_a);
+	}else if(slice_mode==16){
+		// Mineral plinth, full public terrazzo / concrete slab, distinct
+		// paving texture and real roughness/normal at street scale.
+		bool horizontal=abs(nn.y)>.73;bool pale=l>.56;
+		vec3 t=horizontal?triple(albedo_b,p,nn,scale_b):triple(albedo_a,p,nn,scale_a);
+		arm=horizontal?triple(arm_b,p,nn,scale_b):triple(arm_a,p,nn,scale_a);
+		bump=horizontal?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
+		albedo=relative_map(base,t,.74,horizontal?.28:.22)*(.87+.16*macro);rough=clamp(.16+arm.g*.81,.60,1.);strength=pale?.29:.48;ao=arm.r;
+		if(!horizontal){albedo*=mix(.68,1.,smoothstep(.05,.70,object_p.y));}
+	}else if(slice_mode==17){
+		// Original enamelled aluminium, galvanized profiles and handrails.
+		// Different substrates by actual surface albedo, clearcoat only on
+		// the painted structural finish, no glass mixed into steel.
+		vec3 t=triple(albedo_a,p,nn,scale_a);arm=triple(arm_a,p,nn,scale_a);
+		bool bare=l>.57&&sat<.13;
+		albedo=relative_map(base,t,bare?.43:.22,.118)*(.90+.10*micro);
+		metal=bare?.72:.12;rough=bare?clamp(.19+.38*arm.g,.22,.52):clamp(.25+.30*arm.g,.30,.62);coat=bare?.12:.35;
+		bump=trinormal(normal_a,p,nn,scale_a);strength=bare?.18:.10;ao=arm.r;
 	}else if(slice_mode==13){
 		bool glass=l<.55&&c.b>c.r*1.10&&c.g>c.r*1.07;
 		if(glass){albedo=base*.38;rough=.18;coat=.52;}
@@ -251,7 +284,7 @@ void fragment(){
 	METALLIC=metal;
 	SPECULAR=.44;
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=.20;
-	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:.36;
+	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:(slice_mode==16?.55:.36);
 	vec3 adjusted=normalize(mix(nn,bump,strength));
 	if(local_coords){adjusted=normalize(basis_x*adjusted.x+basis_y*adjusted.y+basis_z*adjusted.z);}
 	NORMAL=normalize((VIEW_MATRIX*vec4(adjusted,0.)).xyz);
