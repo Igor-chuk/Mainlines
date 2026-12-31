@@ -15,6 +15,10 @@ var landmarks:Array=[]
 var lot_exclusions:Array=[]
 var vertex_cache:Dictionary={}
 var micro_cache:Dictionary={}
+var fine_cache:Dictionary={}
+var micro_pick_cache:Dictionary={}
+var fine_land:=false
+var ecological_land:=false
 var map_id:=0
 var count:=0
 var unit:=0.
@@ -26,6 +30,8 @@ var richer_land:=false
 # Tile sample lists include nearby routes of both directions.
 func setup():
 	richer_land=preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-land")
+	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
+	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
 	map_id=Rail.q(231);count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
@@ -127,14 +133,36 @@ func setup():
 		item.height=hill(p,nearest(p,tile_plan[item.tile].refs))
 func urban_radius(node:int)->float:
 	return 535. if node>=18 and node not in [18,25,26,34,35,42,43,44,47] else 335. if node in [0,4,7,9,12,13,16] else 300. if node in [1,2,6,8,14] else 245.
-func forest_mask(p:Vector3,node:int)->float:
+func forest_mask(p:Vector3,node:int,pick:Array=[])->float:
 	# Bounded, coherent patches; the same distribution determines canopy
 	# coverage, ground color and clearings instead of disconnected trees.
 	var a:=sin(p.x*.0087+1.5*sin(p.z*.0062))
 	var b:=cos(p.z*.0131-p.x*.0046)
 	var c:=sin((p.x+p.z)*.0275)+.52*cos(p.x*.0481-p.z*.039)
 	var offset:=.70 if node in [12,14,15,16] else .26 if node in [1,3,5,6,17] else -.12
-	return clampf(.43+.22*a+.19*b+.09*c+offset*.42,0.,1.)
+	var old:=clampf(.43+.22*a+.19*b+.09*c+offset*.42,0.,1.)
+	if not ecological_land or pick.size()<7:return old
+	# Different landscape on opposite sides of the fictional alignment.
+	# Broad openings, scalloped forest finger edges, and natural groves
+	# use the same world field for actual trees and ground colour. No
+	# continuous symmetric rows hugging both sides of the railway.
+	var side:=signf(float(pick[4]));var d:float=pick[0]
+	var coarse:=.5+.5*sin(p.x*.0061-p.z*.0059+side*2.42+1.18*sin(p.z*.0043))
+	var bends:=.5+.5*sin(p.x*.0252+p.z*.0187+side*1.93+1.06*sin(p.z*.0094))
+	var fingers:=.5+.5*cos(p.x*.0413-p.z*.0266+side*.62+1.4*sin(p.x*.0121))
+	var edge:=11.+37.*pow(coarse,1.24)+17.*bends
+	var coverage:=smoothstep(edge-9.,edge+12.,d)
+	var tongue:=smoothstep(.69,.94,fingers)*smoothstep(12.,27.,d)*(1.-smoothstep(80.,128.,d))
+	coverage=maxf(coverage,tongue*.71)
+	var patch:=clampf(old*(.31+.69*coverage)+.13*(bends-.5)*coverage,0.,1.)
+	return lerpf(patch,old,smoothstep(112.,180.,d))
+# Coherent mature public gardens and residential woodland belts. Ground
+# colour and actual tree placement share this field on civic parcels.
+func urban_green_mask(p:Vector3,node:int)->float:
+	var a:=.5+.5*sin(p.x*.051+p.z*.023+1.4*sin(p.z*.031))
+	var b:=.5+.5*cos(p.z*.042-p.x*.036+1.8*sin(p.x*.015))
+	var c:=.5+.5*sin((p.x+p.z)*.0157+node*.89)
+	return clampf(.42*a+.40*b+.18*c,0.,1.)
 func street_half(p:Vector3)->float:
 	var to:=town_at(p)
 	return 7.15 if to[1]==4 or (to[1]>=18 and to[1] not in [18,25,26,34,35,42,43,44,47]) else 5.35 if to[1] in [0,7,9,10,12,13,15] else 3.1 if to[1] in [1,2,6,14] else 4.1
@@ -271,11 +299,15 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 		var track_dist:float=pick[0]
 		if track_dist<26.:
 			col=col.lerp(Color("#a49d83"),(1.-smoothstep(4.,24.,track_dist))*.67)
+		if ecological_land:
+			var green:=smoothstep(.28,.74,urban_green_mask(p,node))
+			col=col.lerp(Color("#5d7748"),green*.67*smoothstep(12.,28.,track_dist))
+			col=col.lerp(Color("#a5a18b"),smoothstep(.12,.30,urban_green_mask(p,node))*(1.-green)*.16)
 		return col
 	var crop:=sin(p.x*.008+p.z*.019)*sin(p.x*.018-p.z*.011)
 	var base:Color=Color("#82965c") if r==0 else Color("#768d58") if r==1 else Color("#a5a36b") if r==2 else Color("#76905e")
 	if crop>.12:base=base.lerp(Color("#b3a16f"),smoothstep(.12,.55,crop)*.73)
-	var forest:=forest_mask(p,node)
+	var forest:=forest_mask(p,node,pick)
 	base=base.lerp(Color("#526e46") if node in [12,14,15,16] else Color("#617948"),smoothstep(.39,.66,forest)*.82)
 	if node in [12,14,15,16] and h>32.:base=base.lerp(Color("#8d9183"),smoothstep(36.,85.,h)*.31)
 	var river:=river_hit(p)
@@ -323,7 +355,7 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 	if t[0]<urban_radius(t[1]) or t[0]<47. or reserved(p,2.):
 		micro_cache[key]=0.;return 0.
 	var refs:Array=tile_plan.get(tile,{}).get("refs",[])
-	var pick:=nearest(p,refs);var distance:float=pick[0]
+	var pick:=nearest(p,refs);micro_pick_cache[key]=pick;var distance:float=pick[0]
 	if distance>=180.:
 		micro_cache[key]=0.;return 0.
 	var noise:=.58*sin(p.x*.57+.42*sin(p.z*.21))+.30*cos(p.z*.72-p.x*.21)+.12*sin(p.x*.94+p.z*.53)
@@ -333,6 +365,55 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 	if not river.is_empty():amp*=smoothstep(.85,5.5,float(river.edge))
 	var h:float=noise*amp*shoulder
 	micro_cache[key]=h;return h
+# Fine piecewise-linear relief, nested INSIDE the three centroid
+# triangles. All original coarse edges and their heights stay unchanged.
+# Thus no new vertex on a shared tile edge, no crack or sliding collision.
+# Values are a sparse physical terrain generator, never camera-dependent.
+func fine_deltas(ix:int,iz:int,half:int)->Vector3:
+	if not fine_land:return Vector3.ZERO
+	var key:=Vector3i(ix,iz,half)
+	if fine_cache.has(key):return fine_cache[key]
+	var origin:=Vector3(ix*8.,0.,iz*8.)
+	var tile:=Vector2i(floori((origin.x+4.)/SIZE),floori((origin.z+4.)/SIZE))
+	var meta:Dictionary=tile_plan.get(tile,{})
+	if meta.is_empty() or float(meta.get("score",1.e8))>176.*176.:
+		fine_cache[key]=Vector3.ZERO;return Vector3.ZERO
+	var corner:=[origin,origin+Vector3.RIGHT*8.,origin+Vector3.BACK*8.] if half==0 else [origin+Vector3.RIGHT*8.,origin+Vector3(8.,0,8.),origin+Vector3.BACK*8.]
+	var center:Vector3=(corner[0]+corner[1]+corner[2])/3.
+	var refs:Array=meta.refs;var near_:Array=micro_pick_cache.get(key,[])
+	if near_.is_empty():near_=nearest(center,refs)
+	var t:=town_at(center)
+	if near_[0]<3.4 or near_[0]>91. or t[0]<39. or reserved(center,2.):fine_cache[key]=Vector3.ZERO;return Vector3.ZERO
+	var urban:bool=t[0]<urban_radius(t[1]);var r:=river_hit(center)
+	if not r.is_empty() and r.edge<2.1:fine_cache[key]=Vector3.ZERO;return Vector3.ZERO
+	var result:=Vector3.ZERO
+	for j in 3:
+		var k:=(j+1)%3;var q:Vector3=(corner[j]+corner[k]+center)/3.
+		var pick:=nearest(q,refs);var d:float=pick[0]
+		if d<3.8 or d>94. or reserved(q,1.) or road_reserve(pick,4.2):continue
+		if urban:
+			var ux:=fposmod(q.x,64.);var uz:=fposmod(q.z,64.)
+			if minf(minf(ux,64.-ux),minf(uz,64.-uz))<street_half(q)+2.8 or not station_landscape_clear(q,1.5):continue
+		var shoreline:=river_hit(q)
+		if not shoreline.is_empty() and shoreline.edge<1.6:continue
+		var bank:=.5+.5*sin(q.x*.246+1.1*sin(q.z*.142))
+		var cross:=.52*sin(q.x*1.41+q.z*.52)+.31*cos(q.z*1.79-q.x*.57)+.17*sin(q.x*.93-q.z*1.38)
+		var amp:float=(.048 if urban else .10+.075*bank)*smoothstep(3.8,7.5,d)*(1.-smoothstep(59.,94.,d))
+		var lateral:=absf(float(pick[4]))
+		# Uneven shallow garden/field depressions close to fictional bed.
+		# No actual railway cross-section or operating parameters copied.
+		var eroded:float=0. if urban else -.065*smoothstep(4.5,7.1,lateral)*(1.-smoothstep(9.,15.,lateral))*(.5+.5*sin(q.x*.68+q.z*.29))
+		result[j]=cross*amp+eroded
+	fine_cache[key]=result;return result
+# Barycentric evaluation matches the *exact* final triangles. The edge
+# opposite the minimum original weight contains the subtriangle. Its
+# centre weight is 3*minimum; original vertex weights subtract minimum.
+func detail_height(ix:int,iz:int,half:int,w0:float,w1:float,w2:float)->float:
+	var m:=minf(w0,minf(w1,w2));var h:=3.*m*micro_delta(ix,iz,half)
+	if not fine_land or m<=0.:return h
+	var edge:=0 if w2<=w0 and w2<=w1 else 1 if w0<=w1 and w0<=w2 else 2
+	var w:=[w0,w1,w2];var a:float=w[edge]-m;var b:float=w[(edge+1)%3]-m
+	return h+3.*maxf(0.,minf(a,minf(b,3.*m)))*fine_deltas(ix,iz,half)[edge]
 func ground_at(p:Vector3)->float:
 	var x0:=floorf(p.x/8.)*8.;var z0:=floorf(p.z/8.)*8.
 	var dx:float=(p.x-x0)/8.;var dz:float=(p.z-z0)/8.
@@ -340,26 +421,44 @@ func ground_at(p:Vector3)->float:
 	var h0:=grid_height(ix,iz);var h1:=grid_height(ix+1,iz);var h2:=grid_height(ix,iz+1);var h3:=grid_height(ix+1,iz+1)
 	if dx+dz<=1.:
 		var w0:=1.-dx-dz
-		return h0*w0+h1*dx+h2*dz+3.*minf(w0,minf(dx,dz))*micro_delta(ix,iz,0)
+		return h0*w0+h1*dx+h2*dz+detail_height(ix,iz,0,w0,dx,dz)
+	# Mesh order for upper triangle is b,e,d (not b,d,e).
 	var w1:=1.-dz;var w2:=1.-dx;var w3:=dx+dz-1.
-	return h1*w1+h2*w2+h3*w3+3.*minf(w1,minf(w2,w3))*micro_delta(ix,iz,1)
+	return h1*w1+h2*w2+h3*w3+detail_height(ix,iz,1,w1,w3,w2)
+func detailed_face(out:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color,na:Vector3,nb:Vector3,nc:Vector3,cuts:Array):
+	var face:Vector3=(c-a).cross(b-a).normalized()
+	if face.y<0.:face=-face
+	if cuts.is_empty():tri(out,a,b,c,ca,cb,cc,[na.lerp(face,.30).normalized(),nb.lerp(face,.30).normalized(),nc.lerp(face,.48).normalized()])
+	else:triangle_land(out,a,b,c,ca,cb,cc,cuts)
 func relief_triangle(out:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color,na:Vector3,nb:Vector3,nc:Vector3,ix:int,iz:int,half:int,cuts:Array):
 	var m:=(a+b+c)/3.;var delta:=micro_delta(ix,iz,half);m.y+=delta
-	if absf(delta)<.00001:
+	var fine:=fine_deltas(ix,iz,half)
+	if absf(delta)<.00001 and fine.length_squared()<1.e-10:
 		if cuts.is_empty():tri(out,a,b,c,ca,cb,cc,[na,nb,nc])
 		else:triangle_land(out,a,b,c,ca,cb,cc,cuts)
 		return
 	var average:=ca.lerp(cb,.5).lerp(cc,1./3.)
 	var shade:=average.darkened(.032+absf(delta)*.09) if delta<0. else average.lightened(.025+delta*.075)
+	if absf(delta)<.00001:shade=average
 	var nm:=(na+nb+nc).normalized()
 	var pp:=[a,b,c];var col:=[ca,cb,cc];var normals:=[na,nb,nc]
 	for j in 3:
 		var k:=(j+1)%3
-		var face:Vector3=(m-pp[j]).cross(pp[k]-pp[j]).normalized()
-		if face.y<0.:face=-face
-		if cuts.is_empty():
-			tri(out,pp[j],pp[k],m,col[j],col[k],shade,[normals[j].lerp(face,.38).normalized(),normals[k].lerp(face,.38).normalized(),nm.lerp(face,.74).normalized()])
-		else:triangle_land(out,pp[j],pp[k],m,col[j],col[k],shade,cuts)
+		if absf(fine[j])<.00001:
+			# Preserve original coarse centroid shading exactly outside the
+			# new local microrelief, including the ordinary game preset.
+			var face:Vector3=(m-pp[j]).cross(pp[k]-pp[j]).normalized()
+			if face.y<0.:face=-face
+			if cuts.is_empty():tri(out,pp[j],pp[k],m,col[j],col[k],shade,[normals[j].lerp(face,.38).normalized(),normals[k].lerp(face,.38).normalized(),nm.lerp(face,.74).normalized()])
+			else:triangle_land(out,pp[j],pp[k],m,col[j],col[k],shade,cuts)
+			continue
+		var q:Vector3=(pp[j]+pp[k]+m)/3.;q.y+=fine[j]
+		var qc:Color=col[j].lerp(col[k],.5).lerp(shade,1./3.)
+		qc=qc.darkened(absf(fine[j])*.19) if fine[j]<0. else qc.lightened(fine[j]*.12)
+		var qn:Vector3=(normals[j]+normals[k]+nm).normalized()
+		detailed_face(out,pp[j],pp[k],q,col[j],col[k],qc,normals[j],normals[k],qn,cuts)
+		detailed_face(out,pp[k],m,q,col[k],shade,qc,normals[k],nm,qn,cuts)
+		detailed_face(out,m,pp[j],q,shade,col[j],qc,nm,normals[j],qn,cuts)
 
 func scenic_road_grade(p:Vector3,cross:Vector3)->float:
 	# Common grade for both touching ribbon segments, including the
@@ -607,7 +706,7 @@ func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vecto
 	for j in 2:
 		var q:=p+rot*Vector3(-3.05+j*6.10,0,2.95 if j==0 else -2.72);q.y=ground_at(q)
 		var t:=1 if variant%3!=1 else 2
-		inst(groups,"tree_%d"%t,q,Vector3.ONE*landscape_rng.randf_range(.94,1.24),landscape_rng.randf()*TAU)
+		inst(groups,"tree_%d"%t,q,Vector3.ONE*(landscape_rng.randf_range(1.33,1.77) if ecological_land else landscape_rng.randf_range(.94,1.24)),landscape_rng.randf()*TAU)
 		for k in 4:
 			var a:=k*2.39+variant*.4;var v:=q+rot*Vector3(cos(a)*1.12,0,sin(a)*.72)
 			v.y=ground_at(v)
@@ -623,7 +722,7 @@ func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vecto
 			var q:=p+rot*Vector3(-3.45+j*2.30,0,side*(2.68+.30*sin(j*2.48+variant)))
 			q.y=ground_at(q)
 			inst(groups,"nature_sward_%d"%(j%2),q,Vector3(.68,.45,.68),landscape_rng.randf()*TAU)
-func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array):
+func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
 	var to:=town_at(c);var near:=nearest(c,refs);var urban:bool=to[0]<urban_radius(to[1]) or (map_id==1 and near[3]>=0 and near[3]%8<5)
@@ -908,7 +1007,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	else:
 		# Hamlets are small clusters of house + enclosed cultivated garden,
 		# connected by a narrow lane. Remain terrain-aware and outside rail.
-		if rng.randf()<.38 and near[0]<168. and near[0]>35. and river_hit(c).is_empty() and forest_mask(c,to[1])<.77:
+		if rng.randf()<.38 and near[0]<168. and near[0]>35. and river_hit(c).is_empty() and forest_mask(c,to[1],near)<.77:
 			var occupied:Array=[]
 			for j in 4:
 				var p:=c+Vector3((j-1.5)*22.,0.,rng.randf_range(-4.,4.))
@@ -924,7 +1023,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					walk_strip(roads,p+Vector3(0,0,5.),lane,1.0,Color("#a2997a"))
 					if j>0:walk_strip(roads,lane,lane+Vector3(-22.,0,0),2.65,Color("#a29779"))
 
-	var forest:=forest_mask(c,to[1])
+	var forest:=forest_mask(c,to[1],near)
 	# Deterministic green mass; make coherent forest edges using a canopy
 	# lattice and independent saplings. Trees never enter paved streets.
 	if not urban:
@@ -932,20 +1031,29 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		var grid_n:=ceili(SIZE/dens_step)
 		for j in grid_n:
 			for i in grid_n:
-				var p:=base+Vector3((i+.50+rng.randf_range(-.37,.37))*SIZE/grid_n,0.,(j+.50+rng.randf_range(-.37,.37))*SIZE/grid_n)
+				var p:=base+Vector3((i+.50+rng.randf_range(-.46 if ecological_land else -.37,.46 if ecological_land else .37))*SIZE/grid_n,0.,(j+.50+rng.randf_range(-.46 if ecological_land else -.37,.46 if ecological_land else .37))*SIZE/grid_n)
 				var r:=nearest(p,refs)
 				var shore:=river_hit(p)
 				if r[0]<8.5 or road_reserve(r,8.8) or reserved(p,2.) or (not shore.is_empty() and shore.edge<4.2):continue
-				var fv:=forest_mask(p,to[1])
+				var fv:=forest_mask(p,to[1],r)
 				var probability:=smoothstep(.30,.64,fv)*.98+.017 if richer_land else smoothstep(.36,.73,fv)*.96+.025
 				if rng.randf()>probability:continue
 				var t:=rng.randi_range(0,3)
 				if to[1] in [12,14,15]:t=0 if rng.randf()<.57 else 3 if rng.randf()<.61 else 1
 				elif to[1] in [6,7,8]:t=2 if rng.randf()<.62 else 1
+				if ecological_land:
+					var colony:=.5+.5*sin(p.x*.048+1.75*sin(p.z*.035))
+					if to[1] in [12,14,15]:
+						if colony>.68:t=1 if rng.randf()<.82 else 2
+						elif colony<.22:t=3 if rng.randf()<.84 else 0
+					else:
+						if colony>.58:t=2 if rng.randf()<.66 else 1
+						elif colony<.22:t=1 if rng.randf()<.82 else 0
 				p.y=ground_at(p)
 				if r[0]<21.:
 					inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.70,1.55),rng.randf()*TAU);continue
 				var scale_:float=rng.randf_range(1.24,2.84) if richer_land and fv>.52 else rng.randf_range(1.18,2.77) if fv>.52 else rng.randf_range(.74,1.54) if richer_land else rng.randf_range(.74,1.65)
+				if ecological_land:scale_*=lerpf(.72,1.0,smoothstep(.35,.68,fv))
 				var key_name:="forest_%d"%t if r[0]>165. else "treemid_%d"%t if r[0]>55. else "tree_%d"%t
 				inst(groups,key_name,p,Vector3(scale_*rng.randf_range(.82,1.22),scale_,scale_*rng.randf_range(.87,1.13)),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(0.,.15)).lerp(Color("#bfae84"),rng.randf_range(0.,.08)))
 		# An ecotone of mixed low scrub and saplings softens forest/field
@@ -954,7 +1062,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs)
 			var shore:=river_hit(p)
 			if r[0]<7. or road_reserve(r,6.6) or (not shore.is_empty() and shore.edge<1.6):continue
-			var fv:=forest_mask(p,to[1])
+			var fv:=forest_mask(p,to[1],r)
 			if fv<.30 or fv>.79 and rng.randf()<.68:continue
 			p.y=ground_at(p)
 			inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.44,1.72),rng.randf()*TAU)
@@ -971,7 +1079,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or nearest(q,refs)[0]<29. or to[0]<48. or reserved(q,3.) or not river_hit(q).is_empty():continue
 						q.y=ground_at(q)
 						var key_name:="tree" if nearest(q,refs)[0]<95. else "treemid"
-						inst(groups,"%s_%d"%[key_name,2 if to[1] in [4,6,7,8,9] else 1],q,Vector3.ONE*rng.randf_range(.74,1.11),rng.randf()*TAU)
+						inst(groups,"%s_%d"%[key_name,2 if to[1] in [4,6,7,8,9] else 1],q,Vector3.ONE*(rng.randf_range(1.14,1.89) if ecological_land and to[1]>=18 else rng.randf_range(.74,1.11)),rng.randf()*TAU)
 	if urban:
 		# Rail cutting shoulders and low green strips separate the station
 		# from residential frontage. Keep platform approaches and rail clear.
@@ -1026,7 +1134,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var p:=base+Vector3((i+.15+organic_rng.randf()*.7)*SIZE/resolution,0.,(j+.15+organic_rng.randf()*.7)*SIZE/resolution)
 				var pick:=nearest(p,refs);var dist:float=pick[0]
 				if dist<5.7 or dist>105. or road_reserve(pick,5.7) or reserved(p,2.) or not river_hit(p).is_empty():continue
-				var biome:=forest_mask(p,to[1]);var herb:=.50+.32*sin(p.x*.22+1.8*sin(p.z*.075))+.15*cos(p.z*.27-p.x*.18)
+				var biome:=forest_mask(p,to[1],pick);var herb:=.50+.32*sin(p.x*.22+1.8*sin(p.z*.075))+.15*cos(p.z*.27-p.x*.18)
 				var margin:=smoothstep(5.7,8.,dist)*(1.-smoothstep(25.,55.,dist))
 				var density:=clampf(margin*(.42+.5*herb)+smoothstep(.35,.68,biome)*(.21+.22*herb),0.,.95)
 				if organic_rng.randf()>density:continue
@@ -1079,14 +1187,14 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			for segment in range(0,128,16):
 				var u:=base+Vector3(float(row),0.,float(segment));var v:=u+Vector3.BACK*16.
 				var p0:=nearest(u,refs);var p1:=nearest(v,refs)
-				if minf(p0[0],p1[0])<58. or forest_mask((u+v)*.5,to[1])>.48 or not river_hit(u).is_empty() or not river_hit(v).is_empty():continue
+				if minf(p0[0],p1[0])<58. or forest_mask((u+v)*.5,to[1],p0)>.48 or not river_hit(u).is_empty() or not river_hit(v).is_empty():continue
 				var a:=point(u.x-.56,u.z,refs);var b:=point(u.x+.56,u.z,refs);var d:=point(v.x-.56,v.z,refs);var e:=point(v.x+.56,v.z,refs)
 				# Cultivated field rows belong on gentle slopes; do not
 				# put conspicuous stripes across nearly vertical hills.
 				if maxf(absf(a.y-d.y),absf(b.y-e.y))>2.0 or maxf(absf(a.y-b.y),absf(d.y-e.y))>.26:continue
 				var top:=point(u.x,u.z,refs)+Vector3.UP*.13;var end:=point(v.x,v.z,refs)+Vector3.UP*.13
-				tri(out,a,top,d,col,col.lightened(.10),col);tri(out,top,end,d,col,col,col)
-				tri(out,top,b,end,col,col.darkened(.13),col);tri(out,b,e,end,col,col,col)
+				tri(field,a,top,d,col,col.lightened(.10),col);tri(field,top,end,d,col,col,col)
+				tri(field,top,b,end,col,col.darkened(.13),col);tri(field,b,e,end,col,col,col)
 	# Shoreline geometry is independent of the water shader. Low linear
 	# rocks, shrubs and small reeds cluster along actual dry bank edges.
 	for j in (120 if near[0]<250. else 35):
@@ -1182,9 +1290,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			inst(groups,"shrub_%d"%(j%2),r0,Vector3.ONE*1.35,a)
 
 func generate(id:int)->Dictionary:
-	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[]
-	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths)
-	return {"land":mesh_arrays(land),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths}
+	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[];var field:=PackedFloat32Array()
+	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths,field)
+	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths}
 static func mesh_arrays(data:PackedFloat32Array)->Array:
 	if data.is_empty():return []
 	var count:=data.size()/10

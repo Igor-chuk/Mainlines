@@ -159,6 +159,24 @@ func dispatch(a):
 				if mesh and mesh.has_meta("mainlines_cc0_nature"):
 					natural_instances+=node.multimesh.instance_count
 					if String(mesh.get_meta("mainlines_cc0_nature")).contains("meadow"):meadow_instances+=node.multimesh.instance_count
+		# Barycentric exact canonical ground versus REAL installed land
+		# triangle samples across every resident section. Fine subtriangles
+		# never add new heights to shared coarse edges.
+		var terrain_tris:=0;var terrain_samples:=0;var terrain_max:=0.;var refined_samples:=0
+		for entry in a.yard.audit_scene.values():
+			if entry.scenery.land.is_empty():continue
+			var v:PackedVector3Array=entry.scenery.land[Mesh.ARRAY_VERTEX];var n:=v.size()/3
+			terrain_tris+=n
+			for j in range(0,n,maxi(1,n/95)):
+				var point:Vector3=v[3*j]*.26+v[3*j+1]*.35+v[3*j+2]*.39
+				var canonical:float=a.yard.land.ground_at(point)
+				if absf(canonical-point.y)>maxf(.0025,terrain_max):print("MAINLINES_TERRAIN_MISMATCH ",point," canonical=",canonical," triangle=",v[3*j]," ",v[3*j+1]," ",v[3*j+2])
+				terrain_max=maxf(terrain_max,absf(canonical-point.y));terrain_samples+=1
+				var ix:=floori(point.x/8.);var iz:=floori(point.z/8.);var half:=0 if fposmod(point.x,8.)+fposmod(point.z,8.)<=8. else 1
+				if a.yard.land.fine_deltas(ix,iz,half).length_squared()>1.e-10:refined_samples+=1
+		ck(terrain_samples>100 and terrain_max<.0025,"real sampled terrain triangles coincide with canonical ground query")
+		if a.yard.land.fine_land:ck(refined_samples>10,"actual near-world nested microrelief is present, not texture-only")
+		modes["terrain_triangles"]=terrain_tris;modes["terrain_barycentric_samples"]=terrain_samples;modes["terrain_max_height_error_m"]=terrain_max;modes["fine_relief_sample_triangles"]=refined_samples
 		# Headless rendering uses the dummy RenderingServer, whose
 		# get_instance_transform returns identity. Audit the exact
 		# immutable stream buffer supplied to MultiMesh, retained by
