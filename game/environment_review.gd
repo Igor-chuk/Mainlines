@@ -216,8 +216,10 @@ func dispatch(scene,nmode:bool):
 		if app.args.has("--review-cab-wide"):
 			await record_view("iv_cab_wide",Rail.q(100,0)*.001,pose*Vector3(.04,3.56,a+5.045),pose*Vector3(.04,2.77,a+3.05),78.)
 		elif app.args.has("--review-ivolga-close"):
-			await record_view("iv_close_3q",Rail.q(100,0)*.001,pose*Vector3(3.55,2.95,a-5.0),pose*Vector3(0,2.6,a+1.6),58.)
-			await record_view("iv_close_side",Rail.q(100,0)*.001,pose*Vector3(9.8,2.70,a+4.0),pose*Vector3(0,2.75,a+5.0),70.)
+			# One real camera per process for RAM-limited software Vulkan;
+			# this never changes the scene, camera matrix or ordinary play.
+			if not app.args.has("--review-close-side-only"):await record_view("iv_close_3q",Rail.q(100,0)*.001,pose*Vector3(3.55,2.95,a-5.0),pose*Vector3(0,2.6,a+1.6),58.)
+			if not app.args.has("--review-close-front-only"):await record_view("iv_close_side",Rail.q(100,0)*.001,pose*Vector3(9.8,2.70,a+4.0),pose*Vector3(0,2.75,a+5.0),70.)
 		else:
 			if not app.args.has("--review-interior-only"):
 				await record_view("iv_nose",Rail.q(100,0)*.001,pose*Vector3(5.2,3.5,a-7.5),pose*Vector3(0,2.7,a+2.6),59.)
