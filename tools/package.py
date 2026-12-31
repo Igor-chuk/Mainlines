@@ -86,9 +86,18 @@ entries['Графика_Иркутск_Draw_Balanced.sh']=b'#!/usr/bin/env bash\
 entries['Графика_Иркутск_Draw_Mobile.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method mobile -- --atlas=5 --tsw3-cinematic-slice --tsw3-lighting-study --tsw3-draw-study "$@"\n'
 entries['Проверить_Draw_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nMAINLINES_BENCH_CINEMATIC=1 MAINLINES_BENCH_ATMOSPHERE=1 MAINLINES_BENCH_DRAW_STUDY=1 MAINLINES_BENCH_BALANCED=0 MAINLINES_BENCH_MAP="${MAINLINES_BENCH_MAP:-17}" exec bash ./benchmark.sh "$@"\n'
 entries['Проверить_Draw_Balanced_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nMAINLINES_BENCH_CINEMATIC=1 MAINLINES_BENCH_ATMOSPHERE=1 MAINLINES_BENCH_DRAW_STUDY=1 MAINLINES_BENCH_BALANCED=1 MAINLINES_BENCH_MAP="${MAINLINES_BENCH_MAP:-17}" exec bash ./benchmark.sh "$@"\n'
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.16-tsw3-iter13','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 13: separately optional measured draw budget study. Exact compact bark/leaf vertex and UV/normal/color streams preserve all original source triangles and release replaced source mesh buffers. Actual same-centre, mutually exclusive distance bands for real source-derived tree levels and targeted spatial culling based on real retained source draw audit; original high city facade retained after native proxy rejection. Previous atmosphere and ordinary gameplay unchanged; actual native evidence in docs. Actual FreeCager 4.7.2/core unchanged. TSW3 visual and physical A770 performance remain unverified.'},indent=2)+'\n').encode()
+# Separate opt-in green-belt study; all prior Draw/Atmosphere/default
+# launchers and actual renderer options remain unchanged.
+for name,body in list(entries.items()):
+ if '_Draw' in name and name.endswith('.sh'):
+  new=name.replace('_Draw','_Greenbelt')
+  if b'--tsw3-draw-study' in body: body=body.replace(b'--tsw3-draw-study',b'--tsw3-draw-study --tsw3-greenbelt-study')
+  elif b'MAINLINES_BENCH_DRAW_STUDY=1' in body: body=body.replace(b'MAINLINES_BENCH_DRAW_STUDY=1',b'MAINLINES_BENCH_DRAW_STUDY=1 MAINLINES_BENCH_GREENBELT=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.17-tsw3-iter14','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 14: separately optional civic green belt and real directed lighting. Camera-independent analytic ambient visibility from actual measured placed scenery mesh bounds and root transforms, independently verified on installed terrain mesh vertex streams. Physical connected public paving, planted relief and layered meadow/thickets/groves. Actual Mobile Vulkan native framebuffer evidence; Forward+ modes preserved but physical Arc A770 performance unverified. Previous draw/atmosphere profiles and ordinary gameplay, actual FreeCager 4.7.2/core unchanged. TSW3 visual target remains unmet; public-eye diagnostic is not unrestricted off-station avatar traversal.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.16/'
+folder='Mainlines-0.5.17/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

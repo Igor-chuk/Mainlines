@@ -316,6 +316,8 @@ func dispatch(a):
 							if c[3*j+k].g-c[3*j+k].r>.05:
 								toe_checks+=1;toe_error=maxf(toe_error,absf(v[3*j+k].y-a.yard.land.ground_at(v[3*j+k])-.022))
 				for raw in entry.scenery.groups:
+					# The new separately audited meadow has its own physically rooted .012m offset and explicit platform-side exclusion. Preserve the old verge gate for its original family.
+					if String(raw).contains("__green14"):continue
 					var is_verge:bool=String(raw).begins_with("verge_");var is_grove:bool=String(raw).begins_with("tree_") and String(raw).contains("__grove")
 					var is_flank:bool=String(raw).begins_with("tree_") and String(raw).contains("__flank")
 					if not is_verge and not is_grove and not is_flank:continue
@@ -1003,6 +1005,50 @@ func dispatch(a):
 				modes["draw13_distance_tiers"]={"actual_nodes":actual_lod_nodes13,"logical_groups":logical_groups13,"logical_source_roots":source_roots13,"resident_lod_instances":resident_tier_instances13,"max_tree_group_center_offset_m":max_offset13,"guaranteed_original_near_root_distance_m":min_preserved_near13,"families_and_tiers":amounts,"bad":tier_bad}
 			modes["iter12"]={"light":lm,"far_lod_batches":far_batches,"far_lod_instances":far_instances,"far_unique_source_triangles":source_tris,"far_unique_compact_triangles":compact_tris,"far_unique_source_vertices":src_v,"far_unique_compact_vertices":cmp_v,"far_index_bad":bad12,"relief_patches":zcount,"relief_max_centroid_m":dmax,"actual_mesh_vertices_checked":local_verts,"soil_bad":bad_soil}
 
+		if Slice.composition14() and Rail.q(231)==17:
+			var planted:=0;var trees14:=0;var shrubs14:=0;var meadow14:=0;var benches14:=0;var gardens14:=0;var links14:=0;var roots_bad14:=0;var link_bad14:=0;var path_checks14:=0;var path_bad14:=0;var bench_checks14:=0;var geom_variants14:Dictionary={}
+			for section in a.yard.audit_scene:
+				var entry:Dictionary=a.yard.audit_scene[section];var rows:Array=entry.scenery.get("public_walks",[])
+				for row in rows:
+					if row.get("green14_link",false):links14+=1
+					if row.kind!="greenbelt14":continue
+					gardens14+=1;var valid_link:=false
+					for candidate in rows:
+						if not candidate.get("green14_link",false):continue
+						if Vector2(candidate.points[0].x,candidate.points[0].z).distance_to(Vector2(row.connector_end.x,row.connector_end.z))<.015:valid_link=true;break
+					if not valid_link or not row.linked or row.points.size()<10:link_bad14+=1
+					for p in row.points:
+						path_checks14+=1
+						var hit:=pavement_at(entry.scenery.roads,p)
+						if hit< -1.e9 or absf(hit-p.y)>.085:
+							path_bad14+=1;print("MAINLINES_GREEN14_PATH_MISS ",JSON.stringify({"p":[p.x,p.y,p.z],"hit":hit,"section":section}))
+				for key in entry.scenery.groups:
+					if not String(key).contains("__green14"):continue
+					var b:PackedFloat32Array=entry.scenery.groups[key];var k:=String(key).get_slice("__",0)
+					var node_name:String=key+"_0" if k.begins_with("tree_") else key
+					var inst_:Node=a.yard.cells[section].get_node_or_null(NodePath(node_name))
+					if not inst_ or not inst_ is MultiMeshInstance3D or inst_.multimesh.instance_count!=b.size()/16:roots_bad14+=1;continue
+					geom_variants14[k]=true
+					for i in range(0,b.size(),16):
+						var q:=Vector3(b[i+3],b[i+7],b[i+11]);var tile:=Vector2i(floori(q.x/128.),floori(q.z/128.));var refs:Array=a.yard.land.tile_plan.get(tile,{}).get("refs",[])
+						var bench:=String(key).contains("green14_bench");var lamp:=String(key).contains("green14_lamp");var tree:=k.begins_with("tree_");var shrub:=k.begins_with("shrub_")
+						var offset:=.11 if bench else 0. if tree or shrub or lamp else .012
+						if absf(q.y-a.yard.land.ground_at(q)-offset)>.002:roots_bad14+=1
+						if bench:
+							benches14+=1;bench_checks14+=1
+							var hit:=pavement_at(entry.scenery.roads,q)
+							if hit< -1.e9 or absf(hit-q.y)>.085:roots_bad14+=1
+							continue
+						if lamp:continue
+						planted+=1
+						if tree:trees14+=1
+						elif shrub:shrubs14+=1
+						else:meadow14+=1
+						if refs.is_empty() or not a.yard.land.green14_plant_clear(q,refs,[],rows,2.3 if tree else .90 if shrub else .32,not tree and not shrub):roots_bad14+=1
+			ck(planted>200 and trees14>0 and shrubs14>20 and meadow14>100 and geom_variants14.size()>=7 and roots_bad14==0,"actual new mixed greenbelt meadow/thicket/grove roots use canonical ground and preserve clear public paths")
+			ck(gardens14>0 and links14==gardens14 and link_bad14==0 and path_checks14>0 and path_bad14==0 and benches14==2*gardens14 and bench_checks14==benches14,"actual new connected civic seating ribbons and accessible paving are installed together")
+			modes["greenbelt14"]={"planted_roots":planted,"tree_roots":trees14,"shrub_roots":shrubs14,"meadow_roots":meadow14,"garden_paths":gardens14,"sidewalk_links":links14,"actual_path_checks":path_checks14,"actual_path_bad":path_bad14,"linked_bad":link_bad14,"bench_roots":benches14,"bench_pavement_checks":bench_checks14,"root_bad":roots_bad14,"actual_model_variants":geom_variants14.keys()}
+			print("MAINLINES_GREENBELT14 ",JSON.stringify(modes.greenbelt14))
 		if Slice.ambient14():
 			var ao14:Dictionary=preload("res://ambient14_test.gd").audit(a)
 			ck(ao14.bad==0 and ao14.settled_sectors==a.yard.cells.size() and ao14.measured_proxy_volumes>50 and ao14.actual_occluded_vertices>500 and ao14.actual_min_visibility<.90 and ao14.actual_mean_visibility>.65,"actual installed terrain vertex ambient visibility is nontrivial, bounded and preserves RGB/positions at packing precision")

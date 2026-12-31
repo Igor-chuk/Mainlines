@@ -23,6 +23,7 @@ var fine_land:=false
 var ecological_land:=false
 var corridor11:=false
 var light12:=false
+var green14:=false
 var map_id:=0
 var count:=0
 var unit:=0.
@@ -37,7 +38,7 @@ func setup():
 	richer_land=preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-land")
 	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
-	map_id=Rail.q(231);light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
+	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
 		if map_id==1 and t<0:t=9
@@ -297,6 +298,13 @@ func hill(p:Vector3,pick:Array)->float:
 		var bank:=outer*(.42+1.68*wave)
 		if station_landscape_clear(p,1.) and not reserved(p,2.) and not road_reserve(pick,4.7):
 			relief+=bank
+	if green14 and node in [18,19] and d>12. and d<51. and (station_landscape_clear(p,1.) or station_flank_clear(p)) and not reserved(p,2.) and not road_reserve(pick,4.7):
+		var lane_grid:=minf(minf(fposmod(p.x,64.),64.-fposmod(p.x,64.)),minf(fposmod(p.z,64.),64.-fposmod(p.z,64.)))
+		if lane_grid>street_half(p)+2.8:
+			var crown:=smoothstep(12.,20.,d)*(1.-smoothstep(31.,51.,d))
+			var wave:=.55+.45*sin(x*.053+z*.039+1.4*sin(z*.021))
+			var hollow:=smoothstep(13.,17.,d)*(1.-smoothstep(19.,24.,d))
+			relief+=crown*(.35+1.28*wave)-.30*hollow
 	var river:=river_hit(p,true)
 	if not river.is_empty():
 		var edge_:float=river.edge
@@ -323,6 +331,10 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 		if corridor11 and node in [18,19] and station_landscape_clear(p,.20):
 			var grove:=corridor11_mask(p,pick)
 			col=col.lerp(Color("#53684b"),grove*.68)
+		if green14 and node in [18,19] and not reserved(p,1.) and not road_reserve(pick,4.3):
+			var mask:=green14_mask(p,pick)
+			col=col.lerp(Color("#527043"),mask*.68)
+			col=col.lerp(Color("#897c5b"),(1.-smoothstep(.17,.43,mask))*.18*smoothstep(6.,12.,pick[0])*(1.-smoothstep(26.,38.,pick[0])))
 		return col
 	var crop:=sin(p.x*.008+p.z*.019)*sin(p.x*.018-p.z*.011)
 	var base:Color=Color("#82965c") if r==0 else Color("#768d58") if r==1 else Color("#a5a36b") if r==2 else Color("#76905e")
@@ -1539,6 +1551,221 @@ func corridor11_green(groups:Dictionary,key:Vector2i,base:Vector3,occupied:Array
 			if q>.83 and d<23.:
 				inst(groups,"nature_grass_a__corridor11",p+Vector3.UP*.009,Vector3(scale_*1.1,hy*1.40,scale_*1.1),rng.randf()*TAU)
 
+# The same world-space ecology field determines soil, broad planting
+# groups and the position of open meadow pockets. No camera dependence.
+func green14_mask(p:Vector3,pick:Array)->float:
+	var broad:=.50+.33*sin(p.x*.069+p.z*.032+1.5*sin(p.z*.016))+.17*cos(p.z*.083-p.x*.035)
+	var d:float=pick[0]
+	return clampf(smoothstep(4.8,7.4,d)*(1.-smoothstep(32.,51.,d))*(.22+.78*smoothstep(.20,.75,broad)),0.,1.)
+func green14_roots(groups:Dictionary,base:Vector3)->Dictionary:
+	var bins:Dictionary={}
+	for k in groups:
+		var family:=String(k).get_slice("_",0)
+		if not family in ["tree","treemid","forest","shrub"]:continue
+		var b:PackedFloat32Array=groups[k]
+		for i in range(0,b.size(),16):
+			var p:=Vector2(b[i+3],b[i+11])
+			if p.x<base.x-10. or p.x>base.x+SIZE+10. or p.y<base.z-10. or p.y>base.z+SIZE+10.:continue
+			green14_record(bins,p,family)
+	return bins
+func green14_record(bins:Dictionary,p:Vector2,family:String):
+	var k:=Vector2i(floori(p.x/6.),floori(p.y/6.))
+	if not bins.has(k):bins[k]=[]
+	bins[k].append({"p":p,"family":family})
+func green14_spacing(bins:Dictionary,p:Vector3,other:float,trees:float)->bool:
+	var xy:=Vector2(p.x,p.z);var key:=Vector2i(floori(p.x/6.),floori(p.z/6.))
+	for x in [-1,0,1]:
+		for z in [-1,0,1]:
+			for row in bins.get(key+Vector2i(x,z),[]):
+				var r:float=other if row.family=="shrub" else trees
+				if xy.distance_squared_to(row.p)<r*r:return false
+	return true
+func green14_walk_clear(p:Vector3,paths:Array,margin:float)->bool:
+	var xy:=Vector2(p.x,p.z)
+	for row in paths:
+		if row.points.is_empty():continue
+		if not row.has("green14_bounds"):
+			var lo:=Vector2.INF;var hi:=-Vector2.INF
+			for q in row.points:
+				var p2:=Vector2(q.x,q.z);lo=lo.min(p2);hi=hi.max(p2)
+			row["green14_bounds"]=Rect2(lo,hi-lo)
+		var bounds:Rect2=row.green14_bounds
+		if not bounds.grow(margin).has_point(xy):continue
+		for q in row.points:
+			if xy.distance_squared_to(Vector2(q.x,q.z))<margin*margin:return false
+	return true
+func green14_plant_clear(p:Vector3,refs:Array,occupied:Array,paths:Array,margin:float,low:bool)->bool:
+	var near_:Array=nearest(p,refs);var d:float=near_[0]
+	if low and d<=13.8:
+		if not corridor11_verge_clear(p,refs):return false
+	elif not corridor11_clear(p,refs,margin,occupied,5.6 if low else 8.6):
+		# Only this pre-existing authored park flank, never a platform,
+		# public entrance, paved crossing, other game lane or lot.
+		if d<15.0+margin or d>55. or not station_flank_clear(p) or reserved(p,margin+.50) or not river_hit(p).is_empty() or road_reserve(near_,4.6+margin) or not flank_street_clear(p,refs):return false
+		if near_[3]>=Rail.q(232) and near_[3]<Rail.q(233):
+			var q:=Rail.point(near_[5],true)
+			if Vector2(p.x-q.x,p.z-q.z).length()<8.6+margin:return false
+		for lot in occupied:
+			if lot.grow(margin).has_point(Vector2(p.x,p.z)):return false
+	return green14_walk_clear(p,paths,margin+1.15)
+# This new path retains an explicit true centreline vertex in every
+# cross-section. The public walking-height sample is therefore physically
+# on the mesh even over compound (non-planar) terrain relief.
+func green14_ribbon(roads:PackedFloat32Array,control:Array,width:float,col:Color)->PackedVector3Array:
+	var centres:=PackedVector3Array()
+	for i in range(control.size()-1):
+		var a:Vector3=control[i];var b:Vector3=control[i+1];var pieces:=ceili(a.distance_to(b)/.74)
+		for j in pieces:
+			var p:=a.lerp(b,j/float(pieces));p.y=ground_at(p)+.115;centres.append(p)
+	var end:Vector3=control[-1];end.y=ground_at(end)+.115;centres.append(end)
+	var last:Array=[]
+	for i in centres.size():
+		var p:Vector3=centres[i];var tangent:Vector3=centres[mini(i+1,centres.size()-1)]-centres[maxi(0,i-1)]
+		tangent.y=0.;tangent=tangent.normalized()
+		var lateral:=Vector3(-tangent.z,0,tangent.x)*width*.5
+		var left:=p-lateral;var right:=p+lateral;left.y=ground_at(left)+.11;right.y=ground_at(right)+.11
+		var row:=[left,p,right]
+		if not last.is_empty():
+			paved_quad(roads,last[0],last[1],row[0],row[1],col.darkened(.012*(i%3)))
+			paved_quad(roads,last[1],last[2],row[1],row[2],col.darkened(.012*(i%3)))
+			for side in [0,2]:
+				var u:Vector3=last[side];var v:Vector3=row[side];var ub:=u;var vb:=v
+				ub.y=ground_at(ub)-.02;vb.y=ground_at(vb)-.02
+				paved_quad(roads,u,v,ub,vb,col.darkened(.16))
+		last=row
+	return centres
+
+# Continuous physical plaza ribbon with curbs at the planted edge; the
+# other side stays open for walking and actual bench access.
+func green14_curb(roads:PackedFloat32Array,centres:PackedVector3Array,side:float):
+	var last:Array=[];var concrete:=Color("#b2b1a7");var face:=Color("#a1a094")
+	for i in centres.size():
+		var p:Vector3=centres[i];var tang:Vector3=centres[mini(i+1,centres.size()-1)]-centres[maxi(0,i-1)];tang.y=0.;tang=tang.normalized()
+		var lateral:=Vector3(-tang.z,0,tang.x)*side
+		var a:=p+lateral*1.12;var b:=p+lateral*1.34
+		var top:=maxf(ground_at(a),ground_at(b))+.31+.045*sin(i*.34)
+		var below_a:=a;var below_b:=b
+		below_a.y=ground_at(a)-.02;below_b.y=ground_at(b)-.02;a.y=top;b.y=top
+		var row:=[a,b,below_a,below_b]
+		if not last.is_empty():
+			paved_quad(roads,last[0],last[1],a,b,concrete)
+			paved_quad(roads,last[0],a,last[2],below_a,face)
+			paved_quad(roads,last[1],b,last[3],below_b,face.darkened(.07))
+		last=row
+# Try a genuine civic seating garden connected to an existing sidewalk.
+# Exact physical samples/footprints are tested before publication.
+func green14_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,base:Vector3,key:Vector2i,occupied:Array,refs:Array,roots:Dictionary)->bool:
+	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*679703+key.y*991219+140014)
+	var offsets:Array=[]
+	for z in range(16,113,16):
+		for x in range(16,113,16):offsets.append(Vector2(x,z))
+	# Deterministic independent tile seed, not a camera-directed location.
+	for i in offsets.size():
+		var swap:=rng.randi_range(i,offsets.size()-1);var q=offsets[i];offsets[i]=offsets[swap];offsets[swap]=q
+	for off in offsets:
+		var p:=base+Vector3(off.x,0,off.y)
+		var nr:=nearest(p,refs)
+		if nr[0]<27. or nr[0]>82. or not town_at(p)[1] in [18,19] or not station_landscape_clear(p,1.0):continue
+		if not green14_walk_clear(p,paths,5.5):continue
+		for along_ in [Vector3.RIGHT,Vector3.LEFT,Vector3.BACK,Vector3.FORWARD]:
+			var along:Vector3=along_;var across:=Vector3(-along.z,0,along.x)
+			if not park_clear(p,14. if absf(along.x)>.7 else 8.,8. if absf(along.x)>.7 else 14.,occupied,refs):continue
+			var control:=[p-along*6.2-across*.35,p-along*3.1+across*.42,p+across*.80,p+along*3.1+across*.40,p+along*6.2]
+			var ok:=true
+			for i in range(control.size()-1):
+				for j in 5:
+					var centre:Vector3=control[i].lerp(control[i+1],j*.25)
+					for side in [-2.4,0.,1.6]:
+						var q:Vector3=centre+across*side
+						if not green14_spacing(roots,q,.75,1.9) or not green14_walk_clear(q,paths,1.8) or not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty():ok=false;break
+					if not ok:break
+				if not ok:break
+			if not ok:continue
+			# Connector candidate is sampled for pre-existing roots before
+			# the shared, tested connector builder writes any triangles.
+			var endpoint:Vector3=control[-1];var axis:=0 if absf(along.x)>.7 else 1
+			var start_lon:=endpoint.x if axis==0 else endpoint.z;var dir:=signf(along.x if axis==0 else along.z)
+			var line:=floorf(start_lon/64.)*64. if dir<0. else ceilf(start_lon/64.)*64.
+			var center:=endpoint
+			if axis==0:center.x=line
+			else:center.z=line
+			var hw:=street_half(center);var end:=center-along*(hw+(2.35 if hw>4.5 else 1.65))
+			var length:=endpoint.distance_to(end)
+			if floori(end.x/SIZE)!=key.x or floori(end.z/SIZE)!=key.y:continue
+			if length<2.8 or length>24. or (end-endpoint).dot(along)<0.:continue
+			for j in range(ceili(length)+1):
+				var q:=endpoint.lerp(end,j/float(ceili(length)))
+				if not green14_spacing(roots,q,1.0,1.95):ok=false;break
+			if not ok or not link_garden(roads,paths,endpoint,along,occupied,refs):continue
+			paths[-1]["green14_link"]=true
+			var rib:=green14_ribbon(roads,control,2.22,Color("#b1aea3"))
+			paths.append({"points":rib,"offset":.115,"kind":"greenbelt14","connector_end":endpoint,"linked":true})
+			green14_curb(roads,rib,1.)
+			# The seating surface adjoins, but does not overlay, the path.
+			for t in [.27,.66]:
+				var idx:=clampi(roundi(rib.size()*float(t)),2,rib.size()-3)
+				var first:=idx-1;var last:=idx+1
+				var tangent_a:Vector3=rib[first+1]-rib[first-1];tangent_a.y=0.;tangent_a=tangent_a.normalized()
+				var tangent_b:Vector3=rib[last+1]-rib[last-1];tangent_b.y=0.;tangent_b=tangent_b.normalized()
+				var n0:=Vector3(-tangent_a.z,0,tangent_a.x);var n1:=Vector3(-tangent_b.z,0,tangent_b.x)
+				var a:Vector3=rib[first]-n0*1.11;var b:Vector3=rib[last]-n1*1.11
+				var d:=a-n0*1.08;var e:=b-n1*1.08
+				a.y=ground_at(a)+.11;b.y=ground_at(b)+.11;d.y=ground_at(d)+.11;e.y=ground_at(e)+.11
+				paved_quad(roads,a,b,d,e,Color("#a9a69d"))
+				var c:Vector3=(a+b+d+e)*.25;c.y=ground_at(c)+.11
+				inst(groups,"streetprop_2__green14_bench",c,Vector3.ONE,atan2(along.z,-along.x))
+			var lamp:=p+along*4.85-across*2.35;lamp.y=ground_at(lamp)
+			inst(groups,"streetprop_0__green14_lamp",lamp,Vector3.ONE,atan2(along.z,-along.x))
+			# Integrated deciduous planting pocket behind the physical
+			# concrete edge: a real grove and low shrubs, not prop spam.
+			for j in [-1,0,1]:
+				var q:Vector3=p+along*(float(j)*3.25)+across*3.15
+				if green14_spacing(roots,q,.85,2.6) and green14_plant_clear(q,refs,occupied,paths,.9,false):
+					q.y=ground_at(q);var h:=rng.randf_range(.85,1.15)
+					inst(groups,"shrub_%d__green14_garden"%posmod(j,2),q,Vector3(1.25,h,1.18),rng.randf()*TAU)
+					green14_record(roots,Vector2(q.x,q.z),"shrub")
+			occupied.append(Rect2(Vector2(p.x-7.5,p.z-7.5),Vector2(15.,15.)))
+			return true
+	return false
+func green14_planting(groups:Dictionary,roads:PackedFloat32Array,paths:Array,base:Vector3,key:Vector2i,occupied:Array,refs:Array):
+	var roots:=green14_roots(groups,base)
+	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*812197+key.y*730031+140009)
+	# Connected sculpted public pocket is generated before the new grove,
+	# and becomes a real occupied extent for all ensuing planting.
+	green14_garden(groups,roads,paths,base,key,occupied,refs,roots)
+	var patches:=0;var trees:=0
+	for z in 23:
+		for x in 23:
+			var p:=base+Vector3((x+.17+.66*rng.randf())*SIZE/23.,0.,(z+.17+.66*rng.randf())*SIZE/23.)
+			var nr:=nearest(p,refs);var dist:float=nr[0]
+			if dist<5.4 or dist>36. or not town_at(p)[1] in [18,19]:continue
+			var mask:=green14_mask(p,nr)
+			if mask<.39 or rng.randf()>mask*.92:continue
+			var size_:float=.80+.50*mask
+			# Connected close grass clumps: sample broadleaf/seed heads
+			# inside a patch, leave genuinely bare spaces in between.
+			for j in 4:
+				var ang:=j*2.399+rng.randf()*.6;var r:=rng.randf_range(.18,1.7);var q:=p+Vector3(cos(ang)*r,0,sin(ang)*r)
+				if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or not green14_plant_clear(q,refs,occupied,paths,.32,true):continue
+				q.y=ground_at(q)+.012;var a:=rng.randf()
+				var model:="verge_%d"%posmod(x+z+j,3) if dist<6.8 or a<(.72 if dist<12.5 else .50) else ("nature_fern_b" if a<.85 else "nature_nettle_a")
+				var scale_:float=rng.randf_range(.85,1.48)*size_
+				inst(groups,model+"__green14_meadow",q,Vector3(scale_,scale_*rng.randf_range(.85,1.38),scale_),ang)
+				patches+=1
+			# Multi-level dense forest edge with individual near 3D leaves,
+			# sharply interrupted by open lawn, paths and visible terrain.
+			if dist>9.6 and dist<31. and mask>.56 and rng.randf()<.60:
+				for j in 3:
+					var az:=j*2.399+rng.randf();var q:=p+Vector3(cos(az)*rng.randf_range(.9,2.2),0,sin(az)*rng.randf_range(.9,2.2))
+					if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or not green14_spacing(roots,q,1.12,1.85) or not green14_plant_clear(q,refs,occupied,paths,1.0,false):continue
+					q.y=ground_at(q);var sz:=rng.randf_range(.85,1.68)
+					inst(groups,"shrub_%d__green14_thicket"%(j%2),q,Vector3(sz*.92,sz,sz*.91),az)
+					green14_record(roots,Vector2(q.x,q.z),"shrub")
+			if trees<10 and dist>15.5 and dist<35. and mask>.72 and rng.randf()<.36 and green14_spacing(roots,p,1.7,4.7) and green14_plant_clear(p,refs,occupied,paths,2.3,false):
+				p.y=ground_at(p);var h:=rng.randf_range(.88,1.34);var kind:=1 if rng.randf()<.58 else 2
+				inst(groups,"tree_%d__green14_grove"%kind,p,Vector3(h*.93,h,h*1.07),rng.randf()*TAU)
+				green14_record(roots,Vector2(p.x,p.z),"tree");trees+=1
+
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
@@ -2170,9 +2397,31 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			r0.y=ground_at(r0)
 			inst(groups,"shrub_%d"%(j%2),r0,Vector3.ONE*1.35,a)
 
+	if green14 and urban and to[1] in [18,19] and near[0]<123.:green14_planting(groups,roads,paths,base,key,tile_lots,refs)
+
+func green14_clear_walk_cover(groups:Dictionary,paths:Array):
+	var new_paths:Array=[]
+	for row in paths:
+		if row.kind=="greenbelt14" or row.get("green14_link",false):new_paths.append(row)
+	if new_paths.is_empty():return
+	for rawkey in groups.keys():
+		var key:=String(rawkey)
+		var low:bool=key.begins_with("verge_") or key.begins_with("corridor11_verge_") or key.begins_with("corridor11_herb_") or key.begins_with("nature_sward_") or key.begins_with("nature_meadow_") or key.begins_with("nature_grass_") or key.begins_with("nature_fern_") or key.begins_with("nature_nettle_") or key.begins_with("nature_weed") or key in ["grass","grass_patch","lawn_blades"]
+		if not low:continue
+		var b:PackedFloat32Array=groups[rawkey];var retained:=PackedFloat32Array()
+		for i in range(0,b.size(),16):
+			var p:=Vector3(b[i+3],b[i+7],b[i+11])
+			var clear:=true
+			for row in new_paths:
+				if not green14_walk_clear(p,[row],1.70 if row.kind=="greenbelt14" else 1.15):clear=false;break
+			if clear:retained.append_array(b.slice(i,i+16))
+		groups[rawkey]=retained
+
+
 func generate(id:int)->Dictionary:
 	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[];var field:=PackedFloat32Array()
 	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths,field)
+	if green14:green14_clear_walk_cover(groups,paths)
 	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths}
 static func mesh_arrays(data:PackedFloat32Array)->Array:
 	if data.is_empty():return []

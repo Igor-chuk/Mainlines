@@ -216,7 +216,24 @@ func dispatch(scene,nmode:bool):
 
 	# Existing cells have committed only after _ready. Include prior buffer
 	# exports where available rather than adding replacement props.
-	if app.args.has("--review-ivolga"):
+	if app.args.has("--review-green14-walk"):
+		# Diagnostic eye-height camera on a genuine connected world
+		# pavement ribbon; not a claim that the old station-only avatar
+		# controller already supports free off-station city walking.
+		if not await ready_at(st):return
+		var selected:Dictionary={};var best:=INF
+		for sec in app.yard.public_walks:
+			for row in app.yard.public_walks[sec]:
+				if row.kind!="greenbelt14" or row.points.size()<10:continue
+				var distance:float=row.points[0].distance_to(Rail.point(st))
+				if distance<best:best=distance;selected=row
+		if selected.is_empty():printerr("No actual greenbelt14 civic path");app.get_tree().quit(17);return
+		var pts:PackedVector3Array=selected.points
+		var eye:=pts[1]+Vector3.UP*1.62
+		var target:=pts[mini(pts.size()-1,pts.size()/2+3)]+Vector3.UP*1.25
+		print("MAINLINES_GREEN14_VIEW ",JSON.stringify({"eye":[eye.x,eye.y,eye.z],"target":[target.x,target.y,target.z],"fov":75.,"actual_path_samples":pts.size()}))
+		await record_view("green14_pedestrian_eye",st,eye,target,75.)
+	elif app.args.has("--review-ivolga"):
 		var t=app.fleet[0]
 		if t.kind!=2:printerr("Not an Ivolga service");app.get_tree().quit(4);return
 		var pose:Transform3D=t.body_frames[0].global_transform
