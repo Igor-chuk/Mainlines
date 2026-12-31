@@ -1,0 +1,88 @@
+extends RefCounted
+# Optional real FreeCager lighting experiment on the two comparison routes.
+# Explicit renderer capabilities: forward+ can use screen-space lighting
+# and froxel fog; mobile has analytic scattering and cascades only.
+const Rail=preload("res://rail.gd")
+static func configure(app):
+	var e:Environment=app.env
+	var physical:=PhysicalSkyMaterial.new()
+	physical.rayleigh_coefficient=2.15
+	physical.mie_coefficient=.008
+	physical.mie_eccentricity=.82
+	physical.turbidity=4.8
+	physical.ground_color=Color("#52604b")
+	physical.sun_disk_scale=1.35
+	physical.energy_multiplier=1.75
+	e.sky.sky_material=physical
+	e.sky.radiance_size=Sky.RADIANCE_SIZE_128
+	e.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
+	e.tonemap_mode=Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure=1.06
+	e.tonemap_agx_contrast=1.14
+	e.ambient_light_sky_contribution=1.
+	e.ambient_light_energy=.48
+	e.fog_density=.00014
+	e.fog_light_color=Color("#9ebacd")
+	e.fog_sky_affect=0.
+	e.fog_sun_scatter=.18
+	e.fog_aerial_perspective=.76
+	var sun:DirectionalLight3D=app.sun
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance=260.
+	sun.directional_shadow_split_1=.075
+	sun.directional_shadow_split_2=.23
+	sun.directional_shadow_split_3=.49
+	sun.directional_shadow_blend_splits=true
+	sun.directional_shadow_fade_start=.90
+	sun.shadow_bias=.045
+	sun.shadow_normal_bias=.34
+	sun.light_angular_distance=.42
+	sun.light_color=Color("#fff2db")
+	sun.light_energy=1.62
+	var vp:Viewport=app.get_viewport()
+	# No screen-space effects are falsely declared supported on Mobile.
+	var high:bool=RenderingServer.get_current_rendering_method()=="forward_plus"
+	if high:
+		e.ssao_enabled=true
+		e.ssao_radius=1.18
+		e.ssao_intensity=1.65
+		e.ssao_power=1.52
+		e.ssao_detail=.72
+		e.ssao_light_affect=.23
+		e.ssil_enabled=true
+		e.ssil_radius=2.0
+		e.ssil_intensity=.62
+		e.ssr_enabled=true
+		e.ssr_max_steps=48
+		e.ssr_depth_tolerance=.18
+		e.volumetric_fog_enabled=true
+		e.volumetric_fog_density=.00055
+		e.volumetric_fog_albedo=Color("#c5d5e0")
+		e.volumetric_fog_anisotropy=.61
+		e.volumetric_fog_length=120.
+		e.volumetric_fog_sky_affect=0.
+		e.volumetric_fog_ambient_inject=.23
+		e.volumetric_fog_temporal_reprojection_enabled=true
+		vp.msaa_3d=Viewport.MSAA_DISABLED
+		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
+	else:
+		vp.msaa_3d=Viewport.MSAA_2X
+		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA
+	e.set_meta("mainlines_cinematic_slice",{"forward_plus":high,"physical_sky":true,"aerial_scattering":true,"ssao":high,"ssil":high,"ssr":high,"froxel_fog":high,"cascade_count":4})
+static func weather(app,day:float,cloud:float,live:bool,code:int):
+	var e:Environment=app.env
+	var physical:=e.sky.sky_material as PhysicalSkyMaterial
+	var sun:DirectionalLight3D=app.sun
+	e.ambient_light_energy=lerpf(.10,lerpf(.48,.58,cloud),day)
+	e.fog_density=lerpf(.00014,.00165,cloud)
+	e.fog_light_color=Color("#1a293a").lerp(Color("#9ebacd").lerp(Color("#95a5a9"),cloud),day)
+	sun.light_energy=lerpf(1.62,.65,cloud)*day
+	sun.light_color=Color("#fff2db").lerp(Color("#d8e3ed"),cloud)
+	if not live:sun.rotation_degrees=Vector3(-41.,-36.,0.)
+	if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00055,.004,cloud)
+	# Avoid frequent environment-radiance recomputation while driving.
+	if physical and e.get_meta("last_cinematic_sky",-1)!=code:
+		physical.turbidity=lerpf(4.8,11.,cloud)
+		physical.mie_coefficient=lerpf(.008,.025,cloud)
+		physical.energy_multiplier=lerpf(.22,1.75,day)
+		e.set_meta("last_cinematic_sky",code)

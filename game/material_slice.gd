@@ -7,7 +7,9 @@ static var materials:Dictionary={}
 static var maps:Dictionary={}
 static var effect:Shader=null
 static func active()->bool:
-	return OS.get_cmdline_user_args().has("--tsw3-material-slice") and Rail.q(231) in [5,17]
+	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
+static func cinematic()->bool:
+	return OS.get_cmdline_user_args().has("--tsw3-cinematic-slice") and Rail.q(231) in [5,17]
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")

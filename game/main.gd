@@ -185,6 +185,9 @@ func _world():
 		sun.directional_shadow_max_distance=220
 		sun.light_energy=1.75;sun.light_color=Color("#fff0d9")
 
+	if preload("res://material_slice.gd").cinematic():
+		preload("res://cinematic_slice.gd").configure(self)
+
 	var ground:=MeshInstance3D.new()
 	var gm:=BoxMesh.new();gm.size=Vector3(135000,1.,135000) if Rail.q(231)>=2 else Vector3(7200,1.0,7200)
 	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
@@ -251,8 +254,11 @@ func _refresh_weather(smooth:bool=true):
 	if sky_code!=prior_sky_code:
 		prior_sky_code=sky_code
 		var sky:=env.sky.sky_material as ProceduralSkyMaterial
-		sky.sky_top_color=Color("#152335").lerp(Color("#567b96").lerp(Color("#8c9ca2"),qcloud/6.*.75),qday/16.)
-		sky.sky_horizon_color=Color("#28354a").lerp(Color("#d2ceba"),qday/16.)
+		if sky:
+			sky.sky_top_color=Color("#152335").lerp(Color("#567b96").lerp(Color("#8c9ca2"),qcloud/6.*.75),qday/16.)
+			sky.sky_horizon_color=Color("#28354a").lerp(Color("#d2ceba"),qday/16.)
+	if preload("res://material_slice.gd").cinematic():
+		preload("res://cinematic_slice.gd").weather(self,day,blended_cloud,live,sky_code)
 	weather_index=n
 func _menu_view():
 	var s:float=Rail.q(100,current)*.001
