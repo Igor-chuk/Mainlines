@@ -58,6 +58,7 @@ void fragment() {
 		bump=tri_normal(normal_a,world_p,n,scale_a);
 		strength=slice_mode==0?0.34:0.63;
 		texmix=slice_mode==0?0.77:0.83;
+		tex *= slice_mode==0?0.72:0.60;
 	} else if(slice_mode==2) {
 		// Dark road and gutters, light stone slabs, preserved paint.
 		if(lum<0.58) {

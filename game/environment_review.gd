@@ -71,8 +71,17 @@ func ready_at(s:float):
 	var deadline:=Time.get_ticks_msec()+60000
 	while Time.get_ticks_msec()<deadline:
 		if app.yard.cells.size()>=app.yard.wanted.size():return
+		# A software Vulkan diagnostic frame is extremely expensive.
+		# While the review is paused, finish several still-budgeted real
+		# publication calls before waiting for the next drawing frame.
+		# Ordinary play never uses this capture-only path.
+		if native:
+			for j in 24:
+				app.yard.pump()
+				if app.yard.cells.size()>=app.yard.wanted.size():return
 		await app.get_tree().process_frame
 	printerr("Review tiles not all resident: ",app.yard.cells.size(),"/",app.yard.wanted.size())
+	if native:app.get_tree().quit(17)
 func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:float,fov:float):
 	var eye:=Rail.pos(s,lateral,up);var target:=Rail.pos(s+ds,dl,dh)
 	await record_view(name,s,eye,target,fov)
@@ -159,7 +168,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 		# away from the game. CPU translation is explicitly not native.
 		var sun:DirectionalLight3D=app.sun
 		var sky:ProceduralSkyMaterial=app.env.sky.sky_material
-		data["slice_light"]={"sun_transform":xf(sun.global_transform),"energy":sun.light_energy,"color":[sun.light_color.r,sun.light_color.g,sun.light_color.b],"ambient":app.env.ambient_light_energy,"sky_top":[sky.sky_top_color.r,sky.sky_top_color.g,sky.sky_top_color.b],"sky_horizon":[sky.sky_horizon_color.r,sky.sky_horizon_color.g,sky.sky_horizon_color.b],"fog":app.env.fog_density,"lamps":[]}
+		data["slice_light"]={"sun_transform":xf(sun.global_transform),"energy":sun.light_energy,"color":[sun.light_color.r,sun.light_color.g,sun.light_color.b],"ambient":app.env.ambient_light_energy,"sky_top":[sky.sky_top_color.r,sky.sky_top_color.g,sky.sky_top_color.b],"sky_horizon":[sky.sky_horizon_color.r,sky.sky_horizon_color.g,sky.sky_horizon_color.b],"sky_curve":sky.sky_curve,"fog":app.env.fog_density,"lamps":[]}
 		for train in app.fleet:
 			for car in train.cars:
 				for lamp in car.find_children("Slice*Lamp*","OmniLight3D",true,false):

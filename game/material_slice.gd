@@ -16,8 +16,8 @@ static func texture(key:String)->Texture2D:
 	var t:=ImageTexture.create_from_image(im);maps[key]=t;return t
 static func description(mode:int)->Dictionary:
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
-	var sizes:=[[.72,.72,.72],[.88,.88,.88],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
-	return {"mode":mode,"textures":types[mode],"scales":sizes[mode]}
+	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
+	return {"mode":mode,"textures":types[mode],"scales":sizes[mode],"texture_gain":.72 if mode==0 else .60 if mode==1 else 1.0}
 static func material(mode:int)->ShaderMaterial:
 	if materials.has(mode):return materials[mode]
 	if effect==null:

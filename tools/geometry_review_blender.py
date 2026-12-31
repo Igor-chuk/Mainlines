@@ -113,6 +113,7 @@ def translated_material(desc):
  def layer(color,rough,norm,fac):
   return mix(base,tinted(color),fac),scalar_mix(.90,rough,fac),norm
  if mode<2:
+  gain=desc.get('texture_gain',1.);A=mix(A,(gain,gain,gain,1),1.,'MULTIPLY')
   al,rr,nn=layer(A,Ar,An,.77 if mode==0 else .83)
  elif mode==2:
   B,Br,Bn=sample(desc['textures'][1],desc['scales'][1],.40)
@@ -225,7 +226,7 @@ def run(f):
   tc=world.new('ShaderNodeTexCoord');sep=world.new('ShaderNodeSeparateXYZ');link.new(tc.outputs['Normal'],sep.inputs[0])
   gr=world.new('ShaderNodeValToRGB');gr.color_ramp.elements[0].position=.0;gr.color_ramp.elements[0].color=(*srgb(np.array(sl['sky_horizon'])),1)
   gr.color_ramp.elements[1].position=1.;gr.color_ramp.elements[1].color=(*srgb(np.array(sl['sky_top'])),1)
-  link.new(sep.outputs['Z'],gr.inputs[0]);link.new(gr.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=sl['ambient']*1.65
+  ab=world.new('ShaderNodeMath');ab.operation='ABSOLUTE';link.new(sep.outputs['Z'],ab.inputs[0]);pw=world.new('ShaderNodeMath');pw.operation='POWER';pw.inputs[1].default_value=sl.get('sky_curve',.24);link.new(ab.outputs[0],pw.inputs[0]);link.new(pw.outputs[0],gr.inputs[0]);link.new(gr.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=sl['ambient']*1.65
   visible=world.new('ShaderNodeBackground');link.new(gr.outputs['Color'],visible.inputs['Color']);visible.inputs['Strength'].default_value=1.0
   lp=world.new('ShaderNodeLightPath');mx=world.new('ShaderNodeMixShader');link.new(lp.outputs['Is Camera Ray'],mx.inputs[0]);link.new(bg.outputs[0],mx.inputs[1]);link.new(visible.outputs[0],mx.inputs[2]);link.new(mx.outputs[0],world.get('World Output').inputs[0])
   sun.energy=sl['energy']*1.1;sun.color=tuple(srgb(np.array(sl['color'])))

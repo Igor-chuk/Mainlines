@@ -180,6 +180,7 @@ func _world():
 		# Controlled physically shaded comparison only; mobile supports
 		# basic cascaded shadows, no claims about GI/volumetric/A770.
 		env.ambient_light_energy=.68
+		mat.sky_curve=.24
 		env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 		sun.directional_shadow_max_distance=220
 		sun.light_energy=1.75;sun.light_color=Color("#fff0d9")
