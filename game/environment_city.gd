@@ -1,0 +1,443 @@
+extends "res://environment_assets.gd"
+# Civilian artistic city motifs. All meshes original and metric, shared across
+# the fictional compressed map. No real addresses, alignment or plans used.
+# Variant is architectural type, not a random scaling of one generic box.
+static func style(node:int)->int:
+	if node==1:return 0 # Hanseatic
+	if node in [2,6,8]:return 1 # continuous historical plaster frontage
+	if node in [3,4,5,11]:return 2 # large masonry civic rhythms
+	if node in [0,7,9,10,12,13,15]:return 3 # metropolitan/industrial mixed
+	if node==14:return 4 # Siberian carved timber
+	if node==16:return 5 # Far Eastern hillside town
+	return 2
+static func envelope(node:int,variant:int)->Vector2:
+	match style(node):
+		0:return Vector2(8.35,15.0)
+		1:return Vector2(13.45,15.8)
+		2:return Vector2(25.0,17.2)
+		3:return Vector2(22.8,18.3)
+		4:return Vector2(11.9,10.6)
+		5:return Vector2(17.2,13.8)
+	return Vector2(17,14)
+static func mould(b:Builder,x:float,y:float,z:float,w:float,d:float,h:float,col:Color):
+	b.block(Vector3(x,y,z),Vector3(w,h,d),col)
+static func ring_mesh(b:Builder,centre:Vector3,profile:Array,col:Color,n:int=24,facet:bool=false):
+	# A revolved profile, no disconnected cones. Vary ribs by segment.
+	for i in range(profile.size()-1):
+		var r0:float=profile[i].x;var r1:float=profile[i+1].x
+		var h0:float=profile[i].y;var h1:float=profile[i+1].y
+		for j in n:
+			var a:=TAU*j/n;var c:=TAU*(j+1)/n
+			var u:=Vector3(cos(a),0,sin(a));var v:=Vector3(cos(c),0,sin(c))
+			b.quad(centre+u*r0+Vector3.UP*h0,centre+v*r0+Vector3.UP*h0,centre+v*r1+Vector3.UP*h1,centre+u*r1+Vector3.UP*h1,col.lightened(.045*(j%2) if facet else 0.))
+static func gable(b:Builder,x:float,y:float,z:float,w:float,dir:float,style_:int,col:Color,trim:Color):
+	# Stepped, curving and triangular frontons use solid geometric thickness,
+	# in front of actual pitched roof rather than painted roof silhouettes.
+	var h:=w*(.25 if style_==2 else .48)
+	if style_==0:
+		for j in 6:
+			var ww:=w*(1.-j/6.);var yy:=y+h*(j+.5)/6.
+			b.block(Vector3(x,yy,z),Vector3(ww,h/6.+.018,.42),col)
+			b.block(Vector3(x,yy+h/12.,z+dir*.055),Vector3(ww+.16,.118,.50),trim)
+			if j<4:
+				for i in range(-1,2):
+					var xx:float=x+i*ww*.29
+					if absf(xx-x)<ww*.4:b.block(Vector3(xx,yy,z+dir*.223),Vector3(.080,h/6.-.04,.095),trim)
+	elif style_==1:
+		var old:=w*.5
+		for j in 12:
+			var yy:=y+(j+.50)*h/12.
+			var ww:=w*.5*pow(1.-(j+.5)/12.,.62)*(1.+.13*sin(j*.92))
+			b.block(Vector3(x,yy,z),Vector3(ww*2.,h/12.+.025,.34),col)
+			for s in [-1,1]:beam(b,Vector3(x+s*old,yy-h/24.,z+dir*.18),Vector3(x+s*ww,yy+h/24.,z+dir*.18),.13,trim)
+			old=ww
+	else:
+		var a:=Vector3(x-w*.5,y,z);var c:=Vector3(x+w*.5,y,z);var p:=Vector3(x,y+h,z)
+		for dz in [-.15,.15]:b.tri(a+Vector3.BACK*dz,c+Vector3.BACK*dz,p+Vector3.BACK*dz,col)
+		beam(b,a,p,.17,trim);beam(b,p,c,.17,trim)
+	b.block(Vector3(x,y+h+.28,z),Vector3(.22,.63,.24),trim)
+static func face_window(b:Builder,x:float,y:float,z:float,dir:int,w:float,h:float,trim:Color,glass:Color,form:int,low:bool):
+	var zz:=z+dir*.0
+	# Inner window plane is 0.20 m behind facade, facing into an opening.
+	b.block(Vector3(x,y,zz-dir*.20),Vector3(w,h,.072),glass)
+	if low:return
+	for sg in [-1,1]:
+		b.block(Vector3(x+sg*(w*.5-.045),y,zz-dir*.085),Vector3(.095,h,.24),trim)
+		b.block(Vector3(x,y+sg*(h*.5-.04),zz-dir*.085),Vector3(w,.085,.24),trim)
+	b.block(Vector3(x,y,zz-dir*.145),Vector3(.055,h,.095),trim)
+	b.block(Vector3(x,y+.195,zz-dir*.15),Vector3(w,.048,.095),trim)
+	b.block(Vector3(x,y-h*.5-.06,zz+dir*.085),Vector3(w+.24,.12,.34),trim)
+	if form in [0,1,2,4,5]:
+		for sg in [-1,1]:
+			b.block(Vector3(x+sg*(w*.5+.09),y,zz+dir*.045),Vector3(.14,h+.27,.14),trim)
+		if form==0:
+			for j in 8:
+				var a:=PI*j/8.;var c:=PI*(j+1)/8.;var r:=w*.52
+				beam(b,Vector3(x+cos(a)*r,y+h*.5+sin(a)*.37,zz+dir*.05),Vector3(x+cos(c)*r,y+h*.5+sin(c)*.37,zz+dir*.05),.13,trim)
+		elif form==4:
+			# Siberian lace-like carved wood, original floral/diamond geometry.
+			for j in 5:
+				var cx:=x+(j-2.)*(w+.15)/5.
+				var p:=Vector3(cx,y+h*.5+.21+sin(j*PI/4.)*.16,zz+dir*.15)
+				b.block(p,Vector3(.16,.18,.10),trim)
+				for s in [-1,1]:beam(b,p+Vector3(0,.13,0),p+Vector3(s*.105,-.095,0),.065,trim)
+			for s in [-1,1]:
+				for j in 5:
+					var cy:=y-h*.43+j*h*.215
+					var p:=Vector3(x+s*(w*.5+.19),cy,zz+dir*.12)
+					beam(b,p+Vector3(-.06,.07,0),p+Vector3(.06,-.07,0),.07,trim)
+			b.block(Vector3(x,y-h*.5-.22,zz+dir*.11),Vector3(w+.28,.17,.10),trim)
+		else:
+			b.block(Vector3(x,y+h*.5+.13,zz+dir*.085),Vector3(w+.28,.13,.25),trim)
+			if form in [1,2,5]:
+				var p:=Vector3(x,y+h*.5+.37,zz+dir*.12)
+				beam(b,Vector3(x-w*.60,y+h*.5+.10,p.z),p,.115,trim)
+				beam(b,p,Vector3(x+w*.60,y+h*.5+.10,p.z),.115,trim)
+static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col:Color,trim:Color,low:bool,offset:Vector3=Vector3.ZERO):
+	# Build directly into a temporary local frame, then transform so all
+	# four faces share the correct recessed openings; no flat black stickers.
+	var floor_h:=3.15 if form!=4 else 2.85
+	var ground_h:=.48
+	var n:=maxi(2,roundi(w/(2.65 if form!=3 else 3.2)))
+	var depth:=.34
+	for face in 4:
+		var b0:=Builder.new()
+		var ww:=w if face%2==0 else l;var ll:=l if face%2==0 else w
+		var cols:=n if face%2==0 else maxi(2,roundi(ww/3.05))
+		var cell:=ww/cols;var z:=ll*.5
+		for level in floors:
+			var y:=ground_h+level*floor_h
+			var lo:=y+(.68 if level>0 else .44)
+			var hi:=y+(2.43 if form!=3 else 2.29)
+			var win:=minf(cell-.44,1.28 if form in [0,4] else 1.65 if form!=3 else 1.88)
+			# Geometry wall bands and window jambs, pane recessed.
+			if low:
+				b0.block(Vector3(0,y+floor_h*.5,z-.13),Vector3(ww,floor_h,.26),col)
+				for i in cols:
+					var xx:float=-ww*.5+(i+.50)*cell
+					b0.block(Vector3(xx,(lo+hi)*.5,z+.02),Vector3(win,hi-lo,.035),Color("#42555c"))
+			else:
+				b0.block(Vector3(0,(lo+y)*.5,z-depth*.5),Vector3(ww,lo-y,depth),col)
+				b0.block(Vector3(0,(hi+y+floor_h)*.5,z-depth*.5),Vector3(ww,y+floor_h-hi,depth),col)
+				for i in cols:
+					var xx:float=-ww*.5+(i+.50)*cell
+					for sign_ in [-1,1]:b0.block(Vector3(xx+sign_*(cell+win)*.25,(lo+hi)*.5,z-depth*.5),Vector3((cell-win)*.5,hi-lo,depth),col)
+					face_window(b0,xx,(lo+hi)*.5,z,1,win,hi-lo,trim,Color("#41545a").lightened(.025*((i+level)%4)),form,false)
+					if form==3 and variant%2==0 and level>0 and i%3==1:
+						b0.block(Vector3(xx,lo-.12,z+.47),Vector3(win+.49,.18,1.0),trim.darkened(.09))
+						b0.block(Vector3(xx,lo+.35,z+.94),Vector3(win+.37,.64,.08),Color("#808b86"))
+						for s in [-1,1]:b0.block(Vector3(xx+s*(win+.37)*.5,lo+.35,z+.51),Vector3(.08,.64,.80),trim)
+					if form==5 and level>0 and i%2==variant%2:
+						b0.block(Vector3(xx,lo-.10,z+.33),Vector3(win+.27,.14,.67),trim)
+						for j in 7:b0.block(Vector3(xx-win*.47+j*win*.155,lo+.37,z+.62),Vector3(.043,.68,.054),Color("#4e5e5e"))
+						b0.block(Vector3(xx,lo+.75,z+.62),Vector3(win+.15,.065,.09),trim)
+			# Floor string courses/deep cornices distinguish the classical facade.
+			if form!=4:b0.block(Vector3(0,y+floor_h-.13,z+.065),Vector3(ww+.07,.11 if form==3 else .18,.18),trim)
+			if form==2 and level==0:
+				b0.block(Vector3(0,y+.34,z+.09),Vector3(ww,.45,.24),trim.darkened(.18))
+				for i in cols+1:
+					var xx:float=-ww*.5+i*cell
+					b0.block(Vector3(xx,y+1.6,z+.13),Vector3(.30,2.52,.25),trim)
+			if form==4:
+				for j in range(1,11):
+					var h:=y+j*floor_h/11.
+					for i in cols:
+						var xx:float=-ww*.5+(i+.50)*cell
+						if h>lo and h<hi:
+							for s in [-1,1]:b0.block(Vector3(xx+s*(cell+win)*.25,h,z+.012),Vector3((cell-win)*.5,.040,.060),col.darkened(.22))
+						else:b0.block(Vector3(xx,h,z+.012),Vector3(cell-.025,.040,.060),col.darkened(.22))
+		var h:=ground_h+floors*floor_h
+		for j in (1 if low else 3):
+			b0.block(Vector3(0,h+j*.115,z+.09+j*.06),Vector3(ww+.23+j*.12,.13,.26+j*.10),trim)
+		if not low and form in [0,1,2,5]:
+			for xx in [-ww*.5+.24,ww*.5-.24]:
+				b0.block(Vector3(xx,h*.53,z+.08),Vector3(.27,h-.2,.25),trim)
+		var rot:=Basis(Vector3.UP,face*PI*.5)
+		for j in b0.vertices.size():
+			b.vertices.append(rot*b0.vertices[j]+offset);b.normals.append(rot*b0.normals[j]);b.colors.append(b0.colors[j])
+static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
+	var key:="town_%d_%d_%d"%[style(node),variant,int(low)]
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var form:=style(node);var dim:=envelope(node,variant);var w:=dim.x;var l:=dim.y
+	var colors_:Array=[
+		["#ae6043","#d29a55","#dbc5a0","#8eaa8e","#c18476","#cbb077"],
+		["#d7c19a","#b6b995","#c5a494","#c69d69","#bdb6a9","#d0cfc3"],
+		["#d7c69d","#d2c0a3","#cdb996","#d4c7a8","#c7b69a","#d8d2ba"],
+		["#d3c4a8","#b8b2a1","#b29683","#d4d0c6","#aab8b8","#b5a68e"],
+		["#654b42","#8a6752","#678d88","#544e47","#849080","#8b6954"],
+		["#af876b","#d8c6a9","#9caaa8","#b9a891","#ba9e83","#9d9787"]][form]
+	var walls:=Color(colors_[variant%6]);var trim:=Color("#e6d9ba") if form!=4 else Color("#ddd6bd")
+	if form==3:trim=Color("#bdbdb0")
+	var floorcount:int=[4,5,4,5,3,4][variant%6] if form in [0,1] else [5,6,5,4,7,5][variant%6]
+	if form==3:floorcount=[9,14,7,11,18,8][variant%6]
+	if form==4:floorcount=1+int(variant%3!=0)
+	if form==5:floorcount=[4,5,7,3,9,4][variant%6]
+	var h:=.48+floorcount*(2.85 if form==4 else 3.15)
+	# Deep downhill plinth hides hillside underside. Small individual lots
+	# use their own terrain heights; never a giant building floating above a slope.
+	b.block(Vector3(0,-2.36,0),Vector3(w+.10,5.15,l+.10),Color("#92887a") if form!=3 else Color("#aaa69a"))
+	facade(b,w,l,floorcount,form,variant,walls,trim,low)
+	var rc:=Color("#995d47") if form in [0,1] else Color("#737b73") if form in [2,4,5] else Color("#939995")
+	if form==3:
+		b.block(Vector3(0,h+.25,0),Vector3(w+.35,.50,l+.35),rc)
+		for j in [-1,1]:
+			b.block(Vector3(j*w*.49,h+.57,0),Vector3(.20,.60,l),walls.darkened(.06))
+			b.block(Vector3(0,h+.57,j*l*.49),Vector3(w,.60,.20),walls.darkened(.06))
+		b.block(Vector3(0,h+1.13,-l*.19),Vector3(w*.42,1.48,l*.42),walls)
+		for j in [-1,1]:
+			b.block(Vector3(j*w*.26,h+.84,l*.22),Vector3(1.7,1.15,2.82),Color("#7f8882"))
+	elif form==0:
+		roof(b,0,0,h,w,l,w*.50,rc.lightened(.05*(variant%3)))
+		for sg in [-1,1]:gable(b,0,h,sg*(l*.5+.14),w+.08,float(sg),variant%3,walls,trim)
+		if not low:
+			for sg in [-1,1]:
+				for j in 3:
+					var z:float=-l*.32+j*l*.29
+					b.block(Vector3(sg*w*.25,h+w*.22,z),Vector3(1.31,1.15,1.24),walls)
+					roof(b,sg*w*.25,z,h+w*.22+.53,1.55,1.51,.64,rc)
+	elif form in [1,5]:
+		# Broad hipped roofs, mansard dormers, sculpted central pediment.
+		roof(b,0,0,h,w,l,w*.23,rc,variant%2==0)
+		for sg in [-1,1]:
+			gable(b,0,h,sg*(l*.5+.13),w*.48,float(sg),1 if variant%2==0 else 2,walls,trim)
+			for j in [-1,1]:
+				b.block(Vector3(j*w*.31,h+.67,sg*l*.28),Vector3(1.72,1.44,1.34),walls)
+				roof(b,j*w*.31,sg*l*.28,h+1.39,1.90,1.63,.69,rc)
+	elif form==2:
+		roof(b,0,0,h,w,l,w*.14,rc,true)
+		for sg in [-1,1]:
+			# Classical entablature and attic pilasters on a recessed middle.
+			b.block(Vector3(0,h+.45,sg*(l*.5+.16)),Vector3(w*.63,.90,.44),walls)
+			b.block(Vector3(0,h+.98,sg*(l*.5+.18)),Vector3(w*.66,.17,.62),trim)
+			gable(b,0,h+1.03,sg*(l*.5+.18),w*.53,float(sg),2,walls,trim)
+			if not low:
+				for j in range(-4,5):
+					b.block(Vector3(j*w*.082,h+.43,sg*(l*.5+.44)),Vector3(.15,.83,.15),trim)
+	else:
+		roof(b,0,0,h,w,l,w*.37,rc,variant%2==1)
+		for sg in [-1,1]:
+			gable(b,0,h-.05,sg*(l*.5+.15),w*.74,float(sg),2,walls,trim)
+			if not low:
+				for j in range(1,15):
+					var x:float=-w*.5+j*w/15.
+					beam(b,Vector3(x,h+.12,sg*(l*.5+.33)),Vector3(x+.18,h-.10,sg*(l*.5+.33)),.092,trim)
+					beam(b,Vector3(x+.18,h-.10,sg*(l*.5+.33)),Vector3(x+.36,h+.12,sg*(l*.5+.33)),.092,trim)
+		# Traditional enclosed entry porch and small garden fence.
+		b.block(Vector3(w*.28,.58,l*.5+.72),Vector3(2.40,1.16,1.49),walls)
+		roof(b,w*.28,l*.5+.82,2.75,2.6,1.80,.70,rc)
+		for sg in [-1,1]:b.block(Vector3(w*.28+sg*1.1,1.95,l*.5+1.21),Vector3(.18,1.70,.17),trim)
+		for i in 4:b.block(Vector3(w*.28,.15+i*.13,l*.5+1.85-i*.24),Vector3(2.2,.19,.28),Color("#84786c"))
+	# Chimneys and roof drainage only at near LOD.
+	if not low and form!=3:
+		for j in [-1,1]:
+			b.block(Vector3(j*w*.19,h+w*.22,l*.19),Vector3(.63,1.50,.65),Color("#9a7a61"))
+			b.block(Vector3(j*w*.19,h+w*.22+.74,l*.19),Vector3(.79,.12,.78),trim)
+		for sg in [-1,1]:
+			b.cylinder(Vector3(w*.48,h-.17,sg*(l*.5+.17)),Vector3(w*.48,.30,sg*(l*.5+.17)),.057,rc.darkened(.20),8)
+	var m:=b.finalize(key);saved[key]=m;return m
+static func column(b:Builder,p:Vector3,h:float,r:float,col:Color):
+	b.block(p+Vector3.UP*.13,Vector3(r*2.7,.26,r*2.7),col)
+	ring_mesh(b,p,[Vector2(r*1.15,.26),Vector2(r,.41),Vector2(r*.81,h-.44),Vector2(r*1.17,h-.30),Vector2(r*1.30,h-.11)],col,12)
+	b.block(p+Vector3.UP*(h-.10),Vector3(r*2.75,.22,r*2.75),col)
+static func clock_face(b:Builder,x:float,y:float,z:float,r:float,dir:int):
+	var p:=Vector3(x,y,z)
+	b.cylinder(p,p+Vector3.BACK*dir*.08,r,Color("#e3d8b8"),40)
+	for j in 12:
+		var a:=TAU*j/12.
+		b.block(p+Vector3(r*.77*cos(a),r*.77*sin(a),dir*.09),Vector3(.095,.12,.045),Color("#334243"))
+	for d in [Vector2(-.18,.61),Vector2(.44,.12)]:beam(b,p+Vector3.BACK*dir*.125,p+Vector3(d.x*r,d.y*r,.125*dir),.095,Color("#293d42"))
+static func civic_tower(b:Builder,p:Vector3,w:float,h:float,wall:Color,trim:Color,style_:int,low:bool)->float:
+	# Original tall silhouette with multiple storeys and sculpted crowns.
+	var floors:=maxi(2,floori(h/3.35))
+	facade(b,w,w,floors,style_,1,wall,trim,low,p)
+	var y:=p.y+.48+floors*3.15
+	b.block(Vector3(p.x,-2.2+p.y,p.z),Vector3(w+.5,4.7,w+.5),wall.darkened(.18))
+	for i in 3:b.block(Vector3(p.x,y+.22+i*.28,p.z),Vector3(w+(3-i)*.32,.27,w+(3-i)*.32),trim)
+	return y+.8
+static func palace(b:Builder,p:Vector3,w:float,l:float,h:float,wall:Color,trim:Color,low:bool):
+	var floors:=maxi(2,floori(h/3.15))
+	facade(b,w,l,floors,2,2,wall,trim,low,p)
+	b.block(p+Vector3(0,-2.2,0),Vector3(w+.2,4.8,l+.2),wall.darkened(.18))
+	var y:=p.y+.48+floors*3.15
+	b.block(Vector3(p.x,y+.21,p.z),Vector3(w+.45,.42,l+.45),trim)
+	roof(b,p.x,p.z,y+.42,w,l,maxf(1.50,w*.07),Color("#727970"),true)
+	# Portico has actual columns and triangular tympanum, not window stripes.
+	for j in range(-3,4):
+		column(b,p+Vector3(j*w*.076,.48,-l*.5-1.6),minf(h*.66,8.35),.47,trim)
+	var yy:=p.y+.48+minf(h*.66,8.35)
+	b.block(Vector3(p.x,yy+.27,p.z-l*.5-1.2),Vector3(w*.59,.52,3.8),trim)
+	gable(b,p.x,yy+.54,p.z-l*.5-3.1,w*.59,-1,2,wall,trim)
+static func landmark(node:int,v:int,low:bool)->ArrayMesh:
+	var key:="landmark_%d_%d_%d"%[node,v,int(low)]
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var brick:=Color("#a05c45");var cream:=Color("#d6c6a5");var stone:=Color("#e1d4b8");var green:=Color("#557c70");var slate:=Color("#696b68")
+	var f:=style(node)
+	if node==1 or node==2:
+		# Hanseatic guildhall/spire or asymmetrical Gothic twin spires.
+		var w:=8.9 if node==1 else 9.7
+		var ht:=civic_tower(b,Vector3.ZERO,w,27.0 if v==0 else 20.0,brick,stone,0,low)
+		clock_face(b,0,ht-3.8,w*.5+.13,1.35,1);clock_face(b,0,ht-3.8,-w*.5-.13,1.35,-1)
+		for s in [-1,1]:
+			for z in [-1,1]:
+				b.cylinder(Vector3(s*w*.44,ht-.3,z*w*.44),Vector3(s*w*.44,ht+2.55,z*w*.44),.60,brick,12)
+				ring_mesh(b,Vector3(s*w*.44,ht+2.5,z*w*.44),[Vector2(.78,0),Vector2(.48,.72),Vector2(.04,1.90)],green,12)
+		ring_mesh(b,Vector3.UP*ht,[Vector2(w*.51,0),Vector2(w*.44,.65),Vector2(w*.43,1.6),Vector2(w*.22,4.8),Vector2(w*.20,6.3),Vector2(w*.12,7.9)],green,16,true)
+		for j in 8:
+			var a:=TAU*j/8.;var p:=Vector3(cos(a)*w*.12,ht+7.9,sin(a)*w*.12)
+			b.cylinder(p,p+Vector3.UP*2.35,.095,stone,10)
+		ring_mesh(b,Vector3.UP*(ht+10.25),[Vector2(w*.145,0),Vector2(w*.11,.55),Vector2(w*.075,2.2),Vector2(.06,7.32)],green,16,true)
+		b.cylinder(Vector3.UP*(ht+17.6),Vector3.UP*(ht+18.8),.085,stone,10)
+		if node==2:
+			var y:=civic_tower(b,Vector3(12,0,0),8.0,19.,brick,stone,0,low)
+			ring_mesh(b,Vector3(12,y,0),[Vector2(4.5,0),Vector2(3.2,1.2),Vector2(.20,8.4)],slate,8)
+		else:
+			facade(b,17.,14.,4,0,3,brick,stone,low,Vector3(13.0,0,0))
+			roof(b,13,0,13.08,17,14,7.1,Color("#945c47"))
+			for sg in [-1,1]:gable(b,13,13.08,sg*7.2,17.,sg,0,brick,stone)
+	elif node==6 or node==7 or node==14 or node==15:
+		# Rounded drum, ribbed copper-like dome and lantern. Lviv is baroque,
+		# Kyiv/Irkutsk/Habarovsk are original multi-cupola silhouettes.
+		var body:=Color("#caba98") if node==6 else Color("#ddd4b8")
+		var base_h:=16.5 if node==6 else 13.0
+		var radi:=7.1 if node==6 else 5.3
+		var top:=base_h+5.25
+		palace(b,Vector3.ZERO,24.,19.,base_h,body,stone,low)
+		b.cylinder(Vector3.UP*(base_h+.35),Vector3.UP*top,radi,body,32)
+		for j in 12:
+			var a:=TAU*j/12.;var dir:=Vector3(cos(a),0,sin(a));var p:=dir*(radi+.12)+Vector3.UP*(base_h+.74)
+			column(b,p,4.07,.23,stone)
+			var center:=dir*(radi+.15)+Vector3.UP*(base_h+2.45)
+			var side:=Vector3(-dir.z,0,dir.x)
+			b.quad(center-side*.53-Vector3.UP*1.08,center+side*.53-Vector3.UP*1.08,center+side*.53+Vector3.UP*1.08,center-side*.53+Vector3.UP*1.08,Color("#445962"))
+		b.cylinder(Vector3.UP*(top-.20),Vector3.UP*(top+.42),radi*1.055,stone,32)
+		var prof:Array=[Vector2(radi,0),Vector2(radi*.99,.70),Vector2(radi*.93,2.5),Vector2(radi*.75,4.6),Vector2(radi*.45,6.4),Vector2(radi*.18,7.12)]
+		if node!=6:prof=[Vector2(radi*.73,0),Vector2(radi*.95,1.45),Vector2(radi,2.90),Vector2(radi*.84,4.2),Vector2(radi*.48,5.6),Vector2(.50,7.45)]
+		ring_mesh(b,Vector3.UP*(top+.4),prof,green if node==6 else Color("#ab9452"),32,true)
+		ring_mesh(b,Vector3.UP*(top+7.5),[Vector2(1.2,0),Vector2(1.15,1.9),Vector2(1.4,2.15),Vector2(.25,3.85)],green,16)
+		b.cylinder(Vector3.UP*(top+11.2),Vector3.UP*(top+12.6),.065,stone,10)
+		if node==6 or v==1:
+			var y:=civic_tower(b,Vector3(-19,0,2),6.3,25.5,body,stone,1,low)
+			clock_face(b,-19,y-2.5,5.27,1.18,1)
+			ring_mesh(b,Vector3(-19,y,2),[Vector2(3.4,0),Vector2(3.2,.7),Vector2(2.4,3.4),Vector2(1.0,5.9),Vector2(.11,9.)],green,20,true)
+	elif node==4 or node==3 or node==5 or node==11:
+		# Monumental skyline, paired stepped classical gate towers.
+		var offset:=15. if v==0 else 0.
+		for sg in ([-1,1] if v==0 else [1]):
+			var x:float=sg*offset;var ht:=civic_tower(b,Vector3(x,0,0),12.8,26.8,cream,stone,2,low)
+			var y:=civic_tower(b,Vector3(x,ht,0),8.9,13.4,cream,stone,2,low)
+			clock_face(b,x,y-3.0,4.6,1.52,1);clock_face(b,x,y-3.0,-4.6,1.52,-1)
+			for j in [-1,1]:
+				for l in [-1,1]:column(b,Vector3(x+j*4.12,y-.6,l*4.12),3.7,.37,stone)
+			b.block(Vector3(x,y+.4,0),Vector3(10.,.8,10.),stone)
+			for j in 5:
+				for sg2 in [-1,1]:
+					b.block(Vector3(x+(j-2)*1.96,y+1.04,sg2*4.60),Vector3(.66,1.10,.64),cream)
+		if v==1:palace(b,Vector3(20,0,0),29.,16.,12.8,cream,stone,low)
+	elif node==16:
+		# Far eastern hillside civil silhouette: large central hipped roof
+		# with richly separated flanking pavilion roofs, dome and pinnacles.
+		var ht:=civic_tower(b,Vector3.ZERO,11.8,13.8,cream,stone,1,low)
+		for j in [-1,1]:
+			palace(b,Vector3(j*17,0,0),20.,15.,12.8,brick,stone,low)
+			var p:=Vector3(j*10,12,4.9)
+			ring_mesh(b,p,[Vector2(3.2,0),Vector2(2.45,2.),Vector2(.36,8.1),Vector2(.06,9.1)],green,12,true)
+		ring_mesh(b,Vector3.UP*ht,[Vector2(6.6,0),Vector2(5.2,2.5),Vector2(4.,4.8),Vector2(2.5,6.7),Vector2(.1,10.6)],green,12,true)
+		for j in [-1,1]:ring_mesh(b,Vector3(j*4.6,ht,4.6),[Vector2(1.8,0),Vector2(1.5,1.4),Vector2(.04,5.2)],green,12)
+	elif node==8:
+		# Black Sea promenade classical civic portico.
+		palace(b,Vector3.ZERO,35.,21.,16.,cream,stone,low)
+		for i in 12:b.block(Vector3(0,.14+i*.20,-16.0+i*.38),Vector3(28.-i*.24,.3,.43),stone)
+	else:
+		# Distinct metropolitan silhouettes: tapered/terraced office clusters
+		# and one historically inspired tiered stone spire. Never import a real plan.
+		if v==0:
+			var ht:=civic_tower(b,Vector3.ZERO,17.,39.4,cream,stone,2,low)
+			for stage in 3:
+				var size:=13.0-stage*3.2
+				ht=civic_tower(b,Vector3(0,ht,0),size,12.0-stage*1.8,cream,stone,2,low)
+			ring_mesh(b,Vector3.UP*ht,[Vector2(3.,0),Vector2(2.52,1.2),Vector2(.15,15.0)],slate,8,true)
+		else:
+			for j in 4:
+				var p:=Vector3((j-1.5)*22.,0.,sin(j*4.)*12.)
+				var w:=15.5+(j%2)*2.8;var h:=52.+j*13.
+				# Faceted chamfered and stepped glass tower volumes.
+				var c:=Color("#65888e").lightened(.08*sin(j*3.))
+				var profile:Array=[]
+				for step in 7:
+					var y:=step*h/6.
+					var scale_:=1.-.25*pow(step/6.,2.) if j%2==0 else 1.-.18*float(step>=4)
+					var dx:=sin(step*.42)*3.*(1. if j==2 else 0.)
+					var ring:Array=[]
+					for k in 8:
+						var a:=TAU*k/8.+PI/8.;ring.append(p+Vector3(cos(a)*w*.64*scale_+dx,y,sin(a)*w*.58*scale_))
+					profile.append(ring)
+				for step in 6:
+					for k in 8:
+						var l: int=(k+1)%8
+						b.quad(profile[step][k],profile[step][l],profile[step+1][l],profile[step+1][k],c.lightened(.05*(k%3)))
+						if not low:
+							for n in 4:
+								var t:=n/4.;var a:Vector3=profile[step][k].lerp(profile[step+1][k],t);var q:Vector3=profile[step][l].lerp(profile[step+1][l],t)
+								beam(b,a,q,.105,Color("#b5c2c0"))
+							beam(b,profile[step][k],profile[step+1][k],.10,Color("#a1b4b3"))
+				b.block(p+Vector3.UP*(h+.19),Vector3(w*.65,.38,w*.62),Color("#9da7a4"))
+	var m:=b.finalize(key);saved[key]=m;return m
+static func street_prop(typ:int)->ArrayMesh:
+	var key:="streetprop_"+str(typ)
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var dark:=Color("#566763");var stone:=Color("#b4b0a4")
+	match typ:
+		0: # tall city lamp bracket (unlit; physical light next stage)
+			b.cylinder(Vector3.ZERO,Vector3.UP*.55,.18,dark,12)
+			b.cylinder(Vector3.UP*.55,Vector3.UP*4.9,.078,dark,12)
+			for s in [-1,1]:
+				var p:=Vector3(s*.82,5.08,0)
+				beam(b,Vector3.UP*4.62,p,.095,dark)
+				b.block(p,Vector3(.56,.13,.22),Color("#cfc9ae"))
+		1: # bus / trolleybus road vehicle; static parked
+			beveled(b,Vector3(0,1.68,0),Vector3(2.48,2.72,10.4),.20,Color("#d1cfb9"))
+			b.block(Vector3(0,1.16,0),Vector3(2.49,.56,10.30),Color("#b69b4d"))
+			for s in [-1,1]:
+				for i in 5:b.block(Vector3(s*1.257,2.25,-3.78+i*1.89),Vector3(.035,.76,1.74),Color("#415760"))
+				for z in [-3.23,3.16]:
+					b.cylinder(Vector3(s*.92,.50,z),Vector3(s*1.28,.50,z),.48,Color("#323b3a"),18)
+			for z in [-5.20,5.20]:b.block(Vector3(0,2.23,z),Vector3(2.11,.86,.06),Color("#435962"))
+			for j in [-1,1]:b.block(Vector3(j*.88,.87,-5.22),Vector3(.34,.18,.07),Color("#e2ddc7"))
+		2: # bench planter
+			b.block(Vector3(0,.25,0),Vector3(2.55,.50,1.26),stone)
+			b.block(Vector3(0,.49,0),Vector3(2.30,.09,1.02),Color("#777157"))
+			for j in [-1,1]:
+				for i in 3:b.block(Vector3(0,.52,j*(.68+i*.14)),Vector3(2.65,.085,.122),Color("#8c6d51"))
+		3: # independent picket fence section with real openings
+			for i in 10:
+				var x:float=-2.25+i*.50
+				b.block(Vector3(x,.66,0),Vector3(.115,1.32,.13),Color("#8b8d78"))
+				b.tri(Vector3(x-.06,1.32,.06),Vector3(x+.06,1.32,.06),Vector3(x,1.45,.06),Color("#b7b6a0"))
+			for h in [.33,.96]:b.block(Vector3(0,h,0),Vector3(5.,.095,.10),Color("#8b8d78"))
+		4: # passenger shelter of glass-like opaque geometry until PBR pass
+			for x in [-1.6,1.6]:
+				for z in [-.68,.68]:b.block(Vector3(x,1.17,z),Vector3(.095,2.34,.095),dark)
+			for i in 3:b.block(Vector3(-1.07+i*1.07,1.48,.65),Vector3(1.02,1.35,.045),Color("#9caaa7"))
+			for j in 5:b.block(Vector3(0,2.42+j*.027,-.86+j*.41),Vector3(3.55,.09,.43),dark)
+			b.block(Vector3(0,.48,.29),Vector3(2.95,.095,.46),Color("#927657"))
+		5: # bicycle rack / bicycle silhouette with two wheel rings and frame
+			for x in [-1.05,0.,1.05]:
+				for z in [-.56,.56]:
+					b.cylinder(Vector3(x-.035,.33,z),Vector3(x+.035,.33,z),.31,Color("#404743"),20,.276)
+				beam(b,Vector3(x,.34,-.53),Vector3(x,.67,0),.063,dark)
+				beam(b,Vector3(x,.67,0),Vector3(x,.34,.53),.063,dark)
+				beam(b,Vector3(x,.34,.53),Vector3(x,.79,-.08),.063,dark)
+				beam(b,Vector3(x,.79,-.08),Vector3(x,.34,-.53),.063,dark)
+				b.block(Vector3(x,.78,.02),Vector3(.20,.045,.30),Color("#4e4941"))
+		6: # road bollard + vertical base
+			b.cylinder(Vector3.ZERO,Vector3.UP*.85,.09,dark,12)
+			b.cylinder(Vector3.UP*.68,Vector3.UP*.75,.10,Color("#d9cdb5"),12)
+	var m:=b.finalize(key);saved[key]=m;return m
+static func city_mesh(key:String)->Mesh:
+	var a:=key.split("_")
+	match a[0]:
+		"town":return town_house(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
+		"townlow":return town_house(a[1].to_int(),a[2].to_int(),true)
+		"landmark":return landmark(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
+		"streetprop":return street_prop(a[1].to_int())
+	return null

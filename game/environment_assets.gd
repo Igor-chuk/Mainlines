@@ -29,7 +29,7 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 	var bark:=Color("#7e7565") if kind==1 else Color("#685b47")
 	if kind==1:bark=Color("#b2b1a1")
 	var radius:=.13 if kind==0 else .19
-	var stem:float=5.32 if kind in [0,3] else 5.85
+	var stem:float=6.35 if kind in [0,3] else 5.85
 	b.cylinder(Vector3.ZERO,Vector3(.06,3.8,.03),radius,bark,7)
 	b.cylinder(Vector3(.06,3.8,.03),Vector3(.095,stem,.05),radius*.64,bark,7)
 	if kind==1:
@@ -40,9 +40,9 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 		var col:=Color("#344f40") if kind==0 else Color("#53694b")
 		var n:=5 if low else 8
 		for j in n:
-			var yy:=1.52+j*4.47/n
-			var width:=lerpf(1.48,.24,j/float(n-1))
-			var layers:=7 if low else 13
+			var yy:=1.10+j*5.45/n
+			var width:=lerpf(1.58,.22,pow(j/float(n-1),.83))*(.85+.19*sin(j*4.1+kind))
+			var layers:=8 if low else 17
 			var last:Array=[]
 			for layer in [0,1,2]:
 				var ring:Array=[]
@@ -58,24 +58,69 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 						b.quad(last[k],last[l],ring[l],ring[k],col.lightened(.10*sin(k*2.29+j*6.41)))
 				last=ring
 			if not low:
-				for k in 6:
-					var ag:=TAU*k/6.+j*.87
+				for k in 7:
+					var ag:=TAU*k/7.+j*.87
 					var dir:=Vector3(cos(ag),0.,sin(ag));var perp:=Vector3(-dir.z,0.,dir.x)
 					var tip:=Vector3(0,yy-.29-.13*sin(j+k),0)+dir*width*1.04
 					var fork:=Vector3(0,yy-.10,0)+dir*width*.36
 					var leaf:=col.lightened(.055*cos(k*4.))
 					b.tri(fork+perp*width*.28,tip+Vector3.UP*.045,fork+Vector3.UP*.22,leaf)
 					b.tri(fork-perp*width*.31,fork+Vector3.UP*.22,tip+Vector3.UP*.045,leaf.darkened(.07))
+					var stem_point:=Vector3(.06,yy+.03,.02)
+					b.cylinder(stem_point,tip,.037*(1.-j/float(n)*.65),bark,5)
+					# Gradually splayed branchlets on the crown edge instead of
+					# smooth stacked cones; cross-triangles occupy different planes.
+					for m in range(1,4):
+						var f:=m/4.;var u:=fork.lerp(tip,f)
+						for sign_ in [-1,1]:
+							var q:Vector3=u+dir*width*.20+perp*sign_*width*(.32-.16*f)-Vector3.UP*(.12*f)
+							b.tri(u-Vector3.UP*.07,q,u+Vector3.UP*.17,leaf.lightened(.025*m))
+							b.tri(u+perp*sign_*.045,u+dir*.22,q,leaf.darkened(.10))
 
 	else:
 		var col:=Color("#657f43") if kind==1 else Color("#4b7046") if kind==2 else Color("#607c50")
-		for j in (5 if low else 10):
+		for j in (7 if low else 13):
 			var ang:=2.399*j+kind*.6;var cx:=cos(ang);var cz:=sin(ang);var r:=.82+sin(j*3.3)*.33
-			var y:=3.3+(j%4)*.69
-			var p:=Vector3(cx*r,y,cz*r);var d:=Vector3(1.14 if kind==2 else .85,1.31 if kind==1 else 1.10,1.09)
-			if not low:b.cylinder(Vector3(.05,y-.85,0.),p,.073,bark,6)
+			var y:=2.92+(j%5)*.72+.14*sin(j*3.1)
+			var p:=Vector3(cx*r,y,cz*r);var d:=Vector3(1.17 if kind==2 else .82,1.24 if kind==1 else 1.03,1.09)*(1.+.17*sin(j*2.7))
+			if not low:
+				var fork:=Vector3(.04,y-1.10,0.)
+				b.cylinder(fork,p,.08,bark,6)
+				for k in 3:
+					var ag:=ang+k*2.399
+					var t:=p+Vector3(cos(ag)*.76,.20+sin(k*3.)*.55,sin(ag)*.70)
+					b.cylinder(p,t,.029,bark,5)
+					canopy_lobe(b,t,Vector3(.49,.50,.45),j*7+k,col.lightened(.035*sin(k+j)),true)
 			canopy_lobe(b,p,d,kind*7+j,col.lightened(.035*sin(j)),low)
 		canopy_lobe(b,Vector3(.05,5.75,.06),Vector3(.91,.92,.89),8,col,low)
+	var m:=b.finalize(key);saved[key]=m;return m
+static func forest_tree(kind:int)->ArrayMesh:
+	var key:="forest_"+str(kind)
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	var bark:=Color("#918d7a") if kind==1 else Color("#675b48")
+	b.cylinder(Vector3.ZERO,Vector3(.04,4.2,0),.14,bark,5)
+	if kind in [0,3]:
+		var color:=Color("#3c5944") if kind==0 else Color("#556b47")
+		for tier in 5:
+			var y:=1.8+tier*1.03;var radius:=1.45*(1.-tier*.173)
+			var old:Array=[]
+			for row in 3:
+				var ring:Array=[]
+				for j in 9:
+					var ang:=TAU*j/9.+tier*.35
+					var r:float=radius*[.39,1.,.04][row]*(1.+.15*sin(tier*4.8+j*4.2))
+					ring.append(Vector3(cos(ang)*r,y+[-.18,-.04,1.05][row]+.10*sin(j*4.7),sin(ang)*r))
+				if row:
+					for j in 9:b.quad(old[j],old[(j+1)%9],ring[(j+1)%9],ring[j],color.lightened(.09*sin(j*3.7+tier)))
+				old=ring
+	else:
+		var col:=Color("#69864b") if kind==1 else Color("#507747")
+		for j in 5:
+			var ag:=j*TAU/5.;var p:=Vector3(cos(ag)*.77,3.8+j*.31,sin(ag)*.77)
+			var size:=Vector3(1.13,1.22,1.09)
+			canopy_lobe(b,p,size,j,col.lightened(.065*sin(j*4.)),true)
+		canopy_lobe(b,Vector3(.05,5.63,.02),Vector3(.89,1.02,.87),9,col,true)
 	var m:=b.finalize(key);saved[key]=m;return m
 static func shrub(kind:int)->ArrayMesh:
 	var key:="shrub"+str(kind)
@@ -255,6 +300,7 @@ static func mesh_for(key:String)->Mesh:
 	var a:=key.split("_")
 	match a[0]:
 		"tree":return tree(a[1].to_int(),a[2].to_int()!=0)
+		"forest":return forest_tree(a[1].to_int())
 		"house":return building(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0,a[4].to_int()!=0)
 		"shrub":return shrub(a[1].to_int())
 		"grass":return tuft()

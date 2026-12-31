@@ -4,6 +4,7 @@ const Rail=preload("res://rail.gd")
 const Assets=preload("res://environment_assets.gd")
 const Land=preload("res://environment_land.gd")
 const Station=preload("res://environment_station.gd")
+const City=preload("res://environment_city.gd")
 var land=Land.new()
 var audit_scene:Dictionary={}
 var review_mode:=false
@@ -73,10 +74,19 @@ func boot():
 			for urban in [false,true]:
 				for low in [false,true]:Assets.building(region,variant,urban,low)
 	for kind in 4:
-		Assets.tree(kind);Assets.tree(kind,true);Assets.car(kind)
+		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind)
 	for i in 2:Assets.shrub(i)
 	Assets.tuft();Assets.ballast();Assets.rock()
-	for i in 6:Station.station_mesh(i)
+	for i in 10:Station.station_mesh(i)
+	var seen:Dictionary={}
+	for city in land.towns:
+		if seen.has(city.node):continue
+		seen[city.node]=true
+		for v in 6:
+			City.town_house(city.node,v,false);City.town_house(city.node,v,true)
+	for landmark in land.landmarks:
+		City.landmark(landmark.node,landmark.variant,false);City.landmark(landmark.node,landmark.variant,true)
+	for i in 7:City.street_prop(i)
 	thread.start(_worker)
 
 func finish():
@@ -157,7 +167,7 @@ func pump():
 			if not entry.scenery[key].is_empty():jobs.append({"kind":"surface","key":key})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
-			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_")
+			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_")
 			for low in (2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
@@ -382,7 +392,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 
 func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	var typ:=Station.family(Rail.q(235,k),k,map_id)
-	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ]
+	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ%6]
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
 	for lat in [-4.1,12.1]:
 		var sg:=signf(lat)
@@ -404,7 +414,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		# flat modern cantilever and regional wooden eaves. Bridge void kept free.
 		for n in range(-136,22,8):
 			if n>=-128 and n<=-88:continue
-			var s:=mark+n
+			var s:float=mark+n
 			var shape:=typ%3
 			for dx in [-1.63,1.63]:
 				box(a,Rail.pos(s,lat+dx,2.95),Vector3(.14,3.0,.14),ang,steel)
@@ -422,6 +432,20 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				for i in 4:box(a,Rail.pos(s+3,lat+sg*(1.17-.15*i),1.96),Vector3(.135,.095,2.23),ang,Color("#927c61"))
 				for i in 5:box(a,Rail.pos(s+3,lat+sg*1.29,2.02+i*.095),Vector3(.07,.08,2.23),ang,Color("#927c61"))
 				for d in [-.84,.84]:box(a,Rail.pos(s+3+d,lat+sg*.93,1.70),Vector3(.11,.44,.15),ang,steel)
+		# Furnish actual platforms at walking eye level. Posters, screen
+		# boxes, lamps, kiosks and bins remain on the far edge outside
+		# the traversable door / stair aisle.
+		for n in [-137.,-56.,-38.,-12.,10.]:
+			var s:float=mark+n
+			var edge_:float=lat+sg*1.92
+			box(a,Rail.pos(s,edge_,2.48),Vector3(.10,2.05,.095),ang,steel)
+			box(a,Rail.pos(s,edge_-sg*.08,3.03),Vector3(.24,.78,1.45),ang,Color("#50696a"))
+			box(a,Rail.pos(s,edge_-sg*.215,3.05),Vector3(.03,.61,1.24),ang,Color("#c7c7b5"))
+			for j in 5:box(a,Rail.pos(s-.46+j*.23,edge_-sg*.24,3.10),Vector3(.024,.23,.10),ang,Color("#827b67"))
+		for n in [-47.,-2.,22.]:
+			var ss:float=mark+n
+			box(a,Rail.pos(ss,lat+sg*1.72,1.89),Vector3(.38,.80,.48),ang,steel)
+			box(a,Rail.pos(ss,lat+sg*1.72,2.32),Vector3(.41,.10,.53),ang,Color("#aab0a5"))
 		# Stair treads use the same height function as the camera and avatar.
 		for i in 60:
 			var s:=mark-124.+i*.48
@@ -529,6 +553,11 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		box(a,Rail.pos(mark+n,-23.,1.68),Vector3(2.05,.42,3.45),ang,Color("#828b75"))
 		for i in 3:
 			Land.inst(current_groups,"shrub_1",Rail.pos(mark+n-1.08+i*1.08,-23.,1.89),Vector3.ONE*.85,.6*i)
+	# Behind public hall, small bicycle parking and bus waiting area on the
+	# forecourt margins. Keep the centre door and ramp corridor clear.
+	for n in [-37.,-7.]:
+		Land.inst(current_groups,"streetprop_5",Rail.pos(mark+n,-25.1,1.52),Vector3.ONE,-ang+PI*.5)
+		Land.inst(current_groups,"streetprop_2",Rail.pos(mark+n,-20.3,1.52),Vector3.ONE,-ang+PI*.5)
 	for n in [-37,-7]:
 		box(a,Rail.pos(mark+n,-27.1,3.35),Vector3(.12,3.75,.12),ang,steel)
 		box(a,Rail.pos(mark+n,-26.7,5.22),Vector3(.77,.12,.30),ang,Color("#e2ddcc"))
@@ -544,13 +573,13 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var rawkey:String=job.rawkey;var low:int=job.low;var is_lod:bool=job.lod
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Station.station_mesh(int(key.get_slice("_",1))) if key.begins_with("station_") else Assets.mesh_for(key)
+	var mesh:Mesh=Station.station_mesh(int(key.get_slice("_",1))) if key.begins_with("station_") else City.city_mesh(key) if key.begins_with("town") or key.begins_with("landmark_") or key.begins_with("streetprop_") else Assets.mesh_for(key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
 	if is_lod:
-		var radius:=170. if rawkey.begins_with("tree_") else 210.
+		var radius:=150. if rawkey.begins_with("tree_") else 185. if rawkey.begins_with("town_") else 230. if rawkey.begins_with("landmark_") else 210.
 		if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=28.
 		else:n.visibility_range_end=radius;n.visibility_range_end_margin=28.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF

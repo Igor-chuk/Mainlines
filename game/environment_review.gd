@@ -60,7 +60,7 @@ func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:floa
 			for rawkey in entry.scenery.groups:
 				var p:PackedFloat32Array=entry.scenery.groups[rawkey]
 				var asset:Mesh=null
-				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if rawkey.begins_with("tree_") or rawkey.begins_with("house_") else "")))
+				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") else "")))
 				if node:asset=node.multimesh.mesh
 				if not asset:continue
 				var k:=dumpmesh(asset)
@@ -96,10 +96,14 @@ func dispatch(scene,nmode:bool):
 	app.set_physics_process(false);app.paused_local=true;app.yard.audit_mode=true
 	# Existing cells have committed only after _ready. Include prior buffer
 	# exports where available rather than adding replacement props.
-	if not app.args.has("--review-land"):
+	if app.args.has("--review-city"):
+		await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
+		await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
+		await record("approach",st-166.,0.4,4.0,112.,-8.,6.0,69.)
+	elif not app.args.has("--review-land"):
 		await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
 		await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
-	if not app.args.has("--review-station"):
+	if not app.args.has("--review-city") and not app.args.has("--review-station"):
 		var s:=st+520.
 		if app.args.has("--review-river"):
 			var runs:Array=[]
@@ -115,7 +119,7 @@ func dispatch(scene,nmode:bool):
 
 		await record("landscape",s,-14.,10.,48.,-45.,4.,67.)
 		if id>=2:await record("outskirts",st+480.,-28.,12.,94.,-125.,11.,65.)
-	if not app.args.has("--review-land") and not app.args.has("--review-station") and app.yard.get("land")!=null:
+	if not app.args.has("--review-city") and not app.args.has("--review-land") and not app.args.has("--review-station") and app.yard.get("land")!=null:
 		await record("underpass",st-63.7,-3.6,-1.58,0.2,11.9,-1.5,73.)
 		await record("overpass",st-94.,-3.1,10.58,.4,12.,10.1,69.)
 	var out:=FileAccess.open(folder+"/frames.json",FileAccess.WRITE)
