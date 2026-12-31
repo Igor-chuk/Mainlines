@@ -4,8 +4,8 @@ extends "res://environment_assets.gd"
 # Variant is architectural type, not a random scaling of one generic box.
 static func style(node:int)->int:
 	if node==1:return 0 # Hanseatic
-	if node in [2,6,8]:return 1 # continuous historical plaster frontage
-	if node in [3,4,5,11]:return 2 # large masonry civic rhythms
+	if node in [2,3,5,6,8,17]:return 1 # continuous historical plaster frontage
+	if node in [4,11]:return 2 # large masonry civic rhythms
 	if node in [0,7,9,10,12,13,15]:return 3 # metropolitan/industrial mixed
 	if node==14:return 4 # Siberian carved timber
 	if node==16:return 5 # Far Eastern hillside town
@@ -14,7 +14,7 @@ static func envelope(node:int,variant:int)->Vector2:
 	match style(node):
 		0:return Vector2(8.35,15.0)
 		1:return Vector2(13.45,15.8)
-		2:return Vector2(25.0,17.2)
+		2:return Vector2(21.3,17.2)
 		3:return Vector2(22.8,18.3)
 		4:return Vector2(11.9,10.6)
 		5:return Vector2(17.2,13.8)
@@ -107,8 +107,9 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 		var cell:=ww/cols;var z:=ll*.5
 		for level in floors:
 			var y:=ground_h+level*floor_h
-			var lo:=y+(.68 if level>0 else .44)
-			var hi:=y+(2.43 if form!=3 else 2.29)
+			var commercial:bool=level==0 and form in [0,1,2,5]
+			var lo:=y+(.12 if commercial else .68 if level>0 else .44)
+			var hi:=y+(2.59 if commercial else 2.43 if form!=3 else 2.29)
 			var win:=minf(cell-.44,1.28 if form in [0,4] else 1.65 if form!=3 else 1.88)
 			# Geometry wall bands and window jambs, pane recessed.
 			if low:
@@ -122,7 +123,23 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 				for i in cols:
 					var xx:float=-ww*.5+(i+.50)*cell
 					for sign_ in [-1,1]:b0.block(Vector3(xx+sign_*(cell+win)*.25,(lo+hi)*.5,z-depth*.5),Vector3((cell-win)*.5,hi-lo,depth),col)
-					face_window(b0,xx,(lo+hi)*.5,z,1,win,hi-lo,trim,Color("#41545a").lightened(.025*((i+level)%4)),form,false)
+					var is_entry:bool=commercial and (i==cols/2 or (form==0 and i%3==1))
+					var pane_col:=Color("#77634e") if is_entry else Color("#41545a").lightened(.025*((i+level)%4))
+					face_window(b0,xx,(lo+hi)*.5,z,1,win,hi-lo,trim,pane_col,form,false)
+					if commercial:
+						b0.block(Vector3(xx,y+.045,z+.28),Vector3(win+.32,.10,.53),trim.darkened(.16))
+						if is_entry:
+							b0.block(Vector3(xx+win*.21,y+1.12,z+.019),Vector3(.07,.22,.105),Color("#bdac77"))
+							b0.block(Vector3(xx,y+2.35,z+.064),Vector3(win*.78,.10,.095),trim)
+						elif form in [0,1,5] and (i+variant)%3==0:
+							var awning:Color=[Color("#8b6755"),Color("#779185"),Color("#b2a884")][variant%3]
+							b0.quad(Vector3(xx-win*.65,y+2.71,z+.02),Vector3(xx+win*.65,y+2.71,z+.02),Vector3(xx+win*.65,y+2.43,z+.68),Vector3(xx-win*.65,y+2.43,z+.68),awning)
+							b0.block(Vector3(xx,y+2.39,z+.68),Vector3(win*1.30,.14,.075),awning)
+							for sg in [-1,1]:beam(b0,Vector3(xx+sg*win*.61,y+2.33,z+.03),Vector3(xx+sg*win*.61,y+2.43,z+.68),.044,trim.darkened(.25))
+					if form in [1,2] and level>0 and (i+variant)%4==2 and level%3==1:
+						b0.block(Vector3(xx,lo-.11,z+.30),Vector3(win+.39,.15,.65),trim)
+						for j in 8:b0.block(Vector3(xx-win*.47+j*win*.133,lo+.31,z+.61),Vector3(.044,.69,.052),Color("#596660"))
+						b0.block(Vector3(xx,lo+.70,z+.61),Vector3(win+.20,.065,.09),trim)
 					if form==3 and variant%2==0 and level>0 and i%3==1:
 						b0.block(Vector3(xx,lo-.12,z+.47),Vector3(win+.49,.18,1.0),trim.darkened(.09))
 						b0.block(Vector3(xx,lo+.35,z+.94),Vector3(win+.37,.64,.08),Color("#808b86"))
@@ -156,7 +173,7 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 		for j in b0.vertices.size():
 			b.vertices.append(rot*b0.vertices[j]+offset);b.normals.append(rot*b0.normals[j]);b.colors.append(b0.colors[j])
 static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
-	var key:="town_%d_%d_%d"%[style(node),variant,int(low)]
+	var key:="town_%d_%d_%d"%[node if node in [3,5,17] else 40+style(node),variant,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var form:=style(node);var dim:=envelope(node,variant);var w:=dim.x;var l:=dim.y
 	var colors_:Array=[
@@ -169,6 +186,7 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 	var walls:=Color(colors_[variant%6]);var trim:=Color("#e6d9ba") if form!=4 else Color("#ddd6bd")
 	if form==3:trim=Color("#bdbdb0")
 	var floorcount:int=[4,5,4,5,3,4][variant%6] if form in [0,1] else [5,6,5,4,7,5][variant%6]
+	if node in [3,5,17]:floorcount=2+int(variant%3!=0)+int(node==17 and variant==3)
 	if form==3:floorcount=[9,14,7,11,18,8][variant%6]
 	if form==4:floorcount=1+int(variant%3!=0)
 	if form==5:floorcount=[4,5,7,3,9,4][variant%6]
@@ -177,7 +195,7 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 	# use their own terrain heights; never a giant building floating above a slope.
 	b.block(Vector3(0,-2.36,0),Vector3(w+.10,5.15,l+.10),Color("#92887a") if form!=3 else Color("#aaa69a"))
 	facade(b,w,l,floorcount,form,variant,walls,trim,low)
-	var rc:=Color("#995d47") if form in [0,1] else Color("#737b73") if form in [2,4,5] else Color("#939995")
+	var rc:=Color("#607e6d") if node in [3,5] else Color("#995d47") if form in [0,1] else Color("#737b73") if form in [2,4,5] else Color("#939995")
 	if form==3:
 		b.block(Vector3(0,h+.25,0),Vector3(w+.35,.50,l+.35),rc)
 		for j in [-1,1]:
@@ -294,7 +312,34 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 			facade(b,17.,14.,4,0,3,brick,stone,low,Vector3(13.0,0,0))
 			roof(b,13,0,13.08,17,14,7.1,Color("#945c47"))
 			for sg in [-1,1]:gable(b,13,13.08,sg*7.2,17.,sg,0,brick,stone)
-	elif node==6 or node==7 or node==14 or node==15:
+	elif node==11:
+		# Kazan's historic civic skyline: original white pavilion and blue
+		# central cupola, separated slender minarets (not any measured site).
+		palace(b,Vector3.ZERO,28.,23.,13.,cream,stone,low)
+		b.cylinder(Vector3.UP*13.4,Vector3.UP*17.6,6.6,cream,28)
+		ring_mesh(b,Vector3.UP*17.6,[Vector2(6.6,0),Vector2(6.5,1.3),Vector2(5.6,4.0),Vector2(3.4,6.3),Vector2(.6,8.0)],Color("#467d9a"),32,true)
+		for j in [-1,1]:
+			for z in [-1,1]:
+				var p:=Vector3(j*11.4,0,z*9.3)
+				ring_mesh(b,p,[Vector2(1.42,0),Vector2(1.38,4.),Vector2(.94,21.),Vector2(1.34,21.6),Vector2(1.34,22.0),Vector2(.82,22.5),Vector2(.81,27.0)],stone,12,true)
+				ring_mesh(b,p+Vector3.UP*27.,[Vector2(1.04,0),Vector2(.72,1.75),Vector2(.02,5.1)],Color("#4f839d"),12)
+	elif node==13 and v==0:
+		# Broad Siberian opera-house silhouette: a shallow huge dome over
+		# the classical podium, not another clock tower.
+		palace(b,Vector3.ZERO,43.,26.,14.5,cream,stone,low)
+		b.cylinder(Vector3.UP*14.15,Vector3.UP*18.0,12.5,stone,36)
+		ring_mesh(b,Vector3.UP*18.,[Vector2(12.7,0),Vector2(12.1,1.75),Vector2(10.3,4.35),Vector2(6.1,6.1),Vector2(.04,7.45)],Color("#819288"),40,true)
+		for j in 18:
+			var a:=TAU*j/18.;var p:=Vector3(cos(a)*12.22,15.10,sin(a)*12.22)
+			b.cylinder(p,p+Vector3.UP*2.35,.17,cream,10)
+	elif node in [3,5]:
+		# Smaller Belarusian old streets, lower mansard civic hall and
+		# an asymmetric belfry, not Minsk's large gate towers.
+		palace(b,Vector3.ZERO,25.,20.,10.5,cream,stone,low)
+		var ht:=civic_tower(b,Vector3(10.,0.,0.),5.7,15.8,cream,stone,1,low)
+		clock_face(b,10.,ht-2.0,2.95,.94,1)
+		ring_mesh(b,Vector3(10.,ht,0.),[Vector2(3.2,0),Vector2(2.84,.85),Vector2(1.60,3.8),Vector2(.26,5.4)],green,20)
+	elif node in [6,7,10,14,15,17] or (node==12 and v==0):
 		# Rounded drum, ribbed copper-like dome and lantern. Lviv is baroque,
 		# Kyiv/Irkutsk/Habarovsk are original multi-cupola silhouettes.
 		var body:=Color("#caba98") if node==6 else Color("#ddd4b8")
@@ -319,7 +364,7 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 			var y:=civic_tower(b,Vector3(-19,0,2),6.3,25.5,body,stone,1,low)
 			clock_face(b,-19,y-2.5,5.27,1.18,1)
 			ring_mesh(b,Vector3(-19,y,2),[Vector2(3.4,0),Vector2(3.2,.7),Vector2(2.4,3.4),Vector2(1.0,5.9),Vector2(.11,9.)],green,20,true)
-	elif node==4 or node==3 or node==5 or node==11:
+	elif node==4:
 		# Monumental skyline, paired stepped classical gate towers.
 		var offset:=15. if v==0 else 0.
 		for sg in ([-1,1] if v==0 else [1]):
@@ -360,6 +405,12 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 			for j in 4:
 				var p:=Vector3((j-1.5)*22.,0.,sin(j*4.)*12.)
 				var w:=15.5+(j%2)*2.8;var h:=52.+j*13.
+				if node==12 and j==2:
+					ring_mesh(b,p,[Vector2(10.2,0),Vector2(9.8,12),Vector2(8.9,77.),Vector2(9.3,83.)],Color("#698991"),32,true)
+					for i in 26:
+						var y:=3.1+i*3.1
+						b.cylinder(p+Vector3.UP*y,p+Vector3.UP*(y+.075),9.2,Color("#a1b0ae"),32,9.12)
+					continue
 				# Faceted chamfered and stepped glass tower volumes.
 				var c:=Color("#65888e").lightened(.08*sin(j*3.))
 				var profile:Array=[]
@@ -429,9 +480,61 @@ static func street_prop(typ:int)->ArrayMesh:
 				beam(b,Vector3(x,.34,.53),Vector3(x,.79,-.08),.063,dark)
 				beam(b,Vector3(x,.79,-.08),Vector3(x,.34,-.53),.063,dark)
 				b.block(Vector3(x,.78,.02),Vector3(.20,.045,.30),Color("#4e4941"))
+		7: # retaining plinth; unit geometry scaled to each individual graded parcel
+			b.block(Vector3(0,.485,0),Vector3(.992,.97,.992),Color("#8f8d7f"))
+			b.block(Vector3(0,.985,0),Vector3(1.,.04,1.),Color("#ada99a"))
+			for y in [.18,.43,.70]:
+				for sg in [-1,1]:
+					b.block(Vector3(0,y,sg*.499),Vector3(.995,.018,.009),Color("#696f65"))
+					b.block(Vector3(sg*.499,y,0),Vector3(.009,.018,.995),Color("#696f65"))
 		6: # road bollard + vertical base
 			b.cylinder(Vector3.ZERO,Vector3.UP*.85,.09,dark,12)
 			b.cylinder(Vector3.UP*.68,Vector3.UP*.75,.10,Color("#d9cdb5"),12)
+	var m:=b.finalize(key);saved[key]=m;return m
+static func bay_bridge()->ArrayMesh:
+	var key:="bay_bridge"
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var stone:=Color("#d0d0bf");var steel:=Color("#c1c6b8")
+	# Original compressed bay crossing; sculptural A-pylons, fan stays
+	# and thick deck. Not a real bridge plan or operational design.
+	b.block(Vector3(0,-.52,0),Vector3(10.8,1.04,300.),Color("#909b96"))
+	b.block(Vector3(0,.13,0),Vector3(9.1,.18,299.8),Color("#676e69"))
+	for z in [-146.,146.]:
+		b.block(Vector3(0,-14.0,z),Vector3(11.25,28.,2.8),Color("#a5aa9b"))
+	for side in [-1,1]:
+		b.block(Vector3(side*5.16,.45,0),Vector3(.32,.54,299.8),stone)
+		for j in 61:
+			var z:float=-147.+j*4.9
+			b.block(Vector3(side*5.30,.98,z),Vector3(.085,1.,.095),steel)
+			if j<60:b.block(Vector3(side*5.30,1.49,z+2.45),Vector3(.065,.065,4.92),steel)
+	for z in [-78.,78.]:
+		for side in [-1,1]:
+			var p:=Vector3(side*5.4,-24.,z);var q:=Vector3(side*4.5,13.8,z);var r:=Vector3(side*1.12,45.0,z)
+			beam(b,p,q,1.3,stone);beam(b,q,r,1.24,stone)
+			b.block(Vector3(side*5.,-24.0,z),Vector3(3.5,4.2,4.0),stone)
+			for k in range(1,8):
+				for direction in [-1,1]:
+					var anchor:=Vector3(side*4.35,.24,z+direction*k*9.5)
+					var top:=Vector3(side*(1.17+k*.18),39.-k*.64,z+.1)
+					beam(b,top,anchor,.084,steel)
+		beam(b,Vector3(-3.8,17.4,z),Vector3(3.8,17.4,z),.89,stone)
+		beam(b,Vector3(-1.3,42.7,z),Vector3(1.3,42.7,z),.72,stone)
+	var m:=b.finalize(key);saved[key]=m;return m
+static func sailboat(variant:int)->ArrayMesh:
+	var key:="sailboat"+str(variant)
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var c:=Color("#d6d1bc")
+	var a:Array=[]
+	for j in 7:
+		var z:float=-4.5+j*1.5;var w:float=1.38*pow(maxf(.02,sin(PI*(j+.10)/6.20)),.63)
+		a.append([Vector3(-w,.62,z),Vector3(-w*.78,.18,z),Vector3(0,-.32,z),Vector3(w*.78,.18,z),Vector3(w,.62,z)])
+	b.loft(a,c)
+	b.block(Vector3(0,.66,0),Vector3(1.65,.18,5.3),Color("#a09b84"))
+	b.block(Vector3(0,1.0,1.05),Vector3(1.29,.50,1.82),c)
+	b.cylinder(Vector3(0,.75,-.10),Vector3(0,8.1,-.10),.043,Color("#8d9996"),8)
+	if variant==0:
+		b.tri(Vector3(.04,7.72,-.10),Vector3(.08,1.26,-3.3),Vector3(.04,1.26,-.10),Color("#e2ddc7"))
+		b.tri(Vector3(.05,6.70,.03),Vector3(.06,1.23,3.15),Vector3(.05,1.23,.03),Color("#d5d4c2"))
 	var m:=b.finalize(key);saved[key]=m;return m
 static func city_mesh(key:String)->Mesh:
 	var a:=key.split("_")
@@ -440,4 +543,6 @@ static func city_mesh(key:String)->Mesh:
 		"townlow":return town_house(a[1].to_int(),a[2].to_int(),true)
 		"landmark":return landmark(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
 		"streetprop":return street_prop(a[1].to_int())
+		"baybridge":return bay_bridge()
+		"sailboat":return sailboat(a[1].to_int())
 	return null

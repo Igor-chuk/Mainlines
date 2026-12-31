@@ -301,6 +301,7 @@ static func mesh_for(key:String)->Mesh:
 	match a[0]:
 		"tree":return tree(a[1].to_int(),a[2].to_int()!=0)
 		"forest":return forest_tree(a[1].to_int())
+		"treemid":return tree(a[1].to_int(),true)
 		"house":return building(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0,a[4].to_int()!=0)
 		"shrub":return shrub(a[1].to_int())
 		"grass":return tuft()

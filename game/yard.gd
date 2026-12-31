@@ -59,7 +59,7 @@ func boot():
 	N=Rail.q(17);map_id=Rail.q(231);gauge_m=Rail.q(237)*.001;side_start=Rail.q(232);side_end=Rail.q(233);city_layout=Rail.q(231)==1
 	unit=Rail.q(14)*.001/N
 	land.setup()
-	review_mode=OS.get_cmdline_user_args().has("--environment-review")
+	review_mode=OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--environment-test")
 	voxel=BoxMesh.new()
 	voxel.size=Vector3.ONE
 	var mat:=StandardMaterial3D.new()
@@ -86,7 +86,9 @@ func boot():
 			City.town_house(city.node,v,false);City.town_house(city.node,v,true)
 	for landmark in land.landmarks:
 		City.landmark(landmark.node,landmark.variant,false);City.landmark(landmark.node,landmark.variant,true)
-	for i in 7:City.street_prop(i)
+	for i in 8:City.street_prop(i)
+	City.bay_bridge()
+	for i in 2:City.sailboat(i)
 	thread.start(_worker)
 
 func finish():
@@ -228,11 +230,30 @@ func _worker():
 		for key in current_groups:
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
+		scenery.groups=partition_groups(scenery.groups)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
 		building=-1
 		mtx.unlock()
+
+# World-sized MultiMesh instances waste GPU work when one distant crown or
+# façade makes the entire batch visible. Use deterministic <=256m cells.
+# A small group is left alone to avoid gratuitous submission overhead.
+static func partition_groups(groups:Dictionary)->Dictionary:
+	var result:Dictionary={}
+	for k in groups:
+		var buf:PackedFloat32Array=groups[k]
+		var heavy:bool=k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("forest_") or k.begins_with("house_") or k.begins_with("town") or k in ["grass","rock"] or k.begins_with("shrub_")
+		if not heavy or buf.size()<16*22:
+			result[k]=buf
+			continue
+		for i in range(0,buf.size(),16):
+			var x:=floori(buf[i+3]/256.);var z:=floori(buf[i+11]/256.)
+			var key:String=k+"__%d_%d"%[x,z]
+			if not result.has(key):result[key]=PackedFloat32Array()
+			result[key].append_array(buf.slice(i,i+16))
+	return result
 
 # Packed MultiMesh transform layout is row major 3×4 then RGBA linear shader data.
 static func box(a:PackedFloat32Array,p:Vector3,size:Vector3,angle:float,c:Color,roll:float=0.):
@@ -307,6 +328,31 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				box(a,p+b*Vector3(sign_*rail_half,.202,0),Vector3(.22,.044,.18),yaw,Color("#505a5a"),-cant)
 				if j%2==0 and sign_==1:Land.inst(current_groups,"stone",p+b*Vector3(1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
+	# Civilian landscaped fence/footpath along selected urban cuttings.
+	# This is a fictional scenery feature and does not model any signal
+	# protection or operational boundary.
+	var verge_n:=ceili(u/5.2)
+	for j in verge_n:
+		var s:=s0+u*j/verge_n;var e:=s0+u*(j+1)/verge_n
+		var m:=.5*(s+e);var cp:=Rail.point(m);var town:=land.town_at(cp)
+		if town[0]>land.urban_radius(town[1]) or town[0]<100.:continue
+		for side in [-1,1]:
+			var x:float=side*16.8
+			var p:=Rail.pos(s,x,0.);var q:=Rail.pos(e,x,0.)
+			if not land.river_hit((p+q)*.5).is_empty():continue
+			var key:=Vector2i(floori(p.x/Land.SIZE),floori(p.z/Land.SIZE))
+			var pts:Array=land.tile_plan.get(key,{}).get("refs",[])
+			if minf(land.nearest(p,pts)[0],land.nearest(q,pts)[0])<13.8:continue
+			var left:=Rail.basis_at(s).x;var right:=Rail.basis_at(e).x
+			var a0:=p-left*.85;var b0:=p+left*.85;var c0:=q-right*.85;var d0:=q+right*.85
+			a0.y=land.ground_at(a0)+.105;b0.y=land.ground_at(b0)+.105;c0.y=land.ground_at(c0)+.105;d0.y=land.ground_at(d0)+.105
+			var c:=Color("#b0a994")
+			Land.tri(route_road,a0,b0,c0,c,c,c);Land.tri(route_road,b0,d0,c0,c,c,c)
+			var f0:Vector3=p+left*side*1.07;var f1:Vector3=q+right*side*1.07
+			f0.y=land.ground_at(f0);f1.y=land.ground_at(f1)
+			var hc:=Color("#7b8376")
+			for h in [.35,.96]:stripe(a,f0+Vector3.UP*h,f1+Vector3.UP*h,.052,.059,hc)
+			box(a,f0+Vector3.UP*.62,Vector3(.095,1.24,.095),Rail.yaw(s),hc)
 	# Fictional wayside roads connect rural outskirts with the urban street
 	# grid; hard grade transitions use the same land function as the earth.
 	var road_count:=ceili(u/3.5)
@@ -319,7 +365,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 			var x2:float=sign_*(43.+7.*sin(e*.012))
 			var p:=Rail.pos(s,x,0.);var q:=Rail.pos(e,x2,0.)
 			# Tile grid remains the main road network inside towns.
-			if density<245.:continue
+			if density<land.urban_radius(town[1])+7.:continue
 			var normal:=Rail.basis_at(m).x
 			p.y=maxf(land.ground_at(p),maxf(land.ground_at(p+normal*3.4),land.ground_at(p-normal*3.4)))+.16
 			q.y=maxf(land.ground_at(q),maxf(land.ground_at(q+normal*3.4),land.ground_at(q-normal*3.4)))+.16
@@ -562,6 +608,62 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		box(a,Rail.pos(mark+n,-27.1,3.35),Vector3(.12,3.75,.12),ang,steel)
 		box(a,Rail.pos(mark+n,-26.7,5.22),Vector3(.77,.12,.30),ang,Color("#e2ddcc"))
 
+	# Public-facing forecourt, taxi parking and paved connector towards
+	# the town, continuous with the existing stair bottom. Keep every
+	# playable station doorway and gangway unchanged.
+	var plaza_color:=Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
+	for n in range(-54,10,2):
+		for ix in range(13):
+			var x0:float=-31.60-ix*1.88;var x1:float=x0-1.88
+			var p:=Rail.pos(mark+n,x0,0.);var q:=Rail.pos(mark+n,x1,0.)
+			var u:=Rail.pos(mark+n+2.,x0,0.);var v:=Rail.pos(mark+n+2.,x1,0.)
+			if not land.river_hit((p+v)*.5).is_empty():continue
+			p.y=land.ground_at(p)+.18;q.y=land.ground_at(q)+.18;u.y=land.ground_at(u)+.18;v.y=land.ground_at(v)+.18
+			var c:=plaza_color.darkened(.014*((ix+n+54)%4))
+			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
+		# Distinct raised perimeter and street entry edge.
+		if n%8==0:
+			for x in [-35.,-52.1]:
+				var pp:=Rail.pos(mark+n,x,0.);pp.y=land.ground_at(pp)+.19
+				Land.inst(current_groups,"streetprop_0",pp,Vector3.ONE,-ang)
+	for n in [-48.,-37.,-6.,4.]:
+		var pp:=Rail.pos(mark+n,-43.1,0.);pp.y=land.ground_at(pp)+.195
+		Land.inst(current_groups,"streetprop_2",pp,Vector3.ONE,-ang)
+		Land.inst(current_groups,"treemid_1",pp+Vector3.UP*.45,Vector3.ONE*.84,-ang+n*.07)
+	# Vehicle lay-by at station exterior: paved surface, bays, shelter,
+	# and static civilian transport props. Not part of train operations.
+	for n in range(13,42,3):
+		for ix in range(8):
+			var x0:float=-32.-ix*2.15;var x1:float=x0-2.15
+			var p:=Rail.pos(mark+n,x0,0.);var q:=Rail.pos(mark+n,x1,0.)
+			var u:=Rail.pos(mark+n+3.,x0,0.);var v:=Rail.pos(mark+n+3.,x1,0.)
+			if not land.river_hit((p+v)*.5).is_empty():continue
+			p.y=land.ground_at(p)+.19;q.y=land.ground_at(q)+.19;u.y=land.ground_at(u)+.19;v.y=land.ground_at(v)+.19
+			var c:=Color("#6b6d64")
+			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
+			if n%6==1:
+				var p0:=p+Vector3.UP*.017;var p1:=q+Vector3.UP*.017
+				stripe(a,p0,p1,.07,.012,Color("#d3cba9"))
+	for j in 5:
+		var pp:=Rail.pos(mark+17.+j*4.4,-45.,0.);pp.y=land.ground_at(pp)+.21
+		Land.inst(current_groups,"car_%d"%(j%4),pp,Vector3.ONE,-ang+PI*.5)
+	var pp:=Rail.pos(mark+27.,-35.3,0.);pp.y=land.ground_at(pp)+.21
+	Land.inst(current_groups,"streetprop_4",pp,Vector3.ONE,-ang+PI*.5)
+	if typ in [6,9,3]:
+		var vehicle:=Rail.pos(mark+24.,-40.8,0.);vehicle.y=land.ground_at(vehicle)+.21
+		Land.inst(current_groups,"streetprop_1",vehicle,Vector3.ONE,-ang)
+	# Path from the plaza to the civic grid. Terrain-sampled ribbon,
+	# not an unconnected rigid slab crossing a hillside.
+	for i in 12:
+		var x0:float=-56.-i*3.;var x1:float=x0-3.
+		for ofs in [-3.6,-1.8,0.,1.8]:
+			var p:=Rail.pos(mark-22.+ofs,x0,0.);var q:=Rail.pos(mark-22.+ofs+1.8,x0,0.)
+			var u:=Rail.pos(mark-22.+ofs,x1,0.);var v:=Rail.pos(mark-22.+ofs+1.8,x1,0.)
+			if not land.river_hit((p+v)*.5).is_empty() or land.reserved((p+v)*.5):continue
+			p.y=land.ground_at(p)+.24;q.y=land.ground_at(q)+.24;u.y=land.ground_at(u)+.24;v.y=land.ground_at(v)+.24
+			var c:=Color("#6a6d65")
+			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
+
 func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var scenery:Dictionary=entry.scenery
 	if job.kind=="surface":
@@ -573,7 +675,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var rawkey:String=job.rawkey;var low:int=job.low;var is_lod:bool=job.lod
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Station.station_mesh(int(key.get_slice("_",1))) if key.begins_with("station_") else City.city_mesh(key) if key.begins_with("town") or key.begins_with("landmark_") or key.begins_with("streetprop_") else Assets.mesh_for(key)
+	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
+	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
@@ -583,7 +686,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=28.
 		else:n.visibility_range_end=radius;n.visibility_range_end_margin=28.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	if key in ["grass","stone"]:
-		n.visibility_range_end=185. if key=="grass" else 115.;n.visibility_range_end_margin=24.
+	if model_key in ["grass","stone"]:
+		n.visibility_range_end=185. if model_key=="grass" else 115.;n.visibility_range_end_margin=24.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	installing.instance_total+=mm.instance_count

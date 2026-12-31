@@ -2,6 +2,7 @@ extends RefCounted
 const Rail=preload("res://rail.gd")
 const S=preload("res://environment_station.gd")
 const L=preload("res://environment_land.gd")
+const City=preload("res://environment_city.gd")
 var a
 var passed:=0
 var failed:Array=[]
@@ -30,6 +31,56 @@ func walk(k:int,axis:String,aim:float,dir:float)->bool:
 	press(k,false)
 	a._update_cam(1.)
 	return success
+func geometry_report(land,st:float,node:int)->Dictionary:
+	# Inspect the actual resident scene's submitted buffers and
+	# corresponding MultiMesh nodes, not a separately generated scene.
+	var center:=Rail.point(st-20.)
+	var types:Dictionary={};var landmark_count:=0;var town_count:=0;var bad_lots:=0;var nearby_landmarks:=0;var woodland:=0;var bridge:=0
+	var max_top:=0.;var present_faces:=0;var group_count:=0;var tiles:=0
+	var eye:=Rail.pos(st-45.,0.4,4.)
+	for id in a.yard.cells:
+		var sec:Node=a.yard.cells[id]
+		var entry:Dictionary=a.yard.audit_scene.get(id,{})
+		if entry.is_empty():continue
+		tiles+=int(entry.scenery.tiles)
+		var groups:Dictionary=entry.scenery.groups
+		for rawkey in groups:
+			var field:String=rawkey.get_slice("__",0)
+			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_")
+			var mi:=sec.get_node_or_null(NodePath(rawkey+("_0" if lod else "")))
+			if not mi or not mi.multimesh.mesh:continue
+			if lod and (mi.multimesh.get_aabb().get_center()+mi.global_position).distance_to(eye)>mi.visibility_range_end:
+				var low:=sec.get_node_or_null(NodePath(rawkey+"_1"))
+				if low:mi=low
+			group_count+=1
+			var mesh:Mesh=mi.multimesh.mesh
+			if mesh is ArrayMesh:
+				var arrlen:int=mesh.surface_get_array_index_len(0)
+				if arrlen<=0:arrlen=mesh.surface_get_array_len(0)
+				present_faces+=arrlen/3*mi.multimesh.instance_count
+			var buf:PackedFloat32Array=groups[rawkey]
+			if field.begins_with("landmark_"):
+				var model_node:=field.get_slice("_",1).to_int()
+				if model_node==node:
+					var bound:=mesh.get_aabb()
+					max_top=maxf(max_top,bound.end.y)
+					landmark_count+=buf.size()/16
+					for j in range(0,buf.size(),16):
+						var pos:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+						if pos.distance_to(center)<680.:nearby_landmarks+=1
+			elif field.begins_with("town_") or field.begins_with("townlow_"):
+				var model_node:=field.get_slice("_",1).to_int()
+				if model_node==node:
+					types[City.style(model_node)]=true
+					town_count+=buf.size()/16
+				for j in range(0,buf.size(),16):
+					var pos:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+					var key:=Vector2i(floori(pos.x/L.SIZE),floori(pos.z/L.SIZE))
+					var refs:Array=land.tile_plan.get(key,{}).get("refs",[])
+					if land.nearest(pos,refs)[0]<29. or not land.river_hit(pos).is_empty():bad_lots+=1
+			elif field.begins_with("tree_") or field.begins_with("forest_") or field.begins_with("treemid_"):woodland+=buf.size()/16
+			elif field=="baybridge":bridge+=buf.size()/16
+	return {"node":node,"town_instances":town_count,"styles":types.keys(),"landmark_instances":landmark_count,"visible_district_landmarks":nearby_landmarks,"max_landmark_top_m":max_top,"bad_city_lots":bad_lots,"woodland_instances":woodland,"scenic_bridge_instances":bridge,"submitted_instance_triangle_upper_bound_no_frustum":present_faces,"instance_mesh_batches":group_count,"resident_tiles":tiles}
 func dispatch(scene):
 	a=scene
 	for i in 12:await a.get_tree().process_frame
@@ -92,7 +143,7 @@ func dispatch(scene):
 	ok(seam<.18,"adjacent terrain borders match to <18cm across all owned tiles")
 	# Inspect exact generated packed tiles for rail, terrain, tree assets,
 	# station families, and the same synthetic metre coordinate at every stop.
-	var peaks:=0;var max_commit:=0.;var max_worker:=0.;var all_sections:=0;var covered_stops:=0;var family:Dictionary={}
+	var peaks:=0;var max_commit:=0.;var max_worker:=0.;var all_sections:=0;var covered_stops:=0;var family:Dictionary={};var reports:Array=[]
 	a.paused_local=true
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001
@@ -102,6 +153,13 @@ func dispatch(scene):
 		var typ:int=S.family(Rail.q(235,i),i,Rail.q(231));var node=sec.get_node_or_null(NodePath("station_"+str(typ)))
 		if node and node.multimesh.instance_count>0:covered_stops+=1;family[typ]=true
 		ok(node!=null and node.multimesh.instance_count>0,"regional hall instance "+str(i))
+		var city_id:=Rail.q(235,i) if Rail.q(231)>=2 else 9 if Rail.q(231)==1 else 17
+		var report:=geometry_report(land,s,city_id)
+		reports.append(report)
+		ok(report.town_instances>0 and report.bad_city_lots==0,"actual city lots resident and clear of invented rail or water "+str(i))
+		if Rail.q(231)>0:
+			ok(report.visible_district_landmarks>0 and report.max_landmark_top_m>=18.,"recognisable landmark mesh resident in district "+str(i))
+		if city_id==16:ok(report.scenic_bridge_instances>0,"original bay bridge resident near Pacific city")
 		for q0 in a.yard.cells:
 			var child:Node=a.yard.cells[q0];if not child.get_node_or_null("Land"):continue
 			all_sections+=1
@@ -112,5 +170,5 @@ func dispatch(scene):
 	for i in range(0,t.size(),2):
 		workers.append(t[i]);us.append(t[i+1])
 	us.sort();workers.sort()
-	receipt={"id":Rail.q(231),"stations":covered_stops,"families":family.keys(),"world_tiles":count,"terrain_border_samples":checks,"max_border_gap_m":seam,"lower_level_m":lower_h,"upper_level_m":up_h,"peak_live_instances_lod_included":peaks,"loaded_sectors":a.yard.loaded_count,"tile_builds":a.yard.committed_tiles,"max_commit_ms":us[-1]*.001,"p95_commit_ms":us[int(.95*(us.size()-1))]*.001,"max_worker_ms":workers[-1]*.001,"p95_worker_ms":workers[int(.95*(workers.size()-1))]*.001,"checks":passed,"failed":failed,"mode":DisplayServer.get_name(),"rivers":land.rivers.size(),"coastal_basins":land.coasts.size()}
+	receipt={"id":Rail.q(231),"stations":covered_stops,"families":family.keys(),"world_tiles":count,"terrain_border_samples":checks,"max_border_gap_m":seam,"lower_level_m":lower_h,"upper_level_m":up_h,"peak_live_instances_lod_included":peaks,"loaded_sectors":a.yard.loaded_count,"tile_builds":a.yard.committed_tiles,"max_commit_ms":us[-1]*.001,"p95_commit_ms":us[int(.95*(us.size()-1))]*.001,"max_worker_ms":workers[-1]*.001,"p95_worker_ms":workers[int(.95*(workers.size()-1))]*.001,"checks":passed,"failed":failed,"mode":DisplayServer.get_name(),"rivers":land.rivers.size(),"coastal_basins":land.coasts.size(),"district_reports":reports,"landmark_plan_count":land.landmarks.size()}
 	print("MAINLINES_ENVIRONMENT ",JSON.stringify(receipt));a.get_tree().quit(0 if failed.is_empty() else 22)

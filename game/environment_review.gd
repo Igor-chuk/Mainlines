@@ -29,7 +29,7 @@ func write_buffer(key:String,data:PackedFloat32Array):
 	var f:=FileAccess.open(folder+"/"+key+".mm",FileAccess.WRITE);f.store_buffer(data.to_byte_array());f.close()
 func ready_at(s:float):
 	app.yard.center(s)
-	var deadline:=Time.get_ticks_msec()+30000
+	var deadline:=Time.get_ticks_msec()+60000
 	while Time.get_ticks_msec()<deadline:
 		if app.yard.cells.size()>=app.yard.wanted.size():return
 		await app.get_tree().process_frame
@@ -60,8 +60,18 @@ func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:floa
 			for rawkey in entry.scenery.groups:
 				var p:PackedFloat32Array=entry.scenery.groups[rawkey]
 				var asset:Mesh=null
-				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") else "")))
-				if node:asset=node.multimesh.mesh
+				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_")
+				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if has_lod else "")))
+				if node:
+					# Same near/far geometry nodes as play. In the native
+					# transition margin, CPU diagnostic chooses its midpoint;
+					# shader-dependent fade itself is not reconstructed.
+					if has_lod:
+						var distance:float=(node.multimesh.get_aabb().get_center()+node.global_position).distance_to(eye)
+						if distance>node.visibility_range_end:
+							var low_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_1"))
+							if low_node:node=low_node
+					asset=node.multimesh.mesh
 				if not asset:continue
 				var k:=dumpmesh(asset)
 				if k.is_empty():continue
@@ -100,6 +110,9 @@ func dispatch(scene,nmode:bool):
 		await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
 		await record("approach",st-166.,0.4,4.0,112.,-8.,6.0,69.)
+		await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
+		await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
+		if requested in [1,8,14,16]:await record("waterfront",st-60.,-20.,17.,20.,-235.,11.,70.)
 	elif not app.args.has("--review-land"):
 		await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
 		await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)

@@ -32,14 +32,14 @@ func setup():
 		towns.append({"mark":s,"node":t,"centre":Rail.point(s-20.),"basis":Rail.basis_at(s-20.),"region":0 if t in [0,1,2] else 1 if t in [3,4,5] else 2 if t in [6,7,8] else 3})
 	for st in towns:
 		var city:int=st.node
-		if not city in [1,8,14,16]:continue
+		if not city in [1,8,10,14,15,16]:continue
 		var seen:=false
 		for e in coasts:
 			if e.node==city:seen=true
 		if seen:continue
 		var at:float=st.mark-102.
 		var p:=Rail.pos(at,-305.,0.);var b:=Rail.basis_at(at)
-		coasts.append({"p":p,"x":b.x,"z":b.z,"node":city,"water":Rail.point(at).y-1.82,"r":191. if city in [1,8] else 222.,"l":390. if city in [14,16] else 320.})
+		coasts.append({"p":p,"x":b.x,"z":b.z,"node":city,"water":Rail.point(at).y-1.82,"r":191. if city in [1,8] else 160. if city in [10,15] else 222.,"l":410. if city in [10,14,15,16] else 320.})
 	var crossings:Array=[]
 	for i in count:
 		var pts:Array=[]
@@ -104,6 +104,9 @@ func setup():
 					# canonical ground mesh and deterministic fictional lot.
 					landmarks.append({"p":pos,"node":city,"variant":variant,"radius":radius,"tile":key,"rot":atan2(st.basis.x.z,st.basis.x.x)*-1.+PI*.5})
 					picked=true;break
+	for item in landmarks:
+		var p:Vector3=item.p
+		item.height=hill(p,nearest(p,tile_plan[item.tile].refs))
 func urban_radius(node:int)->float:
 	return 335. if node in [0,4,7,9,12,13,16] else 300. if node in [1,2,6,8,14] else 245.
 func forest_mask(p:Vector3,node:int)->float:
@@ -181,7 +184,7 @@ func hill(p:Vector3,pick:Array)->float:
 	# a route or change physics: all parcels are outside the railway.
 	for item in landmarks:
 		var dv:=Vector2(p.x-item.p.x,p.z-item.p.z).length()
-		if dv<item.radius+15.:relief=lerpf(relief,y*.74,1.-smoothstep(item.radius*.65,item.radius+15.,dv))
+		if item.has("height") and dv<item.radius+15.:relief=lerpf(relief,float(item.height),1.-smoothstep(item.radius*.70,item.radius+15.,dv))
 	# Footbridge plazas sit at station floor, with foundations meeting ground.
 	for st in towns:
 		var vv:Vector3=p-st.centre
@@ -200,6 +203,9 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 	if urban:
 		var col:=Color("#74866a").lerp(Color("#b0a68d"),.27+detail*.20)
 		if node in [14,16,6] and h>10.:col=col.lerp(Color("#687d5c"),.48)
+		var track_dist:float=pick[0]
+		if track_dist<26.:
+			col=col.lerp(Color("#a49d83"),(1.-smoothstep(4.,24.,track_dist))*.67)
 		return col
 	var crop:=sin(p.x*.008+p.z*.019)*sin(p.x*.018-p.z*.011)
 	var base:Color=Color("#82965c") if r==0 else Color("#768d58") if r==1 else Color("#a5a36b") if r==2 else Color("#76905e")
@@ -218,11 +224,11 @@ static func inst(groups:Dictionary,key:String,p:Vector3,scale_:Vector3,angle:flo
 	if not groups.has(key):groups[key]=PackedFloat32Array()
 	var basis:=Basis(Vector3.UP,angle).scaled_local(scale_)
 	groups[key].append_array(PackedFloat32Array([basis.x.x,basis.y.x,basis.z.x,p.x,basis.x.y,basis.y.y,basis.z.y,p.y,basis.x.z,basis.y.z,basis.z.z,p.z,tint.r,tint.g,tint.b,1.]))
-static func tri(buf:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color):
+static func tri(buf:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color,ns:Array=[]):
 	var n:Vector3=(c-a).cross(b-a).normalized()
 	if n.y<0.:n=-n
 	for i in 3:
-		var p:Vector3=[a,b,c][i];var col:Color=[ca,cb,cc][i];buf.append_array(PackedFloat32Array([p.x,p.y,p.z,n.x,n.y,n.z,col.r,col.g,col.b,1.]))
+		var p:Vector3=[a,b,c][i];var col:Color=[ca,cb,cc][i];var v:Vector3=n if ns.is_empty() else ns[i];buf.append_array(PackedFloat32Array([p.x,p.y,p.z,v.x,v.y,v.z,col.r,col.g,col.b,1.]))
 func grid_height(ix:int,iz:int)->float:
 	var key:=Vector2i(ix,iz)
 	if vertex_cache.has(key):return float(vertex_cache[key])
@@ -283,17 +289,21 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	for cut in trenches:
 		if cut.root.distance_to(c)<SIZE*.84+28.:cuts.append(cut)
 	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*7339261+key.y*8172301+map_id*1193+41)
-	var points:Array=[];var cols:Array=[];var wet:Array=[]
+	var points:Array=[];var cols:Array=[];var wet:Array=[];var normals:Array=[]
 	for j in GRID+1:
 		for i in GRID+1:
 			var p:=base+Vector3(i*SIZE/GRID,0.,j*SIZE/GRID)
 			var pick:=nearest(p,refs);p.y=grid_height(roundi(p.x/8.),roundi(p.z/8.));points.append(p);cols.append(color(p,pick,p.y,town_at(p)))
 			var r:=river_hit(p);wet.append(r.water if not r.is_empty() else -1.e6)
+			var ix:=roundi(p.x/8.);var iz:=roundi(p.z/8.)
+			var dx:float=(grid_height(ix+1,iz)-grid_height(ix-1,iz))/16.
+			var dy:float=(grid_height(ix,iz+1)-grid_height(ix,iz-1))/16.
+			normals.append(Vector3(-dx,1.,-dy).normalized())
 	for j in GRID:
 		for i in GRID:
 			var a:=j*(GRID+1)+i;var b:=a+1;var d:=a+GRID+1;var e:=d+1
 			if cuts.is_empty():
-				tri(out,points[a],points[b],points[d],cols[a],cols[b],cols[d]);tri(out,points[b],points[e],points[d],cols[b],cols[e],cols[d])
+				tri(out,points[a],points[b],points[d],cols[a],cols[b],cols[d],[normals[a],normals[b],normals[d]]);tri(out,points[b],points[e],points[d],cols[b],cols[e],cols[d],[normals[b],normals[e],normals[d]])
 			else:
 				triangle_land(out,points[a],points[b],points[d],cols[a],cols[b],cols[d],cuts)
 				triangle_land(out,points[b],points[e],points[d],cols[b],cols[e],cols[d],cuts)
@@ -364,35 +374,56 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var mid:=origin+Vector3(32.,0,32.)
 				var city:=town_at(mid)
 				var form:=City.style(city[1]);var w:=street_half(mid)
-				var xs:Array=[17.,47.];var zs:Array=[18.,46.];var facing:=0.
-				if form==0:xs=[8.5,17.1,25.7,34.3,42.9,51.5,60.1];zs=[12.9,51.1]
-				elif form==1:xs=[13.,27.,41.,55.];zs=[14.,50.]
+				var xs:Array=[20.,44.];var zs:Array=[18.,46.];var facing:=0.
+				if form==0:xs=[8.7,17.5,26.3,35.1,43.9,52.7];zs=[13.,51.]
+				elif form==1:xs=[12.4,25.9,39.4,52.9];zs=[14.,50.]
 				elif form==4:xs=[9.,23.,37.,51.];zs=[12.5,50.5]
 				elif form==5:xs=[13.,32.,51.];zs=[15.5,48.5]
-				elif form==2:xs=[19.5,44.5];zs=[19.,45.]
+				elif form==2:xs=[20.,44.];zs=[18.6,45.4]
+				# Historic frontage is seen directly from both the street and
+				# railway, not always the same blank long side of the house.
+				var rotate_block:=false
+				var best_dist:=1.e20
+				for ref in refs:
+					var v0:Vector3=ref[0]-mid
+					var dist:=v0.length_squared()
+					if dist<best_dist:
+						best_dist=dist
+						rotate_block=absf(ref[1].z)>absf(ref[1].x)
+				if (ix+iz)%3==2:rotate_block=not rotate_block
 				for z in zs:
 					for x in xs:
-						var pos:=origin+Vector3(x,0,z);var near_=nearest(pos,refs);var town:=town_at(pos)
+						var pos:=origin+(Vector3(z,0,x) if rotate_block else Vector3(x,0,z));var near_=nearest(pos,refs);var town:=town_at(pos)
 						var v:=rng.randi_range(0,5)
 						var dim:=City.envelope(city[1],v)
-						if near_[0]<29.+dim.y*.48 or town[0]<46. or not river_hit(pos).is_empty() or reserved(pos,dim.length()*.54):continue
+						var foot:=Vector2(dim.y,dim.x) if rotate_block else dim
+						if near_[0]<29.+maxf(dim.y,dim.x)*.47 or town[0]<46. or not river_hit(pos).is_empty() or reserved(pos,dim.length()*.54):continue
 						# Street lots near water or steep hills may sit on a
 						# deep foundation, but never span both sides of a bay.
-						if not river_hit(pos+Vector3(dim.x*.5,0,dim.y*.5)).is_empty() or not river_hit(pos-Vector3(dim.x*.5,0,dim.y*.5)).is_empty():continue
+						var high_y:float=ground_at(pos);var low_y:float=high_y;var wet_lot:=false
+						for a in [-1,1]:
+							for b in [-1,1]:
+								var pp:=pos+Vector3(a*foot.x*.54,0,b*foot.y*.54)
+								if not river_hit(pp).is_empty():wet_lot=true
+								var hh:=ground_at(pp);high_y=maxf(high_y,hh);low_y=minf(low_y,hh)
+						if wet_lot or high_y-low_y>13.:continue
 						var chance:=.98 if form in [0,1,2] and town[0]<210. else .87 if form in [3,4,5] else .77
 						if rng.randf()>chance:continue
-						pos.y=ground_at(pos)
-						var far_mode:bool=near_[0]>151. or town[0]>240.
+						pos.y=high_y+.035
+						if high_y-low_y>.42:
+							var base_p:=pos;base_p.y=low_y-.24
+							inst(groups,"streetprop_7",base_p,Vector3(foot.x+.35,high_y-low_y+.26,foot.y+.34),0.)
+						var far_mode:bool=near_[0]>96. or town[0]>230.
 						var kind:="townlow" if far_mode else "town"
-						var angle:=0. if z>32. else PI
+						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
 						inst(groups,"%s_%d_%d"%[kind,city[1],v],pos,Vector3.ONE,angle)
 						# Wood-house garden enclosure and street-level yards.
 						if form==4 and not far_mode:
 							for i in 2:
-								var pp:=pos+Vector3((i-.5)*5.1,0.,(1. if z>32. else -1.)*7.9);pp.y=ground_at(pp)
-								inst(groups,"streetprop_3",pp,Vector3.ONE,0.)
+								var pp:=pos+Basis(Vector3.UP,PI*.5 if rotate_block else 0.)*Vector3((i-.5)*5.1,0.,(1. if z>32. else -1.)*7.9);pp.y=ground_at(pp)
+								inst(groups,"streetprop_3",pp,Vector3.ONE,PI*.5 if rotate_block else 0.)
 						if form in [0,1,2,5] and rng.randf()<.40:
-							var pp:=pos+Vector3(0,0,(1. if z>32. else -1.)*(dim.y*.5+1.50));pp.y=ground_at(pp)
+							var pp:=pos+Basis(Vector3.UP,PI*.5 if rotate_block else 0.)*Vector3(0,0,(1. if z>32. else -1.)*(dim.y*.5+1.50));pp.y=ground_at(pp)
 							inst(groups,"streetprop_2",pp,Vector3(.78,1.,.88),0.)
 				# Interior garden / communal court rather than empty flat
 				# ground between disconnected objects. Paths are genuine strips.
@@ -404,6 +435,16 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					for side in [-1,1]:
 						var pp:=cp+Vector3(side*5.,0,5.);pp.y=ground_at(pp)
 						inst(groups,"streetprop_2",pp,Vector3.ONE,0.)
+						for step in range(-3,4):
+							var q:=cp+Vector3(step*3.,0,side*3.)
+							var a:=q+Vector3(-1.48,0,-.72);var b:=q+Vector3(1.48,0,-.72)
+							var d:=q+Vector3(-1.48,0,.72);var f:=q+Vector3(1.48,0,.72)
+							a.y=ground_at(a)+.11;b.y=ground_at(b)+.11;d.y=ground_at(d)+.11;f.y=ground_at(f)+.11
+							var paving:=Color("#b5b39f").darkened(.035*((step+3)%3))
+							tri(roads,a,b,d,paving,paving,paving);tri(roads,b,f,d,paving,paving,paving)
+					for i in 12:
+						var q:=cp+Vector3(rng.randf_range(-11.,11.),0,rng.randf_range(-5.,5.));q.y=ground_at(q)
+						inst(groups,"shrub_%d"%(i%2),q,Vector3.ONE*rng.randf_range(.60,1.),rng.randf()*TAU)
 	else:
 		# Scattered hamlets and farm plots follow the same geographic
 		# classification, with forest clearances and non-overlapping lots.
@@ -434,7 +475,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				if r[0]<21.:
 					inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.70,1.55),rng.randf()*TAU);continue
 				var scale_:float=rng.randf_range(1.18,2.77) if fv>.52 else rng.randf_range(.74,1.65)
-				var key_name:="forest_%d"%t if r[0]>146. else "tree_%d"%t
+				var key_name:="forest_%d"%t if r[0]>185. else "treemid_%d"%t if r[0]>70. else "tree_%d"%t
 				inst(groups,key_name,p,Vector3(scale_*rng.randf_range(.82,1.22),scale_,scale_*rng.randf_range(.87,1.13)),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(0.,.15)).lerp(Color("#bfae84"),rng.randf_range(0.,.08)))
 		# An ecotone of mixed low scrub and saplings softens forest/field
 		# edges; undergrowth does not masquerade as giant HLOD crowns.
@@ -454,11 +495,20 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					var p:=base+Vector3(line,0,8.+i*16.) if axis==0 else base+Vector3(8.+i*16.,0,line)
 					var side:=Vector3.RIGHT if axis==0 else Vector3.BACK
 					for sign_ in [-1,1]:
-						var q:Vector3=p+side*sign_*(street_half(p)+3.0)
+						var q:Vector3=p+side*sign_*(street_half(p)+1.2)
 						if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or nearest(q,refs)[0]<29. or to[0]<48. or reserved(q,3.) or not river_hit(q).is_empty():continue
 						q.y=ground_at(q)
-						inst(groups,"tree_%d"%(2 if to[1] in [4,6,7,8,9] else 1),q,Vector3.ONE*rng.randf_range(.95,1.35),rng.randf()*TAU)
-	for j in (26 if urban else 260 if near[0]<150. else 62):
+						inst(groups,"treemid_%d"%(2 if to[1] in [4,6,7,8,9] else 1),q,Vector3.ONE*rng.randf_range(.74,1.11),rng.randf()*TAU)
+	if urban:
+		# Rail cutting shoulders and low green strips separate the station
+		# from residential frontage. Keep platform approaches and rail clear.
+		for j in 145:
+			var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs);var t:=town_at(p)
+			if r[0]<15.3 or r[0]>33. or t[0]<61. or reserved(p,2.) or not river_hit(p).is_empty():continue
+			p.y=ground_at(p)
+			if j%7==0 and r[0]>22.3:inst(groups,"treemid_%d"%(1+j%2),p,Vector3.ONE*rng.randf_range(.62,1.22),rng.randf()*TAU)
+			else:inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.60,1.25),rng.randf()*TAU)
+	for j in (26 if urban else 410 if near[0]<150. else 72):
 		var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs)
 		if r[0]<4.7 or r[0]>112. or not river_hit(p).is_empty() or urban and to[0]<48.:continue
 		p.y=ground_at(p)+.015
@@ -499,7 +549,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.38,1.1),rng.randf()*TAU)
 	# Civic waterfront: masonry retaining edge, narrow walkway at the
 	# dry bank. Data use the same synthetic river/shore function as terrain.
-	if urban and to[1] in [1,8,14,16]:
+	if urban and to[1] in [1,8,10,14,15,16]:
 		for z in range(0,128,4):
 			for x in range(0,128,4):
 				var cp:=base+Vector3(x+2.,0,z+2.);var rr:=river_hit(cp)
@@ -513,12 +563,68 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				tri(roads,a,b,d,ca,ca,ca);tri(roads,b,f,d,ca,ca,ca)
 				if (x+z)%12==0:
 					cp.y=maxf(ground_at(cp),rr.water+.15)+.25;inst(groups,"streetprop_6",cp,Vector3.ONE,0.)
+	# One fictional scenic bridge at a visually plausible bay neck and
+	# a few small pleasure craft. Entirely synthetic coastal scenery;
+	# no measurements or positions of any real transport infrastructure.
+	for coast in coasts:
+		var ctr:Vector3=coast.p
+		var ck:=Vector2i(floori(ctr.x/SIZE),floori(ctr.z/SIZE))
+		if ck==key and coast.node in [1,8,14,16]:
+			for j in 4:
+				var pp:Vector3=ctr+coast.z*(float(j)-1.5)*38.+coast.x*(17.+sin(j*3.3)*48.)
+				var wet_point:=river_hit(pp)
+				if wet_point.is_empty() or wet_point.edge> -6.:continue
+				pp.y=wet_point.water+.065
+				inst(groups,"sailboat_%d"%(j%2),pp,Vector3.ONE*(.75+.17*(j%3)),j*1.9)
+		if coast.node!=16:continue
+		var pos:Vector3=ctr+coast.z*178.
+		var target:=Vector2i(floori(pos.x/SIZE),floori(pos.z/SIZE))
+		if target!=key:continue
+		pos.y=coast.water+18.0
+		var x:Vector3=coast.x
+		var ang:=atan2(x.x,x.z)
+		var span:=float(coast.r)*2.*sqrt(1.-pow(178./float(coast.l),2.))+30.
+		inst(groups,"baybridge",pos,Vector3(1.,1.,span/300.),ang)
+		# Short scenic roadway ramps link the abstract deck ends to the
+		# same invented hillside ground function. They never touch track.
+		for sg in [-1,1]:
+			var edge0:Vector3=pos+x*sg*(span*.5-1.0)
+			var end:Vector3=edge0+x*sg*42.0
+			var y0:=pos.y+.20;var y1:=ground_at(end)+.24
+			var across:Vector3=coast.z
+			for i in 14:
+				var u:=i/14.;var v:float=(i+1)/14.
+				var a:Vector3=edge0.lerp(end,u);var b:Vector3=edge0.lerp(end,v)
+				a.y=lerpf(y0,y1,u);b.y=lerpf(y0,y1,v)
+				var c0:=Color("#6b716b")
+				tri(roads,a+across*4.45,a-across*4.45,b+across*4.45,c0,c0,c0)
+				tri(roads,a-across*4.45,b-across*4.45,b+across*4.45,c0,c0,c0)
 	# Skyline meshes have their own immutable world lots and don't pop
 	# up at a special review position. The same city is visible while driving.
 	for item in landmarks:
 		if item.tile!=key:continue
 		var p:Vector3=item.p;p.y=ground_at(p)
 		inst(groups,"landmark_%d_%d"%[item.node,item.variant],p,Vector3.ONE,item.rot)
+		var rad:float=item.radius
+		var grid:=ceili(rad/3.)
+		for x in range(-grid,grid):
+			for z in range(-grid,grid):
+				var cp:=p+Vector3((x+.5)*3.,0.,(z+.5)*3.)
+				var d:=Vector2(cp.x-p.x,cp.z-p.z).length()
+				if d>rad*.87 or not river_hit(cp).is_empty():continue
+				var a:=cp+Vector3(-1.5,0,-1.5);var b:=cp+Vector3(1.5,0,-1.5)
+				var c0:=cp+Vector3(-1.5,0,1.5);var e:=cp+Vector3(1.5,0,1.5)
+				a.y=ground_at(a)+.155;b.y=ground_at(b)+.155;c0.y=ground_at(c0)+.155;e.y=ground_at(e)+.155
+				var shade:=Color("#c1bbab").darkened(.055*posmod(x+z,4))
+				tri(roads,a,b,c0,shade,shade,shade);tri(roads,b,e,c0,shade,shade,shade)
+		for j in 12:
+			var a:=TAU*j/12.;var q:=p+Vector3(cos(a)*rad*.82,0.,sin(a)*rad*.82)
+			if not river_hit(q).is_empty():continue
+			q.y=ground_at(q)+.155
+			inst(groups,"streetprop_0",q,Vector3.ONE,a)
+			var r0:=q+Vector3(cos(a)*2.1,0.,sin(a)*2.1)
+			r0.y=ground_at(r0)
+			inst(groups,"shrub_%d"%(j%2),r0,Vector3.ONE*1.35,a)
 
 func generate(id:int)->Dictionary:
 	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array()

@@ -73,8 +73,8 @@ static func station_mesh(typ:int)->ArrayMesh:
 	var b:=G.Builder.new()
 	var wall:Color=[Color("#b69e79"),Color("#a36850"),Color("#d0c4aa"),Color("#aeb6b4"),Color("#dfd9c5"),Color("#c2bdab")][typ]
 	var light:=Color("#e3daca");var pane:=Color("#516b71")
-	if original==7:wall=Color("#d1bf91");light=Color("#e7dcc1")
-	if original==8:wall=Color("#dfd5ba");light=Color("#ebe3c8")
+	if original==7:wall=Color("#83a894");light=Color("#edd5a1")
+	if original==8:wall=Color("#d9cdb6");light=Color("#eee6d4")
 	if original==6:wall=Color("#b9c1bd");pane=Color("#466068")
 	var rc:Color=[Color("#656e6f"),Color("#854c42"),Color("#527c78"),Color("#8b9b9d"),Color("#576d65"),Color("#666e72")][typ]
 	# Space inside real hallway: floor, side walls, and actual openings on
@@ -162,7 +162,7 @@ static func station_mesh(typ:int)->ArrayMesh:
 	elif original==7:
 		# Irkutsk-inspired low classical roof with a wide raised middle,
 		# arched gallery windows, no generic clock tower.
-		G.roof(b,0,0,7.85,7.0,36.,1.40,Color("#57796c"),true)
+		G.roof(b,0,0,7.85,7.0,36.,1.40,Color("#999e99"),true)
 		b.block(Vector3(0,8.35,0),Vector3(6.7,1.28,12.1),wall)
 		for sg in [-1,1]:
 			for z in [-4.6,-2.3,0.,2.3,4.6]:
@@ -170,10 +170,17 @@ static func station_mesh(typ:int)->ArrayMesh:
 			b.block(Vector3(sg*3.4,9.0,0),Vector3(.24,.23,12.4),light)
 			for z in [-15.5,-12.9,12.9,15.5]:
 				b.block(Vector3(sg*3.43,4.84,z),Vector3(.23,6.65,.32),light)
-		G.roof(b,0,0,8.99,7.0,12.6,2.1,Color("#557568"),true)
+		G.roof(b,0,0,8.99,7.0,12.6,2.1,Color("#8f9695"),true)
+		for sg in [-1,1]:
+			for z in [-16.,-11.7,-7.35,7.35,11.7,16.]:
+				b.block(Vector3(sg*3.48,1.75,z),Vector3(.18,.48,3.80),Color("#588a75"))
+			b.block(Vector3(sg*3.52,7.05,0),Vector3(.20,.44,35.8),Color("#5c8d7a"))
+		for z in [-14.,14.]:
+			dome(b,0,z,9.73,2.18,1.68,Color("#a0aaa4"))
+			b.cylinder(Vector3(0,11.4,z),Vector3(0,12.5,z),.055,Color("#535d5c"),10)
 		for z in [-14.,14.]:
 			b.block(Vector3(0,8.13,z),Vector3(4.5,1.05,5.2),wall)
-			G.roof(b,0,z,8.68,4.83,5.4,1.65,Color("#557568"),true)
+			G.roof(b,0,z,8.68,4.83,5.4,1.65,Color("#8f9695"),true)
 	elif original==8:
 		# Far eastern revival pavilion: steep tented towers and stepped
 		# Russian-style roof decoration. Deliberately distinct from Irkutsk.
@@ -289,7 +296,12 @@ static func station_mesh(typ:int)->ArrayMesh:
 					var w:=6.0*(1.-j/5.)
 					b.block(Vector3(sg*3.45,7.9+j*.42,z),Vector3(.31,.43,w),wall)
 					b.block(Vector3(sg*3.53,8.11+j*.42,z),Vector3(.42,.10,w+.10),light)
-	# Hall props on actual accessible floor (aisle through z=0).
+	if original==8:
+		for sg in [-1,1]:
+			for z in [-12.5,12.5]:
+				b.block(Vector3(sg*3.40,6.75,z),Vector3(.18,.45,8.4),Color("#698e7e"))
+				for m in 6:b.block(Vector3(sg*3.49,6.79,z-3.1+m*1.25),Vector3(.045,.31,.16),light)
+	# Hall props on actual accessible floor (aisle through z=0). 
 	for sg in [-1,1]:
 		for z in [-12.,-7.5,7.5,12.]:
 			b.block(Vector3(sg*2.44,1.94,z),Vector3(.64,.12,2.8),Color("#81654e"))
