@@ -241,8 +241,19 @@ func dispatch(scene,nmode:bool):
 				var towards:Vector3=(bay.p-origin).normalized();towards.y=0.;towards=towards.normalized()
 				await record_view("city_river",st,bay.p+towards*(float(bay.r)+11.)+Vector3.UP*14.,target,70.);break
 	elif app.args.has("--review-city"):
+		var ordinary_fov:float=app.cam.fov
 		await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
+		if app.args.has("--review-driver-forward"):
+			# Ordinary driver's actual camera chain, at the route's actual
+			# initial train. Review only: no coordinate teleport or asset swap.
+			var plan:Dictionary=app.desk.default_plan();plan.conditions=0
+			app.start_role("electric",plan)
+			app.paused_local=true;app.loading_start=false
+			if not app.started or app.role!="driver":printerr("Ordinary driver entry failed");app.get_tree().quit(17);return
+			app.cam.fov=ordinary_fov;app._update_cam(1.)
+			var eye:Vector3=app.cam.global_position;var target:Vector3=eye-app.cam.global_transform.basis.z*50.
+			await record_view("driver_forward",Rail.q(100,0)*.001,eye,target,ordinary_fov)
 		if not app.args.has("--only-comparison"):
 			await record("approach",st-166.,0.4,4.0,112.,-8.,6.0,69.)
 			await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
@@ -294,4 +305,14 @@ func dispatch(scene,nmode:bool):
 		await record("overpass",st-94.,-3.1,10.58,.4,12.,10.1,69.)
 	var out:=FileAccess.open(folder+"/frames.json",FileAccess.WRITE)
 	out.store_string(JSON.stringify({"version":app.BLOCK,"source":"actual FreeCager viewport" if native else "exact resident mesh and transforms; CPU diagnostic","route_id":id,"station":app.NAMES[k],"frames":frames,"slice_materials":slice_materials}));out.close()
-	print("MAINLINES_ENVIRONMENT_REVIEW ",folder," rows=",frames.size()," native=",native);app.get_tree().quit()
+	print("MAINLINES_ENVIRONMENT_REVIEW ",folder," rows=",frames.size()," native=",native)
+	if native:
+		# All PNGs/manifest were saved. Drain the actual worker and release
+		# retained audit buffers while the renderer is still alive. This
+		# diagnostic cleanup is not gameplay/render configuration.
+		app.set_process(false);app.yard.finish()
+		app.yard.audit_scene.clear();app.yard.audit_buffers.clear()
+		for cell in app.yard.cells.values():cell.queue_free()
+		app.yard.cells.clear();app.yard.public_walks.clear()
+		await app.get_tree().process_frame
+	app.get_tree().quit()

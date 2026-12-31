@@ -397,6 +397,19 @@ static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 		G.pipe(b,[Vector3(xx,yy-.14,-3.62),Vector3(sg*1.63,yy-.30,-3.62),Vector3(sg*1.63,3.98,-3.62)],[.050,.047,.045],rails,8)
 	var m:=b.finalize(key);G.saved[key]=m;return m
 
+# Separate inexpensive actual geometry casts the roof's real ground and
+# platform shadow. It is below the visible folded upper shell, preventing
+# residual self-shadow acne without disabling received external shadows.
+static func canopy_caster(shape:int)->ArrayMesh:
+	var key:="canopy_caster_%d"%shape
+	if G.saved.has(key):return G.saved[key]
+	var b:=G.Builder.new()
+	for j in 20:
+		var x:float=-2.30+4.60*j/20.;var q:float=-2.30+4.60*(j+1)/20.
+		var y:=canopy_y(x,shape)-.17;var v:=canopy_y(q,shape)-.17
+		b.quad(Vector3(x,y,-3.99),Vector3(q,v,-3.99),Vector3(q,v,3.99),Vector3(x,y,3.99),Color.WHITE,Vector3(y-v,q-x,0.).normalized())
+	var m:=b.finalize(key);m.set_meta("mainlines_canopy_shadow_proxy",shape);G.saved[key]=m;return m
+
 # Kuntsevskaya-inspired glazed public hall. Visual architectural cues only:
 # angular cantilever, charcoal profiles, tall transparent glazing and white
 # linear soffit. It is an original compressed fictional passenger building.

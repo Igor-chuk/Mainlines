@@ -8,3 +8,8 @@
 Дистрибутив включает неизменённый FreeCager вместе с сопровождавшими его AUTHORS, COPYRIGHT, LICENSE и README; интерфейс GDExtension сохраняет исходное уведомление MIT.
 
 0.2.1: цветовая схема красно-серая по ориентирам NVY, собственные надписи Mainlines; ни операторские логотипы, ни исходные фото и чертежи не копируются. Сведения о снятых размерных ориентирах: [REFERENCE_REVISION_021.md](docs/REFERENCE_REVISION_021.md).
+
+### 0.5.8 source additions
+- Poly Haven [leafy_grass](https://polyhaven.com/a/leafy_grass), Charlotte Baglioni, CC0; source metadata MD5 and source/final SHA-256, 2m texture measured width in `docs/TSW3_ITER5_MEADOW_SOURCES.json`. Original color + normalized normal + packed AO/rough/metal.
+- ambientCG [Grass004](https://ambientcg.com/view?id=Grass004), CC0; official published archive size and all member ZIP CRC, original archive/member SHA-256, measured 1.4m coverage and final map hashes in `docs/TSW3_ITER5_LAWN_SOURCES.json`.
+- Original Moscow panel sections, new garden paths/planting and opaque curved 3D sward geometry authored from lawful reference observation. No reference photograph is shipped. Alternative opaque tree mesh conditioner derives only from earlier attributed CC0 sources (`docs/TSW3_ITER5_OPAQUE_TREES.json`).

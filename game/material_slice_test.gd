@@ -97,17 +97,26 @@ func dispatch(a):
 			ck(hdr!=null and hdr.get_width()==2048 and hdr.get_height()==1024,"actual full HDR environment radiance bound")
 		else:ck(e.sky.sky_material is PhysicalSkyMaterial,"live analytic sky preserved")
 		ck(a.yard.voxel.material.has_meta("mainlines_material_slice") and a.yard.voxel.material.get_meta("mainlines_material_slice").mode==8,"actual instanced generic rail/metal material")
-		var lod_nodes:=0;var overlap_nodes:=0;var grass_count:=0;var foliage_count:=0
+		var lod_nodes:=0;var overlap_nodes:=0;var grass_count:=0;var foliage_count:=0;var roof_shells:=0;var roof_proxies:=0;var roof_modes_bad:=0
 		for sec in a.yard.cells.values():
 			for n in sec.find_children("*","MultiMeshInstance3D",true,false):
 				var mesh:Mesh=n.multimesh.mesh
 				if mesh and mesh.has_meta("mainlines_city_lod"):
 					lod_nodes+=1
 					if n.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or n.visibility_range_end>0.:overlap_nodes+=1
+				if mesh and mesh.has_meta("mainlines_canopy_shadow_proxy"):
+					roof_proxies+=1
+					if n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:roof_modes_bad+=1
+				elif String(n.name).begins_with("canopy_"):
+					roof_shells+=1
+					if n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:roof_modes_bad+=1
 				if String(n.name).begins_with("lawn_blades"):grass_count+=n.multimesh.instance_count
 				if mesh and mesh.surface_get_material(0) and mesh.surface_get_material(0).has_meta("mainlines_cinematic_foliage"):foliage_count+=1
 		ck(lod_nodes>0 and overlap_nodes==0,"actual single-mesh city LOD without dual-faded overlap")
 		ck(foliage_count>0,"actual CC0 alpha textures and leaf transmission materials on resident foliage")
+		if not OS.get_cmdline_user_args().has("--native-legacy-canopy-shadow"):
+			ck(roof_shells==roof_proxies and roof_shells>0 and roof_modes_bad==0,"paired actual receiving roof shells and hidden shadow-only geometry")
+			modes["canopy_shadow_proxy_batches"]=roof_proxies
 		modes["single_city_lod_batches"]=lod_nodes;modes["real_lawn_instances"]=grass_count;modes["foliage_batches"]=foliage_count
 		# Actual attributed geometry/PBR in live world, not a side asset
 		# gallery. Keep input/render/streaming mechanisms unchanged.
@@ -162,7 +171,9 @@ func dispatch(a):
 					if not a.yard.land.tile_plan.has(tk):continue
 					var pick:Array=a.yard.land.nearest(p,a.yard.land.tile_plan[tk].refs)
 					cleared+=1
-					if pick[0]<5.6 or a.yard.land.road_reserve(pick,4.4):bad_clearance+=1
+					if pick[0]<5.6 or a.yard.land.road_reserve(pick,4.4):
+						bad_clearance+=1
+						if bad_clearance<=18:print("NATURE_CLEARANCE ",rawkey," center=",p," rail=",pick[0]," road=",a.yard.land.road_reserve(pick,4.4))
 		ck(actual_arch>0 and actual_windows>200 and arch_families.size()>3,"actually resident multi-surface source architecture with true window recesses")
 		ck(tree_chains>0 and tree_duplicates==0,"actual single tree mesh LODs, no overlapping visibility fade")
 		if Slice.opaque_trees():
@@ -202,15 +213,20 @@ func dispatch(a):
 			ck(roof_count>0 and roof_samples>0 and roof_bad==0,"actual station support corners remain below canopy top surfaces")
 			modes["actual_canopy_sections"]=roof_count;modes["actual_support_corners"]=roof_samples;modes["penetrating_support_corners"]=roof_bad;modes["roof_max_penetration_m"]=max_roof;modes["roof_worst_corner"]=worst_roof
 			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
-				var actual_paths:=0;var paths_clear:=0
+				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0
 				for paths in a.yard.public_walks.values():
-					for path in paths:
-						actual_paths+=1;var ok:bool=path.size()==4
+					for row in paths:
+						var path:PackedVector3Array=row.points
+						if row.kind=="plaza":
+							if path.size()>=50 and absf(row.offset-.185)<.001:plaza_paths+=1
+							continue
+						actual_paths+=1;var ok:bool=path.size()>=9
 						for point in path:
-							if not a.yard.land.station_landscape_clear(point,.85) or a.yard.land.reserved(point,.8) or not a.yard.land.river_hit(point).is_empty():ok=false
+							if not a.yard.land.station_landscape_clear(point,.85) or a.yard.land.reserved(point,.8) or not a.yard.land.river_hit(point).is_empty() or absf(point.y-a.yard.land.ground_at(point)-.115)>.002:ok=false
 						if ok:paths_clear+=1
 				ck(actual_paths>0 and paths_clear==actual_paths,"real public garden paths published with resident terrain, clear of fictional station and water")
-				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear
+				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear;modes["physical_plaza_paths"]=plaza_paths
+				ck(plaza_paths>0,"actual planted station forecourt corridor published at physical paving height")
 			if not OS.get_cmdline_user_args().has("--native-legacy-panels"):
 				ck(panel_families.size()==2 and panel_batches>0 and panel_population>0,"both regional panel housing types resident in actual Moscow gameplay")
 				modes["regional_panel_batches"]=panel_batches;modes["regional_panel_instances"]=panel_population;modes["panel_source_triangles"]=panel_triangles
@@ -242,7 +258,7 @@ func dispatch(a):
 				if nearest>=eye.distance_to(target)-.004:clear_screen_rays+=1
 			ck(clear_screen_rays==4,"actual cab screen centers unobstructed by console mesh")
 			modes["clear_cab_screen_centers"]=clear_screen_rays
-		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
+		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")
 	# Canonical geometric profile checks (not speed, operational signaling

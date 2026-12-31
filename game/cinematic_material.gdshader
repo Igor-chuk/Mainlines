@@ -71,15 +71,21 @@ void fragment(){
 		float soil=clamp(forest+(.36-.32*green)*weeds,0.,.76);
 		vec3 a=triple(albedo_a,p,nn,scale_a),b=triple(albedo_b,p,nn,scale_b),d=triple(albedo_c,p,nn,scale_c);
 		if(green_meadow){
-			float healthy=clamp((.36+.48*green+.15*sin(macro*3.1416))*(1.-forest*.84),.11,.94);
+			float healthy=clamp((.68+.26*green+.12*sin(macro*3.1416))*(1.-forest*.86),.11,.96);
 			float leaf_soil=clamp(forest*.81+(1.-green)*weeds*.28,0.,.88);
 			vec3 field=mix(mix(a,b,healthy),d,leaf_soil);
-			albedo=field*mix(vec3(1.),tint_ratio(base),.28)*(.78+.36*macro);
+			// Source-measured linear mean, filtered by the projected texture
+			// footprint. Fade subpixel microtexture (especially its normal)
+			// before regular far-field tile alias becomes visible.
+			vec3 field_mean=mix(mix(vec3(.31948,.23603,.10597),vec3(.12623,.16092,.03455),healthy),vec3(.15185,.10909,.06325),leaf_soil);
+			float footprint=max(length(dFdx(p.xz)),length(dFdy(p.xz)));
+			float resolved=1.-smoothstep(.030,.145,footprint);
+			albedo=mix(field_mean,field,.28+.72*resolved)*mix(vec3(1.),tint_ratio(base),.28)*(.78+.36*macro);
 			// Texture roughness and normal weights follow exactly the same
 			// physical mixture as colour rather than a green overlay.
 			arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),healthy),triple(arm_c,p,nn,scale_c),leaf_soil);
 			bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),healthy),trinormal(normal_c,p,nn,scale_c),leaf_soil));
-			strength=.84;rough=clamp(arm.g*.99,.69,1.);ao=arm.r*.95;
+			strength=mix(.14,.84,resolved);rough=mix(.89,clamp(arm.g*.99,.69,1.),resolved);ao=mix(1.,arm.r*.95,resolved);
 		}else{
 			vec3 ground=mix(mix(a,b,weeds),d,soil);
 			albedo=mix(base*.47,ground*tint_ratio(base)*(.49+.24*green),.80)*(.62+.48*macro);

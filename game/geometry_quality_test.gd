@@ -113,15 +113,19 @@ func _initialize():
 		var roof:=Station.canopy_mesh(shape,true);valid(roof,"sectional_metal_canopy_"+str(shape))
 		var envelope:=roof.get_aabb()
 		ck(envelope.position.y>3.7 and envelope.end.y<5.7 and envelope.size.x<4.96 and envelope.size.z<8.03,"canopy original walking/roof envelope "+str(shape))
-		var clear_top:=0;var total_top:=0
+		var clear_top:=0;var total_top:=0;var shadow_clear:=0
+		var caster:=Station.canopy_caster(shape);valid(caster,"actual_shadow_only_canopy_%d"%shape)
 		for ix in 17:
 			var x:float=-2.08+4.16*ix/16.
 			for z in [-3.40,-1.7,-.15,1.58,3.21]:
 				var p:Vector3=hit(roof,Vector3(x,7.,z),Vector3.DOWN).p
 				var design_y:=Station.canopy_y(x,shape)
 				total_top+=1
-				if p is Vector3 and p.is_finite() and p.y>=design_y+.025 and p.y<=design_y+.092:clear_top+=1
+				if p.is_finite() and p.y>=design_y+.025 and p.y<=design_y+.092:clear_top+=1
+				var cp:Vector3=hit(caster,Vector3(x,7.,z),Vector3.DOWN).p
+				if cp.is_finite() and p.y-cp.y>.18 and p.y-cp.y<.27:shadow_clear+=1
 		ck(clear_top==total_top,"continuous roof top rays, no hidden duplicate exposed skin "+str(shape));metrics["roof_top_rays_%d"%shape]=clear_top
+		ck(shadow_clear==total_top and count(caster)==40,"real offset canopy shadow caster footprint "+str(shape));metrics["roof_shadow_rays_%d"%shape]=shadow_clear
 	valid(Assets.lawn_blades(),"actual_curved_grass_blades")
 	ck(count(Assets.lawn_blades())<=140,"bounded short-blade patch geometry")
 	for variant in 3:

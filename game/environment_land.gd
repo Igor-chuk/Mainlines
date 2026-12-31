@@ -33,7 +33,7 @@ func setup():
 		elif map_id==0:t=17
 		var root:=Rail.point(s-74.);var b:=Rail.basis_at(s-74.)
 		for x in [-4.1,12.1]:trenches.append({"root":root+b.x*x,"x":b.x,"z":b.z})
-		towns.append({"mark":s,"node":t,"centre":Rail.point(s-20.),"basis":Rail.basis_at(s-20.),"region":0 if t in [0,1,2] else 1 if t in [3,4,5] else 2 if t in [6,7,8] else 3})
+		towns.append({"mark":s,"node":t,"centre":Rail.point(s-20.),"basis":Rail.basis_at(s-20.),"visual_side":(Rail.pos(s-20.,1.,0.)-Rail.point(s-20.)).normalized(),"region":0 if t in [0,1,2] else 1 if t in [3,4,5] else 2 if t in [6,7,8] else 3})
 	for st in towns:
 		var city:int=st.node
 		if not city in [1,8,10,14,15,16,21]:continue
@@ -566,48 +566,61 @@ func station_landscape_clear(p:Vector3,margin:float)->bool:
 		var d:Vector3=p-st.centre
 		if Vector2(d.x,d.z).length()>185.:continue
 		var forward:Vector3=-st.basis.z;forward.y=0.;forward=forward.normalized()
-		var side:Vector3=Rail.pos(st.mark-20.,1.,0.)-st.centre;side.y=0.;side=side.normalized()
+		var side:Vector3=st.visual_side;side.y=0.;side=side.normalized()
 		var n:=d.dot(forward)-20.;var lat:=d.dot(side)
 		if n>-151.-margin and n<51.+margin and absf(lat)<25.+margin:return false
 		if n>-57.-margin and n<45.+margin and lat<0. and lat>-57.-margin:return false
 		if n>-29.-margin and n<-15.+margin and lat<0. and lat>-95.-margin:return false
 	return true
 func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array)->bool:
-	if not free_plot(p,w,d,occupied,refs,24.):return false
+	# Garden paths conform to the actual gradient; the former rigid-box
+	# plot test was much too strict for real small urban leftover wedges.
+	var rect:=Rect2(Vector2(p.x-w*.5,p.z-d*.5),Vector2(w,d))
+	for lot in occupied:
+		if rect.intersects(lot):return false
+	var lo:=ground_at(p);var hi:=lo
 	for dx in [-w*.5,0.,w*.5]:
 		for dz in [-d*.5,0.,d*.5]:
 			var q:=p+Vector3(dx,0,dz)
 			var ux:=fposmod(q.x,64.);var uz:=fposmod(q.z,64.)
 			if minf(minf(ux,64.-ux),minf(uz,64.-uz))<street_half(q)+2.75:return false
-			if not station_landscape_clear(q,.85):return false
-	return true
+			var qp:=nearest(q,refs)
+			if not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty() or qp[0]<24. or (map_id==5 and road_reserve(qp,5.4)):return false
+			var hh:=ground_at(q);hi=maxf(hi,hh);lo=minf(lo,hh)
+	return hi-lo<1.6
 func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vector3,variant:int,landscape_rng:RandomNumberGenerator):
 	# A single designed public garden: path follows the physical ground,
 	# trees create an actual room, two restrained groups of shrubs, a bench
 	# face the walkway. Real geometry; not random duplicated street props.
 	var rot:=Basis(Vector3.UP,PI*.5 if variant%2==1 else 0.)
-	var path:=[Vector3(-5.65,0,-1.03),Vector3(-2.2,0,-.45),Vector3(1.6,0,.53),Vector3(5.65,0,1.10)]
+	var path:=[Vector3(-4.48,0,-.84),Vector3(-1.74,0,-.35),Vector3(1.28,0,.42),Vector3(4.48,0,.87)]
 	var world:=PackedVector3Array()
-	for pt in path:world.append(p+rot*pt)
-	for j in range(world.size()-1):walk_strip(roads,world[j],world[j+1],1.48,Color("#a8a495"))
-	paths.append(world)
+	for pt in path:
+		var w:Vector3=p+rot*pt;w.y=ground_at(w)+.115;world.append(w)
+	var samples:=PackedVector3Array()
+	for j in range(world.size()-1):
+		walk_strip(roads,world[j],world[j+1],1.48,Color("#a8a495"))
+		var steps:=maxi(1,ceili(world[j].distance_to(world[j+1])))
+		for k in steps:
+			var sample:=world[j].lerp(world[j+1],k/float(steps));sample.y=ground_at(sample)+.115;samples.append(sample)
+	samples.append(world[-1]);paths.append({"points":samples,"offset":.115,"kind":"garden"})
 	for j in 2:
-		var q:=p+rot*Vector3(-3.9+j*7.8,0,3.8 if j==0 else -3.4);q.y=ground_at(q)
+		var q:=p+rot*Vector3(-3.05+j*6.10,0,2.95 if j==0 else -2.72);q.y=ground_at(q)
 		var t:=1 if variant%3!=1 else 2
-		inst(groups,"tree_%d"%t,q,Vector3.ONE*landscape_rng.randf_range(1.12,1.54),landscape_rng.randf()*TAU)
+		inst(groups,"tree_%d"%t,q,Vector3.ONE*landscape_rng.randf_range(.94,1.24),landscape_rng.randf()*TAU)
 		for k in 4:
 			var a:=k*2.39+variant*.4;var v:=q+rot*Vector3(cos(a)*1.12,0,sin(a)*.72)
 			v.y=ground_at(v)
 			inst(groups,"shrub_%d"%(k%2),v,Vector3.ONE*landscape_rng.randf_range(.49,.82),landscape_rng.randf()*TAU)
 	for j in 2:
-		var q:=p+rot*Vector3(-2.2+j*4.4,0,2.1 if j==0 else -1.65);q.y=ground_at(q)
+		var q:=p+rot*Vector3(-1.60+j*3.2,0,1.85 if j==0 else -1.65);q.y=ground_at(q)
 		inst(groups,"streetprop_2",q,Vector3.ONE,rot.get_euler().y+(0. if j==0 else PI))
-		var bin:=q+rot*Vector3(1.6,0,0);bin.y=ground_at(bin)
+		var bin:=q+rot*Vector3(1.25,0,0);bin.y=ground_at(bin)
 		inst(groups,"streetprop_12",bin,Vector3.ONE,rot.get_euler().y)
 	# Short grass tucked in planted margins, never through the actual path.
 	for side in [-1,1]:
 		for j in 4:
-			var q:=p+rot*Vector3(-4.3+j*2.85,0,side*(3.25+.35*sin(j*2.48+variant)))
+			var q:=p+rot*Vector3(-3.45+j*2.30,0,side*(2.68+.30*sin(j*2.48+variant)))
 			q.y=ground_at(q)
 			inst(groups,"nature_sward_%d"%(j%2),q,Vector3(.68,.45,.68),landscape_rng.randf()*TAU)
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array):
@@ -882,15 +895,15 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			var made:=0
 			# Railway-side civic terraces and courtyard wedges. Keep within
 			# explicit lot, road, water and public station exclusions.
-			for iz in 9:
-				for ix in 9:
-					if made>=7:break
-					var p:=base+Vector3(10.+ix*13.4,0,10.+iz*13.4)
+			for iz in 11:
+				for ix in 11:
+					if made>=8:break
+					var p:=base+Vector3(9.+ix*11.,0,9.+iz*11.)
 					var pick:=nearest(p,refs);var t:=town_at(p);var variant:=posmod(ix*5+iz*7+key.x+key.y,6)
 					if pick[0]<25. or pick[0]>116. or t[0]<30. or t[0]>225. or park_rng.randf()>.72:continue
-					if not park_clear(p,14.4,14.4,tile_lots,refs):continue
+					if not park_clear(p,10.4,10.4,tile_lots,refs):continue
 					urban_garden(groups,roads,paths,p,variant,park_rng)
-					tile_lots.append(Rect2(Vector2(p.x-7.2,p.z-7.2),Vector2(14.4,14.4)));made+=1
+					tile_lots.append(Rect2(Vector2(p.x-5.2,p.z-5.2),Vector2(10.4,10.4)));made+=1
 
 	else:
 		# Hamlets are small clusters of house + enclosed cultivated garden,

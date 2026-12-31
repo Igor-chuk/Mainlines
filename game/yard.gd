@@ -21,6 +21,7 @@ var stage_instances:Dictionary={}
 var current_groups:Dictionary={}
 var route_road:=PackedFloat32Array()
 var route_ballast:=PackedFloat32Array()
+var route_public_walks:Array=[]
 
 var N:=32
 const RADIUS=5
@@ -42,6 +43,9 @@ var missed_visible:=0
 var loaded_count:=0
 var discarded:=0
 var longest_commit_us:=0
+var longest_job_us:=0
+var longest_job_name:=""
+var longest_voxel_us:=0
 var peak_queue:=0
 var peak_ready:=0
 var failures:=0
@@ -88,6 +92,7 @@ func boot():
 	Station.modern_concourse(true)
 	for j in 3:
 		for metro in [false,true]:Station.canopy_mesh(j,metro)
+		Station.canopy_caster(j)
 	var seen:Dictionary={}
 	for city in land.towns:
 		if seen.has(city.node):continue
@@ -176,10 +181,12 @@ func pump():
 		if not entry.ok:failures+=1
 		var data:PackedFloat32Array=entry.buffer
 		if audit_mode:audit_buffers[id]=data
+		var stage_timer:=Time.get_ticks_usec()
 		var m:=MultiMesh.new();m.transform_format=MultiMesh.TRANSFORM_3D;m.use_colors=true;m.mesh=voxel
 		m.instance_count=data.size()/16;m.buffer=data
 		var ins:=MultiMeshInstance3D.new();ins.multimesh=m;ins.name="Section_%02d"%id
 		ins.hide();add_child(ins)
+		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
 		var jobs:Array=[]
 		for key in ["land","water","roads","ballast"]:
 			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
@@ -190,7 +197,10 @@ func pump():
 			for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
-		_install_job(installing.node,installing.entry,installing.jobs[installing.index])
+		var job:Dictionary=installing.jobs[installing.index];var job_timer:=Time.get_ticks_usec()
+		_install_job(installing.node,installing.entry,job)
+		var job_us:=Time.get_ticks_usec()-job_timer
+		if job_us>longest_job_us:longest_job_us=job_us;longest_job_name=String(job.get("rawkey",job.get("key","?")))
 		installing.index+=1
 	var spent:=Time.get_ticks_usec()-timer
 	installing.peak_slice=maxi(installing.peak_slice,spent)
@@ -238,9 +248,11 @@ func _worker():
 		current_groups={}
 		route_road=PackedFloat32Array()
 		route_ballast=PackedFloat32Array()
+		route_public_walks=[]
 		land.vertex_cache.clear();land.micro_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
+		scenery.public_walks.append_array(route_public_walks)
 		scenery["ballast"]=Land.mesh_arrays(route_ballast)
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
@@ -253,7 +265,7 @@ func _worker():
 			scenery.groups[key].append_array(current_groups[key])
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
-		for key in ["land","water","roads","ballast"]:scenery.chunks[key]=split_surface(scenery[key])
+		for key in ["land","water","roads","ballast"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -267,14 +279,13 @@ func _worker():
 # the per-frame 2.1ms publication budget before the next timer check.
 # Triangle order and all attributes are preserved verbatim. Each small
 # actual draw also has a tighter AABB. The full audit array remains exact.
-static func split_surface(ar:Array)->Array:
+static func split_surface(ar:Array,cap:int=12288)->Array:
 	if ar.is_empty():return []
 	var count:int=ar[Mesh.ARRAY_VERTEX].size()
-	const CAP:=12288
-	if count<=CAP:return [ar]
+	if count<=cap:return [ar]
 	var result:Array=[]
-	for i in range(0,count,CAP):
-		var end:=mini(i+CAP,count)
+	for i in range(0,count,cap):
+		var end:=mini(i+cap,count)
 		var a:Array=[];a.resize(Mesh.ARRAY_MAX)
 		for index in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR]:
 			a[index]=ar[index].slice(i,end)
@@ -286,7 +297,7 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_")
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_")
 		var side:=32. if k=="stone_dense" or k.begins_with("nature_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
@@ -750,14 +761,19 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	# the town, continuous with the existing stair bottom. Keep every
 	# playable station doorway and gangway unchanged.
 	var plaza_color:=Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
+	var planted:bool=land.richer_land and map_id>=17 and not OS.get_cmdline_user_args().has("--native-legacy-gardens")
 	for n in range(-54,10,2):
 		for ix in range(13):
 			var x0:float=-31.60-ix*1.88;var x1:float=x0-1.88
 			var p:=Rail.pos(mark+n,x0,0.);var q:=Rail.pos(mark+n,x1,0.)
 			var u:=Rail.pos(mark+n+2.,x0,0.);var v:=Rail.pos(mark+n+2.,x1,0.)
 			if not land.river_hit((p+v)*.5).is_empty():continue
-			p.y=land.ground_at(p)+.18;q.y=land.ground_at(q)+.18;u.y=land.ground_at(u)+.18;v.y=land.ground_at(v)+.18
-			var c:=plaza_color.darkened(.014*((ix+n+54)%4))
+			# Four real planted islands in the authored forecourt, replacing
+			# their paving triangles, not laying coplanar green rectangles.
+			var bed:=planted and ix in [2,3,7,8] and ((n>=-48 and n<-36) or (n>=-8 and n<4))
+			var lift:=.245 if bed else .18
+			p.y=land.ground_at(p)+lift;q.y=land.ground_at(q)+lift;u.y=land.ground_at(u)+lift;v.y=land.ground_at(v)+lift
+			var c:=Color("#726f50").lightened(.025*sin(ix+n)) if bed else plaza_color.darkened(.014*((ix+n+54)%4))
 			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
 		# Distinct raised perimeter and street entry edge.
 		if n%8==0:
@@ -768,6 +784,37 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		var pp:=Rail.pos(mark+n,-43.1,0.);pp.y=land.ground_at(pp)+.195
 		Land.inst(current_groups,"streetprop_2",pp,Vector3.ONE,-ang)
 		Land.inst(current_groups,"treemid_1",pp+Vector3.UP*.45,Vector3.ONE*.84,-ang+n*.07)
+	if planted:
+		for n in [-42.,-2.]:
+			for x in [-37.24,-46.64]:
+				var root:=Rail.pos(mark+n,x,0.)
+				if not land.river_hit(root).is_empty():continue
+				# Real perimeter curb follows each terrain side.
+				for side in [-1,1]:
+					for j in 6:
+						var p:=Rail.pos(mark+n-6.+j*2.,x+side*1.88,0.);var q:=Rail.pos(mark+n-4.+j*2.,x+side*1.88,0.)
+						p.y=land.ground_at(p)+.25;q.y=land.ground_at(q)+.25
+						stripe(a,p,q,.14,.15,Color("#9b9d92"))
+					var p:=Rail.pos(mark+n+side*6.,x-1.88,0.);var q:=Rail.pos(mark+n+side*6.,x+1.88,0.)
+					p.y=land.ground_at(p)+.25;q.y=land.ground_at(q)+.25
+					stripe(a,p,q,.14,.15,Color("#9b9d92"))
+				for j in 2:
+					var p:=Rail.pos(mark+n-3.1+j*6.2,x,0.);p.y=land.ground_at(p)+.25
+					Land.inst(current_groups,"tree_%d"%(1+j),p,Vector3.ONE*(.93+j*.13),-ang+n*.07+j)
+				for j in 7:
+					var p:=Rail.pos(mark+n-5.+j*1.66,x+.70*sin(j*2.39),0.);p.y=land.ground_at(p)+.25
+					Land.inst(current_groups,"nature_sward_%d"%(j%2),p,Vector3(.65,.39,.65),-ang+j*.76)
+					if j%3==1:Land.inst(current_groups,"shrub_%d"%(j%2),p,Vector3.ONE*.65,j*.93)
+		# The corridor is already physically paved at .18m above ground,
+		# outside planted beds, lamps and bench positions. Publish it for
+		# the same bounded civilian animation pool, no gameplay collision.
+		var plaza_path:=PackedVector3Array()
+		for n in range(-47,4):
+			var v:=Rail.pos(mark+n,-41.0,0.);v.y=land.ground_at(v)+.185;plaza_path.append(v)
+		var clear:=true
+		for v in plaza_path:
+			if not land.river_hit(v).is_empty():clear=false
+		if clear:route_public_walks.append({"points":plaza_path,"offset":.185,"kind":"plaza"})
 	# Vehicle lay-by at station exterior: paved surface, bays, shelter,
 	# and static civilian transport props. Not part of train operations.
 	for n in range(13,42,3):
@@ -821,6 +868,16 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if model_key.begins_with("canopy_") and land.richer_land and not OS.get_cmdline_user_args().has("--native-legacy-canopy-shadow"):
+		# Visible real shell receives the scene lighting; a lower opaque
+		# geometric proxy still casts its physical canopy shadow, avoiding
+		# self-shadow acne on the detailed upper folded sheet.
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shell:=MultiMesh.new();shell.transform_format=MultiMesh.TRANSFORM_3D;shell.use_colors=true
+		shell.mesh=Station.canopy_caster(model_key.get_slice("_",1).to_int());shell.instance_count=buf.size()/16;shell.buffer=buf
+		var caster:=MultiMeshInstance3D.new();caster.name=key+"_shadow_only";caster.multimesh=shell
+		caster.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY;parent.add_child(caster)
+		installing.instance_total+=shell.instance_count
 	var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
 	if single:
 		n.lod_bias=.70 if rawkey.begins_with("tree") else .85

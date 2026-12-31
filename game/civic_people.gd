@@ -66,10 +66,11 @@ func update(dt:float,a):
 func update_gardens(a):
 	var candidates:Array=[]
 	for paths in a.yard.public_walks.values():
-		for path in paths:
+		for row in paths:
+			var path:PackedVector3Array=row.points
 			if path.size()<2:continue
 			var d:float=a.cam.global_position.distance_squared_to(path[path.size()/2])
-			if d<105.*105.:candidates.append({"path":path,"d":d})
+			if d<105.*105.:candidates.append({"path":path,"d":d,"offset":row.offset})
 	candidates.sort_custom(func(x,y):return x.d<y.d)
 	var n:=mini(CAP,candidates.size())
 	var clock:=Rail.q(20)/60.0
@@ -90,6 +91,7 @@ func update_gardens(a):
 			if s<=l or j==path.size()-2:
 				dir=(path[j+1]-path[j]).normalized()*sign_;pos=path[j].lerp(path[j+1],clampf(s/l,0.,1.));break
 			s-=l
-		pos.y=a.yard.land.ground_at(pos)+.115
+		# The immutable worker path follows the exact ground at <=1m
+		# intervals. No main-thread terrain cache queries for this new pool.
 		h.transform=Transform3D(Basis.looking_at(dir,Vector3.UP).scaled_local(Vector3.ONE*(.93+.055*absf(seed))),pos)
 		h.set_pose("walk",(clock*speed+seed)*TAU/.98);h.show()

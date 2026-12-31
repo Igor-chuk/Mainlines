@@ -719,7 +719,7 @@ static func sward(variant:int)->ArrayMesh:
 				b.tri(c-side*sz,c+Vector3.UP*.021,c+side*sz,dry.darkened(.06))
 				b.tri(c-bend*sz,c+Vector3.UP*.021,c+bend*sz,dry.darkened(.11))
 	var mat:=StandardMaterial3D.new();mat.vertex_color_use_as_albedo=true;mat.vertex_color_is_srgb=true;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	mat.roughness=.88;mat.metallic_specular=.22;mat.backlight_enabled=true;mat.backlight=Color(.10,.19,.055)
+	mat.roughness=.88;mat.metallic_specular=.22;mat.backlight_enabled=true;mat.backlight=Color(.034,.074,.019)
 	var m0:=b.finalize(key);var imp:=ImporterMesh.new()
 	imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,m0.surface_get_arrays(0),[],{},mat,key)
 	imp.generate_lods(22.,44.,[])

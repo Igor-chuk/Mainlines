@@ -15,7 +15,10 @@
     ],
     "file": "leafy_meadow_albedo.webp",
     "sha256": "c2a16149b05e0d2bacc13c15d67e2e59d832d6a78dddce521b39890fdfd4b4d4",
-    "source_width_m": 2.0
+    "source_width_m": 2.0,
+    "reused_existing_file": "ground_albedo.webp",
+    "reused_sha256": "a5ef24a1ba65b30fd18769f757a2acd17d3eb9a4f275613ba7ba93ccb7d306f8",
+    "note": "same earlier CC0 source already attributed in TSW3_SLICE_TEXTURE_SOURCES.json; no duplicate delivered"
   },
   {
     "asset": "leafy_grass",
@@ -33,7 +36,10 @@
     ],
     "file": "leafy_meadow_normal.webp",
     "sha256": "0dfe74fb61e18ab2b11da1ee278bb8c4ef6b486de8e6d44ecb587de34bc66c12",
-    "source_width_m": 2.0
+    "source_width_m": 2.0,
+    "reused_existing_file": "ground_normal.webp",
+    "reused_sha256": "0dfe74fb61e18ab2b11da1ee278bb8c4ef6b486de8e6d44ecb587de34bc66c12",
+    "note": "same earlier CC0 source already attributed in TSW3_SLICE_TEXTURE_SOURCES.json; no duplicate delivered"
   },
   {
     "asset": "leafy_grass",
@@ -51,6 +57,9 @@
     ],
     "file": "leafy_meadow_arm.webp",
     "sha256": "b623ea3806d28007e42247cbe77fb216cf79e4d2fc43327b50c7d409c84ccb89",
-    "source_width_m": 2.0
+    "source_width_m": 2.0,
+    "reused_existing_file": "ground_arm.webp",
+    "reused_sha256": "b623ea3806d28007e42247cbe77fb216cf79e4d2fc43327b50c7d409c84ccb89",
+    "note": "same earlier CC0 source already attributed in TSW3_SLICE_TEXTURE_SOURCES.json; no duplicate delivered"
   }
 ]
