@@ -1,0 +1,1029 @@
+{
+  "candidate": "0.5.10-tsw3-iter7",
+  "actual_runtime_sha256": "96741a168a24f4eb7b9a94e84c22783c6c6ead854f9687be25b88062f064533a",
+  "unchanged_native_core_sha256": "6335c7943f362b90e466ee7d57b147250bcd56e6bac67315ee91810a1172d0aa",
+  "native_python_test_suite": {
+    "checks": 43,
+    "status": "OK"
+  },
+  "source_visual_checkpoint_remote": "959b5e51ac829fe845e06af3d7a0736773921471c9af7fa32fb0c7c28e1cb965",
+  "actual_headless_results": {
+    "iter7-qa/civic6.log": [
+      {
+        "name": "MAINLINES_PANEL_SECTION",
+        "result": {
+          "bay_segments": 390,
+          "entrances": 1,
+          "family": "P44T-inspired",
+          "floors": 14,
+          "glazed_apertures": 669,
+          "loggias": 130,
+          "open_balconies": 0,
+          "panel_cells": 280,
+          "triangles": 58604
+        }
+      },
+      {
+        "name": "MAINLINES_PANEL_SECTION",
+        "result": {
+          "bay_segments": 0,
+          "entrances": 1,
+          "family": "II49-inspired",
+          "floors": 9,
+          "glazed_apertures": 278,
+          "loggias": 48,
+          "open_balconies": 21,
+          "panel_cells": 216,
+          "triangles": 35756
+        }
+      },
+      {
+        "name": "MAINLINES_PANEL_SECTION",
+        "result": {
+          "bay_segments": 450,
+          "entrances": 1,
+          "family": "P44T-inspired",
+          "floors": 16,
+          "glazed_apertures": 769,
+          "loggias": 150,
+          "open_balconies": 0,
+          "panel_cells": 320,
+          "triangles": 67160
+        }
+      },
+      {
+        "name": "MAINLINES_SLICE_RESOURCES",
+        "result": {
+          "checks": 209,
+          "failed": [],
+          "gpu_shader_compilation_verified": false,
+          "mode": "headless",
+          "scene_modes": {
+            "0": 18,
+            "1": 18,
+            "2": 29,
+            "3": 62,
+            "4": 1168,
+            "5": 36,
+            "6": 162,
+            "7": 2,
+            "9": 45,
+            "10": 506,
+            "14": 36,
+            "16": 8,
+            "17": 21,
+            "18": 2,
+            "actual_canopy_sections": 56,
+            "actual_driver_screen_samples_clear": 12,
+            "actual_support_corners": 8992,
+            "apron_min_height_m": -0.0177170574769487,
+            "apron_samples": 2849,
+            "apron_sunken_samples": 0,
+            "apron_toe_checks": 933,
+            "apron_toe_max_error_m": 4.75648674468088e-07,
+            "apron_triangles": 16484,
+            "bark_bad": 0,
+            "bark_source_triangles": 43769,
+            "bark_split_batches": 926,
+            "bark_split_instances": 5750,
+            "canopy_near_fold_batches": 18,
+            "canopy_shadow_proxy_batches": 0,
+            "civic_grove_instances": 200,
+            "clear_cab_screen_centers": 4,
+            "coarse_stone_batches": 413,
+            "coarse_stone_instances": 2484,
+            "coarse_stone_mesh_bad": 0,
+            "coarse_stone_variants": {
+              "0": {
+                "nominal_area_m2": 4.30074404172175,
+                "stones": 644,
+                "triangles": 9057,
+                "variant": 0
+              },
+              "1": {
+                "nominal_area_m2": 4.22866408662203,
+                "stones": 630,
+                "triangles": 8826,
+                "variant": 1
+              },
+              "2": {
+                "nominal_area_m2": 4.25040930252457,
+                "stones": 637,
+                "triangles": 8844,
+                "variant": 2
+              }
+            },
+            "fine_relief_sample_triangles": 623,
+            "flank_bad": 0,
+            "flank_clearance_samples": 41,
+            "flank_tree_instances": 41,
+            "foliage_batches": 1375,
+            "garden_connectors": 21,
+            "garden_connectors_clear": 21,
+            "grove_bad": 0,
+            "grove_clearance_samples": 200,
+            "interior_lights": 20,
+            "opaque_wood_triangles": 11845,
+            "panel_source_triangles": 161520,
+            "peak_job_ms": 66.531,
+            "peak_job_name": "land",
+            "peak_publish_ms": 68.089,
+            "peak_voxel_ms": 0.738,
+            "peak_worker_ms": 716.512,
+            "penetrating_support_corners": 0,
+            "physical_plaza_paths": 2,
+            "public_garden_clear": 25,
+            "public_garden_paths": 25,
+            "real_lawn_instances": 0,
+            "regional_panel_batches": 61,
+            "regional_panel_instances": 280,
+            "roof_max_penetration_m": -0.155204707527219,
+            "roof_worst_corner": {
+              "center": "(1.620789, 4.80595, -3.509766)",
+              "corner": "(1.648219, 4.972171, -3.009354)",
+              "shape": 1,
+              "size": "(0.055, 0.065, 1.05258)"
+            },
+            "single_city_lod_batches": 161,
+            "single_tree_lods": 926,
+            "source_arch_batches": 160,
+            "source_arch_families": 9,
+            "source_meadows": 706,
+            "source_nature_bad_clearance": 0,
+            "source_nature_clearance_samples": 764,
+            "source_nature_instances": 1362,
+            "source_window_recesses": 259198,
+            "sward_batches": 438,
+            "sward_instances": 3959,
+            "terrain_barycentric_samples": 1731,
+            "terrain_max_height_error_m": 6.08743341690143e-05,
+            "terrain_triangles": 118750,
+            "verge_bad": 0,
+            "verge_instances": 5420,
+            "verge_samples": 4092,
+            "vertical_access_bad": 0,
+            "vertical_access_paths": 36,
+            "vertical_access_samples": 108,
+            "vertical_bed_bad": 0,
+            "vertical_bed_meshes": 2,
+            "vertical_bed_plants": 376,
+            "vertical_bed_triangles": 192,
+            "vertical_civic_bad": 0,
+            "vertical_civic_instances": 36,
+            "vertical_civic_kinds": {
+              "exercise": 12,
+              "pergola": 12,
+              "ring_shelter": 12
+            },
+            "vertical_civic_path_bad": 0,
+            "vertical_civic_path_samples": 108,
+            "vertical_civic_paths": 12,
+            "vertical_decks": {
+              "civic7_deck": 2,
+              "civic7_deck_link": 2,
+              "civic7_station_steps": 2
+            },
+            "vertical_glass_instances": 2,
+            "vertical_glass_triangles": 692,
+            "vertical_hall_instances": 2,
+            "vertical_hall_lamps": 8,
+            "vertical_hall_materials_ok": true,
+            "vertical_hall_meta": {
+              "drawn_hull_surfaces": 5,
+              "glazing_panes": 173,
+              "height": 9.4084,
+              "open_portals": 2,
+              "playable_floor": 1.47,
+              "roof_extent": -5.76,
+              "separate_glazing": true,
+              "side_bays": 38,
+              "style": "Kuntsevskaya-inspired original fictional public hall",
+              "surfaces": 6
+            },
+            "vertical_hall_path_bad": 0,
+            "vertical_hall_path_samples": 124,
+            "vertical_hall_paths": 4,
+            "vertical_hall_signs": 2,
+            "vertical_portal_blocked": 0,
+            "vertical_portal_rays": 80
+          }
+        }
+      }
+    ],
+    "iter7-regression/belorusskaya.log": [
+      {
+        "name": "MAINLINES_MCD",
+        "result": {
+          "checks": 3,
+          "failures": [],
+          "mode": "headless",
+          "place": "Белорусская"
+        }
+      }
+    ],
+    "iter7-regression/duty.log": [
+      {
+        "name": "MAINLINES_DUTY",
+        "result": {
+          "arrivals": 22,
+          "distance_m": 2725.126,
+          "failed": [],
+          "passed": 18,
+          "passengers_generated": 174,
+          "snap_bytes": 1744,
+          "tick": 16621
+        }
+      }
+    ],
+    "iter7-regression/entry.log": [
+      {
+        "name": "MAINLINES_PROFILE",
+        "result": {
+          "adapter": "",
+          "display": "headless",
+          "driver": "vulkan",
+          "focus_not_resident_frames": 0,
+          "gauge_mm": 1520,
+          "kernel_ticks": 20,
+          "max_commit_us": 4460,
+          "max_worker_us": 413807,
+          "mean_fps": 122.354880671793,
+          "one_percent_low_fps": 109.158388822181,
+          "over_100ms": 0,
+          "overflow": false,
+          "p100_ms": 9.161,
+          "p50_ms": 8.3,
+          "p95_ms": 9.04,
+          "p99_ms": 9.161,
+          "peak_ready": 1,
+          "peak_requests": 11,
+          "resolution": "(1440.0, 1440.0)",
+          "route_blocks": 32,
+          "route_id": 0,
+          "route_name": "Северное кольцо",
+          "samples": 38,
+          "sandbox": 0,
+          "sectors": 1,
+          "version": "0.5.10-tsw3-iter7",
+          "visible_commits": 16,
+          "window_px": "(0, 0)",
+          "world_m": 0.0
+        }
+      },
+      {
+        "name": "MAINLINES_INTEGRATION",
+        "result": {
+          "failed": [],
+          "live_sectors": 11,
+          "passed": 39,
+          "renderer": "headless",
+          "sector_instances": 22868,
+          "workers": 1
+        }
+      }
+    ],
+    "iter7-regression/geometry-exact.log": [
+      {
+        "name": "MAINLINES_GEOMETRY_QUALITY",
+        "result": {
+          "checks": 187,
+          "failures": [],
+          "metrics": {
+            "actual_curved_grass_blades": 120,
+            "actual_curved_sward_0": 887,
+            "actual_curved_sward_1": 887,
+            "actual_curved_sward_2": 887,
+            "actual_separate_concourse_glazing": 96,
+            "actual_shadow_only_canopy_0": 40,
+            "actual_shadow_only_canopy_1": 40,
+            "actual_shadow_only_canopy_2": 40,
+            "ballast": 390,
+            "car_0": 3879,
+            "car_1": 3804,
+            "car_2": 3510,
+            "car_3": 5063,
+            "car_low_0": 819,
+            "car_low_1": 814,
+            "car_low_2": 780,
+            "car_low_3": 613,
+            "cc0_skinned_person_0": 25168,
+            "cc0_skinned_person_1": 24684,
+            "cc0_skinned_person_2": 25410,
+            "cc0_skinned_person_3": 27312,
+            "cc0_skinned_person_4": 25168,
+            "cc0_skinned_person_5": 34234,
+            "clear_side_portals": 8,
+            "concourse_clear_portal_rays": 20,
+            "grass": 471,
+            "human_scale_streetprop_12": 992,
+            "human_scale_streetprop_13": 3712,
+            "human_scale_streetprop_14": 512,
+            "human_scale_streetprop_15": 184,
+            "human_scale_streetprop_16": 588,
+            "iv_head_glass": 5011,
+            "iv_head_interior": 116140,
+            "iv_head_mesh": 22612,
+            "iv_middle_glass": 576,
+            "iv_middle_interior": 144792,
+            "iv_middle_mesh": 10974,
+            "modern_angular_concourse": 9352,
+            "moscow_residential_0": 22132,
+            "moscow_residential_1": 40072,
+            "moscow_residential_2": 35028,
+            "moscow_residential_3": 49510,
+            "moscow_residential_4": 37032,
+            "moscow_residential_5": 23056,
+            "nose_grille_hits": 2,
+            "nose_rays": 45,
+            "nose_unexpected_hits": 0,
+            "panorama_coverage": 18,
+            "paver": 420,
+            "person_0": {
+              "blend_vertices": 7950,
+              "lod": [
+                12584,
+                6292,
+                3146,
+                1572,
+                786,
+                376
+              ],
+              "triangles": 25168
+            },
+            "person_1": {
+              "blend_vertices": 8760,
+              "lod": [
+                12342,
+                6170,
+                3084,
+                1542,
+                576,
+                64
+              ],
+              "triangles": 24684
+            },
+            "person_2": {
+              "blend_vertices": 8296,
+              "lod": [
+                12704,
+                6352,
+                3176,
+                1588,
+                674,
+                280
+              ],
+              "triangles": 25410
+            },
+            "person_3": {
+              "blend_vertices": 10142,
+              "lod": [
+                13652,
+                6826,
+                3412,
+                1706,
+                580,
+                268
+              ],
+              "triangles": 27312
+            },
+            "person_4": {
+              "blend_vertices": 7950,
+              "lod": [
+                12584,
+                6292,
+                3146,
+                1572,
+                786,
+                376
+              ],
+              "triangles": 25168
+            },
+            "person_5": {
+              "blend_vertices": 11329,
+              "lod": [
+                17116,
+                8558,
+                4278,
+                2120,
+                1060,
+                382
+              ],
+              "triangles": 34234
+            },
+            "quarter_14_0_high": 59592,
+            "quarter_14_0_low": 4888,
+            "quarter_14_1_high": 58008,
+            "quarter_14_1_low": 4528,
+            "quarter_14_2_high": 60776,
+            "quarter_14_2_low": 4784,
+            "quarter_16_0_high": 66948,
+            "quarter_16_0_low": 6332,
+            "quarter_16_1_high": 65052,
+            "quarter_16_1_low": 5924,
+            "quarter_16_2_high": 68132,
+            "quarter_16_2_low": 6228,
+            "quarter_1_0_high": 59592,
+            "quarter_1_0_low": 4888,
+            "quarter_1_1_high": 58008,
+            "quarter_1_1_low": 4528,
+            "quarter_1_2_high": 60776,
+            "quarter_1_2_low": 4784,
+            "quarter_22_0_high": 52232,
+            "quarter_22_0_low": 7176,
+            "quarter_22_1_high": 51160,
+            "quarter_22_1_low": 7280,
+            "quarter_22_2_high": 52424,
+            "quarter_22_2_low": 7072,
+            "quarter_4_0_high": 67444,
+            "quarter_4_0_low": 6332,
+            "quarter_4_1_high": 64684,
+            "quarter_4_1_low": 5844,
+            "quarter_4_2_high": 68076,
+            "quarter_4_2_low": 6196,
+            "quarter_9_0_high": 52232,
+            "quarter_9_0_low": 7176,
+            "quarter_9_1_high": 51160,
+            "quarter_9_1_low": 7280,
+            "quarter_9_2_high": 52424,
+            "quarter_9_2_low": 7072,
+            "real_close_roof_folds_0": 72,
+            "real_close_roof_folds_1": 72,
+            "real_close_roof_folds_2": 72,
+            "roof_shadow_rays_0": 85,
+            "roof_shadow_rays_1": 85,
+            "roof_shadow_rays_2": 85,
+            "roof_top_rays_0": 85,
+            "roof_top_rays_1": 85,
+            "roof_top_rays_2": 85,
+            "sculpted_ballast_stones": 4800,
+            "sectional_metal_canopy_0": 320,
+            "sectional_metal_canopy_1": 320,
+            "sectional_metal_canopy_2": 320,
+            "sleeper": 60,
+            "station_0": 8448,
+            "station_1": 23730,
+            "station_2": 23910,
+            "station_3": 10908,
+            "station_6": 15072,
+            "station_7": 25948,
+            "station_8": 28922,
+            "station_9": 11856,
+            "tactile": 444,
+            "tree_far_0": 367,
+            "tree_far_1": 450,
+            "tree_far_2": 590,
+            "tree_far_3": 425,
+            "tree_high_0": 7010,
+            "tree_high_1": 7334,
+            "tree_high_2": 10295,
+            "tree_high_3": 7201,
+            "tree_mid_0": 2618,
+            "tree_mid_1": 3006,
+            "tree_mid_2": 3824,
+            "tree_mid_3": 2481,
+            "tverskaya_square": 100928
+          },
+          "mode": "headless"
+        }
+      }
+    ],
+    "iter7-regression/geometry.log": [
+      {
+        "name": "MAINLINES_ENVIRONMENT",
+        "result": {
+          "checks": 24,
+          "coastal_basins": 0,
+          "district_reports": [
+            {
+              "bad_city_lots": 0,
+              "instance_mesh_batches": 1369,
+              "landmark_instances": 0,
+              "max_landmark_top_m": 0.0,
+              "node": 17,
+              "quarter_instances": 51,
+              "quarter_invalid_corners": 0,
+              "range_selected_triangle_upper_bound_no_frustum": 15612173,
+              "resident_tiles": 105,
+              "scenic_bridge_instances": 0,
+              "styles": [
+                1
+              ],
+              "submitted_instance_triangle_upper_bound_no_frustum": 27762962,
+              "town_instances": 186,
+              "visible_district_landmarks": 0,
+              "woodland_instances": 20798
+            },
+            {
+              "bad_city_lots": 0,
+              "instance_mesh_batches": 1314,
+              "landmark_instances": 0,
+              "max_landmark_top_m": 0.0,
+              "node": 17,
+              "quarter_instances": 46,
+              "quarter_invalid_corners": 0,
+              "range_selected_triangle_upper_bound_no_frustum": 15033808,
+              "resident_tiles": 90,
+              "scenic_bridge_instances": 0,
+              "styles": [
+                1
+              ],
+              "submitted_instance_triangle_upper_bound_no_frustum": 27617377,
+              "town_instances": 136,
+              "visible_district_landmarks": 0,
+              "woodland_instances": 19287
+            },
+            {
+              "bad_city_lots": 0,
+              "instance_mesh_batches": 1164,
+              "landmark_instances": 0,
+              "max_landmark_top_m": 0.0,
+              "node": 17,
+              "quarter_instances": 45,
+              "quarter_invalid_corners": 0,
+              "range_selected_triangle_upper_bound_no_frustum": 15277127,
+              "resident_tiles": 92,
+              "scenic_bridge_instances": 0,
+              "styles": [
+                1
+              ],
+              "submitted_instance_triangle_upper_bound_no_frustum": 25857837,
+              "town_instances": 114,
+              "visible_district_landmarks": 0,
+              "woodland_instances": 22286
+            }
+          ],
+          "failed": [],
+          "families": [
+            0,
+            1,
+            2
+          ],
+          "id": 0,
+          "landmark_plan_count": 0,
+          "loaded_sectors": 29,
+          "lower_level_m": -3.21,
+          "max_border_gap_m": 1.77635683940025e-15,
+          "max_commit_ms": 6.559,
+          "max_worker_ms": 501.593,
+          "mode": "headless",
+          "p95_commit_ms": 5.032,
+          "p95_worker_ms": 410.989,
+          "peak_live_instances_lod_included": 87209,
+          "rivers": 1,
+          "stations": 3,
+          "terrain_border_samples": 1731,
+          "tile_builds": 263,
+          "upper_level_m": 8.97,
+          "world_tiles": 307
+        }
+      }
+    ],
+    "iter7-regression/kuntsevo.log": [
+      {
+        "name": "MAINLINES_MCD",
+        "result": {
+          "checks": 3,
+          "failures": [],
+          "mode": "headless",
+          "place": "Кунцевская"
+        }
+      }
+    ],
+    "iter7-regression/land.log": [
+      {
+        "name": "MAINLINES_PANEL_SECTION",
+        "result": {
+          "bay_segments": 390,
+          "entrances": 1,
+          "family": "P44T-inspired",
+          "floors": 14,
+          "glazed_apertures": 669,
+          "loggias": 130,
+          "open_balconies": 0,
+          "panel_cells": 280,
+          "triangles": 58604
+        }
+      },
+      {
+        "name": "MAINLINES_PANEL_SECTION",
+        "result": {
+          "bay_segments": 450,
+          "entrances": 1,
+          "family": "P44T-inspired",
+          "floors": 16,
+          "glazed_apertures": 769,
+          "loggias": 150,
+          "open_balconies": 0,
+          "panel_cells": 320,
+          "triangles": 67160
+        }
+      },
+      {
+        "name": "MAINLINES_PANEL_SECTION",
+        "result": {
+          "bay_segments": 0,
+          "entrances": 1,
+          "family": "II49-inspired",
+          "floors": 9,
+          "glazed_apertures": 278,
+          "loggias": 48,
+          "open_balconies": 21,
+          "panel_cells": 216,
+          "triangles": 35756
+        }
+      },
+      {
+        "name": "MAINLINES_SLICE_RESOURCES",
+        "result": {
+          "checks": 186,
+          "failed": [],
+          "gpu_shader_compilation_verified": false,
+          "mode": "headless",
+          "scene_modes": {
+            "0": 18,
+            "1": 18,
+            "2": 30,
+            "3": 36,
+            "4": 416,
+            "7": 4,
+            "9": 43,
+            "10": 467,
+            "13": 2,
+            "14": 48,
+            "apron_min_height_m": -0.00130276692503983,
+            "apron_samples": 2767,
+            "apron_sunken_samples": 0,
+            "apron_toe_checks": 672,
+            "apron_toe_max_error_m": 4.64804711809708e-07,
+            "apron_triangles": 19404,
+            "bark_bad": 0,
+            "bark_source_triangles": 43769,
+            "bark_split_batches": 532,
+            "bark_split_instances": 4489,
+            "canopy_near_fold_batches": 24,
+            "canopy_shadow_proxy_batches": 0,
+            "civic_grove_instances": 92,
+            "coarse_stone_batches": 381,
+            "coarse_stone_instances": 2682,
+            "coarse_stone_mesh_bad": 0,
+            "coarse_stone_variants": {
+              "0": {
+                "nominal_area_m2": 4.30074404172175,
+                "stones": 644,
+                "triangles": 9057,
+                "variant": 0
+              },
+              "1": {
+                "nominal_area_m2": 4.22866408662203,
+                "stones": 630,
+                "triangles": 8826,
+                "variant": 1
+              },
+              "2": {
+                "nominal_area_m2": 4.25040930252457,
+                "stones": 637,
+                "triangles": 8844,
+                "variant": 2
+              }
+            },
+            "fine_relief_sample_triangles": 822,
+            "foliage_batches": 1056,
+            "grove_bad": 0,
+            "grove_clearance_samples": 92,
+            "opaque_wood_triangles": 11845,
+            "peak_job_ms": 75.87,
+            "peak_job_name": "land",
+            "peak_publish_ms": 77.34,
+            "peak_voxel_ms": 4.472,
+            "peak_worker_ms": 1234.734,
+            "real_lawn_instances": 3200,
+            "single_city_lod_batches": 106,
+            "single_tree_lods": 532,
+            "source_arch_batches": 101,
+            "source_arch_families": 9,
+            "source_meadows": 2885,
+            "source_nature_bad_clearance": 0,
+            "source_nature_clearance_samples": 5828,
+            "source_nature_instances": 5706,
+            "source_window_recesses": 73188,
+            "sward_batches": 409,
+            "sward_instances": 9363,
+            "terrain_barycentric_samples": 1735,
+            "terrain_max_height_error_m": 3.01240482776244e-05,
+            "terrain_triangles": 150146,
+            "verge_bad": 0,
+            "verge_instances": 6470,
+            "verge_samples": 4699
+          }
+        }
+      }
+    ],
+    "iter7-regression/live.log": [
+      {
+        "name": "MAINLINES_LIVE",
+        "result": {
+          "checks": 18,
+          "deliveries": 1,
+          "distance_m": 7376.668,
+          "engine": "FreeCager headless",
+          "failed": [],
+          "grip_range": [
+            530,
+            852
+          ],
+          "incidents": 4,
+          "mass_empty": 330000,
+          "mass_loaded": 556400,
+          "mass_midload": 403826,
+          "time_s": 899.866666666667,
+          "weather_changes": 4,
+          "weather_types": [
+            2,
+            0,
+            1
+          ]
+        }
+      }
+    ],
+    "iter7-regression/mcd.log": [
+      {
+        "name": "MAINLINES_MCD",
+        "result": {
+          "checks": 4,
+          "failures": [],
+          "mode": "headless",
+          "transfer": {
+            "line": 4,
+            "minute": 470,
+            "node": 22,
+            "origin_checks": 19
+          }
+        }
+      }
+    ],
+    "iter7-regression/motion.log": [
+      {
+        "name": "MAINLINES_MOTION",
+        "result": {
+          "checks": 30,
+          "door": {
+            "full_leaf_slide_m": 0.730000019073486,
+            "partial_travel_m": 0.371758937835693,
+            "plug_m": 0.118999966621399
+          },
+          "engine": "4.7.2-stable (custom_build)",
+          "failed": [],
+          "mode": "headless",
+          "passengers": {
+            "boarded_native": 26,
+            "drawn_seats": 10,
+            "visual_crossings_finished": 15,
+            "visual_crossings_started": 15
+          },
+          "running": {
+            "body_roll_deg": 0.140833026043156,
+            "max_drawbar_endpoint_error_m": 0.000122070545330644,
+            "measured_step_m": 0.0539999999999994,
+            "yaw_deg": 1.17169461956677
+          }
+        }
+      }
+    ],
+    "iter7-regression/odintsovo.log": [
+      {
+        "name": "MAINLINES_MCD",
+        "result": {
+          "checks": 3,
+          "failures": [],
+          "mode": "headless",
+          "place": "Одинцово"
+        }
+      }
+    ],
+    "iter7-regression/switch.log": [
+      {
+        "name": "MAINLINES_SWITCH",
+        "result": {
+          "failed": [],
+          "passed": 2
+        }
+      }
+    ],
+    "iter7-regression/tour.log": [
+      {
+        "name": "MAINLINES_TOUR",
+        "result": {
+          "distance_m": 12933.433,
+          "focus_not_resident_frames": 0,
+          "loaded": 103,
+          "max_commit_ms": 15.239,
+          "max_worker_ms": 575.114,
+          "missed": 0,
+          "mode": "headless non-GPU",
+          "overlaps": 0,
+          "peak_live_instances_lod_included": 91940,
+          "queue_hi": 11,
+          "ready_hi": 1,
+          "scheduled_stops": 8,
+          "sector_errors": 0,
+          "sim_s": 1500.0,
+          "tile_builds": 986,
+          "visited": 32,
+          "wall_s": 68.7554
+        }
+      }
+    ],
+    "iter7-regression/workshop/create.log": [
+      {
+        "name": "MAINLINES_WORKSHOP_TRIP",
+        "result": {
+          "actual_m": 8243.862,
+          "checks": 15,
+          "failed": [],
+          "loaded": 46,
+          "map": 9,
+          "oneway_m": 8244.549,
+          "seconds": 453.0,
+          "town": "Екатеринбург"
+        }
+      }
+    ],
+    "iter7-regression/workshop/reopen-correct-slot.log": [
+      {
+        "name": "MAINLINES_WORKSHOP_REOPEN",
+        "result": {
+          "checks": 2,
+          "failed": [],
+          "map": 9,
+          "town": "Екатеринбург"
+        }
+      }
+    ],
+    "iter7-regression/workshop/reopen.log": [
+      {
+        "name": "MAINLINES_WORKSHOP_REOPEN",
+        "result": {
+          "checks": 0,
+          "failed": [
+            "fresh process sees saved authored route",
+            "saved alighted passenger in authored terminal"
+          ],
+          "map": 0,
+          "town": "Северная"
+        }
+      }
+    ],
+    "iter7-regression/coop/client.log": [
+      {
+        "name": "MAINLINES_ROOM_CLIENT",
+        "result": {
+          "ai_mm": 10232,
+          "failed": [],
+          "guest_mm": 113091,
+          "passed": 9,
+          "snapshots": 159
+        }
+      }
+    ],
+    "iter7-regression/coop/host.log": [
+      {
+        "name": "MAINLINES_ROOM_HOST",
+        "result": {
+          "ai_mm": 10011,
+          "commands": 9,
+          "failed": [],
+          "guest_mm": 112355,
+          "passed": 6,
+          "snapshots": 159
+        }
+      }
+    ]
+  },
+  "exit_status": {
+    "native-suite": "0",
+    "entry": "0",
+    "land": "0",
+    "motion": "0",
+    "live": "0",
+    "geometry": "0",
+    "duty": "0",
+    "switch": "0",
+    "mcd": "0",
+    "kuntsevo": "0",
+    "geometry-exact": "0",
+    "odintsovo": "0",
+    "belorusskaya": "0",
+    "tour": "0",
+    "workshop-create": "0",
+    "workshop-reopen": "34",
+    "coop-host": "0",
+    "coop-client": "0",
+    "workshop-reopen-correct-slot": "0"
+  },
+  "notes": [
+    "The preliminary civic2 parse failure was corrected; civic3 was an incorrect invocation missing the engine/user argument separator and was stopped, not a D1 test.",
+    "Workshop reopen attempt without --atlas=9 failed because it opened the ordinary slot 0, not the saved custom slot; the exact same saved data in explicit correct slot 9 passes 2/2. Both recorded.",
+    "Native actual Mobile and Forward+ software viewport diagnostic is not an Arc A770 frame rate test; if cleanup stalls after actual PNG/manifest save, test-only process is terminated after 10s; status distinguishes it. Native snapshot was copied immediately before the cosmetic version string bump; actual rendered source game code except BLOCK string matches checkpoint C.",
+    "Render software adapter llvmpipe LLVM 19.1.7, Vulkan 1.4.305. User target remains stable 60 FPS at 1440p on real Intel Arc A770. No equivalence to TSW3 claimed."
+  ],
+  "native_screenshots": {
+    "hall-legacy": {
+      "manifest_station": "Кунцевская",
+      "manifest_route_id": 17,
+      "source": "actual FreeCager viewport",
+      "snapshot_version_string": "0.5.9-tsw3-iter6",
+      "frames": {
+        "station_axis_eye.png": {
+          "sha256": "acfec6eadb25241c6dd42238c6226085ac295977cdd4e08bd6ab61402dde2a50",
+          "bytes": 783083
+        }
+      },
+      "manifest_sha256": "8aa4bf372ba61e7ab8d6a89d2d65f3a4f254cd5c8423dbb20693ee5a03d9a27e"
+    },
+    "hall-mobile": {
+      "manifest_station": "Кунцевская",
+      "manifest_route_id": 17,
+      "source": "actual FreeCager viewport",
+      "snapshot_version_string": "0.5.9-tsw3-iter6",
+      "frames": {
+        "station_hall_eye.png": {
+          "sha256": "78e02c67c1bcccaf455691cfcae2aa79551c034d7693a7795fecde08eff61169",
+          "bytes": 881128
+        },
+        "station_axis_eye.png": {
+          "sha256": "d0d150c04bea8f4dd879b2e434ad0700bcd91cd89294f2646663fd294b3c1a50",
+          "bytes": 836187
+        },
+        "courtyard_eye.png": {
+          "sha256": "e95e37d3b6db24ac3f61c45538311bd7559fc1f3aba90a741ad29ed1c6efdfb2",
+          "bytes": 1261001
+        },
+        "station_entry_eye.png": {
+          "sha256": "2b4c970b53eed02c284ae2fd7f8a0adbe7dc2c0e648d2a8c6d1b9f6ef50c5d9d",
+          "bytes": 1227288
+        }
+      },
+      "manifest_sha256": "61346db20c6948f5931c746ff4e111b9261764d2540c8eac6d9aeca3105c56fd"
+    },
+    "ivolga-legacy": {
+      "manifest_station": "Одинцово",
+      "manifest_route_id": 17,
+      "source": "actual FreeCager viewport",
+      "snapshot_version_string": "0.5.9-tsw3-iter6",
+      "frames": {
+        "iv_close_side.png": {
+          "sha256": "b0eb5c26e525bb83fe5edc6d9308e27a73dc0ac9242fefb2c085d9c046d533ba",
+          "bytes": 769518
+        },
+        "iv_close_3q.png": {
+          "sha256": "156ea093ac3a4be07dbcb355a013e0f7099f37b1e73cfc7cd9d76fcac96818cb",
+          "bytes": 751068
+        }
+      },
+      "manifest_sha256": "5c8bb4578c929c5fef4c9148ac8186e607217caa8e324f05378f442df5dc5886"
+    },
+    "ivolga-mobile": {
+      "manifest_station": "Одинцово",
+      "manifest_route_id": 17,
+      "source": "actual FreeCager viewport",
+      "snapshot_version_string": "0.5.9-tsw3-iter6",
+      "frames": {
+        "iv_close_side.png": {
+          "sha256": "e26ced8d5546f15d1580c38104ff9d20ce90d7adebb59adb54328381ee42a3ad",
+          "bytes": 774486
+        },
+        "iv_close_3q.png": {
+          "sha256": "1c50dbcf1595fe46ad5d8348ab246ee82433608b5be814a24ca358c1da2ef627",
+          "bytes": 752183
+        }
+      },
+      "manifest_sha256": "5c8bb4578c929c5fef4c9148ac8186e607217caa8e324f05378f442df5dc5886"
+    },
+    "hall-forward": {
+      "manifest_station": "Кунцевская",
+      "manifest_route_id": 17,
+      "source": "actual FreeCager viewport",
+      "snapshot_version_string": "0.5.9-tsw3-iter6",
+      "frames": {
+        "station_axis_eye.png": {
+          "sha256": "1c496ea64077a3f0007a0bc313366976cc8f7b74bbad97ae2b33448a8a4b6a28",
+          "bytes": 700909
+        }
+      },
+      "manifest_sha256": "6dc731a9f9f3513b0d3eccee0d78e4c24d477dd9fc373bd118316ca5e2edd926"
+    }
+  },
+  "capture_status": "hall-mobile capture saved; stopped our diagnostic cleanup after 10s\nhall-mobile mobile native_saved=1 result=143\nhall-legacy capture saved; stopped our diagnostic cleanup after 10s\nhall-legacy mobile native_saved=1 result=143\nivolga-mobile capture saved; stopped our diagnostic cleanup after 10s\nivolga-mobile mobile native_saved=1 result=143\nivolga-legacy capture saved; stopped our diagnostic cleanup after 10s\nivolga-legacy mobile native_saved=1 result=143\nhall-forward forward_plus native_saved=1 result=0\n",
+  "comparison": {
+    "hall_actual_before_after": "library private native sheet; new original hall/urban setting is actually in game. TSW3 remains visibly more sophisticated.",
+    "paint_ab_whole_frame_pixels_absdiff_gt5_fraction": [
+      0.012582376700680272,
+      0.00762781675170068
+    ],
+    "paint_ab_whole_frame_mean_absdiff_8bit": [
+      0.2145921910430839,
+      0.22527104591836736
+    ],
+    "forward_plus": "Actual matching axis camera in software Forward+ captured with normal exit 0. Softer shadows/haze vs Mobile. No close foliage in this camera; earlier black leaf issue not conclusively resolved."
+  }
+}
