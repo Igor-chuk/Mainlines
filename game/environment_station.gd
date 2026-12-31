@@ -5,20 +5,22 @@ const WALK_X:float=12.1
 # Exact dimensions shared by real meshes and the fictional pedestrian path.
 static func stair_height(n:float)->float:
 	return 1.47+clampf(floorf((n+124.)/.48),0.,60.)*.125
-static func walkway(n:float,x:float,mid:float)->float:
-	# Two connected station walking decks. The bridge over the game tracks
-	# exists at the same height as the sixty physical stair treads.
+static func walkway(n:float,x:float,mid:float,reference:float=1.47)->float:
+	# Two connected decks each have overlapping ground and raised/lowered
+	# walking surfaces. The current level selects the reachable one; walking
+	# straight along the platform no longer hits an invisible bridge wall.
+	var platform:=n>=-145. and n<=29. and ((x>-6.03 and x<-2.17) or (x>10.17 and x<14.03))
 	if n>=-84. and n<-64.8 and (absf(x+4.1)<.82 or absf(x-WALK_X)<.82):
 		return 1.47-clampf(floorf((n+84.)/.48),0.,40.)*.117
-	if n>=-64.8 and n<=-61.9 and x>=-4.9 and x<=WALK_X+.8:return -3.21
-	if n>=-124. and n<-95.2 and (absf(x+4.1)<.82 or absf(x-WALK_X)<.82):
-		return stair_height(n)
-	if n>=-95.2 and n<=-92.75 and x>=-4.9 and x<=WALK_X+.8:return 8.97
-	if n>=-145. and n<=29. and ((x>-6.03 and x<-2.17) or (x>10.17 and x<14.03)):return 1.47
+	if n>=-64.8 and n<=-61.9 and x>=-4.9 and x<=WALK_X+.8:
+		return 1.47 if platform and absf(reference-1.47)<absf(reference+3.21) else -3.21
+	if n>=-124. and n<-95.2 and (absf(x+4.1)<.82 or absf(x-WALK_X)<.82):return stair_height(n)
+	if n>=-95.2 and n<=-92.75 and x>=-4.9 and x<=WALK_X+.8:
+		return 1.47 if platform and absf(reference-1.47)<absf(reference-8.97) else 8.97
+	if platform:return 1.47
 	var across:float=(x-mid)*signf(mid)
 	if n>=-24. and n<=-20. and across>=1.93 and across<=2.58:return 1.47
 	if n>=-39.55 and n<=-4.45 and across>=2.58 and across<=7.92:return 1.47
-	# Hall rear door and low stair leading to a landscaped station forecourt.
 	if mid<0. and n>=-24. and n<=-20. and x<-12.02 and x>=-23.0:return 1.47
 	if mid<0. and x<-18.5 and x>=-28.0 and n>=-42. and n<=-2.0:return 1.47
 	if mid<0. and n>=-24. and n<=-20. and x<-28. and x>=-31.72:return 1.47-clampf(floorf((-x-28.)/.31),0.,11.)*.145
@@ -101,6 +103,38 @@ static func station_mesh(typ:int)->ArrayMesh:
 		b.block(Vector3(0,1.47+h*.5,z),Vector3(6.28,h,.35),wall)
 		b.block(Vector3(0,1.47+h*.75,z+signf(z)*.19),Vector3(2.42,1.75,.12),pane)
 		for x in [-1.22,0.,1.22]:b.block(Vector3(x,1.47+h*.75,z+signf(z)*.25),Vector3(.12,1.77,.16),light)
+	# Public-facing pediments and portals carry genuine 3D relief on
+	# both faces, while the central doorway remains open.
+	for sg in [-1,1]:
+		var x:float=sg*(half+.52)
+		if typ in [1,2,4,5]:
+			for z in [-17.2,-12.1,-7.95,-3.3,3.3,7.95,12.1,17.2]:
+				b.block(Vector3(x,1.45+h*.50,z),Vector3(.29,h,.42),light)
+				b.block(Vector3(x,1.67,z),Vector3(.42,.43,.65),light)
+			b.block(Vector3(x,1.47+h-.17,0),Vector3(.62,.32,36.4),light)
+			b.block(Vector3(x,4.52,0),Vector3(.51,.21,35.9),light)
+		if typ in [1,2,4]:
+			var base_y:float=1.47+h-.15
+			var a:=Vector3(x+sg*.27,base_y,-4.75);var c:=Vector3(x+sg*.27,base_y,4.75);var v:=Vector3(x+sg*.27,base_y+2.68,0)
+			b.tri(a,c,v,wall);G.beam(b,a,v,.25,light);G.beam(b,v,c,.25,light)
+			arch(b,x+sg*.25,0,base_y-.07,.82,.96,light,pane)
+			# Rain canopy over the open doorway, steel ribs and fascia.
+			for j in 10:
+				var p:Vector3=Vector3(x+sg*(j+.5)*.24,4.41-.055*j,0)
+				b.block(p,Vector3(.249,.105,4.76),rc)
+			for z in [-2.30,2.30]:G.beam(b,Vector3(x,4.42,z),Vector3(x+sg*2.26,3.97,z),.14,light)
+		elif typ==3:
+			# The modern Minsk-inspired centre has a genuinely projecting
+			# curved glazing front, a triangular roof and separate mullions.
+			for j in 12:
+				var z0:float=-4.5+j*.75;var z1:float=z0+.75
+				var x0:float=x+sg*(1.9*sqrt(maxf(0.,1.-pow(z0/4.6,2))))
+				var x1:float=x+sg*(1.9*sqrt(maxf(0.,1.-pow(z1/4.6,2))))
+				if absf((z0+z1)*.5)>1.93:
+					b.quad(Vector3(x0,1.48,z0),Vector3(x1,1.48,z1),Vector3(x1,7.4,z1),Vector3(x0,7.4,z0),pane)
+				else:b.quad(Vector3(x0,4.49,z0),Vector3(x1,4.49,z1),Vector3(x1,7.4,z1),Vector3(x0,7.4,z0),pane)
+				b.block(Vector3(x0,5.94,z0),Vector3(.12,2.96,.11),light)
+				for hy in [4.57,5.96,7.35]:G.beam(b,Vector3(x0,hy,z0),Vector3(x1,hy,z1),.093,light)
 	if typ==3:
 		b.block(Vector3(0,1.47+h+.27,0),Vector3(8.0,.55,37.4),rc)
 		G.roof(b,0,0,1.47+h+.60,5.0,12.5,2.55,pane)
@@ -114,7 +148,29 @@ static func station_mesh(typ:int)->ArrayMesh:
 		b.block(Vector3(0,ht*.5+2.,z),Vector3(4.4,ht,4.4),wall)
 		for sx in [-1,1]:
 			for zz in [-1,1]:b.block(Vector3(sx*2.15,ht+1.6,z+zz*2.10),Vector3(.21,3.2,.21),light)
-		G.roof(b,0,z,ht+2.,4.6,4.6,3.4,rc,true)
+		G.roof(b,0,z,ht+2.,4.6,4.6,2.05 if typ==1 else 3.4,rc,true)
+		if typ==1:
+			# Faceted copper-like spire, open lantern and small corner turrets;
+			# this silhouette distinguishes the Baltic brick station.
+			b.cylinder(Vector3(0,ht+3.0,z),Vector3(0,ht+4.40,z),1.27,rc,8)
+			for j in 8:
+				var a:=TAU*j/8.;var p:=Vector3(1.04*cos(a),ht+4.40,z+1.04*sin(a))
+				b.cylinder(p,p+Vector3.UP*1.24,.095,light,8)
+			b.cylinder(Vector3(0,ht+5.61,z),Vector3(0,ht+5.86,z),1.18,rc,8)
+			for j in 14:
+				var h0:=ht+5.86+j*.34;var radius0:=1.13*pow(1.-j/14.,.92)
+				var h1:=h0+.34;var radius1:=1.13*pow(1.-(j+1)/14.,.92)
+				for k0 in 12:
+					var a:=TAU*k0/12.;var c:=TAU*(k0+1)/12.
+					b.quad(Vector3(radius0*cos(a),h0,z+radius0*sin(a)),Vector3(radius0*cos(c),h0,z+radius0*sin(c)),Vector3(radius1*cos(c),h1,z+radius1*sin(c)),Vector3(radius1*cos(a),h1,z+radius1*sin(a)),Color("#527469").lightened(.05*(k0%2)))
+			b.cylinder(Vector3(0,ht+10.55,z),Vector3(0,ht+11.17,z),.055,light,8)
+			for j in [-1,1]:
+				for kc in [-1,1]:
+					b.cylinder(Vector3(2.04*j,ht+2.,z+2.04*kc),Vector3(2.04*j,ht+4.,z+2.04*kc),.37,wall,8)
+		else:
+			for sign_ in [-1.,1.]:
+				var p:=Vector3(0,8.0,sign_*12.3)
+				b.block(p,Vector3(3.2,2.5,4.0),wall);G.roof(b,0,p.z,9.28,3.4,4.3,2.20,rc,true)
 		for sx in [-1,1]:
 			var p:=Vector3(sx*2.28,ht+.56,z)
 			b.cylinder(p,p+Vector3(sx*.07,0,0),.78,light,40)

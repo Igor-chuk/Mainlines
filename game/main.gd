@@ -34,6 +34,7 @@ var current:=0
 var platform:=0
 var walk_s:=0.
 var walk_l:=-3.9
+var walk_level:=1.47
 var inside:=0.
 var inside_l:=0.
 var yaw_look:=0.
@@ -124,6 +125,8 @@ func _ready():
 		var transfer:Dictionary=get_tree().get_meta("rail_transfer");get_tree().remove_meta("rail_transfer")
 		call_deferred("_arrive_transfer",transfer)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--environment-test"):
+		var module=preload("res://environment_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-review") or args.has("--environment-frames"):
 		var module=preload("res://environment_review.gd");module.run.call_deferred(self,args.has("--environment-frames"));return
 	if args.has("--motion-review") or args.has("--motion-frames"):
@@ -248,7 +251,7 @@ func _arrive_transfer(info:Dictionary):
 	var plan:Dictionary=desk.default_plan();plan.start=int(info.minute);plan.train="walk";start_role("walk",plan)
 	for i in Rail.q(234):
 		if Rail.q(235,i)==int(info.town):
-			platform=i;walk_s=Rail.q(15,i)*.001-12.;walk_l=-3.6;yard.center(_focus());_update_cam(1.)
+			platform=i;walk_s=Rail.q(15,i)*.001-12.;walk_l=-3.6;walk_level=1.47;yard.center(_focus());_update_cam(1.)
 			panel.notice("Пересадка: "+NAMES[i]+" · "+route_name);return
 func sync_consist():
 	if fleet.size()!=3:return
@@ -295,6 +298,7 @@ func start_role(mode:String,plan:Dictionary={}):
 		role="platform"
 	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if Rail.q(107,current)==0 and not fleet[current].door_stops.is_empty() else 3.0)
 	walk_l=11.6 if platform==Rail.q(243) and bool(Rail.q(110,current)) else -3.6
+	walk_level=1.47
 	inside=float(fleet[current].door_stops[0]) if Rail.q(107,current)==0 and not fleet[current].door_stops.is_empty() else 3.0
 	inside_l=0.
 	yaw_look=0;pitch_look=0;outside=false
@@ -421,7 +425,7 @@ func _access():
 		if not ok:panel.notice("Подойди к двери вагона");return
 		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
 		if (walk_s-Rail.q(15,platform)*.001>=-124. and walk_s-Rail.q(15,platform)*.001<-92.75) or (walk_s-Rail.q(15,platform)*.001>=-84. and walk_s-Rail.q(15,platform)*.001<=-61.9):walk_l=-2.72 if walk_l<0. else 10.72
-		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
+		walk_level=1.47;role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
 func _physics_process(dt):
 	if loading_start or fleet.size()!=3:return
 	if paused_local:
@@ -442,8 +446,10 @@ func _physics_process(dt):
 			var mid:=12.1 if sg>0 else -4.1
 			var ns:=clampf(walk_s+fw,mark-145.,mark+29.)
 			var nl:=walk_l+lat
-			if _walk_step(walk_s,walk_l,ns,walk_l,mark,mid):walk_s=ns
-			if _walk_step(walk_s,walk_l,walk_s,nl,mark,mid):walk_l=nl
+			if _walk_step(walk_s,walk_l,ns,walk_l,mark,mid):
+				walk_level=walk_height(ns,walk_l,mark,mid,walk_level);walk_s=ns
+			if _walk_step(walk_s,walk_l,walk_s,nl,mark,mid):
+				walk_level=walk_height(walk_s,nl,mark,mid,walk_level);walk_l=nl
 		else:
 			if Rail.q(107,current)==1:inside=clampf(inside-fw,1.7,3.5)
 			else:inside=clampf(inside-fw,2.5,Rail.q(122,current)*.001-3.0)
@@ -451,15 +457,15 @@ func _physics_process(dt):
 		var reached:=Vector2(walk_s,walk_l) if role=="platform" else Vector2(inside,inside_l)
 		player_motion=reached.distance_to(was);gait+=player_motion*TAU/1.26*(-1. if f<0. else 1.)
 # Collision bounds for the original blocking platform, doorway and waiting hall in track space.
-func walk_height(s:float,x:float,mark:float,mid:float)->float:
-	return Station.walkway(s-mark,x,mid)
+func walk_height(s:float,x:float,mark:float,mid:float,reference:float=1.47)->float:
+	return Station.walkway(s-mark,x,mid,reference)
 func _walkable(s:float,x:float,mark:float,mid:float)->bool:
 	return walk_height(s,x,mark,mid)>-900.
 func _walk_step(s0:float,x0:float,s:float,x:float,mark:float,mid:float)->bool:
-	var a:=walk_height(s0,x0,mark,mid);var b:=walk_height(s,x,mark,mid)
+	var a:=walk_height(s0,x0,mark,mid,walk_level);var b:=walk_height(s,x,mark,mid,a)
 	return b>-900. and absf(a-b)<.26
 func _floor_height()->float:
-	var f:=walk_height(walk_s,walk_l,Rail.q(15,platform)*.001,(-4.1 if walk_l<0. else 12.1))
+	var f:=walk_height(walk_s,walk_l,Rail.q(15,platform)*.001,(-4.1 if walk_l<0. else 12.1),walk_level)
 	return 1.47 if f< -900. else f
 func capture_frame():
 	if screenshot_busy:return
@@ -494,7 +500,10 @@ func _update_cam(alpha:float):
 	if role=="platform" and outside:
 		var target:Vector3=avatar.global_position+Vector3.UP*1.04
 		var ang:=Rail.yaw(walk_s)+orbit;var d:=clampf(zoom*.25,1.6,4.8)
-		cam.global_position=target+Vector3(cos(ang)*d,d*(.32+pitch_look*.35)+.6,sin(ang)*d)
+		var floor:=_floor_height()
+		if floor<.2:d*=.24
+		elif floor>3.0:d=minf(d,1.8)
+		cam.global_position=target+Vector3(cos(ang)*d,minf(1.0,d*(.32+pitch_look*.35)+.48),sin(ang)*d)
 		cam.look_at(target,Vector3.UP);return
 	if role=="platform":
 		s=walk_s;side=false;lateral=walk_l;y=_floor_height()+1.61;b=Rail.basis_at(s)
@@ -652,7 +661,7 @@ func _finish_tour():
 	if auto_minutes>=20.:
 		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1
-	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
+	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"max_commit_ms":yard.longest_commit_us*.001,"max_worker_ms":yard.longest_build_us*.001,"peak_live_instances_lod_included":yard.peak_instances,"tile_builds":yard.committed_tiles,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
 	if recording:finish_record()
 	_drain_profile(true)
 	get_tree().quit(0 if ok else 18)

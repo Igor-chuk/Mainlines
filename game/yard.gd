@@ -72,7 +72,7 @@ func boot():
 	for kind in 4:
 		Assets.tree(kind);Assets.tree(kind,true);Assets.car(kind)
 	for i in 2:Assets.shrub(i)
-	Assets.tuft();Assets.ballast()
+	Assets.tuft();Assets.ballast();Assets.rock()
 	for i in 6:Station.station_mesh(i)
 	thread.start(_worker)
 
@@ -155,7 +155,7 @@ func pump():
 		longest_build_us=maxi(longest_build_us,int(entry.us))
 		var spent:=Time.get_ticks_usec()-timer
 		longest_commit_us=maxi(longest_commit_us,spent)
-		timings.append_array(PackedFloat32Array([float(entry.us),float(spent)]))
+		if timings.size()<120000:timings.append_array(PackedFloat32Array([float(entry.us),float(spent)]))
 
 func _worker():
 	while true:
@@ -184,6 +184,7 @@ func _worker():
 
 		var ok:bool=d.get("id",-1)==id
 		current_groups={}
+		land.vertex_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
 		for key in current_groups:
@@ -223,7 +224,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 		var m:=.5*(s+e);var basis:=Rail.rail_basis(m)
 		var p:=Rail.point(s);var pn:=Rail.point(e)
 		var bridge:Dictionary=land.river_hit((p+pn)*.5)
-		var is_bridge:bool=not bridge.is_empty() and bridge.edge<3.0
+		var is_bridge:bool=not bridge.is_empty() and bridge.edge<3.0 and bridge.kind=="river"
 		for lane in (2 if id>=side_start and id<side_end else 1):
 			var side:=bool(lane)
 			var centre:=Rail.point(m,side)
@@ -281,7 +282,9 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 			var p:=Rail.pos(s,x,0.);var q:=Rail.pos(e,x2,0.)
 			# Tile grid remains the main road network inside towns.
 			if density<245.:continue
-			p.y=land.ground_at(p)+.095;q.y=land.ground_at(q)+.095
+			var normal:=Rail.basis_at(m).x
+			p.y=maxf(land.ground_at(p),maxf(land.ground_at(p+normal*3.4),land.ground_at(p-normal*3.4)))+.16
+			q.y=maxf(land.ground_at(q),maxf(land.ground_at(q+normal*3.4),land.ground_at(q-normal*3.4)))+.16
 			var river:=land.river_hit((p+q)*.5)
 			if not river.is_empty() and river.edge<8.:
 				p.y=maxf(p.y,river.water+1.68);q.y=maxf(q.y,river.water+1.68)
@@ -380,11 +383,15 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		for i in 60:
 			var s:=mark-124.+i*.48
 			var height:=Station.stair_height(s-mark+.24)-1.47+.10
-			box(a,Rail.pos(s+.24,lat,1.47+height*.5-.10),Vector3(1.76,height,.482),ang,stone.darkened(.02*(i%3)))
+			box(a,Rail.pos(s+.24,lat,1.47+height-.18),Vector3(1.76,.16,.482),ang,stone.darkened(.02*(i%3)))
 			if i%2==0:box(a,Rail.pos(s+.465,lat,1.47+height-.085),Vector3(1.74,.026,.057),ang,edge)
 			if i%4==0:
+				if i%12==0 and i>6:
+					var col_height:=height+.01
+					for j in [-1,1]:box(a,Rail.pos(s,lat+j*.67,1.47+col_height*.5),Vector3(.25,col_height,.25),ang,steel)
 				for lr in [-1,1]:
 					var y:=1.47+height-.10
+					stripe(a,Rail.pos(s,lat+lr*.76,y-.18),Rail.pos(s+1.92,lat+lr*.76,y+.32),.14,.20,steel)
 					box(a,Rail.pos(s,lat+lr*.94,y+.58),Vector3(.075,1.16,.075),ang,steel)
 					stripe(a,Rail.pos(s,lat+lr*.94,y+1.08),Rail.pos(s+1.92,lat+lr*.94,y+1.58),.068,.068,steel)
 		# Lower passage: retaining walls, actual stair noses and a tiled covered
@@ -424,6 +431,10 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	for x in [-5.12,13.12]:
 		for n in [-95.2,-92.75]:
 			box(a,Rail.pos(mark+n,x,4.45),Vector3(.34,8.94,.39),ang,steel)
+	for x in [-4.95,12.95]:
+		for n in [-95.2,-92.75]:
+			box(a,Rail.pos(mark+n,x,9.52),Vector3(.095,1.10,.095),ang,steel)
+		stripe(a,Rail.pos(mark-95.2,x,10.03),Rail.pos(mark-92.75,x,10.03),.073,.073,steel)
 	for n in [-95.6,-92.4]:
 		stripe(a,Rail.pos(mark+n,-4.95,11.38),Rail.pos(mark+n,13.,11.38),.10,.12,steel)
 		for i in 12:
@@ -446,6 +457,18 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				var width:=13.95 if x==4. else .66
 				box(a,Rail.pos(mark+n,x,-1.92),Vector3(width,2.96,.21),ang,stone)
 		else:box(a,Rail.pos(mark+n,4.,-1.92),Vector3(17.92,2.96,.21),ang,stone)
+	for x in [-4.94,12.96]:
+		box(a,Rail.pos(nmid,x,-1.92),Vector3(.22,2.96,2.91),ang,stone)
+	# Paneled and tiled wall finish as physical relief; joints, dado and lamp
+	# housings are geometry. Electrical illumination is a later pass.
+	for sg in [-1,1]:
+		var n:float=-63.35+sg*1.35
+		for x in [-4.35,-1.4,1.55,4.50,7.45,10.4,12.45]:
+			if sg<0 and (absf(x+4.1)<1.1 or absf(x-12.1)<1.1):continue
+			box(a,Rail.pos(mark+n,x,-2.83),Vector3(2.89,.59,.041),ang,Color("#778b83"))
+			box(a,Rail.pos(mark+n,x,-2.48),Vector3(2.89,.087,.055),ang,Color("#a8b7a4"))
+			for h in [-2.34,-1.78,-1.22,-.72]:
+				box(a,Rail.pos(mark+n,x,h),Vector3(2.87,.018,.042),ang,Color("#d4d0bd"))
 	for i in 8:
 		var x:float=-4.5+i*2.35
 		box(a,Rail.pos(nmid,x,-.62),Vector3(1.18,.08,.28),ang,Color("#e6dfc9"))
@@ -492,8 +515,9 @@ func _install_land(parent:Node3D,entry:Dictionary):
 			mm.instance_count=buf.size()/16;mm.buffer=buf
 			var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
 			if is_lod:
-				if low:n.visibility_range_begin=260.;n.visibility_range_begin_margin=30.
-				else:n.visibility_range_end=260.;n.visibility_range_end_margin=30.
+				var radius:=170. if rawkey.begins_with("tree_") else 210.
+				if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=28.
+				else:n.visibility_range_end=radius;n.visibility_range_end_margin=28.
 				n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			if key in ["grass","stone"]:
 				n.visibility_range_end=185. if key=="grass" else 115.;n.visibility_range_end_margin=24.

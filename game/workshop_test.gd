@@ -44,15 +44,24 @@ func dispatch(scene):
 		if not a.loading_start:break
 		await a.get_tree().process_frame
 	ck(a.role=="passenger" and a.fleet[0].cars.size()==5 and Rail.q(217)==139 and a.desk.ticket_to==3,"ride chosen user timetable")
-	var first:Vector3=a.fleet[0].cars[0].position;var reached:=false
+	a.set_physics_process(false)
+	var first:Vector3=a.fleet[0].cars[0].position;var reached:=false;var absent:=0
 	for i in 2700:
 		Rail.q(1,60)
-		if i%10==0:a.fleet[0].update(1.);a.yard.center(a._focus());await a.get_tree().process_frame
+		if i%10==0:
+			a.fleet[0].update(1.);a.yard.center(a._focus())
+			if not await stream_ready():absent+=1
 		if Rail.q(113,0)==3 and Rail.q(105,0) and Rail.q(160,0)==54:reached=true;break
 	ck(reached and Rail.q(109,0)==2,"express stops at chosen distant terminal without false missed stops")
-	a.fleet[0].update(1.);ck(first.distance_to(a.fleet[0].cars[0].position)>4000 and a.yard.loaded_count>20 and a.yard.failures==0,"actual moving FreeCager vehicle and streamed custom route")
+	a.fleet[0].update(1.);ck(first.distance_to(a.fleet[0].cars[0].position)>4000 and a.yard.loaded_count>20 and a.yard.failures==0 and absent==0,"actual moving FreeCager vehicle and streamed custom route")
 	a.inside=Rail.q(33,0)*.001;a._access();ck(a.role=="platform" and a.desk.ticket_done and a.NAMES[a.platform]=="Екатеринбург","exit ordinary doors, complete real passenger journey")
 	ck(a.desk.save_world() and Rail.q(116,0)==0 and Rail.q(24)==0 and Rail.q(37)==0,"save clean actual trip")
 	end("TRIP",{"map":Rail.q(231),"town":a.NAMES[a.platform],"actual_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"seconds":Rail.q(20)/60.,"loaded":a.yard.loaded_count})
+func stream_ready()->bool:
+	var deadline:=Time.get_ticks_msec()+4500
+	while Time.get_ticks_msec()<deadline:
+		if a.yard.cells.has(a.yard.focus):return true
+		await a.get_tree().process_frame
+	return false
 func end(name:String,meta:Dictionary):
 	meta["failed"]=failed;meta["checks"]=passed;print("MAINLINES_WORKSHOP_"+name+" "+JSON.stringify(meta));a.get_tree().quit(0 if failed.is_empty() else 34)

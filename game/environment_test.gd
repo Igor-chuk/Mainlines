@@ -1,0 +1,116 @@
+extends RefCounted
+const Rail=preload("res://rail.gd")
+const S=preload("res://environment_station.gd")
+const L=preload("res://environment_land.gd")
+var a
+var passed:=0
+var failed:Array=[]
+var receipt:Dictionary={}
+static func run(scene):
+	var r=load("res://environment_test.gd").new();await r.dispatch(scene)
+func ok(v:bool,n:String):
+	if v:passed+=1
+	else:failed.append(n);printerr("FAIL_ENVIRONMENT ",n)
+func await_ready(full:bool=true):
+	var deadline:=Time.get_ticks_msec()+30000
+	while Time.get_ticks_msec()<deadline:
+		if full and a.yard.cells.size()==a.yard.wanted.size():return true
+		if not full and a.yard.cells.has(a.yard.focus):return true
+		await a.get_tree().process_frame
+	return false
+func press(k:int,value:bool):
+	var ev:=InputEventKey.new();ev.keycode=k;ev.physical_keycode=k;ev.pressed=value;Input.parse_input_event(ev);Input.flush_buffered_events()
+func walk(k:int,axis:String,aim:float,dir:float)->bool:
+	press(k,true)
+	var success:=false
+	for _i in 1900:
+		a._physics_process(.06)
+		var value:float=a.walk_s if axis=="s" else a.walk_l
+		if (value-aim)*dir>=-.015:success=true;break
+	press(k,false)
+	a._update_cam(1.)
+	return success
+func dispatch(scene):
+	a=scene
+	for i in 12:await a.get_tree().process_frame
+	a.start_role("walk");ok(await await_ready(),"initial complete environment window")
+	a.set_physics_process(false);a.paused_local=false
+	var st:int=a.platform;var mark:float=Rail.q(15,st)*.001
+	a.walk_level=1.47;a.walk_l=-4.1;a.walk_s=mark-125.0;a.yaw_look=0.
+	var before:float=a._floor_height()
+	var up:=walk(KEY_W,"s",mark-94.1,1.)
+	var up_h:float=a._floor_height()
+	var via_bridge:=walk(KEY_D,"l",12.,1.)
+	var deck_cam:float=a.cam.global_position.y-Rail.point(a.walk_s).y
+	var down:=walk(KEY_S,"s",mark-125.,-1.)
+	ok(up and via_bridge and down and absf(up_h-8.97)<.005 and absf(a._floor_height()-1.47)<.005,"gameplay W/D/S climbs upper public passage and descends onto opposite deck")
+	ok(absf(deck_cam-10.58)<.006,"camera feet follow actual stair function")
+	a.walk_s=mark-94.0;a.walk_l=0.;a.walk_level=8.97
+	var save_ok:bool=a.desk.save_world()
+	a.walk_level=1.47
+	save_ok=save_ok and a.desk.load_world()
+	for i in 1800:
+		if not a.loading_start:break
+		await a.get_tree().process_frame
+	ok(save_ok and absf(a._floor_height()-8.97)<.005,"save restores correct overlapping station level")
+	a.set_physics_process(false);a.paused_local=false
+	a.walk_s=mark-85.2;a.walk_l=-4.1;a.walk_level=1.47
+	var lower:=walk(KEY_W,"s",mark-63.7,1.)
+	var lower_h:float=a._floor_height()
+	var tunnel:=walk(KEY_D,"l",12.,1.)
+	var lower_cam:float=a.cam.global_position.y-Rail.point(a.walk_s).y
+	var rise:=walk(KEY_S,"s",mark-85.2,-1.)
+	ok(lower and tunnel and rise and absf(lower_h+3.21)<.008 and absf(a._floor_height()-1.47)<.005,"gameplay W/D/S descends into lower tunnel, crosses and climbs")
+	ok(absf(lower_cam+1.60)<.008,"underpass camera uses real below-platform level")
+	ok(not a._walk_step(mark-103.,-4.1,mark-103.,-3.1,mark,-4.1),"cannot jump through upper stair railing")
+	ok(not a._walk_step(mark-73.,-4.1,mark-73.,-3.1,mark,-4.1),"cannot fall sideways through excavated stairwell")
+	a.walk_s=mark-130.;a.walk_l=-2.72;a.walk_level=1.47
+	ok(walk(KEY_W,"s",mark-55.,1.) and absf(a._floor_height()-1.47)<.005,"ground-level aisle passes beneath bridge and over tunnel without jumping layers")
+	a.walk_s=mark-22.;a.walk_l=-4.1;a.walk_level=1.47
+	ok(walk(KEY_A,"l",-24.4,-1.),"ordinary movement from platform through hall and rear doorway to forecourt")
+	ok(walk(KEY_D,"l",-4.1,1.),"return through real hall doorway")
+	ok(not a._walkable(mark-14.,0.,mark,-4.1),"track edge remains inaccessible at normal floor level")
+	var land=a.yard.land
+	var count:int=land.tile_plan.size()
+	var owned_count:=0;var unique:Dictionary={}
+	for id in land.owned:
+		for key in land.owned[id]:
+			owned_count+=1
+			if unique.has(key):printerr("duplicate tile ",key)
+			unique[key]=id
+	ok(count==owned_count and unique.size()==count,"world tile ownership unique across outbound/return paths")
+	var seam:=0.;var checks:=0
+	for key in land.tile_plan:
+		for dir in [Vector2i.RIGHT,Vector2i.DOWN]:
+			var k:Vector2i=key+dir
+			if not land.tile_plan.has(k):continue
+			for i in [0.,.5,1.]:
+				var p:=Vector3(float(key.x+int(dir.x))*L.SIZE+(float(dir.y)*i*L.SIZE),0.,float(key.y+int(dir.y))*L.SIZE+(float(dir.x)*i*L.SIZE))
+				var h0:float=land.hill(p,land.nearest(p,land.tile_plan[key].refs))
+				var h1:float=land.hill(p,land.nearest(p,land.tile_plan[k].refs))
+				seam=maxf(seam,absf(h0-h1));checks+=1
+	ok(seam<.18,"adjacent terrain borders match to <18cm across all owned tiles")
+	# Inspect exact generated packed tiles for rail, terrain, tree assets,
+	# station families, and the same synthetic metre coordinate at every stop.
+	var peaks:=0;var max_commit:=0.;var max_worker:=0.;var all_sections:=0;var covered_stops:=0;var family:Dictionary={}
+	a.paused_local=true
+	for i in Rail.q(234):
+		var s:=Rail.q(15,i)*.001
+		a.yard.center(s);ok(await await_ready(),"stream all station tiles "+str(i))
+		var id:int=posmod(floori(fposmod(s,a.yard.unit*a.yard.N)/a.yard.unit),a.yard.N)
+		var sec:Node=a.yard.cells[id]
+		var typ:int=S.family(Rail.q(235,i),i,Rail.q(231));var node=sec.get_node_or_null(NodePath("station_"+str(typ)))
+		if node and node.multimesh.instance_count>0:covered_stops+=1;family[typ]=true
+		ok(node!=null and node.multimesh.instance_count>0,"regional hall instance "+str(i))
+		for q0 in a.yard.cells:
+			var child:Node=a.yard.cells[q0];if not child.get_node_or_null("Land"):continue
+			all_sections+=1
+		peaks=maxi(peaks,a.yard.peak_instances)
+	ok(a.yard.failures==0,"scene sector builder has no failures")
+	var t:PackedFloat32Array=a.yard.timings
+	var us:Array=[];var workers:Array=[]
+	for i in range(0,t.size(),2):
+		workers.append(t[i]);us.append(t[i+1])
+	us.sort();workers.sort()
+	receipt={"id":Rail.q(231),"stations":covered_stops,"families":family.keys(),"world_tiles":count,"terrain_border_samples":checks,"max_border_gap_m":seam,"lower_level_m":lower_h,"upper_level_m":up_h,"peak_live_instances_lod_included":peaks,"loaded_sectors":a.yard.loaded_count,"tile_builds":a.yard.committed_tiles,"max_commit_ms":us[-1]*.001,"p95_commit_ms":us[int(.95*(us.size()-1))]*.001,"max_worker_ms":workers[-1]*.001,"p95_worker_ms":workers[int(.95*(workers.size()-1))]*.001,"checks":passed,"failed":failed,"mode":DisplayServer.get_name(),"rivers":land.rivers.size(),"coastal_basins":land.coasts.size()}
+	print("MAINLINES_ENVIRONMENT ",JSON.stringify(receipt));a.get_tree().quit(0 if failed.is_empty() else 22)

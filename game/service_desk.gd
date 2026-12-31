@@ -204,7 +204,7 @@ func import_plan()->Dictionary:
 	return p
 func save_world()->bool:
 	if not app.started or app.link.mode=="client":return false
-	var p={"version":1,"scenario":scenario,"role":app.role,"current":app.current,"platform":app.platform,"pos":[app.walk_s,app.walk_l,app.inside,app.inside_l,app.yaw_look,app.pitch_look,app.orbit,app.zoom],"outside":app.outside,"ticket":[ticket_from,ticket_to,ticket_done],"world":Rail.pack_world()}
+	var p={"version":1,"scenario":scenario,"role":app.role,"current":app.current,"platform":app.platform,"pos":[app.walk_s,app.walk_l,app.inside,app.inside_l,app.yaw_look,app.pitch_look,app.orbit,app.zoom],"outside":app.outside,"walk_level":app.walk_level,"ticket":[ticket_from,ticket_to,ticket_done],"world":Rail.pack_world()}
 	var bytes:=var_to_bytes(p)
 	var digest:=HashingContext.new();digest.start(HashingContext.HASH_SHA256);digest.update(bytes)
 	var f:=FileAccess.open(SAVE+".tmp",FileAccess.WRITE);if not f:return false
@@ -225,9 +225,11 @@ func load_world()->bool:
 	for x in p.pos:
 		if typeof(x) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(x)) or absf(float(x))>100000:return false
 	if (typeof(p.ticket[0])!=TYPE_INT or p.ticket[0]< -1 or p.ticket[0]>=Rail.q(234)) or (typeof(p.ticket[1])!=TYPE_INT or p.ticket[1]< -1 or p.ticket[1]>=Rail.q(234)) or typeof(p.ticket[2])!=TYPE_BOOL:return false
+	var walk_level:Variant=p.get("walk_level",1.47)
+	if typeof(walk_level) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(walk_level)) or walk_level< -3.3 or walk_level>9.1:return false
 	if not Rail.unpack_world(p.world):return false
 	app.crowd.clear_motion();app.player_motion=0.;app.gait=0.
 	if Rail.q(224)>=0:Rail.q(225,-1)
 	scenario=p.scenario;ticket_from=p.ticket[0];ticket_to=p.ticket[1];ticket_done=p.ticket[2];app.current=p.current;app.platform=p.platform;app.role=p.role
-	app.walk_s=p.pos[0];app.walk_l=p.pos[1];app.inside=p.pos[2];app.inside_l=p.pos[3];app.yaw_look=p.pos[4];app.pitch_look=p.pos[5];app.orbit=p.pos[6];app.zoom=p.pos[7];app.outside=p.outside
+	app.walk_s=p.pos[0];app.walk_l=p.pos[1];app.walk_level=walk_level;app.inside=p.pos[2];app.inside_l=p.pos[3];app.yaw_look=p.pos[4];app.pitch_look=p.pos[5];app.orbit=p.pos[6];app.zoom=p.pos[7];app.outside=p.outside
 	app.started=true;app.loading_start=true;app._refresh_weather(false);app.sync_consist();app.yard.center(app._focus());app.resume_game();return true

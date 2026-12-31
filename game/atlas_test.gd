@@ -3,6 +3,8 @@ const Rail=preload("res://rail.gd")
 var a
 var passed:=0
 var failed:Array=[]
+var sample_misses:=0
+var sample_wait_ms:=0
 static func run(scene):
 	var r=load("res://atlas_test.gd").new();await r.dispatch(scene)
 func ck(v:bool,n:String):
@@ -12,6 +14,16 @@ func settle():
 	var deadline:=Time.get_ticks_msec()+12000
 	while a.loading_start and Time.get_ticks_msec()<deadline:await a.get_tree().process_frame
 	ck(not a.loading_start,"resident streaming centre before play")
+func stream_sample()->bool:
+	# The fast-forward harness advances 12 simulated seconds in one CPU
+	# frame. Give the asynchronous production path actual wall time to build
+	# each sampled sector, and require it to arrive. No wait in normal play.
+	var t:=Time.get_ticks_msec();var focus:int=a.yard.focus
+	while Time.get_ticks_msec()-t<4500:
+		if a.yard.cells.has(focus):
+			sample_wait_ms=maxi(sample_wait_ms,Time.get_ticks_msec()-t);return true
+		await a.get_tree().process_frame
+	sample_misses+=1;return false
 func dispatch(scene):
 	a=scene
 	for _j in 8:await a.get_tree().process_frame
@@ -44,6 +56,9 @@ func dispatch(scene):
 		end("ATLAS_WALK",{"map":id,"gauge":Rail.q(237)});return
 	a.start_role("ride");await settle()
 	ck(a.role=="passenger" and a.fleet[0].cars.size()==Rail.q(30,Rail.q(107,0)),"real selected stock built")
+	# Only the explicit 60-tick test steps advance the solver. Waiting on
+	# a background terrain build must not inject extra simulated seconds.
+	a.set_physics_process(false)
 	var pos0:Vector3=a.fleet[0].cars[0].global_position
 	var rows:Array=[];var maxgap:=0.;var prior:=Rail.q(114,0)*.001
 	var hits:Dictionary={};var origin:=Rail.q(235,0)
@@ -54,14 +69,14 @@ func dispatch(scene):
 			if k>=0 and not hits.has(k):hits[k]=true;rows.append(a.NAMES[k])
 		if i%12==0:
 			a.fleet[0].update(1.);a.yard.center(a._focus())
-			await a.get_tree().process_frame
+			await stream_sample()
 		if hits.has(Rail.q(234)/2-1):break
 	var final:=int(Rail.q(113,0));ck(final==Rail.q(234)/2-1,"reached far terminal in scheduled physical simulation")
 	ck(rows.size()==Rail.q(234)/2-1 and maxgap<55.,"no station skips and continuous metre progression")
 	ck(pos0.distance_to(a.fleet[0].cars[0].global_position)>900.,"actual visual train moved in scene world")
-	ck(a.yard.failures==0 and a.yard.loaded_count>10 and a.yard.N==Rail.q(17),"route streamed from real graph, not old 32 sectors")
+	ck(a.yard.failures==0 and a.yard.loaded_count>10 and a.yard.N==Rail.q(17) and sample_misses==0,"route streamed from real graph, not old 32 sectors")
 	ck(Rail.q(24)==0 and Rail.q(37)==0 and Rail.q(116,0)==0,"no conflicts or skipped stops")
 	var snapshot:=Rail.pack_world();ck(a.desk.save_world(),"atlas slot saved");Rail.q(1,120);ck(a.desk.load_world() and Rail.pack_world()==snapshot,"actual route and stock restored exactly")
-	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":"diesel" if Rail.q(107,0) else "ES2G"})
+	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"stream_sample_misses":sample_misses,"max_sample_wait_ms":sample_wait_ms,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":"diesel" if Rail.q(107,0) else "ES2G"})
 func end(title:String,data:Dictionary):
 	data["checks"]=passed;data["failed"]=failed;print("MAINLINES_"+title+" "+JSON.stringify(data));a.get_tree().quit(0 if failed.is_empty() else 31)

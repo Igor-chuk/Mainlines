@@ -101,14 +101,20 @@ func dispatch(scene,nmode:bool):
 		await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
 	if not app.args.has("--review-station"):
 		var s:=st+520.
-		if app.args.has("--review-river") and app.yard.get("land")!=null:
-			var rivers:Array=app.yard.land.rivers
-			if not rivers.is_empty():
-				var best:=-1.;var pos:Vector3=rivers[0].p
-				for i in Rail.q(17):
-					var at:=Rail.q(14)*.001/Rail.q(17)*(i+.5);var d:=Rail.point(at).distance_to(pos)
-					if best<0. or d<best:best=d;s=at
+		if app.args.has("--review-river"):
+			var runs:Array=[]
+			for i in Rail.q(17):
+				if not Rail.q(247,i):continue
+				if runs.is_empty() or i>runs[-1][-1]+1:runs.append([i])
+				else:runs[-1].append(i)
+			var best:=1.e20
+			for r in runs:
+				var at:float=Rail.q(14)*.001/Rail.q(17)*(float(r[r.size()/2])+.5)
+				var d:=Rail.point(at).distance_to(Rail.point(st))
+				if d<best:best=d;s=at
+
 		await record("landscape",s,-14.,10.,48.,-45.,4.,67.)
+		if id>=2:await record("outskirts",st+480.,-28.,12.,94.,-125.,11.,65.)
 	if not app.args.has("--review-land") and not app.args.has("--review-station") and app.yard.get("land")!=null:
 		await record("underpass",st-63.7,-3.6,-1.58,0.2,11.9,-1.5,73.)
 		await record("overpass",st-94.,-3.1,10.58,.4,12.,10.1,69.)
