@@ -40,6 +40,13 @@ func setup():
 		var at:float=st.mark-102.
 		var p:=Rail.pos(at,-305.,0.);var b:=Rail.basis_at(at)
 		coasts.append({"p":p,"x":b.x,"z":b.z,"node":city,"water":Rail.point(at).y-1.82,"r":191. if city in [1,8] else 160. if city in [10,15] else 222.,"l":410. if city in [10,14,15,16] else 320.})
+	# A wider highland valley grade must use all nearby track samples on
+	# BOTH sides of every tile boundary. The original 230m padding was
+	# sufficient for the old 145m grade, but not a 225m valley + 64m
+	# half tile. Extend sample overlap only for maps with steep regions.
+	var ref_span:=230.
+	for st in towns:
+		if st.node in [12,14,15,16]:ref_span=320.;break
 	var crossings:Array=[]
 	for i in count:
 		var pts:Array=[]
@@ -58,7 +65,7 @@ func setup():
 					if not tile_plan.has(code):tile_plan[code]={"id":i,"score":score,"refs":[]}
 					var entry:Dictionary=tile_plan[code]
 					if score<entry.score:entry.id=i;entry.score=score
-					if dx<230. and dz<230.:entry.refs.append(sample)
+					if dx<ref_span and dz<ref_span:entry.refs.append(sample)
 		sections.append(pts)
 		if map_id>=2 and Rail.q(247,i)==1:crossings.append(i)
 	var runs:Array=[]
