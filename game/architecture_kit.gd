@@ -7,14 +7,22 @@ static var catalog:Dictionary={}
 static var built:Dictionary={}
 static var textures:Dictionary={}
 static var finishes:Dictionary={}
+static var nature_cache:Dictionary={}
 static func texture(key:String)->Texture2D:
 	if textures.has(key):return textures[key]
 	var im:=Image.load_from_file(ROOT+key+".webp")
 	if im.is_empty():push_error("Missing architecture map "+key);return null
 	im.generate_mipmaps()
 	var t:=ImageTexture.create_from_image(im);textures[key]=t;return t
-static func source_material(mid:int)->StandardMaterial3D:
+static func source_material(mid:int)->Material:
 	if finishes.has(mid):return finishes[mid]
+	if mid==4:
+		var paint:=ShaderMaterial.new()
+		paint.shader=preload("res://architecture_plaster.gdshader")
+		paint.set_shader_parameter("plaster_albedo",texture("mat_4_albedo"))
+		paint.set_shader_parameter("plaster_normal",texture("mat_4_normal"))
+		paint.set_shader_parameter("plaster_arm",texture("mat_4_arm"))
+		paint.set_meta("mainlines_cc0_architecture",mid);finishes[mid]=paint;return paint
 	var m:=StandardMaterial3D.new()
 	m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.vertex_color_use_as_albedo=true
@@ -33,6 +41,17 @@ static func source_material(mid:int)->StandardMaterial3D:
 		m.roughness=1.;m.roughness_texture=arm;m.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 		m.metallic=1.;m.metallic_texture=arm;m.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 		m.ao_enabled=true;m.ao_texture=arm;m.ao_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED;m.ao_light_affect=.26
+		if mid>=20:
+			m.metallic=0.
+			m.vertex_color_use_as_albedo=false
+			m.cull_mode=BaseMaterial3D.CULL_DISABLED
+			m.albedo_color=Color(.89,.94,.88,1.) if mid in [20,21,22,23] else Color.WHITE
+			if mid<24:
+				m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				m.alpha_scissor_threshold=.43
+				m.backlight_enabled=true;m.backlight=Color(.11,.24,.05,1.)
+				m.metallic_specular=.28;m.normal_scale=.62
+			else:m.normal_scale=1.0
 	m.set_meta("mainlines_cc0_architecture",mid);finishes[mid]=m;return m
 static func module(key:String)->Array:
 	if catalog.has(key):return catalog[key]
@@ -58,6 +77,17 @@ static func module(key:String)->Array:
 		surfaces.append({"mid":mid,"v":v,"n":n,"t":tangent,"uv":uv,"i":indices,"min":lower,"max":upper})
 	if at!=data.size():push_error("Architecture trailing data "+key);return []
 	catalog[key]=surfaces;return surfaces
+static func natural(key:String)->ArrayMesh:
+	if nature_cache.has(key):return nature_cache[key]
+	var importer:=ImporterMesh.new()
+	for src in module(key):
+		var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
+		ar[Mesh.ARRAY_VERTEX]=src.v;ar[Mesh.ARRAY_NORMAL]=src.n;ar[Mesh.ARRAY_TANGENT]=src.t;ar[Mesh.ARRAY_TEX_UV]=src.uv;ar[Mesh.ARRAY_INDEX]=src.i
+		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,ar,[],{},source_material(src.mid),key)
+	importer.generate_lods(22.,44.,[])
+	var m:=importer.get_mesh()
+	if m:m.set_meta("mainlines_cc0_nature",key)
+	nature_cache[key]=m;return m
 class Assembly:
 	var surfaces:Dictionary={}
 	var cavities:Builder=Builder.new()
@@ -135,12 +165,13 @@ class Assembly:
 # Composition rules authored, adapted to each fictional lot. Four distinct
 # silhouettes: perimeter courtyard tenement, brick loft, glazed loggia
 # apartment and setback urban tower. Keep exact playable plot envelopes.
-static func block_form(a:Assembly,origin:Vector3,w:float,d:float,floors:int,kind:int,variant:int,tint:Color):
+static func block_form(a:Assembly,origin:Vector3,w:float,d:float,floors:int,kind:int,variant:int,tint:Color,raised:bool=false):
 	var brick:bool=kind==1
 	var brand:="brick" if brick else "apt"
 	var b:Builder=a.structure
 	var fh:=3.05;var base:=.31;var h:=base+floors*fh
-	b.block(origin+Vector3(0,-2.36,0),Vector3(w+.10,5.15,d+.10),Color("#857e73"))
+	if raised:b.block(origin+Vector3.UP*.15,Vector3(w+.08,.31,d+.08),Color("#aaa49b"))
+	else:b.block(origin+Vector3(0,-2.36,0),Vector3(w+.10,5.15,d+.10),Color("#857e73"))
 	for face in 4:
 		var rot:=Basis(Vector3.UP,face*PI*.5)
 		var span:=w if face%2==0 else d;var depth:=d if face%2==0 else w
@@ -205,9 +236,13 @@ static func town(form:int,variant:int,dim:Vector2,floors:int,suburban:bool)->Arr
 	var key:="arch_town_%d_%d_%.2f_%.2f_%d_%d"%[form,variant,dim.x,dim.y,floors,int(suburban)]
 	if built.has(key):return built[key]
 	var a:=Assembly.new()
-	var kind:=1 if variant in [1,5] else 2 if form==3 and variant in [0,2,4] else 3 if form==3 else 0
-	var colors:=[Color("#f2dbc8"),Color("#e6d4b8"),Color("#cdd9ce"),Color("#d7cbc2"),Color("#c0cbd2"),Color("#eac5ae")]
-	block_form(a,Vector3.ZERO,dim.x-.36,dim.y-.42,floors,kind,variant,colors[variant%6])
+	var kind:=1 if variant==5 or (form!=3 and variant==1) else 2 if form==3 and variant in [0,2,4] else 3 if form==3 else 0
+	var colors:=[Color("#d4d0c3"),Color("#aebdc1"),Color("#c5d2c8"),Color("#d8c8b7"),Color("#b8c5cc"),Color("#ead0b8")]
+	if kind==3 and floors>=8:
+		var lower:=floors-2
+		block_form(a,Vector3.ZERO,dim.x-.36,dim.y-.42,lower,kind,variant,colors[variant%6])
+		block_form(a,Vector3(-dim.x*.075,.31+lower*3.05+.28,-.35),dim.x*.69,dim.y*.72,2,kind,variant+3,colors[variant%6].lightened(.05),true)
+	else:block_form(a,Vector3.ZERO,dim.x-.36,dim.y-.42,floors,kind,variant,colors[variant%6])
 	var m:=a.finish(key);built[key]=m;return m
 static func quarter(form:int,variant:int,widths:Array,depths:Array,heights:Array)->ArrayMesh:
 	var key:="arch_quarter_%d_%d"%[form,variant]

@@ -3,6 +3,8 @@ extends "res://environment_assets.gd"
 # the fictional compressed map. No real addresses, alignment or plans used.
 # Variant is architectural type, not a random scaling of one generic box.
 const Moscow=preload("res://moscow_places.gd")
+const Arch=preload("res://architecture_kit.gd")
+const Slice=preload("res://material_slice.gd")
 static func style(node:int)->int:
 	if node>=18:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
 	if node==1:return 0 # Hanseatic
@@ -203,6 +205,20 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 		for j in b0.vertices.size():
 			b.vertices.append(rot*b0.vertices[j]+offset);b.normals.append(rot*b0.normals[j]);b.colors.append(b0.colors[j])
 static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
+	# Keep the accepted historic landmark vocabulary and timber villages;
+	# authored full source apertures replace the generic metropolitan stock.
+	var arch_form:=style(node)
+	var suburban:bool=node in [18,25,26,34,35,42,43,44,47]
+	if Slice.cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-architecture") and arch_form in [1,2,3,5]:
+		var floors:int=[4,5,4,5,3,4][variant%6] if arch_form==1 else [5,6,5,4,7,5][variant%6]
+		if arch_form==3:floors=[5,14,9,16,12,6][variant%6]
+		if arch_form==5:floors=[4,5,7,3,9,4][variant%6]
+		if suburban:floors=[4,9,7,5,10,5][variant%6]
+		if node in [3,5,17]:floors=2+int(variant%3!=0)+int(node==17 and variant==3)
+		# Two original period stock types remain amongst actual new
+		# courtyard blocks, not one repeated architectural language.
+		if variant!=3 or arch_form!=1:
+			return Arch.town(arch_form,variant,envelope(node,variant),floors,suburban)
 	if node==9 or node>=18:return Moscow.residential(node,variant,low,envelope(node,variant))
 	var key:="town_%d_%d_%d"%[node if node in [3,5,17] else 40+style(node),variant,int(low)]
 	if saved.has(key):return saved[key]
@@ -823,6 +839,7 @@ static func quarter(node:int,variant:int,low:bool)->ArrayMesh:
 	var widths:=[12.3,15.2,12.3] if variant%3==0 else [16.,10.4,13.4] if variant%3==1 else [11.4,17.4,11.]
 	var depths:=[12.1,13.5,11.8] if variant%2==0 else [12.4,11.5,13.1]
 	var heights:=[5,7,5] if form==3 and variant%2==0 else [8,4,6] if form==3 else [3,5,4] if form==2 else [3,4,3] if form==1 else [4,5,3]
+	if Slice.cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-architecture") and form in [1,2,3,5]:return Arch.quarter(form,variant,widths,depths,heights)
 	var start:=-19.90
 	for j in 3:
 		var ww:float=widths[j];var dd:float=depths[j];var x:=start+ww*.5

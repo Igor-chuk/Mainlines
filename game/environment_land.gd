@@ -20,10 +20,12 @@ var count:=0
 var unit:=0.
 var total:=0.
 var region:=3
+var richer_land:=false
 # Plan from synthetic rail alignment just once. Each world tile has exactly
 # one owner, unlike two mirrored ribbons overlaid on the atlas return track.
 # Tile sample lists include nearby routes of both directions.
 func setup():
+	richer_land=preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-land")
 	map_id=Rail.q(231);count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
@@ -56,7 +58,10 @@ func setup():
 		for j in n:
 			var s:=unit*(i+(j+.50)/n)
 			var p:=Rail.point(s);var f:=Rail.basis_at(s).z
-			var sample:=[p,f,Rail.q(246,i) if map_id>=2 else -1,i]
+			var sample:=[p,f,Rail.q(246,i) if map_id>=2 else -1,i,s]
+			if richer_land:
+				var actual_road:=Rail.pos(s,-road_offset(s),0.)
+				sample.append((actual_road-p).dot(Vector3(f.z,0,-f.x)))
 			pts.append(sample)
 			var c:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
 			for z in range(-4,5):
@@ -155,14 +160,26 @@ func river_hit(p:Vector3,wide:bool=false)->Dictionary:
 		var f:=sqrt(pow(x/radius,2.)+pow(z/float(e.l),2.))-1.
 		if f*radius<(88. if wide else 26.):return {"edge":f*radius,"water":e.water,"kind":"coast"}
 	return {}
+func road_offset(s:float)->float:
+	# A landscape road bends independently of the fictional track; broad
+	# terrain-responsive visual arcs, not a constant adjacent lane.
+	if not richer_land:return 43.+7.*sin(s*.012)
+	return 47.+10.5*sin(s*.0042+sin(s*.0018)) + 5.5*sin(s*.0127+.75) + 2.8*cos(s*.021)
+func road_reserve(pick:Array,margin:float=7.8)->bool:
+	return float(pick[4])<margin if richer_land and pick.size()>4 else pick[0]>29. and pick[0]<(61. if margin==6.6 else 62.)
 func nearest(p:Vector3,refs:Array)->Array:
-	var best:=1.e20;var h:=-3.;var loc:=-1;var id:=-1
+	var best:=1.e20;var h:=-3.;var loc:=-1;var id:=-1;var road_d:=1.e20
 	for r in refs:
 		var q:Vector3=r[0];var tangent:Vector3=r[1];var v:Vector3=p-q;v.y=0.
 		var along:=clampf(v.dot(tangent),-18.,18.)
 		var d:=v-tangent*along;var dd:=d.length_squared()
-		if dd<best:best=dd;h=q.y;loc=r[2];id=r[3]
-	return [sqrt(best),h,loc,id]
+		if dd<best:
+			best=dd;h=q.y;loc=r[2];id=r[3]
+			if richer_land and r.size()>5:
+				var s:float=r[4]-along
+				var signed:float=v.dot(Vector3(tangent.z,0,-tangent.x))
+				road_d=absf(signed-float(r[5])*road_offset(s)/maxf(1.,road_offset(r[4])))
+	return [sqrt(best),h,loc,id,road_d]
 func town_at(p:Vector3)->Array:
 	var best:=1.e20;var node:=-1;var reg:=region
 	for t in towns:
@@ -193,6 +210,18 @@ func hill(p:Vector3,pick:Array)->float:
 	# slopes still retain the full ridge height.
 	var rising:float=smoothstep(43.,225.,d) if node in [12,14,15,16] else smoothstep(13.,145.,d)
 	var relief:=lerpf(pick[1]-.32,y,rising)
+	if richer_land and town_here[0]>urban_radius(node)+14.:
+		# Rounded cut banks, low gullies and field ridges outside the
+		# actual rail/platform envelope. Broad variations are sampled
+		# by the SAME canonical terrain and walking surface at all LODs.
+		var terrain_factor:=smoothstep(13.,24.,d)
+		var ridginess:=.5+.5*sin(x*.034+z*.017+1.6*sin(z*.013-x*.007))
+		var hillside:=smoothstep(24.,174.,d) if node in [12,14,15,16] else smoothstep(23.,136.,d)
+		var broad:=lerpf(pick[1]-.32,y,hillside)
+		var fold:=terrain_factor*(1.-smoothstep(105.,230.,d))*(2.15*sin(x*.025+z*.018)+1.4*cos(z*.043-x*.016))
+		var gully:float=-.88*(.70+.30*ridginess)*smoothstep(12.,17.,d)*(1.-smoothstep(19.,26.,d))
+		var bank:float=(.45+1.2*ridginess)*smoothstep(20.,27.,d)*(1.-smoothstep(34.,52.,d))
+		relief=lerpf(relief,broad+fold+gully+bank,terrain_factor)
 	var town:=town_here
 	# Rail cutting and public plaza remain grade-correct; outer part of
 	# hillside settlements terraces naturally instead of flattening whole cities.
@@ -237,6 +266,13 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 	if not river.is_empty() and river.edge<9.:
 		var sand:=Color("#b7aa8b") if river.kind=="coast" else Color("#a29e82")
 		base=base.lerp(sand,1.-smoothstep(.8,8.5,river.edge))
+	if richer_land:
+		var patch:=.50+.32*sin(p.x*.081+1.34*sin(p.z*.043))+.17*cos(p.z*.13-p.x*.06)
+		base=base.lerp(Color("#4b5840"),smoothstep(.42,.77,forest)*.67)
+		base=base.lerp(Color("#a69d6e"),smoothstep(.65,.97,patch)*(1.-smoothstep(.45,.7,forest))*.36)
+		if pick[0]>6. and pick[0]<20.:
+			base=base.lerp(Color("#817d58"),.20+.12*sin(p.x*.19+p.z*.083))
+		return base.lightened(detail*.14)
 	return base.lightened(detail*.078)
 
 # MultiMesh number format for all instances; immutable row-major 3x4 and RGB.
@@ -797,16 +833,16 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	# Deterministic green mass; make coherent forest edges using a canopy
 	# lattice and independent saplings. Trees never enter paved streets.
 	if not urban:
-		var dens_step:=5.55 if forest>.50 else 8.3
+		var dens_step:=5.15 if richer_land and forest>.53 else 5.55 if forest>.50 else 8.3
 		var grid_n:=ceili(SIZE/dens_step)
 		for j in grid_n:
 			for i in grid_n:
 				var p:=base+Vector3((i+.50+rng.randf_range(-.37,.37))*SIZE/grid_n,0.,(j+.50+rng.randf_range(-.37,.37))*SIZE/grid_n)
 				var r:=nearest(p,refs)
 				var shore:=river_hit(p)
-				if r[0]<8.5 or r[0]>29. and r[0]<62. or reserved(p,2.) or (not shore.is_empty() and shore.edge<4.2):continue
+				if r[0]<8.5 or road_reserve(r,8.8) or reserved(p,2.) or (not shore.is_empty() and shore.edge<4.2):continue
 				var fv:=forest_mask(p,to[1])
-				var probability:=smoothstep(.36,.73,fv)*.96+.025
+				var probability:=smoothstep(.30,.64,fv)*.98+.017 if richer_land else smoothstep(.36,.73,fv)*.96+.025
 				if rng.randf()>probability:continue
 				var t:=rng.randi_range(0,3)
 				if to[1] in [12,14,15]:t=0 if rng.randf()<.57 else 3 if rng.randf()<.61 else 1
@@ -814,7 +850,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				p.y=ground_at(p)
 				if r[0]<21.:
 					inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.70,1.55),rng.randf()*TAU);continue
-				var scale_:float=rng.randf_range(1.18,2.77) if fv>.52 else rng.randf_range(.74,1.65)
+				var scale_:float=rng.randf_range(1.24,2.84) if richer_land and fv>.52 else rng.randf_range(1.18,2.77) if fv>.52 else rng.randf_range(.74,1.54) if richer_land else rng.randf_range(.74,1.65)
 				var key_name:="forest_%d"%t if r[0]>165. else "treemid_%d"%t if r[0]>55. else "tree_%d"%t
 				inst(groups,key_name,p,Vector3(scale_*rng.randf_range(.82,1.22),scale_,scale_*rng.randf_range(.87,1.13)),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(0.,.15)).lerp(Color("#bfae84"),rng.randf_range(0.,.08)))
 		# An ecotone of mixed low scrub and saplings softens forest/field
@@ -822,7 +858,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		for j in (110 if near[0]<210. else 30):
 			var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs)
 			var shore:=river_hit(p)
-			if r[0]<7. or r[0]>29. and r[0]<61. or (not shore.is_empty() and shore.edge<1.6):continue
+			if r[0]<7. or road_reserve(r,6.6) or (not shore.is_empty() and shore.edge<1.6):continue
 			var fv:=forest_mask(p,to[1])
 			if fv<.30 or fv>.79 and rng.randf()<.68:continue
 			p.y=ground_at(p)
@@ -852,7 +888,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			else:inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.60,1.25),rng.randf()*TAU)
 	for j in (26 if urban else 410 if near[0]<150. else 72):
 		var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs)
-		if r[0]<4.7 or r[0]>112. or not river_hit(p).is_empty() or urban and to[0]<48.:continue
+		if r[0]<4.7 or r[0]>112. or (richer_land and road_reserve(r,5.4)) or not river_hit(p).is_empty() or urban and to[0]<48.:continue
 		p.y=ground_at(p)+.015
 		inst(groups,"grass",p,Vector3.ONE*rng.randf_range(.65,1.3),rng.randf()*TAU)
 	# Low-cost dense herb layers in irregular patches on the actual railway
@@ -869,6 +905,46 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				if rng.randf()>density:continue
 				p.y=ground_at(p)+.008
 				inst(groups,"grass_patch",p,Vector3.ONE*rng.randf_range(.80,1.32),rng.randf()*TAU)
+	# Full-UV physical forest-floor meshes. Clusters follow the same
+	# deterministic biome and canonical ground. Low herbs never cover
+	# rail ballast, platforms, walking approaches or road lanes.
+	if richer_land and not urban and near[0]<152.:
+		var organic_rng:=RandomNumberGenerator.new()
+		organic_rng.seed=absi(key.x*89377+key.y*17027+map_id*4703+14)
+		var resolution:=40
+		for j in resolution:
+			for i in resolution:
+				var p:=base+Vector3((i+.15+organic_rng.randf()*.7)*SIZE/resolution,0.,(j+.15+organic_rng.randf()*.7)*SIZE/resolution)
+				var pick:=nearest(p,refs);var dist:float=pick[0]
+				if dist<5.7 or dist>105. or road_reserve(pick,5.7) or reserved(p,2.) or not river_hit(p).is_empty():continue
+				var biome:=forest_mask(p,to[1]);var herb:=.50+.32*sin(p.x*.22+1.8*sin(p.z*.075))+.15*cos(p.z*.27-p.x*.18)
+				var margin:=smoothstep(5.7,8.,dist)*(1.-smoothstep(25.,55.,dist))
+				var density:=clampf(margin*(.42+.5*herb)+smoothstep(.35,.68,biome)*(.21+.22*herb),0.,.95)
+				if organic_rng.randf()>density:continue
+				p.y=ground_at(p)
+				var variant:float=organic_rng.randf()
+				var plant:="nature_grass_a" if variant<.36 else "nature_grass_b" if variant<.69 else "nature_fern_a" if variant<.79 else "nature_fern_b" if variant<.91 else "nature_weed"
+				var size:=organic_rng.randf_range(1.4,2.45) if plant.contains("grass") else organic_rng.randf_range(.88,1.7)
+				if plant=="nature_weed":size*=3.2
+				inst(groups,plant,p,Vector3(size*.90,size,size),organic_rng.randf()*TAU)
+				if biome>.57 and herb>.65 and dist>12. and organic_rng.randf()<.17:
+					var v:=p+Vector3(organic_rng.randf_range(-.7,.7),0.,organic_rng.randf_range(-.7,.7))
+					if not road_reserve(nearest(v,refs),5.2):
+						v.y=ground_at(v);inst(groups,"nature_branches",v,Vector3.ONE*organic_rng.randf_range(.7,1.8),organic_rng.randf()*TAU)
+		# Rare exposed rock groups on slopes, smaller partially buried
+		# mossy stones and varied overgrown edge. No scattered boulder grid.
+		for j in 35:
+			var p:=base+Vector3(organic_rng.randf()*SIZE,0.,organic_rng.randf()*SIZE)
+			var r:=nearest(p,refs)
+			if r[0]<12. or r[0]>149. or road_reserve(r,7.2) or reserved(p,4.) or not river_hit(p).is_empty():continue
+			p.y=ground_at(p)
+			var slope:=maxf(absf(ground_at(p+Vector3.RIGHT*3.)-ground_at(p-Vector3.RIGHT*3.)),absf(ground_at(p+Vector3.BACK*3.)-ground_at(p-Vector3.BACK*3.)))/6.
+			var patch:=sin(p.x*.049+sin(p.z*.025)*1.3)+cos(p.z*.071-p.x*.017)
+			if patch<.37 or (slope<.20 and organic_rng.randf()<.72):continue
+			var rock:String="nature_rockface" if slope>.38 and r[0]>35. and j%5==0 else ["nature_rock_a","nature_rock_b","nature_rock_c"][j%3]
+			var scale_:float=organic_rng.randf_range(.65,1.25) if rock=="nature_rockface" else organic_rng.randf_range(.17,.70)
+			p.y-=scale_*.14
+			inst(groups,rock,p,Vector3(scale_,scale_*.84,scale_),organic_rng.randf()*TAU)
 	# Near-camera natural grass verge. Coherent patches and bare soil
 	# remain; no blades through the platform, ballasted track or road.
 	if not urban and near[0]<123.:

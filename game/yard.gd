@@ -76,6 +76,10 @@ func boot():
 				for low in [false,true]:Assets.building(region,variant,urban,low)
 	for kind in 4:
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
+	if land.richer_land:
+		for i in 4:Assets.tree_geometric_lod(i);Assets.tree_geometric_lod(i,true)
+		for key in ["nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
+			Assets.mesh_for(key)
 	for i in 2:Assets.shrub(i)
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
@@ -180,7 +184,7 @@ func pump():
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
 			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
-			var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_"))
+			var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
 			for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
@@ -280,7 +284,7 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
 		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_")
-		var side:=32. if k=="stone_dense" else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
+		var side:=32. if k=="stone_dense" or k.begins_with("nature_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -458,8 +462,8 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 		var m:=.5*(s+e);var cp:=Rail.point(m)
 		var town:=land.town_at(cp);var density:float=town[0]
 		for sign_ in ([-1] if map_id>=2 else [-1,1]):
-			var x:float=sign_*(43.+7.*sin(s*.012))
-			var x2:float=sign_*(43.+7.*sin(e*.012))
+			var x:float=sign_*land.road_offset(s)
+			var x2:float=sign_*land.road_offset(e)
 			var p:=Rail.pos(s,x,0.);var q:=Rail.pos(e,x2,0.)
 			# Tile grid remains the main road network inside towns.
 			if density<land.urban_radius(town[1])+7.:continue
@@ -800,9 +804,9 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
-	var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_"))
+	var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
 	if single:
-		n.lod_bias=.85
+		n.lod_bias=.70 if rawkey.begins_with("tree") else .85
 	elif is_lod:
 		if rawkey.begins_with("tree_"):
 			if low>=1:n.visibility_range_begin=95. if low==1 else 185.;n.visibility_range_begin_margin=18.
@@ -819,4 +823,9 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.
 		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model_key.begins_with("nature_"):
+		n.visibility_range_end=44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
+		n.visibility_range_end_margin=0.
+		n.lod_bias=.62
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if not model_key.contains("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	installing.instance_total+=mm.instance_count

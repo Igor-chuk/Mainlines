@@ -84,6 +84,20 @@ static func foliage(b:Builder,p:Vector3,extent:Vector3,kind:int,seed:float,detai
 		if detail:
 			var q2:=q+d*.16+up*.12
 			b.tri(q2-side*w*.7,q2+d*length*.78,q2+side*w*.7,cc.lightened(.025))
+static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
+	var key:="single_tree_%d_%d"%[kind,int(medium)]
+	if saved.has(key):return saved[key]
+	var source:=Detail.load_mesh("tree_%d_%d"%[kind,int(medium)],"tree_%d_atlas.png"%kind)
+	if not source:return tree(kind,medium)
+	var importer:=ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(0),[],{},source.surface_get_material(0),key)
+	importer.generate_lods(22.,44.,[])
+	var m:=importer.get_mesh()
+	if m:
+		var levels:Array=[]
+		for j in importer.get_surface_lod_count(0):levels.append(importer.get_surface_lod_indices(0,j).size()/3)
+		m.set_meta("mainlines_tree_lod",levels);saved[key]=m;return m
+	return source
 static func tree(kind:int,low:bool=false)->ArrayMesh:
 	var actual:=Detail.load_mesh("tree_%d_%d"%[kind,int(low)],"tree_%d_atlas.png"%kind)
 	if actual:return actual
@@ -618,11 +632,12 @@ static func rock()->ArrayMesh:
 		canopy_lobe(b,Vector3(.34*sin(j*4.),.27+j*.11,.34*cos(j*4.)),Vector3(.68-j*.09,.40+j*.04,.57-j*.07),j+6,Color("#8b8b7b").darkened(j*.035),true)
 	var m:=b.finalize("rock");saved["rock"]=m;return m
 static func mesh_for(key:String)->Mesh:
+	if key.begins_with("nature_"):return load("res://architecture_kit.gd").natural(key)
 	var a:=key.split("_")
 	match a[0]:
-		"tree":return forest_tree(a[1].to_int()) if a[2].to_int()==2 else tree(a[1].to_int(),a[2].to_int()!=0)
+		"tree":return tree_geometric_lod(a[1].to_int()) if preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod") else forest_tree(a[1].to_int()) if a[2].to_int()==2 else tree(a[1].to_int(),a[2].to_int()!=0)
 		"forest":return forest_tree(a[1].to_int())
-		"treemid":return forest_tree(a[1].to_int()) if a.size()>2 and a[2].to_int()==1 else tree(a[1].to_int(),true)
+		"treemid":return tree_geometric_lod(a[1].to_int(),true) if preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod") else forest_tree(a[1].to_int()) if a.size()>2 and a[2].to_int()==1 else tree(a[1].to_int(),true)
 		"house":return building(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0,a[4].to_int()!=0)
 		"shrub":return shrub(a[1].to_int())
 		"grass":return tuft() if a.size()==1 else Detail.load_mesh("grass_patch","meadow_atlas.png")

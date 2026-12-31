@@ -70,16 +70,17 @@ void fragment(){
 		float soil=clamp(forest+(.36-.32*green)*weeds,0.,.76);
 		vec3 a=triple(albedo_a,p,nn,scale_a),b=triple(albedo_b,p,nn,scale_b),d=triple(albedo_c,p,nn,scale_c);
 		vec3 ground=mix(mix(a,b,weeds),d,soil);
-		albedo=mix(base*.56,ground*tint_ratio(base)*(.61+.30*green),.79)*(.73+.34*macro);
+		albedo=mix(base*.47,ground*tint_ratio(base)*(.49+.24*green),.80)*(.62+.48*macro);
+		albedo*=mix(1.,.52,soil*soil);
 		arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),weeds),triple(arm_c,p,nn,scale_c),soil);
 		bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),weeds),trinormal(normal_c,p,nn,scale_c),soil));
-		strength=.48;rough=clamp(arm.g*.94,.62,1.);ao=arm.r;
+		strength=.62;rough=clamp(arm.g*.99,.70,1.);ao=arm.r*.94;
 	}else if(slice_mode==1){
 		// Camera-independent gravel grain at surveyed photograph scale;
 		// pockets of packed earth explain the coherent grey-brown bed.
 		float dirt=smoothstep(.36,.79,macro)*.42;
 		vec3 t=mix(triple(albedo_a,p,nn,scale_a),triple(albedo_b,p,nn,scale_b),dirt);
-		albedo=mix(base*.52,t*tint_ratio(base)*.62,.82)*(.80+.27*micro);
+		albedo=mix(base*.43,t*tint_ratio(base)*.42,.84)*(.71+.31*micro);
 		arm=mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),dirt);
 		bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),dirt));
 		strength=.72;rough=clamp(arm.g,.76,1.);ao=arm.r*.94;

@@ -19,3 +19,10 @@
 | 3–8 | См. утверждённый GDD §12; не входят в этот билд. |
 
 Не подменять проезд на Arc A770 снимком, не переносить игровые заглушки в финальные модели и не сливать ветку в main без согласия.
+
+### Subsequent rolling-stock backlog (owner request, 2026-12-31)
+- Additional freight diesel nicknamed «Горбатый»: likely the 2ТЭ116 family,
+  **exact modification to confirm with the owner and primary references**.
+  Do not model until the graphical Persistent phase is accepted or the
+  owner explicitly changes priorities. Find exact external, cab and
+  roof photos and a matching dimensional drawing before geometry.

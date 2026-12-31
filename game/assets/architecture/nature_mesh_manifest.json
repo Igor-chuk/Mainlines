@@ -1,0 +1,257 @@
+{
+  "license": "CC0",
+  "meshes": [
+    {
+      "asset": "grass_medium_02",
+      "source_node": "grass_medium_02_a",
+      "key": "nature_grass_a",
+      "material": 20,
+      "source_triangles": 714,
+      "derived_triangles": 650,
+      "sha256": "00ce3b17f95fee7d62a2fee84d1278e1d3b18b11e67cc69bc2eba67f9d5af7bf",
+      "bounds": [
+        [
+          -0.05956089869141579,
+          0.0,
+          -0.05988119915127754
+        ],
+        [
+          0.05956089869141579,
+          0.15693040192127228,
+          0.05988119915127754
+        ]
+      ]
+    },
+    {
+      "asset": "grass_medium_02",
+      "source_node": "grass_medium_02_c",
+      "key": "nature_grass_b",
+      "material": 20,
+      "source_triangles": 1215,
+      "derived_triangles": 849,
+      "sha256": "e78d4307ade2dc34896c54cad631ba6d4ae815fcdaaa6a2c4ecffb82781187dd",
+      "bounds": [
+        [
+          -0.13083860278129578,
+          0.0,
+          -0.12475520372390747
+        ],
+        [
+          0.13083860278129578,
+          0.23166149854660034,
+          0.12475520372390747
+        ]
+      ]
+    },
+    {
+      "asset": "fern_02",
+      "source_node": "fern_02_a",
+      "key": "nature_fern_a",
+      "material": 21,
+      "source_triangles": 784,
+      "derived_triangles": 780,
+      "sha256": "e5debcdd4e89f5d952475ec32a12b0bdb022d53647ff594d276a842bee5c2327",
+      "bounds": [
+        [
+          -0.27597030997276306,
+          0.0,
+          -0.30671051144599915
+        ],
+        [
+          0.27597030997276306,
+          0.2868035137653351,
+          0.30671051144599915
+        ]
+      ]
+    },
+    {
+      "asset": "fern_02",
+      "source_node": "fern_02_d",
+      "key": "nature_fern_b",
+      "material": 21,
+      "source_triangles": 816,
+      "derived_triangles": 810,
+      "sha256": "b376453301d744b0854bab452717d54f2d5c61727248fe1f1c54a155836fcaa1",
+      "bounds": [
+        [
+          -0.28639110922813416,
+          0.0,
+          -0.2966391146183014
+        ],
+        [
+          0.28639110922813416,
+          0.21308760344982147,
+          0.2966391146183014
+        ]
+      ]
+    },
+    {
+      "asset": "nettle_plant",
+      "source_node": "nettle_plant_small_b_LOD0",
+      "key": "nature_nettle_a",
+      "material": 22,
+      "source_triangles": 1088,
+      "derived_triangles": 1050,
+      "sha256": "7de5a1ccbca44cc8b4f42732506e6a849afe02694c9cf75d96228e9d9eaf1f59",
+      "bounds": [
+        [
+          -0.0298628993332386,
+          0.0,
+          -0.019254500046372414
+        ],
+        [
+          0.0298628993332386,
+          0.02172189950942993,
+          0.019254500046372414
+        ]
+      ]
+    },
+    {
+      "asset": "nettle_plant",
+      "source_node": "nettle_plant_small_a_LOD0",
+      "key": "nature_nettle_b",
+      "material": 22,
+      "source_triangles": 3592,
+      "derived_triangles": 1250,
+      "sha256": "7e4798059a161ee005a7c4e249aa2e05f658da69a27e67f42caf8498c8f35ea4",
+      "bounds": [
+        [
+          -0.03209630027413368,
+          0.0,
+          -0.021762600168585777
+        ],
+        [
+          0.03209669888019562,
+          0.06253539770841599,
+          0.0217289999127388
+        ]
+      ]
+    },
+    {
+      "asset": "weed_plant_02",
+      "source_node": "weed_plant_02_c_LOD0",
+      "key": "nature_weed",
+      "material": 23,
+      "source_triangles": 1766,
+      "derived_triangles": 900,
+      "sha256": "90823d49ceff5f0e2802ccb0b4d665838cd6c21e407c629d10dd8cada5a9ffbb",
+      "bounds": [
+        [
+          -0.07118760049343109,
+          0.0,
+          -0.07171960175037384
+        ],
+        [
+          0.07117729634046555,
+          0.05492739751935005,
+          0.07172290235757828
+        ]
+      ]
+    },
+    {
+      "asset": "rock_moss_set_01",
+      "source_node": "rock_moss_set_01_rock03",
+      "key": "nature_rock_a",
+      "material": 24,
+      "source_triangles": 5000,
+      "derived_triangles": 1600,
+      "sha256": "569bdf5d58fe67d1b0bb38a4af5562f83dfd82666b3f774f8d39b4fea9862820",
+      "bounds": [
+        [
+          -1.0538420677185059,
+          0.0,
+          -1.0402448177337646
+        ],
+        [
+          1.0528645515441895,
+          1.1000951528549194,
+          1.039792776107788
+        ]
+      ]
+    },
+    {
+      "asset": "rock_moss_set_01",
+      "source_node": "rock_moss_set_01_rock01",
+      "key": "nature_rock_b",
+      "material": 24,
+      "source_triangles": 11000,
+      "derived_triangles": 2300,
+      "sha256": "99bfcdf85fc4818596645ec23dfdeeeb6b35e52f16005e64aef5bb3a2769d6a5",
+      "bounds": [
+        [
+          -1.1153281927108765,
+          0.0,
+          -1.6796541213989258
+        ],
+        [
+          1.120117425918579,
+          1.47006356716156,
+          1.699583649635315
+        ]
+      ]
+    },
+    {
+      "asset": "rock_moss_set_01",
+      "source_node": "rock_moss_set_01_rock05",
+      "key": "nature_rock_c",
+      "material": 24,
+      "source_triangles": 16548,
+      "derived_triangles": 2500,
+      "sha256": "5d6d23b0e9a05220e4652c78b76e11c4a6b7824bc66ae439654935b3cfef1578",
+      "bounds": [
+        [
+          -0.9090949892997742,
+          0.0,
+          -1.502525806427002
+        ],
+        [
+          0.9093303084373474,
+          1.207992434501648,
+          1.5024319887161255
+        ]
+      ]
+    },
+    {
+      "asset": "rock_face_01",
+      "source_node": "rock_face_01",
+      "key": "nature_rockface",
+      "material": 25,
+      "source_triangles": 20174,
+      "derived_triangles": 5800,
+      "sha256": "c28645fd8d01a518594235c36925b9686b11c6fadb5b0a8f3d78c1c456a12e29",
+      "bounds": [
+        [
+          -2.474619150161743,
+          0.0,
+          -1.9136114120483398
+        ],
+        [
+          2.4767556190490723,
+          3.566511631011963,
+          1.9122542142868042
+        ]
+      ]
+    },
+    {
+      "asset": "dry_branches_medium_01",
+      "source_node": "dry_branches_medium_01_c",
+      "key": "nature_branches",
+      "material": 26,
+      "source_triangles": 5616,
+      "derived_triangles": 1749,
+      "sha256": "d952c68f5e73ac827a6a939c73bd4629cd43d2d6b9e5f8ed3f154078a77dc1b9",
+      "bounds": [
+        [
+          -0.06497190147638321,
+          0.0,
+          -0.3885628879070282
+        ],
+        [
+          0.06438499689102173,
+          0.1429898887872696,
+          0.38899460434913635
+        ]
+      ]
+    }
+  ]
+}
