@@ -14,6 +14,8 @@ var pitch:=0.
 var previous_pitch:=0.
 var pitch_tick:=-1
 var last_posture:=-100
+var last_driver_brake:=-100
+var pilot_pose_refined:=false
 var last_riders:=-1
 var cars:Array[Node3D]=[]
 var backs:Array[float]=[]
@@ -27,6 +29,28 @@ var door_stops:Array[float]=[]
 var train_id:int
 var kind:int
 var audits:Array[Dictionary]=[]
+func pose_driver(notch:float,brake:float):
+	driver.set_pose("drive",0.,notch)
+	if not pilot_pose_refined:return
+	# Both hands rest on genuine arm supports in the actual seated cab.
+	# Reach the moving generic gameplay handle only if anatomically
+	# possible; the lever's physical simulation is unchanged.
+	var restored:=0
+	var a:float=-lengths[0]*.5
+	var shell:Node3D=driver.get_parent()
+	for side in 2:
+		var sgn:float=-1. if side==0 else 1.
+		var rest:=Vector3(.67+sgn*.32,2.616,a+4.21)
+		var aim:=rest
+		var active:bool=false
+		if side==1 and brake>.05:
+			for entry in controls:
+				if entry.key=="iv_brake" and entry.node.get_parent()==shell:
+					aim=entry.node.position+entry.node.quaternion*Vector3(-.055,.165,-.076)
+					active=true;break
+		if active and driver.reach_hand(side,aim-driver.position):restored+=1
+		elif driver.reach_hand(side,rest-driver.position):restored+=1
+	driver.set_meta("mainlines_driver_hands",restored)
 func node_mesh(parent:Node3D,m:Mesh)->MeshInstance3D:
 	var mesh:=MeshInstance3D.new();mesh.mesh=m;parent.add_child(mesh);return mesh
 func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
@@ -66,6 +90,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 					var lamp:=OmniLight3D.new();lamp.name="SliceCabLamp";lamp.position=Vector3(0,3.97,-len*.5+4.0)
 					lamp.light_energy=.27 if preload("res://material_slice.gd").cinematic() else .45;lamp.omni_range=3.0;lamp.light_color=Color("#eaf1ea");lamp.shadow_enabled=false;shell.add_child(lamp)
 		if (kind!=1 and (j==0 or j==n-1)) or (kind==1 and j<2):
+			if kind==2 and preload("res://material_slice.gd").cinematic():preload("res://cab_visuals.gd").attach(shell,-len*.5)
 			var readout:=node_mesh(shell,Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
 			var keys:Array=["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
 			for key in keys:
@@ -73,9 +98,11 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				var m:=node_mesh(shell,entry.mesh);m.name=key;m.position=entry.pivot;m.visibility_range_end=120.
 				controls.append({"key":key,"node":m,"axis":entry.get("axis",Vector3.UP if key=="te_brake" else Vector3.RIGHT)})
 			if j==0:
-				driver=Human.new();shell.add_child(driver);driver.setup(0);driver.name="Driver"
-				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.67,1.82,-len*.5+4.57) if kind==2 else Vector3(.58,2.095,-6.985)
+				pilot_pose_refined=kind==2 and preload("res://material_slice.gd").cinematic()
+				driver=Human.new();shell.add_child(driver);driver.setup(5 if pilot_pose_refined else 0);driver.name="Driver"
+				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.67,1.82,-len*.5+(4.32 if pilot_pose_refined else 4.57)) if kind==2 else Vector3(.58,2.095,-6.985)
 				driver.set_pose("drive",0.)
+				if pilot_pose_refined:pose_driver(0.,0.)
 		if kind!=1:
 			# Attach occupants to actual approved window seats, not to the world
 			# or aisle. For the aft cab the shell supplies its 180-degree reversal.
@@ -178,8 +205,8 @@ func update(alpha:float):
 		for m in readouts:m.mesh=Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
 		last_speed=speed
 	var n:=Rail.q(103,train_id)
-	if driver and n!=last_posture:
-		driver.set_pose("drive",0.,notch);last_posture=n
+	if driver and (n!=last_posture or (pilot_pose_refined and Rail.q(104,train_id)!=last_driver_brake)):
+		pose_driver(notch,brake);last_posture=n;last_driver_brake=Rail.q(104,train_id)
 	if driver:
 		var app=cars[0].get_parent()
 		driver.visible=not (app.role=="driver" and app.current==train_id and not app.outside)

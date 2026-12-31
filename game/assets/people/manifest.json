@@ -53,6 +53,18 @@
       "sha256": "eb33337f43b006159773ab2fdff1293f51f72c3d0d24c132c2272b4deff9bcbe"
     },
     {
+      "file": "assets/clothes/male_elegantsuit01/male_elegantsuit01.mhclo",
+      "sha256": "6e725b0adac1a07173a14e15207d0b0125d5510455ef6dee756b5fa1c51cccef"
+    },
+    {
+      "file": "assets/clothes/male_elegantsuit01/male_elegantsuit01.obj",
+      "sha256": "3f6dfc8c10de6160b1e23aad6b4b201b7651914bf3ea5bc8a8aba03e0c0298ea"
+    },
+    {
+      "file": "assets/clothes/male_elegantsuit01/male_elegantsuit01_diffuse.png",
+      "sha256": "eba3c9b662a35f145f28c8932fe96c01db258080daf1a1c09807def5497e3420"
+    },
+    {
       "file": "assets/clothes/shoes02/shoes02.mhclo",
       "sha256": "0d447fd6b7415d6b2603e91697336ee51ac2f00ef85878d6667e9acfb45a20fe"
     },
@@ -258,6 +270,31 @@
       "mesh": "person_4.mlhuman",
       "atlas": "person_4.webp",
       "atlas_sha256": "3745f9697433e1d8ece7fb8d1b2b655cc19b28b74669dbf8f9fa292404644737"
+    },
+    {
+      "vertices": 20240,
+      "triangles": 34234,
+      "bounds": [
+        [
+          -0.37336286902427673,
+          0.08632000535726547,
+          -0.17556479573249817
+        ],
+        [
+          0.37336286902427673,
+          1.7311005592346191,
+          0.1427212953567505
+        ]
+      ],
+      "max_weights": 4,
+      "weighted_blend_vertices": 11340,
+      "sha256": "42bbb100da9157baf81875628787618b568af428b262131900b81ff7f236d335",
+      "style": 5,
+      "clothing": "male_elegantsuit01",
+      "hair": "short01",
+      "mesh": "person_5.mlhuman",
+      "atlas": "person_5.webp",
+      "atlas_sha256": "9bf2590306ef6aaf63ff437ebf83be0a0cb07af4edac8849cfd681646aeac882"
     }
   ]
 }

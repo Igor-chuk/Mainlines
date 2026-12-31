@@ -632,6 +632,7 @@ static func rock()->ArrayMesh:
 		canopy_lobe(b,Vector3(.34*sin(j*4.),.27+j*.11,.34*cos(j*4.)),Vector3(.68-j*.09,.40+j*.04,.57-j*.07),j+6,Color("#8b8b7b").darkened(j*.035),true)
 	var m:=b.finalize("rock");saved["rock"]=m;return m
 static func mesh_for(key:String)->Mesh:
+	if key.begins_with("nature_meadow_"):return load("res://architecture_kit.gd").meadow_patch(key.get_slice("_",2).to_int())
 	if key.begins_with("nature_"):return load("res://architecture_kit.gd").natural(key)
 	var a:=key.split("_")
 	match a[0]:

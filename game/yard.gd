@@ -78,7 +78,7 @@ func boot():
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	if land.richer_land:
 		for i in 4:Assets.tree_geometric_lod(i);Assets.tree_geometric_lod(i,true)
-		for key in ["nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
+		for key in ["nature_meadow_0","nature_meadow_1","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
 			Assets.mesh_for(key)
 	for i in 2:Assets.shrub(i)
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
@@ -495,7 +495,16 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 					var c2:Vector3=a0+left*lr*5.45;var d2:Vector3=a1+right*lr*5.45
 					a2.y=p.y-.015;b2.y=q.y-.015;c2.y=land.ground_at(c2)+.055;d2.y=land.ground_at(d2)+.055
 					var soil:=Color("#93947b")
-					Land.tri(route_road,a2,c2,b2,soil,soil,soil);Land.tri(route_road,c2,d2,b2,soil,soil,soil)
+					if land.richer_land:
+						# Finite, terrain-conforming gravel shoulder and sod bank
+						# blend onto the same ground, not a sharp grey apron.
+						var c3:Vector3=a0+left*lr*7.18;var d3:Vector3=a1+right*lr*7.18
+						c3.y=land.ground_at(c3)+.018;d3.y=land.ground_at(d3)+.018
+						var earth:=Color("#8b836c");var grass:=Color("#657a4e")
+						Land.tri(route_road,a2,c2,b2,earth,grass,earth);Land.tri(route_road,c2,d2,b2,grass,grass,earth)
+						Land.tri(route_road,c2,c3,d2,grass,grass,grass);Land.tri(route_road,c3,d3,d2,grass,grass,grass)
+					else:
+						Land.tri(route_road,a2,c2,b2,soil,soil,soil);Land.tri(route_road,c2,d2,b2,soil,soil,soil)
 			if j%4==0:
 				var p0:=p.lerp(q,.05)+Vector3.UP*(.20 if bridge_road else .005)
 				var p1:=p.lerp(q,.95)+Vector3.UP*(.20 if bridge_road else .005)
@@ -824,8 +833,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("nature_"):
-		n.visibility_range_end=44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
+		n.visibility_range_end=48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
 		n.visibility_range_end_margin=0.
-		n.lod_bias=.62
+		n.lod_bias=.48 if model_key.contains("meadow") else .62
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if not model_key.contains("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	installing.instance_total+=mm.instance_count

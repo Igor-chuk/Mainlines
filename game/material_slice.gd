@@ -24,7 +24,7 @@ static func description(mode:int)->Dictionary:
 		var modes:Dictionary={
 			0:[["ground","grass_detail","forest_detail"],[.50,.398,.317]],
 			1:[["ballast","forest_detail","ballast"],[.50,.317,1.0]],
-			2:[["road","pavers","plaster_detail"],[.333,.63,1.0]],
+			2:[["road","pavers","grass_detail"],[.333,.63,.398]],
 			3:[["plaster_detail","brick_detail","pavers"],[1.0,.333,.63]],
 			4:[["steel_detail","floor_detail","plaster_detail"],[2.0,.50,1.0]],
 			5:[["seat_detail","floor_detail","plaster_detail"],[3.70,.50,1.0]],

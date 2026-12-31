@@ -78,3 +78,33 @@ func set_pose(mode:String,phase:float,action:float=0.):
 		joint(h+2,.09 if seated else -.18*step)
 		joint(a,.84+action*.22 if mode=="drive" else .29 if seated else -step*.39)
 		joint(a+1,.75 if mode=="drive" else .86 if seated else .10+maxf(0.,-step)*.20)
+
+
+# Actual two-link seated arm pose. Target denotes palm centre in this
+# actor's local space. The solver refuses an anatomically unreachable
+# target instead of elongating a forearm or forcing it through a panel.
+func reach_hand(side:int,target:Vector3)->bool:
+	var upper:=4+2*side;var lower:=upper+1
+	sk.force_update_all_bone_transforms()
+	var parent_pose:=sk.get_bone_global_pose(1)
+	var shoulder:=sk.get_bone_global_pose(upper).origin
+	var bind_d:Vector3=CENTRES[lower]-CENTRES[upper]
+	var la:=bind_d.length();var lb:=.253
+	var delta:=target-shoulder;var distance:=delta.length()
+	if distance>la+lb-.007 or distance<.055:return false
+	var direction:=delta/distance
+	var along:float=(distance*distance+la*la-lb*lb)/(2.*distance)
+	var transverse:=sqrt(maxf(.00001,la*la-along*along))
+	var pole:=Vector3(-.72 if side==0 else .72,-.83,.48)
+	pole=(pole-direction*pole.dot(direction)).normalized()
+	if pole.length_squared()<.2:pole=Vector3.DOWN
+	var elbow:=shoulder+direction*along+pole*transverse
+	var arm_global:=Basis(Quaternion(bind_d.normalized(),(elbow-shoulder).normalized()))
+	var fore_global:=Basis(Quaternion(Vector3.DOWN,(target-elbow).normalized()))
+	var local_arm:=parent_pose.basis.orthonormalized().inverse()*arm_global
+	var local_fore:=arm_global.inverse()*fore_global
+	sk.set_bone_pose_rotation(upper,local_arm.get_rotation_quaternion())
+	sk.set_bone_pose_rotation(lower,local_fore.get_rotation_quaternion())
+	sk.force_update_all_bone_transforms()
+	var hand:=sk.get_bone_global_pose(lower)*Vector3(0.,-.253,0.)
+	return hand.distance_to(target)<.024

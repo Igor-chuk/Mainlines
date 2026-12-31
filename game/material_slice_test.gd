@@ -72,6 +72,65 @@ func dispatch(a):
 		ck(lod_nodes>0 and overlap_nodes==0,"actual single-mesh city LOD without dual-faded overlap")
 		ck(foliage_count>0,"actual CC0 alpha textures and leaf transmission materials on resident foliage")
 		modes["single_city_lod_batches"]=lod_nodes;modes["real_lawn_instances"]=grass_count;modes["foliage_batches"]=foliage_count
+		# Actual attributed geometry/PBR in live world, not a side asset
+		# gallery. Keep input/render/streaming mechanisms unchanged.
+		var arch=preload("res://architecture_kit.gd")
+		var actual_arch:=0;var actual_windows:=0;var natural_instances:=0;var meadow_instances:=0
+		var tree_chains:=0;var tree_duplicates:=0;var arch_families:Dictionary={}
+		var bad_clearance:=0;var cleared:=0
+		for sec in a.yard.cells.values():
+			for node in sec.find_children("*","MultiMeshInstance3D",true,false):
+				var mesh:Mesh=node.multimesh.mesh
+				if mesh and mesh.has_meta("mainlines_architecture_kit"):
+					actual_arch+=1
+					var meta:Dictionary=mesh.get_meta("mainlines_architecture_kit");actual_windows+=int(meta.window_recesses)*node.multimesh.instance_count
+					arch_families[mesh.get_instance_id()]=true
+				if mesh and mesh.has_meta("mainlines_tree_lod"):
+					tree_chains+=1
+					if node.visibility_range_begin>0. or node.visibility_range_end>0. or node.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:tree_duplicates+=1
+				if mesh and mesh.has_meta("mainlines_cc0_nature"):
+					natural_instances+=node.multimesh.instance_count
+					if String(mesh.get_meta("mainlines_cc0_nature")).contains("meadow"):meadow_instances+=node.multimesh.instance_count
+		# Headless rendering uses the dummy RenderingServer, whose
+		# get_instance_transform returns identity. Audit the exact
+		# immutable stream buffer supplied to MultiMesh, retained by
+		# Yard when this test flag is set before boot.
+		for section in a.yard.audit_scene.values():
+			for rawkey in section.scenery.groups:
+				if not String(rawkey).begins_with("nature_"):continue
+				var buffer:PackedFloat32Array=section.scenery.groups[rawkey]
+				var n:=buffer.size()/16
+				for j in range(0,n,maxi(1,n/6)):
+					var p:=Vector3(buffer[j*16+3],buffer[j*16+7],buffer[j*16+11])
+					var tk:=Vector2i(floori(p.x/Land.SIZE),floori(p.z/Land.SIZE))
+					if not a.yard.land.tile_plan.has(tk):continue
+					var pick:Array=a.yard.land.nearest(p,a.yard.land.tile_plan[tk].refs)
+					cleared+=1
+					if pick[0]<5.6 or a.yard.land.road_reserve(pick,4.4):bad_clearance+=1
+		ck(actual_arch>0 and actual_windows>200 and arch_families.size()>3,"actually resident multi-surface source architecture with true window recesses")
+		ck(tree_chains>0 and tree_duplicates==0,"actual single tree mesh LODs, no overlapping visibility fade")
+		for source in ["apt_large","apt_double_inset","brick_medium","brick_entry","nature_grass_b","nature_fern_a","nature_rock_a","nature_branches"]:
+			var surfaces:Array=arch.module(source)
+			ck(not surfaces.is_empty(),"source mesh bound "+source)
+			for surf in surfaces:
+				ck(surf.v.size()==surf.n.size() and surf.uv.size()==surf.v.size() and surf.t.size()==surf.v.size()*4,"actual normal UV and tangent data "+source+str(surf.mid))
+		var plaster:Material=arch.source_material(4)
+		ck(plaster is ShaderMaterial and plaster.get_shader_parameter("plaster_normal")!=null and plaster.get_shader_parameter("plaster_arm")!=null,"actual plaster UV physical source textures")
+		var leaves:Material=arch.source_material(20)
+		ck(leaves is StandardMaterial3D and leaves.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and leaves.normal_enabled and leaves.ao_enabled,"actual source leaf alpha normal and AO maps")
+		if Rail.q(231)==5:
+			ck(natural_instances>0 and meadow_instances>0 and cleared>0,"actual source meadow and natural instances on the rural route")
+			ck(bad_clearance==0,"sampled source plants off fictional road and rail envelope")
+		if Rail.q(231)==17:
+			var driver:Node3D=a.fleet[0].driver
+			ck(driver!=null and driver.shape.mesh.get_meta("mainlines_cc0_person").style==5,"actual driver has dedicated textured professional garment rig")
+			ck(driver.get_meta("mainlines_driver_hands",0)==2,"both driver palms solved without arm elongation")
+			var screen_count:=0
+			for c in a.fleet[0].cars:
+				for n in c.find_children("Display_*","MeshInstance3D",true,false):
+					if n.mesh and n.mesh.material and n.mesh.material.has_meta("mainlines_fictional_display"):screen_count+=1
+			ck(screen_count==8,"eight actual PBR display surfaces on two Ivolga ends")
+		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")
 	# Canonical geometric profile checks (not speed, operational signaling

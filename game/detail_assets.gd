@@ -10,6 +10,9 @@ static var atlases:Dictionary={}
 static var opaque_atlases:Dictionary={}
 static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->ArrayMesh:
 	if meshes.has(key):return meshes[key]
+	if preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-no-alpha-dilation") and not atlas.is_empty():
+		var dilated:=atlas.get_basename()+"_bleed.png"
+		if FileAccess.file_exists(ROOT+dilated):atlas=dilated
 	var path:=ROOT+key+".mlmesh"
 	if not FileAccess.file_exists(path):
 		push_error("Missing compact CC0 model: "+path);return null

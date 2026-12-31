@@ -115,7 +115,7 @@ func _initialize():
 		ck(envelope.position.y>3.7 and envelope.end.y<5.7 and envelope.size.x<4.96 and envelope.size.z<8.03,"canopy original walking/roof envelope "+str(shape))
 	valid(Assets.lawn_blades(),"actual_curved_grass_blades")
 	ck(count(Assets.lawn_blades())<=140,"bounded short-blade patch geometry")
-	for style in 5:
+	for style in 6:
 		var h:=preload("res://human_assets.gd").load_mesh(style)
 		valid(h,"cc0_skinned_person_"+str(style))
 		var ar:Array=h.surface_get_arrays(0)

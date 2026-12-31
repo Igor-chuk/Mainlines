@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.6-tsw3-iter3"
+const BLOCK="0.5.7-tsw3-iter4"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -104,7 +104,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
-	yard.audit_mode=Geom.audit
+	yard.audit_mode=Geom.audit or args.has("--material-slice-test")
 	add_child(yard)
 	yard.boot()
 	for i in 3:

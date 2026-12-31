@@ -1,0 +1,59 @@
+{
+  "operation": "transparent atlas RGB dilation only; CC0 source attribution unchanged",
+  "maps": [
+    {
+      "source": "grass_atlas.png",
+      "source_sha256": "b59ab63dd82778d848d2f0c54d88e985fca2bbe3eb1eac6541b80b0245a9010f",
+      "derived": "grass_atlas_bleed.png",
+      "derived_sha256": "a32c352d7a3372fe02c7043092b398d21fbeac3fbb116e052b2babd113f37087",
+      "alpha_unchanged": true,
+      "opaque_rgb_unchanged": true,
+      "filled_texels": 220262
+    },
+    {
+      "source": "meadow_atlas.png",
+      "source_sha256": "b59ab63dd82778d848d2f0c54d88e985fca2bbe3eb1eac6541b80b0245a9010f",
+      "derived": "meadow_atlas_bleed.png",
+      "derived_sha256": "a32c352d7a3372fe02c7043092b398d21fbeac3fbb116e052b2babd113f37087",
+      "alpha_unchanged": true,
+      "opaque_rgb_unchanged": true,
+      "filled_texels": 220262
+    },
+    {
+      "source": "tree_0_atlas.png",
+      "source_sha256": "4ba714fff2fd2eb0b4561380070ed46d332326d89cde58abcbfb9fd787dae305",
+      "derived": "tree_0_atlas_bleed.png",
+      "derived_sha256": "61046a0133b630631a29cdc7ba0ef3e00af89d092510420cf37a30d7ece1e610",
+      "alpha_unchanged": true,
+      "opaque_rgb_unchanged": true,
+      "filled_texels": 240881
+    },
+    {
+      "source": "tree_1_atlas.png",
+      "source_sha256": "0ed8737fda10a6e99da38ffaca154ab3d74b09b1d31d52390d4b4b1a701d3585",
+      "derived": "tree_1_atlas_bleed.png",
+      "derived_sha256": "1c6bcf00ebe3cfe065a0f8d770a0cb3c140bd087c57bedb5df6a127eac5585d3",
+      "alpha_unchanged": true,
+      "opaque_rgb_unchanged": true,
+      "filled_texels": 223611
+    },
+    {
+      "source": "tree_2_atlas.png",
+      "source_sha256": "a65cc811764024fb7a6ff2c2b63f02cc240ae8d499155201dc574c7fd3a6b982",
+      "derived": "tree_2_atlas_bleed.png",
+      "derived_sha256": "359dbe3eebbf4bc4049dfe8479e0055840f6c2436981e0e53195dc8c7ca5fd70",
+      "alpha_unchanged": true,
+      "opaque_rgb_unchanged": true,
+      "filled_texels": 225118
+    },
+    {
+      "source": "tree_3_atlas.png",
+      "source_sha256": "36125408d0ae62ce153ba7a1a74b2b8c02f8e5e3c9531a939346272526c767e6",
+      "derived": "tree_3_atlas_bleed.png",
+      "derived_sha256": "40796a1dad5a6130b9fbad74cdbc8445ab9e50318e656265e1a4fd892dd80a54",
+      "alpha_unchanged": true,
+      "opaque_rgb_unchanged": true,
+      "filled_texels": 241984
+    }
+  ]
+}

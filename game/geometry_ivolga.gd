@@ -436,18 +436,20 @@ static func interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array
 		for dx in [-.30,.30]:b.block(Vector3(dx,4.0,z+.93),Vector3(.056,.18,.065),Color("#939e9d"))
 	return [Vector3(-1.26,1.82,start+.75),Vector3(1.26,1.82,start+.75)]
 static func cab(b:Builder,g:Builder,a:float):
+	var refined:=preload("res://material_slice.gd").cinematic()
+	var console_black:=Color("#292c2d") if refined else IV_BLACK
 	b.block(Vector3(0,1.77,a+3.7),Vector3(2.94,.12,3.1),IV_FLOOR)
 	# Curved black desk across panoramic windshield; generic simulated UI only.
 	for i in range(-9,9):
 		var x:=i*.16;var nx:=(i+1)*.16;var z:=a+3.12+.19*x*x;var nz:=a+3.12+.19*nx*nx
-		b.quad(Vector3(x,2.82,z-.46),Vector3(nx,2.82,nz-.46),Vector3(nx,2.70,nz+.27),Vector3(x,2.70,z+.27),IV_BLACK)
+		b.quad(Vector3(x,2.82,z-.46),Vector3(nx,2.82,nz-.46),Vector3(nx,2.70,nz+.27),Vector3(x,2.70,z+.27),console_black)
 		b.quad(Vector3(x,2.70,z+.27),Vector3(nx,2.70,nz+.27),Vector3(nx,2.51,nz+.20),Vector3(x,2.51,z+.20),DARK)
 		b.quad(Vector3(x,2.82,z-.46),Vector3(nx,2.82,nz-.46),Vector3(nx,3.11,nz-.48),Vector3(x,3.11,z-.48),Color("#303c42"))
-		b.quad(Vector3(x,3.11,z-.48),Vector3(nx,3.11,nz-.48),Vector3(nx,3.11,nz-.22),Vector3(x,3.11,z-.22),IV_BLACK)
-		b.quad(Vector3(x,3.11,z-.22),Vector3(nx,3.11,nz-.22),Vector3(nx,2.82,nz-.04),Vector3(x,2.82,z-.04),IV_BLACK)
+		b.quad(Vector3(x,3.11,z-.48),Vector3(nx,3.11,nz-.48),Vector3(nx,3.11,nz-.22),Vector3(x,3.11,z-.22),console_black)
+		b.quad(Vector3(x,3.11,z-.22),Vector3(nx,3.11,nz-.22),Vector3(nx,2.82,nz-.04),Vector3(x,2.82,z-.04),console_black)
 	for x in [-.58,.22]:
 		var z:float=a+2.96+.19*x*x
-		beveled(b,Vector3(x,2.91,z),Vector3(.68,.39,.18),.028,IV_BLACK)
+		beveled(b,Vector3(x,2.91,z),Vector3(.68,.39,.18),.028,console_black)
 		b.block(Vector3(x,2.91,z+.088),Vector3(.60,.31,.017),Color("#172d33"))
 		for k in 5:b.block(Vector3(x-.15+k*.072,2.79,z+.10),Vector3(.030,.013,.024),Color("#738686"))
 		for dx in [-.305,.305]:
@@ -458,16 +460,16 @@ static func cab(b:Builder,g:Builder,a:float):
 		# Thin decorative display frame and inset glass-like panel.
 		b.block(Vector3(x,3.109,z+.077),Vector3(.60,.018,.023),Color("#57676d"))
 		b.block(Vector3(x,2.71,z+.077),Vector3(.60,.018,.023),Color("#57676d"))
-		if x<0:
+		if x<0 and not refined:
 			# Abstract visual telemetry, not a reconstruction of actual rail safety systems.
 			for j in 4:
 				var yy:=2.851+j*.044
 				b.block(Vector3(x-.125,yy,z+.101),Vector3(.045,.018,.018),Color("#91a7a5"))
 				b.block(Vector3(x+.035,yy,z+.101),Vector3(.20,.022,.018),Color("#36534e"))
 				b.block(Vector3(x-.025+j*.012,yy,z+.116),Vector3(.08+j*.025,.011,.015),Color("#6e9b87"))
-		else:
-			saved["iv_speed_anchor"]=Vector3(x,2.92,z+.105)
-			for j in 16:
+		elif x>0:
+			saved["iv_speed_anchor"]=Vector3(x,2.92,z+(.155 if refined else .105))
+			for j in (0 if refined else 16):
 				var a0:=PI*(.02+j*.96/16.);var a1:=PI*(.02+(j+1)*.96/16.)
 				b.cylinder(Vector3(x+.15*cos(a0),2.87+.10*sin(a0),z+.11),Vector3(x+.15*cos(a1),2.87+.10*sin(a1),z+.11),.004,Color("#86ab9c"),6)
 	for x in [.68,1.0]:
@@ -477,7 +479,7 @@ static func cab(b:Builder,g:Builder,a:float):
 		for j in 11:
 			var angle:=PI*(.12+j*.176);var v:=Vector3(cos(angle),sin(angle),0)
 			b.cylinder(Vector3(x,2.96,z+.128)+v*.072,Vector3(x,2.96,z+.128)+v*.086,.0034,INK,7)
-		b.cylinder(Vector3(x,2.96,z+.134),Vector3(x-.04,2.995,z+.134),.004,IV_BLACK,7)
+		b.cylinder(Vector3(x,2.96,z+.134),Vector3(x-.04,2.995,z+.134),.004,console_black,7)
 		for j in 2:b.cylinder(Vector3(x-.045+j*.09,2.71,z+.18),Vector3(x-.045+j*.09,2.745,z+.18),.034,Color("#9e4545") if j==0 else Color("#4e8c67"),12)
 	for i in range(8):
 		var x:=-1.24+i*.35;var z:=a+3.30+.19*x*x
@@ -490,10 +492,29 @@ static func cab(b:Builder,g:Builder,a:float):
 			b.cylinder(pivot+Vector3(sg*.105,.014,.134),pivot+Vector3(sg*.105,.023,.134),.018,STEEL,10)
 		var mark:=b.vertices.size();b.cylinder(pivot,pivot+Vector3(0,.085,-.045),.039,STEEL,16)
 		# Rounded asymmetric moulded handle, short shaft and curved lever.
-		beveled(b,pivot+Vector3(0,.078,-.027),Vector3(.17,.13,.15),.049,IV_BLACK)
-		beveled(b,pivot+Vector3(-.055,.15,-.076),Vector3(.26,.12,.17),.058,IV_BLACK)
+		beveled(b,pivot+Vector3(0,.078,-.027),Vector3(.17,.13,.15),.049,console_black)
+		beveled(b,pivot+Vector3(-.055,.15,-.076),Vector3(.26,.12,.17),.058,console_black)
 		for j in 5:b.block(pivot+Vector3(-.13+j*.036,.215,-.075),Vector3(.016,.006,.10),Color("#4c555b"))
 		split_control(b,mark,pivot,"iv_power" if k==0 else "iv_brake")
+	if refined:
+		# Generic communications handset, sculpted cradle and cable; no
+		# actual railway keypad, operation or safety-system replication.
+		var p:=Vector3(-1.04,2.742,a+3.51)
+		beveled(b,p,Vector3(.34,.057,.22),.017,Color("#4f5252"))
+		beveled(b,p+Vector3.UP*.047,Vector3(.30,.069,.104),.023,console_black)
+		for sg in [-1.,1.]:beveled(b,p+Vector3(sg*.105,.078,0),Vector3(.096,.081,.13),.029,Color("#242a2c"))
+		var last:=p+Vector3(.15,.024,.065)
+		for j in 42:
+			var u:float=(j+1)/42.;var q:=p+Vector3(.15+.34*u,.026+.012*sin(u*TAU*8.),.065+.08*u+.012*cos(u*TAU*8.))
+			b.cylinder(last,q,.007,Color("#343838"),6);last=q
+		# Recessed accessory keypad and independent bezel/gasket.
+		var t:=Vector3(-.90,2.745,a+3.11)
+		beveled(b,t,Vector3(.28,.044,.23),.019,Color("#393d3f"))
+		for j in 4:
+			for k0 in 5:
+				var q:=t+Vector3(-.099+k0*.049,.028,-.081+j*.049)
+				beveled(b,q,Vector3(.036,.017,.031),.005,Color("#929a97") if j==3 else Color("#4b5354"))
+				b.block(q+Vector3.UP*.010,Vector3(.014,.002,.006),Color("#cdd0c9"))
 	# Sweeping continuous bullnose around the console, not an exposed
 	# thin slab. Additional side monitors are decorative fictional displays.
 	var edge:Array=[]

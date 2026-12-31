@@ -8,7 +8,7 @@ args=sys.argv[sys.argv.index('--')+1:];ROOT=pathlib.Path(args[0]);OUT=pathlib.Pa
 helper=pathlib.Path(__file__).with_name('convert_cc0_architecture.py').read_text()
 exec(helper[helper.index('def accessor'):helper.index('manifest=[]')],globals())
 specs={
- 'grass_medium_02':(20,[('nature_grass_a',0,650),('nature_grass_b',2,850)]),
+ 'grass_medium_02':(20,[('nature_grass_a',0,650),('nature_grass_b',2,850),('nature_grass_a_low',0,230),('nature_grass_b_low',2,260)]),
  'fern_02':(21,[('nature_fern_a',2,780),('nature_fern_b',3,810)]),
  'nettle_plant':(22,[('nature_nettle_a',3,1050),('nature_nettle_b',2,1250)]),
  'weed_plant_02':(23,[('nature_weed',2,900)]),

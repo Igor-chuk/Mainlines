@@ -166,20 +166,25 @@ func road_offset(s:float)->float:
 	if not richer_land:return 43.+7.*sin(s*.012)
 	return 47.+10.5*sin(s*.0042+sin(s*.0018)) + 5.5*sin(s*.0127+.75) + 2.8*cos(s*.021)
 func road_reserve(pick:Array,margin:float=7.8)->bool:
-	return float(pick[4])<margin if richer_land and pick.size()>4 else pick[0]>29. and pick[0]<(61. if margin==6.6 else 62.)
+	if richer_land and pick.size()>6:
+		return absf(float(pick[4])-signf(float(pick[6]))*road_offset(float(pick[5])))<margin
+	return pick[0]>29. and pick[0]<(61. if margin==6.6 else 62.)
 func nearest(p:Vector3,refs:Array)->Array:
-	var best:=1.e20;var h:=-3.;var loc:=-1;var id:=-1;var road_d:=1.e20
+	var best:=1.e20;var h:=-3.;var loc:=-1;var id:=-1;var road_d:=1.e20;var road_s:=0.;var road_side:=0.
+	var best_ref:Array=[];var best_along:=0.;var best_v:=Vector3.ZERO
 	for r in refs:
 		var q:Vector3=r[0];var tangent:Vector3=r[1];var v:Vector3=p-q;v.y=0.
 		var along:=clampf(v.dot(tangent),-18.,18.)
 		var d:=v-tangent*along;var dd:=d.length_squared()
 		if dd<best:
 			best=dd;h=q.y;loc=r[2];id=r[3]
-			if richer_land and r.size()>5:
-				var s:float=r[4]-along
-				var signed:float=v.dot(Vector3(tangent.z,0,-tangent.x))
-				road_d=absf(signed-float(r[5])*road_offset(s)/maxf(1.,road_offset(r[4])))
-	return [sqrt(best),h,loc,id,road_d]
+			if richer_land:best_ref=r;best_along=along;best_v=v
+	if richer_land and best_ref.size()>5:
+		road_s=best_ref[4]-best_along
+		var tangent:Vector3=best_ref[1]
+		road_d=best_v.dot(Vector3(tangent.z,0,-tangent.x))
+		road_side=best_ref[5]
+	return [sqrt(best),h,loc,id,road_d,road_s,road_side]
 func town_at(p:Vector3)->Array:
 	var best:=1.e20;var node:=-1;var reg:=region
 	for t in towns:
@@ -895,23 +900,34 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	# shoulders. Physical photographed alpha-cut blades are distributed over
 	# terrain, not a single texture plane or road obstruction.
 	if near[0]<93. and not urban:
-		var step:=2.35;var rows:=ceili(SIZE/step)
+		var step:=2.17 if richer_land else 2.35;var rows:=ceili(SIZE/step)
 		for j in rows:
 			for i in rows:
 				var p:=base+Vector3((i+.25+.5*rng.randf())*SIZE/rows,0.,(j+.25+.5*rng.randf())*SIZE/rows)
-				var d:float=nearest(p,refs)[0]
-				if d<6.2 or d>31. or d>28. and d<62. or reserved(p,1.55) or not river_hit(p).is_empty():continue
-				var density:=.58+.28*sin(p.x*.31+sin(p.z*.11))+ .13*cos(p.z*.6-p.x*.16)
+				var pick:=nearest(p,refs);var d:float=pick[0]
+				if d<6.2 or d>31. or (not richer_land and d>28. and d<62.) or (richer_land and road_reserve(pick,5.7)) or reserved(p,1.55) or not river_hit(p).is_empty():continue
+				var density:=.68+.26*sin(p.x*.31+sin(p.z*.11))+.13*cos(p.z*.6-p.x*.16) if richer_land else .58+.28*sin(p.x*.31+sin(p.z*.11))+.13*cos(p.z*.6-p.x*.16)
 				if rng.randf()>density:continue
 				p.y=ground_at(p)+.008
-				inst(groups,"grass_patch",p,Vector3.ONE*rng.randf_range(.80,1.32),rng.randf()*TAU)
+				if richer_land:
+					# Source blade tufts assembled into wider natural meadows,
+					# clustered higher at the outer ballast shoulder.
+					var choice:=rng.randf()
+					var variant:=0 if choice<.5 else 1
+					var factor:=rng.randf_range(.82,1.22)
+					inst(groups,"nature_meadow_%d"%variant,p,Vector3(factor,factor*(.90+.35*density),factor),rng.randf()*TAU)
+					# Mix the independently sourced wider leafy grass patch
+					# into a real ecotone, not a pure monoculture of tiny blades.
+					if choice<.43:
+						inst(groups,"grass_patch",p+Vector3.UP*.012,Vector3(factor*1.1,factor*1.4,factor*1.1),rng.randf()*TAU)
+				else:inst(groups,"grass_patch",p,Vector3.ONE*rng.randf_range(.80,1.32),rng.randf()*TAU)
 	# Full-UV physical forest-floor meshes. Clusters follow the same
 	# deterministic biome and canonical ground. Low herbs never cover
 	# rail ballast, platforms, walking approaches or road lanes.
 	if richer_land and not urban and near[0]<152.:
 		var organic_rng:=RandomNumberGenerator.new()
 		organic_rng.seed=absi(key.x*89377+key.y*17027+map_id*4703+14)
-		var resolution:=40
+		var resolution:=28
 		for j in resolution:
 			for i in resolution:
 				var p:=base+Vector3((i+.15+organic_rng.randf()*.7)*SIZE/resolution,0.,(j+.15+organic_rng.randf()*.7)*SIZE/resolution)

@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 A=argparse.ArgumentParser()
 A.add_argument('source',type=pathlib.Path)
 A.add_argument('out',type=pathlib.Path)
+A.add_argument('--style',type=int,default=None)
 args=A.parse_args()
 P=args.source; OUT=args.out;OUT.mkdir(parents=True,exist_ok=True)
 def obj(path):
@@ -164,9 +165,14 @@ def pack_mesh(parts,style):
     return {'vertices':len(V),'triangles':len(I)//3,'bounds':[V.min(axis=0).tolist(),V.max(axis=0).tolist()],'max_weights':int((Weights>1e-5).sum(axis=1).max()),'weighted_blend_vertices':int(((Weights>1e-5).sum(axis=1)>1).sum()),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()}
 sources=set([P/'base.obj',P/'default.mhskel',P/'default_weights.mhw'])
 def texture_path(k,name):return P/'assets'/k/name
-styles=[('male_casualsuit04','short01','male',1.,None),('female_casualsuit01','bob02','female',1.,None),('male_casualsuit03','short01','male',.9,(80,103,116)),('female_casualsuit02','bob02','female',.91,(100,94,119)),('male_casualsuit04','short01','male',.82,(91,120,87))]
+styles=[('male_casualsuit04','short01','male',1.,None),('female_casualsuit01','bob02','female',1.,None),('male_casualsuit03','short01','male',.9,(80,103,116)),('female_casualsuit02','bob02','female',.91,(100,94,119)),('male_casualsuit04','short01','male',.82,(91,120,87)),('male_elegantsuit01','short01','male',1.0,None)]
 report=[]
+previous={}
+if args.style is not None and (OUT/'manifest.json').exists():
+    previous=json.loads((OUT/'manifest.json').read_text());report=[r for r in previous['actors'] if r['style']!=args.style]
+    sources.update(P/r['file'] for r in previous['sources'])
 for style,(clothing,hair,sex,shade,hue) in enumerate(styles):
+    if args.style is not None and style!=args.style:continue
     sheet=Image.new('RGBA',(2048,2048),(255,255,255,255));parts=[]
     suit=meshproxy('clothes/'+clothing,clothing);shoe=meshproxy('clothes/shoes02','shoes02')
     for proxy in [suit,shoe]:sources.update(proxy[-1])
@@ -176,14 +182,15 @@ for style,(clothing,hair,sex,shade,hue) in enumerate(styles):
     def exposed(f):
         ids=[a for a,b in f];p=base[ids].mean(axis=0)
         if any(a in deleted for a in ids):return False
+        if style==5:return p[1]>5.60 or abs(p[0])>3.64 and p[1]>.10
         return p[1]>5.60 or abs(p[0])>2.20 and p[1]>1.55 or (clothing=='female_casualsuit02' and p[1]<-1.42 and p[1]>-6.75)
     skin=texture_path('skins/middleage_caucasian_'+sex,'middleage_lightskinned_'+sex+'_diffuse.png');sources.add(skin)
     parts.append((base,W,baseuv,[(g,f) for g,f in bfaces if g=='body' and exposed(f)],atlas_tile(sheet,skin,0,0,1024,shade)))
-    specs=[(suit,texture_path('clothes/'+clothing,clothing+'_diffuse.png'),1024,0,1024,1.,hue),
-           (shoe,texture_path('clothes/shoes02','shoes02_diffuse.png'),512,1024,512,1.,None),
+    specs=[(suit,texture_path('clothes/'+clothing,clothing+'_diffuse.png'),1024,0,1024,1.35 if style==5 else 1.,hue),
            (meshproxy('hair/'+hair,hair),texture_path('hair/'+hair,hair+'_diffuse.png'),0,1024,512,shade,None),
            (meshproxy('eyebrows/eyebrow001','eyebrow001'),texture_path('eyebrows/eyebrow001','eyebrow001.png'),1280,1024,256,shade,None),
            (meshproxy('eyes/low-poly','low-poly'),texture_path('eyes/materials','brown_eye.png'),1024,1024,256,1.,None)]
+    if style!=5:specs.insert(1,(shoe,texture_path('clothes/shoes02','shoes02_diffuse.png'),512,1024,512,1.,None))
     for proxy,path,x,y,size,brightness,recolor in specs:
         sources.update(proxy[-1]);sources.add(path)
         v,w,uv,f,_,_=proxy
@@ -191,4 +198,4 @@ for style,(clothing,hair,sex,shade,hue) in enumerate(styles):
     out=OUT/f'person_{style}.webp';sheet.save(out,'WEBP',quality=86,method=4)
     row=pack_mesh(parts,style);row.update({'style':style,'clothing':clothing,'hair':hair,'mesh':f'person_{style}.mlhuman','atlas':out.name,'atlas_sha256':hashlib.sha256(out.read_bytes()).hexdigest()})
     report.append(row);print(row,flush=True)
-(OUT/'manifest.json').write_text(json.dumps({'license':'CC0','base_source':'https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482','asset_pack':'https://www.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html','asset_archive':'https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip','sources':[{'file':str(x.relative_to(P)),'sha256':hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(sources)],'actors':report},indent=2))
+(OUT/'manifest.json').write_text(json.dumps({'license':'CC0','base_source':'https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482','asset_pack':'https://www.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html','asset_archive':'https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip','sources':[{'file':str(x.relative_to(P)),'sha256':hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(sources)],'actors':sorted(report,key=lambda r:r['style'])},indent=2))

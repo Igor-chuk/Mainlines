@@ -24,6 +24,9 @@ static func source_material(mid:int)->Material:
 		paint.set_shader_parameter("plaster_arm",texture("mat_4_arm"))
 		paint.set_meta("mainlines_cc0_architecture",mid);finishes[mid]=paint;return paint
 	var m:=StandardMaterial3D.new()
+	if mid>=30:
+		m.albedo_texture=texture("sign_%d"%mid);m.roughness=.60;m.metallic=.04
+		m.set_meta("mainlines_original_store_sign",mid);finishes[mid]=m;return m
 	m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.vertex_color_use_as_albedo=true
 	m.vertex_color_is_srgb=true
@@ -88,10 +91,42 @@ static func natural(key:String)->ArrayMesh:
 	var m:=importer.get_mesh()
 	if m:m.set_meta("mainlines_cc0_nature",key)
 	nature_cache[key]=m;return m
+# Source grass assembled into irregular volumetric tussocks, not
+# camera-facing quads. Shared one-surface patch and true automatic LOD.
+static func meadow_patch(variant:int)->ArrayMesh:
+	var key:="nature_meadow_%d"%variant
+	if nature_cache.has(key):return nature_cache[key]
+	var verts:=PackedVector3Array();var normals:=PackedVector3Array();var uv:=PackedVector2Array();var tangents:=PackedFloat32Array();var indices:=PackedInt32Array()
+	for j in 9:
+		var src:Dictionary=module("nature_grass_a_low" if (j+variant)%3==0 else "nature_grass_b_low")[0]
+		var scale_:=.95+.75*absf(sin(j*2.731+variant*3.1))
+		var az:=j*2.399963+variant*.87
+		var r:=.86*sqrt((j+.2)/9.)
+		var rot:=Basis(Vector3.UP,j*2.79+variant*1.41)
+		var xf:=Transform3D(rot.scaled_local(Vector3(scale_*1.60,scale_*1.86,scale_*1.60)),Vector3(cos(az)*r,0.,sin(az)*r))
+		var offset:=verts.size()
+		verts.append_array(xf*src.v)
+		var nn:PackedVector3Array=Transform3D(rot,Vector3.ZERO)*src.n;normals.append_array(nn)
+		uv.append_array(src.uv)
+		var nt:int=src.v.size()
+		for q in nt:
+			var tangent:=rot*Vector3(src.t[q*4],src.t[q*4+1],src.t[q*4+2])
+			tangents.append_array(PackedFloat32Array([tangent.x,tangent.y,tangent.z,src.t[q*4+3]]))
+		var ix:PackedInt32Array=src.i.duplicate()
+		for q in ix.size():ix[q]+=offset
+		indices.append_array(ix)
+	var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX]=verts;ar[Mesh.ARRAY_NORMAL]=normals;ar[Mesh.ARRAY_TANGENT]=tangents;ar[Mesh.ARRAY_TEX_UV]=uv;ar[Mesh.ARRAY_INDEX]=indices
+	var imp:=ImporterMesh.new();imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,ar,[],{},source_material(20),key)
+	imp.generate_lods(22.,44.,[])
+	var m:=imp.get_mesh()
+	if m:m.set_meta("mainlines_cc0_nature",key)
+	nature_cache[key]=m;return m
 class Assembly:
 	var surfaces:Dictionary={}
 	var cavities:Builder=Builder.new()
 	var structure:Builder=Builder.new()
+	var storefront_glass:Builder=Builder.new()
 	var windows:int=0
 	var modules:int=0
 	func part(key:String,origin:Vector3,fit:Vector3,rot:Basis,tint:Color,seed:int):
@@ -141,6 +176,62 @@ class Assembly:
 						var u:=xc+width*k/6.;var w:=xc+width*(k+1)/6.
 						var d0:=z0-.12+.038*cos(k*PI);var d1:=z0-.12+.038*cos((k+1)*PI)
 						cavities.quad(xf*Vector3(u,y0,d0),xf*Vector3(w,y0,d1),xf*Vector3(w,y1-.04,d1),xf*Vector3(u,y1-.04,d0),cloth,rot*Vector3.BACK)
+	# Authored street-level shop bays, not a generic residential window
+	# repeated to the pavement. The glass encloses a physically modelled
+	# shop depth, with a threshold, framing and shelving behind it.
+	func storefront(pos:Vector3,w:float,h:float,rot:Basis,seed:int,tint:Color):
+		var b:=Builder.new();var g:=Builder.new()
+		var trim:=Color("#606964")
+		var base:=.17;var top:=h-.51
+		b.block(Vector3(-w*.5+.12,h*.5,-.075),Vector3(.24,h,.23),tint)
+		b.block(Vector3(w*.5-.12,h*.5,-.075),Vector3(.24,h,.23),tint)
+		b.block(Vector3(0,h-.245,-.065),Vector3(w-.46,.49,.25),tint)
+		b.block(Vector3(0,base*.5,-.04),Vector3(w-.44,base,.25),Color("#8b8b7b"))
+		var door:=w*.21*(-1. if seed%2==0 else 1.)
+		var dwidth:=.79
+		var steel:=Color("#525b5b")
+		for x in [-w*.5+.24,door-dwidth*.5,door+dwidth*.5,w*.5-.24]:
+			b.block(Vector3(x,(base+top)*.5,.018),Vector3(.061,top-base,.105),steel)
+		for y in [base,top,1.02 if seed%2==0 else 1.16]:
+			b.block(Vector3(0,y,-.014),Vector3(w-.44,.055,.098),steel)
+		for lr in [-1,1]:
+			b.block(Vector3(door+lr*dwidth*.5,1.23,.038),Vector3(.077,2.1,.10),steel)
+		b.block(Vector3(door,2.24,.037),Vector3(dwidth,.064,.11),steel)
+		b.block(Vector3(door+.25,1.18,.072),Vector3(.042,.23,.091),Color("#a1a39b"))
+		for j in 3:
+			var x:=-w*.5+.40+j*(w-.80)/2.
+			if absf(x-door)>.48:b.block(Vector3(x,(base+top)*.5,-.07),Vector3(.042,top-base,.075),trim)
+		g.quad(Vector3(-w*.5+.25,base,-.085),Vector3(w*.5-.25,base,-.085),Vector3(w*.5-.25,top,-.085),Vector3(-w*.5+.25,top,-.085),Color.WHITE,Vector3.BACK)
+		# Shelves, actual room surfaces and counter visible through the
+		# separate glass. A shop is not interactive but is closed behind.
+		b.block(Vector3(0,1.32,-1.80),Vector3(w-.42,2.64,.12),Color("#b2a18c"))
+		b.block(Vector3(0,.035,-.92),Vector3(w-.44,.070,1.8),Color("#847e6f"))
+		b.block(Vector3(0,top+.035,-.92),Vector3(w-.44,.070,1.8),Color("#9a958c"))
+		for lr in [-1,1]:b.block(Vector3(lr*(w*.5-.23),1.35,-.92),Vector3(.10,2.7,1.8),Color("#9c907d"))
+		b.block(Vector3(-door*.8,.52,-1.16),Vector3(w*.38,1.04,.45),Color("#716b58"))
+		for j in 3:
+			var y:=.36+j*.62
+			b.block(Vector3(door*.64,y,-1.50),Vector3(w*.40,.065,.37),Color("#746c59"))
+			for q in 7:
+				var x:=door*.64-w*.17+q*w*.055
+				var c:=Color("#a8a18e").lerp(Color("#876c50"),float(posmod(seed+j*5+q,7))*.12)
+				b.block(Vector3(x,y+.14,-1.47),Vector3(.09,.22,.11),c)
+		for m in [[b,structure],[g,storefront_glass]]:
+			var src:Builder=m[0];var dst:Builder=m[1]
+			for i in src.vertices.size():
+				dst.vertices.append(pos+rot*src.vertices[i]);dst.normals.append(rot*src.normals[i]);dst.colors.append(src.colors[i])
+		# Separate original texture-UV signboard surface, at human scale.
+		var mid:=30+posmod(seed,4);var width:=w*.68;var cy:=h-.24
+		var bl:=pos+rot*Vector3(-width*.5,cy-.155,.113);var br:=pos+rot*Vector3(width*.5,cy-.155,.113)
+		var tr:=pos+rot*Vector3(width*.5,cy+.155,.113);var tl:=pos+rot*Vector3(-width*.5,cy+.155,.113)
+		if not surfaces.has(mid):surfaces[mid]={"v":PackedVector3Array(),"n":PackedVector3Array(),"t":PackedFloat32Array(),"c":PackedColorArray(),"uv":PackedVector2Array(),"i":PackedInt32Array()}
+		var a:Dictionary=surfaces[mid];var off:int=a.v.size();a.v.append_array(PackedVector3Array([bl,br,tr,tl]))
+		var n:=rot*Vector3.BACK;var t:=rot*Vector3.RIGHT
+		for i in 4:
+			a.n.append(n);a.t.append_array(PackedFloat32Array([t.x,t.y,t.z,1.]));a.c.append(Color.WHITE)
+		a.uv.append_array(PackedVector2Array([Vector2(0,1),Vector2(1,1),Vector2(1,0),Vector2(0,0)]))
+		a.i.append_array(PackedInt32Array([off,off+2,off+1,off,off+3,off+2]));surfaces[mid]=a
+		modules+=1;windows+=1
 	func finish(key:String)->ArrayMesh:
 		var owner=load("res://architecture_kit.gd")
 		var importer:=ImporterMesh.new()
@@ -154,6 +245,9 @@ class Assembly:
 			if builder.vertices.is_empty():continue
 			var authored:=builder.finalize(pair[1])
 			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,authored.surface_get_arrays(0),[],{},authored.surface_get_material(0),pair[1])
+		if not storefront_glass.vertices.is_empty():
+			var glass:=storefront_glass.finalize(key+"_shop_glass",true)
+			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,glass.surface_get_arrays(0),[],{},owner.source_material(1),key+"_shop_glass")
 		importer.generate_lods(22.,44.,[])
 		var m:=importer.get_mesh()
 		var lods:Array=[]
@@ -191,7 +285,9 @@ static func block_form(a:Assembly,origin:Vector3,w:float,d:float,floors:int,kind
 					key="apt_entry" if entrance else "apt_blind" if face%2==1 and k==bays/2 and floor>0 and kind==2 else "apt_small_inset" if window_class==0 else "apt_double_inset" if window_class==1 and kind>=2 else "apt_small" if side_bay and kind==0 else "apt_large_inset" if kind==2 and k%2==0 else "apt_double" if window_class==1 else "apt_large"
 				var shade:=tint.lerp(Color.WHITE,.08*sin(float(seed)*.23)+.09)
 				var pos:=origin+local+Vector3.UP*(floor*fh)
-				a.part(key,pos,Vector3(bw/3.,fh/3.,1.),rot,shade,seed)
+				if floor==0 and face%2==0 and not entrance and (kind in [0,2]) and (variant+k+face)%4==0:
+					a.storefront(pos,bw,fh,rot,seed,shade)
+				else:a.part(key,pos,Vector3(bw/3.,fh/3.,1.),rot,shade,seed)
 				if kind==2 and floor>0 and face%2==0 and k%3==1:
 					# Actual recessed loggia balcony with slab, sides and
 					# slim metal rail. Its front stays inside the lot margin.
@@ -236,7 +332,7 @@ static func town(form:int,variant:int,dim:Vector2,floors:int,suburban:bool)->Arr
 	var key:="arch_town_%d_%d_%.2f_%.2f_%d_%d"%[form,variant,dim.x,dim.y,floors,int(suburban)]
 	if built.has(key):return built[key]
 	var a:=Assembly.new()
-	var kind:=1 if variant==5 or (form!=3 and variant==1) else 2 if form==3 and variant in [0,2,4] else 3 if form==3 else 0
+	var kind:=1 if variant==5 or (form!=3 and not suburban and variant==1) else 2 if (form==3 or suburban) and variant in [0,2,4] else 3 if form==3 else 0
 	var colors:=[Color("#d4d0c3"),Color("#aebdc1"),Color("#c5d2c8"),Color("#d8c8b7"),Color("#b8c5cc"),Color("#ead0b8")]
 	if kind==3 and floors>=8:
 		var lower:=floors-2

@@ -85,7 +85,11 @@ void fragment(){
 		bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),dirt));
 		strength=.72;rough=clamp(arm.g,.76,1.);ao=arm.r*.94;
 	}else if(slice_mode==2){
-		if(l<.55&&sat<.18){
+		if(c.g>c.r*1.04&&c.g>c.b*1.13&&sat>.09){
+			vec3 t=triple(albedo_c,p,nn,scale_c);
+			albedo=mix(base*.60,t*tint_ratio(base)*.54,.72)*(.76+.30*macro);
+			arm=triple(arm_c,p,nn,scale_c);bump=trinormal(normal_c,p,nn,scale_c);strength=.53;rough=.91;ao=arm.r;
+		}else if(l<.55&&sat<.18){
 			vec3 t=triple(albedo_a,p,nn,scale_a);
 			albedo=mix(base*.66,t*.78,.73)*(.87+.25*macro);
 			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.40;rough=clamp(arm.g,.61,.96);ao=arm.r;
@@ -151,7 +155,11 @@ void fragment(){
 			albedo=base*.93;rough=.43;coat=.28;
 		}else if(l>.78&&object_p.y>3.88&&nn.y<-.45&&sat<.16){
 			albedo=base*.92;rough=.38;EMISSION=vec3(.68,.75,.73)*.50;
-		}else if(panel){rough=.27;coat=.40;albedo=base*.81;}
+		}else if(panel){
+			vec3 t=triple(albedo_c,p,nn,scale_c*2.7);
+			albedo=relative_map(base,t,.24,.14)*.76;
+			arm=triple(arm_c,p,nn,scale_c*2.7);bump=trinormal(normal_c,p,nn,scale_c*2.7);rough=.43+.19*arm.g;coat=.12;strength=.19;ao=arm.r;
+		}
 		else{rough=.58;metal=sat<.10&&l>.43&&l<.68?.22:.02;albedo=base*.92;}
 	}else if(slice_mode==8){
 		// Exact colour tags from the game's generic visual profiles only.

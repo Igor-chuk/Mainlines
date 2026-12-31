@@ -44,6 +44,48 @@
       ]
     },
     {
+      "asset": "grass_medium_02",
+      "source_node": "grass_medium_02_a",
+      "key": "nature_grass_a_low",
+      "material": 20,
+      "source_triangles": 714,
+      "derived_triangles": 230,
+      "sha256": "fdb77c7cacc547f30ecf3e75f2535405e15282a40a9b622662d6f32b406ca02f",
+      "bounds": [
+        [
+          -0.057989198714494705,
+          0.0,
+          -0.059521399438381195
+        ],
+        [
+          0.05938839912414551,
+          0.1552308052778244,
+          0.05977319926023483
+        ]
+      ]
+    },
+    {
+      "asset": "grass_medium_02",
+      "source_node": "grass_medium_02_c",
+      "key": "nature_grass_b_low",
+      "material": 20,
+      "source_triangles": 1215,
+      "derived_triangles": 260,
+      "sha256": "9cf8daff8c5630fd09359026c3da16a37ca8a2e2aa4190bcf49d9096bdc4abc6",
+      "bounds": [
+        [
+          -0.13173159956932068,
+          0.0,
+          -0.12475520372390747
+        ],
+        [
+          0.12067940086126328,
+          0.23127970099449158,
+          0.12142959982156754
+        ]
+      ]
+    },
+    {
       "asset": "fern_02",
       "source_node": "fern_02_a",
       "key": "nature_fern_a",

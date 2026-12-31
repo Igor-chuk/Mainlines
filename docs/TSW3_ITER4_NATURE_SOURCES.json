@@ -363,7 +363,7 @@
           "map": "albedo",
           "source": "textures/grass_medium_02_diff_1k.jpg",
           "derived": "mat_20_albedo.webp",
-          "sha256": "6caa93bfde4268df5f43d5cc869a4a36120c570335c1d2fc8a79c96782dbe00e",
+          "sha256": "79c00ebbd61855e310b34177310629525ebe89c1b1d319647b05ed4880961f32",
           "size": [
             768,
             768
@@ -400,7 +400,7 @@
           "map": "albedo",
           "source": "textures/fern_02_diff_1k.jpg",
           "derived": "mat_21_albedo.webp",
-          "sha256": "46a1ae23f122bd8b30d0b505f85256603da01fbb50ad686ae093363164b188f2",
+          "sha256": "6297afd24393693f7c4e2b7333db341b3d77c92bc240a3d478ccc964d51b9cb9",
           "size": [
             768,
             768
@@ -437,7 +437,7 @@
           "map": "albedo",
           "source": "textures/nettle_plant_diff_1k.jpg",
           "derived": "mat_22_albedo.webp",
-          "sha256": "99b90852f43ca86e03455f3f40b8b937b7f513df0d1fdd2b3301669647018798",
+          "sha256": "9610f8d3c6ce086a6e0d3dea47f06a0d8e52d54d292bc724271ac46898f9c3df",
           "size": [
             768,
             768
@@ -474,7 +474,7 @@
           "map": "albedo",
           "source": "textures/weed_plant_02_diff_1k.jpg",
           "derived": "mat_23_albedo.webp",
-          "sha256": "c1e7d9abd2117863ce49e14aa0d6ff9f03be1fd189d8f2caf76353b99639f257",
+          "sha256": "02c9d4995037b6106ee65b427e5d717a41aed137458928ef4d2816371c17108d",
           "size": [
             768,
             768

@@ -5,7 +5,7 @@ extends RefCounted
 const PATH="res://assets/people/"
 static var meshes:Dictionary={}
 static func load_mesh(style:int)->ArrayMesh:
-	style=posmod(style,5)
+	style=posmod(style,6)
 	if meshes.has(style):return meshes[style]
 	var base:=PATH+"person_%d"%style
 	var bytes:=FileAccess.get_file_as_bytes(base+".mlhuman").decompress_dynamic(32*1024*1024,FileAccess.COMPRESSION_GZIP)
