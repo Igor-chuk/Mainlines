@@ -54,9 +54,9 @@ static func front(b:Builder,g:Builder,ins:Builder,a:float):
 			var p:=nose(a,sg,y0);var q:=nose(a,sg,y1)
 			var zz0:float=a+4.05 if y0>=IV_LOW else lerpf(a+1.5,a+4.05,clampf((y0-1.04)/.52,0,1))
 			var zz1:float=a+4.05 if y1>=IV_LOW else lerpf(a+1.5,a+4.05,clampf((y1-1.04)/.52,0,1))
-			var end0:=Vector3(sg*(IV_W if y0<IV_HIGH else lerpf(IV_W,.22,clampf((y0-IV_HIGH)/.44,0,1))),y0,zz0)
-			var end1:=Vector3(sg*(IV_W if y1<IV_HIGH else lerpf(IV_W,.22,clampf((y1-IV_HIGH)/.44,0,1))),y1,zz1)
-			var c:=IV_RED if y0>3.99 or y1<2.17 else IV_WHITE
+			var end0:=Vector3(sg*(lerpf(1.15,IV_W,clampf((y0-1.04)/.52,0,1)) if y0<IV_HIGH else lerpf(IV_W,.22,clampf((y0-IV_HIGH)/.44,0,1))),y0,zz0)
+			var end1:=Vector3(sg*(lerpf(1.15,IV_W,clampf((y1-1.04)/.52,0,1)) if y1<IV_HIGH else lerpf(IV_W,.22,clampf((y1-IV_HIGH)/.44,0,1))),y1,zz1)
+			var c:=IV_RED if y0>3.99 else IV_ORANGE if y1<1.6 else IV_BLUE if y1<2.17 else IV_WHITE
 			b.quad(p,end0,end1,q,c)
 			if y0>1.5:
 				var shift:=Vector3(-sg*.067,0,.03)

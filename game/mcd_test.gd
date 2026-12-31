@@ -27,6 +27,13 @@ func finish():
 	print("MAINLINES_MCD ",JSON.stringify(receipt));app.get_tree().quit(0 if failures.is_empty() else 34)
 func execute(scene):
 	app=scene;var tree=app.get_tree();var id:=Rail.q(231)
+	if app.args.has("--mcd-place-test"):
+		for j in 10:await tree.process_frame
+		ck(await settled(),"directly opened station is resident")
+		ck(app.role=="platform" and Rail.q(235,app.platform)==22 and app.NAMES[app.platform]=="Белорусская","direct central Moscow entry at selected actual game station")
+		app.atlas.show();app.atlas.picker.select(app.atlas.index_for_map(20));app.atlas.refresh()
+		ck(app.atlas.station_picker.item_count==11,"actual D4 station picker follows selected passenger route")
+		app.atlas.hide();receipt.place=app.NAMES[app.platform];finish();return
 	if tree.has_meta("mcd_transfer"):
 		var state:Dictionary=tree.get_meta("mcd_transfer");tree.remove_meta("mcd_transfer")
 		await settled();await tree.process_frame

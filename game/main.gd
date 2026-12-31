@@ -121,11 +121,18 @@ func _ready():
 	_set_weather(0)
 	_menu_view()
 	_ui(0.)
+	if Rail.q(249) and not get_tree().has_meta("rail_transfer") and not get_tree().has_meta("mcd_direct_used"):
+		for opt in args:
+			if opt.begins_with("--station-node="):
+				var selected:=opt.get_slice("=",1).to_int()
+				for j in Rail.q(234):
+					if Rail.q(235,j)==selected:
+						get_tree().set_meta("rail_transfer",{"town":selected,"minute":462});get_tree().set_meta("mcd_direct_used",true);break
 	if get_tree().has_meta("rail_transfer"):
 		var transfer:Dictionary=get_tree().get_meta("rail_transfer");get_tree().remove_meta("rail_transfer")
 		call_deferred("_arrive_transfer",transfer)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
-	if args.has("--mcd-test"):
+	if args.has("--mcd-test") or args.has("--mcd-place-test"):
 		var module=preload("res://mcd_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-test"):
 		var module=preload("res://environment_test.gd");module.run.call_deferred(self);return

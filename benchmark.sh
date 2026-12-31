@@ -10,7 +10,7 @@ mkdir -p "$logdir"
 log="$logdir/benchmark-$(date +%Y%m%d-%H%M%S).log"
 minutes="${MAINLINES_BENCH_MINUTES:-20}"
 printf 'Контрольный рейс: %s реальных минут; 2560×1440, полный экран.\n' "$minutes"
-map="${MAINLINES_BENCH_MAP:-0}";if ! [[ "$map" =~ ^([0-9]|1[0-6])$ ]];then echo "Недопустимый номер участка";exit 2;fi
+map="${MAINLINES_BENCH_MAP:-0}";if ! [[ "$map" =~ ^([0-9]|1[0-9]|20)$ ]];then echo "Недопустимый номер участка";exit 2;fi
 args=("--atlas=$map");if [[ "${MAINLINES_BENCH_SANDBOX:-0}" == 1 ]];then args+=(--sandbox-stock);fi
 bash "$root/mainlines.sh" --fullscreen --resolution 2560x1440 -- --benchmark "--minutes=$minutes" "${args[@]}" 2>&1 | tee "$log"
 report="$(sed -n 's/^MAINLINES_PROFILE .* file=//p' "$log" | tail -1)"

@@ -97,14 +97,46 @@ static func tower(b:Builder,x:float,z:float,w:float,h:float,wall:Color,low:bool)
 	b.cylinder(Vector3(x,h+8.25,z),Vector3(x,h+8.52,z),.95,SLATE,16)
 	roof(b,x,z,h+8.48,1.75,1.75,2.4,SLATE,true)
 	b.cylinder(Vector3(x,h+10.7,z),Vector3(x,h+12.0,z),.07,SLATE,10)
+# Raised vector-stroke Cyrillic letters, real geometry with no atlas/image asset.
+static func words(b:Builder,word:String,cx:float,y:float,z:float,h:float,col:Color):
+	var font:Dictionary={
+		"А":[[0,0,.5,1,1,0],[.22,.42,.78,.42]],"Б":[[1,1,0,1,0,0,.72,0,1,.20,1,.38,.72,.53,0,.53]],"В":[[0,0,0,1,.7,1,1,.79,.7,.53,0,.53,.73,.53,1,.28,.7,0,0,0]],
+		"Г":[[0,0,0,1,1,1]],"Д":[[0,0,0,.18,1,.18,1,0],[.13,.18,.33,1,.75,1,.88,.18]],"Е":[[1,1,0,1,0,0,1,0],[0,.52,.78,.52]],"Ё":[[1,.89,0,.89,0,0,1,0],[0,.48,.78,.48],[.24,1,.28,1],[.66,1,.70,1]],"З":[[0,.93,.73,1,1,.77,.71,.53,.23,.53,.71,.53,1,.28,.72,0,0,.08]],
+		"И":[[0,1,0,0,1,1,1,0]],"Й":[[0,.87,0,0,1,.87,1,0],[.25,1,.5,.92,.75,1]],"К":[[0,0,0,1],[1,1,0,.50,1,0]],"Л":[[0,0,.30,1,.93,1,.93,0]],"М":[[0,0,0,1,.50,.40,1,1,1,0]],"Н":[[0,0,0,1],[1,0,1,1],[0,.5,1,.5]],
+		"О":[[.24,0,.76,0,1,.22,1,.78,.76,1,.24,1,0,.78,0,.22,.24,0]],"П":[[0,0,0,1,1,1,1,0]],"Р":[[0,0,0,1,.72,1,1,.77,.72,.54,0,.54]],"С":[[1,.92,.73,1,.22,1,0,.76,0,.23,.22,0,.72,0,1,.08]],"Т":[[0,1,1,1],[.5,1,.5,0]],"У":[[0,1,.52,.35],[1,1,.23,0]],"Ц":[[0,1,0,.04,.86,.04,.86,1],[.86,.04,1,.04,1,-.12]],"Ы":[[0,1,0,0,.46,0,.64,.20,.64,.36,.46,.51,0,.51],[1,0,1,1]],"Ь":[[0,1,0,0,.73,0,1,.21,1,.34,.73,.52,0,.52]],"Я":[[1,0,1,1,.27,1,0,.79,.27,.54,1,.54],[.56,.54,0,0]],"-":[[.16,.5,.84,.5]]}
+	var w:=h*.61;var spacing:=h*.79
+	for i in word.length():
+		var ch:=word.substr(i,1);var x:=cx-(i-(word.length()-1)*.5)*spacing+w*.5
+		for path in font.get(ch,[]):
+			for j in range(0,path.size()-2,2):
+				var p:=Vector3(x-float(path[j])*w,y+float(path[j+1])*h,z)
+				var q:=Vector3(x-float(path[j+2])*w,y+float(path[j+3])*h,z)
+				beam(b,p,q,h*.073,col)
+static func main_arch(b:Builder,x:float,z:float,spring:float,r:float,base:float,col:Color):
+	b.block(Vector3(x,(base+spring)*.5,z+.02),Vector3(r*2.,spring-base,.12),PANE)
+	for j in 28:
+		var a:=PI*j/28.;var c:=PI*(j+1)/28.
+		var p:=Vector3(x+r*cos(a),spring+r*sin(a),z);var q:=Vector3(x+r*cos(c),spring+r*sin(c),z)
+		var u:=Vector3(x+(r+.31)*cos(c),spring+(r+.31)*sin(c),z-.09);var v:=Vector3(x+(r+.31)*cos(a),spring+(r+.31)*sin(a),z-.09)
+		b.tri(Vector3(x,spring,z+.035),p,q,PANE);b.quad(p,q,u,v,col)
+	for j in range(-5,6):
+		var xx:=r*j/5.5;var hh:=spring+sqrt(maxf(0.,r*r-xx*xx));b.block(Vector3(x+xx,(base+hh)*.5,z-.075),Vector3(.080,hh-base,.12),Color("#929b9b"))
+	for j in range(1,7):
+		var yy:=base+(spring+r-base)*j/7.;var ww:=2.*sqrt(maxf(0.,r*r-pow(maxf(0.,yy-spring),2)))
+		b.block(Vector3(x,yy,z-.11),Vector3(ww,.067,.12),Color("#929b9b"))
 static func taxi(b:Builder,x:float,z:float,paint:Color):
 	beveled(b,Vector3(x,.66,z),Vector3(4.45,1.02,1.72),.16,paint)
 	beveled(b,Vector3(x-.18,1.24,z),Vector3(2.28,.72,1.55),.14,Color("#465761"))
 	beveled(b,Vector3(x-.34,1.61,z),Vector3(1.59,.13,1.22),.05,paint)
 	for lr in [-1.,1.]:
 		b.block(Vector3(x-.30,1.27,z+lr*.78),Vector3(.095,.58,.035),paint)
+		b.block(Vector3(x+.31,.89,z+lr*.863),Vector3(.025,.35,.022),paint.darkened(.24))
+		b.block(Vector3(x+.08,.99,z+lr*.876),Vector3(.20,.045,.045),STONE)
+		beveled(b,Vector3(x+.96,1.13,z+lr*.89),Vector3(.19,.13,.25),.025,paint)
 		b.block(Vector3(x+1.86,.70,z+lr*.65),Vector3(.26,.17,.19),STONE)
-		for xx in [-1.40,1.33]:b.cylinder(Vector3(x+xx,.40,z+lr*.64),Vector3(x+xx,.40,z+lr*.91),.31,SLATE,14)
+		for xx in [-1.40,1.33]:
+			b.cylinder(Vector3(x+xx,.40,z+lr*.64),Vector3(x+xx,.40,z+lr*.91),.31,SLATE,16)
+			b.cylinder(Vector3(x+xx,.40,z+lr*.915),Vector3(x+xx,.40,z+lr*.947),.17,Color("#9da6a6"),16)
 	if paint.r>.72 and paint.g>.55:b.block(Vector3(x-.15,1.71,z),Vector3(.48,.16,.22),Color("#e8c85b"))
 static func plaza(b:Builder,w:float,d:float,low:bool):
 	# Compressed paved public forecourt, taxi loops and planted islands.
@@ -153,14 +185,17 @@ static func belorussky(b:Builder,low:bool):
 		var yy:=j*1.35;var ww:=2.*sqrt(maxf(0.,r*r-pow(maxf(0.,yy-cy),2)))
 		b.block(Vector3(0,yy,z-.13),Vector3(ww,.10,.14),Color("#9aab9e"))
 	clock(b,0,7.9,z-.48,1.15)
+	words(b,"БЕЛОРУССКИЙ ВОКЗАЛ",0,15.2,z-.38,.69,STONE)
 	b.block(Vector3(0,4.2,z-2.6),Vector3(18.,.27,5.6),Color("#4b5657"))
 	for x in [-8.,8.]:b.cylinder(Vector3(x,.05,z-4.9),Vector3(x,4.1,z-4.9),.17,SLATE,14)
 	plaza(b,108.,24.,low)
 static func savelovsky(b:Builder,low:bool):
 	for lr in [-1.,1.]:facade(b,lr*21.5,1.0,28.,17.5,11.2,2,PEACH,STONE,low)
 	facade(b,0,0,15.2,19.5,14.2,2,PEACH,STONE,low,true)
-	var z:=-10.;bay(b,0,z,9.0,10.6,9.25,PEACH,STONE,low,true)
-	clock(b,0,11.1,z-.40,.93)
+	var z:=-10.25;main_arch(b,0,z,8.2,4.90,4.0,STONE)
+	clock(b,0,9.75,z-.34,.93)
+	words(b,"САВЁЛОВСКИЙ",0,3.54,z-.98,.53,STONE)
+	words(b,"САВЁЛОВСКИЙ",-25.0,11.8,z+.97,1.05,BRICK)
 	var a:=Vector3(-8.6,14.2,z);var c:=Vector3(8.6,14.2,z);var q:=Vector3(0,18.3,z)
 	b.tri(a,c,q,PEACH);beam(b,a,q,.45,STONE);beam(b,q,c,.45,STONE)
 	for x in [-7.3,7.3]:b.block(Vector3(x,6.9,z-.12),Vector3(.55,13.8,.55),STONE)
@@ -180,6 +215,7 @@ static func kursky(b:Builder,low:bool):
 		var z:=-16.0;var p:=Vector3(x-w/84.,h,z);var q:=Vector3(x+w/84.,h,z);var mid:=Vector3(x,h-1.42,z-.28)
 		b.tri(p,q,mid,STONE);b.quad(p,mid,Vector3(x,h-1.42,-8.8),Vector3(x-w/84.,h,-8.8),Color("#b7b2a1"));b.quad(mid,q,Vector3(x+w/84.,h,-8.8),Vector3(x,h-1.42,-8.8),Color("#b7b2a1"))
 	b.block(Vector3(0,h+.1,-1.5),Vector3(w+.6,.3,29.),Color("#aaa697"))
+	words(b,"КУРСКИЙ ВОКЗАЛ",0,h+.48,-15.90,1.6,Color("#4597ba"))
 	# Raised glass pedestrian pavilion as public silhouette, not actual station circulation blueprint.
 	b.block(Vector3(-25.,4.2,-19.5),Vector3(28.,.68,6.5),STONE)
 	for j in 13:
@@ -207,6 +243,7 @@ static func yaroslavsky(b:Builder,x:float,z:float,low:bool):
 	for j in 20:
 		var u:=-1.+j*.1;var v:=u+.1;var p:=Vector3(x+u*12.,18.6+7.6*pow(maxf(0.,1.-absf(u)),1.9),z-14.3);var q:=Vector3(x+v*12.,18.6+7.6*pow(maxf(0.,1.-absf(v)),1.9),z-14.3)
 		beam(b,p,q,.55,SLATE);b.quad(p,q,q+Vector3.BACK*2.7,p+Vector3.BACK*2.7,brow)
+	words(b,"ЯРОСЛАВСКИЙ",x-18.,12.12,z-9.35,.93,Color("#5b9294"))
 	var tx:=x+24.;facade(b,tx,z,7.0,8.0,18.,3,sand,STONE,low,true);roof(b,tx,z,18.1,7.6,8.5,10.0,SLATE,true)
 static func kazansky(b:Builder,x:float,z:float,low:bool):
 	facade(b,x-14.,z,30.,17.,11.7,2,STONE,Color("#ebe5d7"),low,true)
@@ -221,6 +258,7 @@ static func kazansky(b:Builder,x:float,z:float,low:bool):
 		for j in range(-1,2):bay(b,x+j*w*.26,z-2.-w*.5-.18,base+ht*.51,w*.14,ht*.53,STONE,BASE,low,i>1)
 		if i==0:clock(b,x,base+ht*.64,z-2.-w*.5-.5,1.48)
 	roof(b,x,z-2.,45.2,4.2,4.2,13.8,SLATE,true)
+	words(b,"КАЗАНСКИЙ ВОКЗАЛ",x,16.3,z-11.7,.76,STONE)
 static func three_stations(b:Builder,low:bool):
 	yaroslavsky(b,-32.,2.,low);kazansky(b,38.,5.,low)
 	# The low Leningradsky-style center rhythm separates the two tall landmark forms.
@@ -260,6 +298,7 @@ static func city_cluster(b:Builder,low:bool):
 	b.block(Vector3(0,3.,-69.),Vector3(42.,6.,10.),PANE)
 	for j in 19:b.block(Vector3(-21.+j*2.33,3.32,-74.18),Vector3(.25,6.55,.65),AMBER)
 	b.block(Vector3(0,5.82,-74.25),Vector3(42.,1.22,.45),AMBER)
+	words(b,"МОСКВА-СИТИ",0,5.43,-74.54,.82,STONE)
 	plaza(b,102.,142.,low)
 static func ostankino(b:Builder,low:bool):
 	# Approximate public skyline silhouette only: tapering gray shaft, broad excursion/viewing collars, and slender tip.
@@ -272,16 +311,47 @@ static func ostankino(b:Builder,low:bool):
 			b.quad(Vector3(cos(a)*p.x,p.y,sin(a)*p.x),Vector3(cos(c)*p.x,p.y,sin(c)*p.x),Vector3(cos(c)*q.x,q.y,sin(c)*q.x),Vector3(cos(a)*q.x,q.y,sin(a)*q.x),col.lightened(.025*(k%3)))
 	b.block(Vector3(0,2.65,0),Vector3(36.,5.3,28.),STONE)
 	for x in [-14.,-10.,10.,14.]:b.block(Vector3(x,2.7,-14.16),Vector3(3.2,2.9,.2),PANE)
+static func lancet(b:Builder,x:float,z:float,y:float,w:float,h:float):
+	var y0:=y-h*.5;var spring:=y+h*.12;var top:=y+h*.5
+	b.block(Vector3(x,(y0+spring)*.5,z),Vector3(w,spring-y0,.11),PANE)
+	for lr in [-1.,1.]:
+		var p:=Vector3(x+lr*w*.5,spring,z-.05);var q:=Vector3(x,top,z-.05)
+		b.tri(Vector3(x,spring,z+.02),p,q,PANE)
+		beam(b,Vector3(x+lr*w*.5,y0,z-.08),p,.17,STONE);beam(b,p,q,.19,STONE)
+	b.block(Vector3(x,y0-.07,z-.05),Vector3(w+.24,.14,.21),STONE)
+	b.block(Vector3(x,(y0+spring)*.5,z-.065),Vector3(.06,spring-y0,.08),STONE)
+static func palace_park(b:Builder,low:bool):
+	# Tsaritsyno's lawn, pale formal paths and landscape park, not a station taxi lot.
+	b.block(Vector3(0,.15,-24.),Vector3(88.,.26,27.),Color("#719357"))
+	b.block(Vector3(0,.19,-48.),Vector3(88.,.28,23.),Color("#719357"))
+	b.block(Vector3(0,.31,-27.5),Vector3(87.,.11,4.0),Color("#c8b7a0"))
+	b.block(Vector3(0,.32,-37.4),Vector3(5.5,.12,31.0),Color("#c8b7a0"))
+	for lr in [-1.,1.]:
+		b.block(Vector3(lr*22.,.29,-50.),Vector3(37.,.14,3.8),Color("#c8b7a0"))
+		for k in range(6):
+			var x:float=lr*(9.+k*5.4);var z:=-36.0
+			b.cylinder(Vector3(x,.3,z),Vector3(x,.68,z),1.68,Color("#4d763b"),20)
+			if not low:
+				for j in 9:
+					var angle:=TAU*j/9.;b.cylinder(Vector3(x+cos(angle)*1.25,.67,z+sin(angle)*1.25),Vector3(x+cos(angle)*1.25,.81,z+sin(angle)*1.25),.08,Color("#cb7973"),6)
+		for x in [9.,29.]:
+			b.block(Vector3(lr*x,.55,-30.),Vector3(2.4,.15,.46),Color("#98785a"))
+			for sg in [-1.,1.]:b.block(Vector3(lr*x+sg*.94,.40,-30.),Vector3(.12,.31,.35),SLATE)
 static func tsaritsyno(b:Builder,low:bool):
 	facade(b,0,1.0,47.,19.,13.6,2,BRICK,STONE,low,true);roof(b,0,1.0,13.7,48.,20.,3.8,GREEN)
+	for j in range(-6,7):lancet(b,j*3.48,-8.78,9.45,2.38,4.4)
 	for lr in [-1.,1.]:
 		facade(b,lr*28.,0.,14.,21.,17.0,3,BRICK,STONE,low,true)
 		roof(b,lr*28.,0.,17.1,15.,22.,8.2,GREEN,true)
+		for k in [-1.,0.,1.]:
+			lancet(b,lr*28.+k*4.1,-10.78,13.1,2.4,4.7)
+			lancet(b,lr*28.+k*4.1,-10.79,7.0,2.4,4.7)
+		for k in [-6.0,6.0]:b.block(Vector3(lr*28.+k,9.5,-11.1),Vector3(.44,16.9,.63),STONE)
 		for x in [-6.,6.]:
 			for z in [-9.,9.]:
 				var pos:=Vector3(lr*28.+x,0,z);b.cylinder(pos,pos+Vector3.UP*18.2,.65,STONE,12);b.cylinder(pos+Vector3.UP*18.2,pos+Vector3.UP*25.8,.23,STONE,10)
 		for j in range(-2,3):b.block(Vector3(lr*28.+j*2.5,17.4,-10.7),Vector3(.68,1.15,.51),STONE)
-	plaza(b,84.,24.,low)
+	palace_park(b,low)
 static func modern(b:Builder,node:int,low:bool):
 	# Recognizable regional type: contemporary Moscow City passenger pavilion vs outer commuter neighborhoods.
 	var w:=34. if node in [19,20,24,27,28,29,30,37,39,40,45,46] else 23.
@@ -299,7 +369,8 @@ static func lot_radius(node:int,variant:int)->float:
 	if node==21:return 115. if variant==1 else 28.
 	if node==31:return 84.
 	if node==32:return 61.
-	if node in [23,33]:return 52.
+	if node==33:return 79.
+	if node==23:return 52.
 	if node in [38,48]:return 28.
 	return 24.
 static func landmark(node:int,v:int,low:bool)->ArrayMesh:

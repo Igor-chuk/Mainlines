@@ -8,6 +8,8 @@ var sandbox:CheckBox
 var desc:Label
 var diagram
 var status:Label
+var station_picker:OptionButton
+var station_line:=-1
 var current_town:=-1
 func read_data():
 	data=JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas.json"))
@@ -48,6 +50,8 @@ func setup(a):
 	picker.item_selected.connect(func(_i):refresh())
 	sandbox=CheckBox.new();sandbox.text="Свободный режим: условный допуск под колею и питание маршрута";sandbox.toggled.connect(func(_b):refresh());box.add_child(sandbox)
 	desc=Label.new();desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(desc)
+	station_picker=OptionButton.new();box.add_child(station_picker)
+	app.desk.button(box,"Пешком на выбранную станцию",open_station)
 	var btns:=HBoxContainer.new();box.add_child(btns)
 	app.desk.button(btns,"Открыть участок",go)
 	app.desk.button(btns,"Пересесть здесь",transfer)
@@ -69,6 +73,13 @@ func refresh():
 	if diagram:diagram.queue_redraw()
 	if not desc:return
 	var id:=selection()
+	if station_picker and station_line!=id:
+		station_line=id;station_picker.clear()
+		var ids:Array=[27,48,49] if id==1 else line_for(id).cities if id>=2 else []
+		station_picker.disabled=ids.is_empty()
+		for value in ids:
+			var node:=int(value);station_picker.add_item(str(data.cities[node].local),node)
+		if not ids.is_empty():station_picker.select(0)
 	sandbox.disabled=id<2
 	if id<2:desc.text=title(id)+" · учебный игровой участок · 1520 мм / 3 кВ · три остановки.";return
 	var line:Dictionary=line_for(id);var ns:=PackedStringArray()
@@ -79,6 +90,10 @@ func refresh():
 	desc.text="%s   ·   %d мм   ·   %s\n%s\nЭС2Г: %s.     2ТЭ25КМ: %s.\n%s"%[tag(id),int(line.gauge_mm),traction," → ".join(ns),reason(line.gauge_mm,line.power,0),reason(line.gauge_mm,line.power,1),"Свободный допуск меняет игровую ходовую / питание. Это не реальная модификация." if sandbox.button_pressed else "Строгий допуск: несовместимый состав не поедет. Если нет допустимого парка, доступна прогулка."]
 func go():
 	app.load_line(selection(),sandbox.button_pressed and selection()>=2)
+func open_station():
+	var id:=selection()
+	if not station_picker or station_picker.selected<0 or id==0:status.text="Выбери участок и пассажирскую станцию.";return
+	app.load_line(id,sandbox.button_pressed and id>=2,station_picker.get_selected_id())
 func transfer():
 	var id:=selection()
 	if app.role!="platform" or not app.started or current_town<0:status.text="Сначала выйди на платформу общего города.";return

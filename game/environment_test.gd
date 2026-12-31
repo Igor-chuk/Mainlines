@@ -161,7 +161,9 @@ func dispatch(scene):
 		reports.append(report)
 		ok(report.town_instances>0 and report.bad_city_lots==0,"actual city lots resident and clear of invented rail or water "+str(i))
 		if Rail.q(231)>0:
-			ok(report.visible_district_landmarks>0 and report.max_landmark_top_m>=(6.0 if city_id>=18 and city_id not in [21,22,23,31,32,33,38,48] else 18.),"recognisable landmark mesh resident in district "+str(i))
+			# Distinct source silhouettes: Kursky is intentionally a broad, low building (15.8 m), not a 20 m clock tower.
+			var minimum:float=15.4 if city_id==32 else 6.0 if city_id>=18 and city_id not in [21,22,23,31,33,38,48] else 18.
+			ok(report.visible_district_landmarks>0 and report.max_landmark_top_m>=minimum,"reference-specific landmark mesh resident in district "+str(i))
 		if city_id==16:ok(report.scenic_bridge_instances>0,"original bay bridge resident near Pacific city")
 		for q0 in a.yard.cells:
 			var child:Node=a.yard.cells[q0];if not child.get_node_or_null("Land"):continue
