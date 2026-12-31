@@ -175,12 +175,187 @@ static func plaza(b:Builder,w:float,d:float,low:bool):
 		b.block(Vector3(x+5.08,2.27,z),Vector3(.035,.86,2.10),PANE)
 		for lr in [-1.,1.]:
 			for xx in [-3.15,3.10]:b.cylinder(Vector3(x+xx,.56,z+lr*.96),Vector3(x+xx,.56,z+lr*1.29),.46,SLATE,16)
+# Original simplified bronze figure in a long winter coat, modeled from
+# silhouette, not a scan of the public sculpture. Red granite pedestal,
+# stepped apron and landscaped square are equal parts of the composition.
+static func monument(b:Builder,origin:Vector3):
+	var bronze:=Color("#484c43");var granite:=Color("#825c50")
+	for j in 3:
+		var w:=8.4-j*.96;var h:=.22
+		beveled(b,origin+Vector3(0,.15+j*h,0),Vector3(w,h,w*.76),.027,granite.lightened(.025*j))
+	beveled(b,origin+Vector3(0,2.13,0),Vector3(2.42,3.37,2.18),.075,granite)
+	beveled(b,origin+Vector3(0,3.85,0),Vector3(2.65,.18,2.38),.033,granite.lightened(.06))
+	for j in 4:
+		b.block(origin+Vector3(0,1.81+j*.19,-1.099),Vector3(1.37-j*.11,.028,.017),Color("#b7a16e"))
+	var o:=origin+Vector3.UP*3.94
+	# Sculpted elongated coat and trousers, staggered stance, gently curved
+	# drapery. Mesh cross-sections use ellipse profiles rather than blocks.
+	var rows:=[Vector4(.28,.49,.30,.03),Vector4(.64,.59,.35,.025),Vector4(1.15,.52,.33,.06),Vector4(1.65,.43,.31,.05),Vector4(2.05,.48,.36,.0),Vector4(2.34,.57,.40,-.02),Vector4(2.62,.45,.32,-.035),Vector4(2.75,.28,.25,-.035)]
+	var old:Array=[]
+	for j in rows.size():
+		var v:Vector4=rows[j];var ring:Array=[]
+		for k in 28:
+			var a:=TAU*k/28.;var r:=1.+.065*sin(k*5.2+j*1.7)
+			ring.append(o+Vector3(cos(a)*v.y*r,v.x,sin(a)*v.z*r+v.w))
+		if j>0:
+			for k in 28:b.quad(old[k],old[(k+1)%28],ring[(k+1)%28],ring[k],bronze.lightened(.05*sin(k*3.2+j)))
+		old=ring
+	for sg in [-1.,1.]:
+		var shift:=Vector3(sg*.19,0,sg*.075)
+		pipe(b,[o+shift+Vector3.UP*.13,o+shift+Vector3.UP*.37,o+shift+Vector3.UP*.73],[.15,.14,.18],bronze,14)
+		beveled(b,o+shift+Vector3(0,.096,-.085),Vector3(.32,.19,.53),.08,bronze)
+	# Collar, lapels and fabric folds.
+	for sg in [-1.,1.]:
+		b.tri(o+Vector3(sg*.21,2.73,-.235),o+Vector3(sg*.34,2.47,-.39),o+Vector3(sg*.05,2.12,-.33),bronze.lightened(.09))
+		for j in 3:
+			var x:float=sg*(.10+j*.115)
+			pipe(b,[o+Vector3(x,.43,-.27),o+Vector3(x*.91,.95,-.35),o+Vector3(x*.78,1.6,-.32)],[.028,.021,.010],bronze.darkened(.07),6)
+	# Bent arm with hat on left, hand in coat pocket on right.
+	pipe(b,[o+Vector3(-.44,2.48,-.02),o+Vector3(-.62,2.07,-.04),o+Vector3(-.52,1.67,-.29)],[.17,.145,.115],bronze,18)
+	canopy_lobe(b,o+Vector3(-.49,1.62,-.32),Vector3(.13,.19,.11),4,bronze,false)
+	pipe(b,[o+Vector3(.42,2.48,.01),o+Vector3(.57,2.06,.08),o+Vector3(.27,1.82,-.26)],[.17,.13,.115],bronze,18)
+	canopy_lobe(b,o+Vector3(.27,1.81,-.26),Vector3(.15,.16,.10),7,bronze,false)
+	var hat:=o+Vector3(-.54,1.45,-.33)
+	b.cylinder(hat+Vector3.LEFT*.036,hat+Vector3.RIGHT*.036,.26,bronze,24,.21)
+	b.cylinder(hat+Vector3.RIGHT*.02,hat+Vector3.RIGHT*.22,.19,bronze,24)
+	b.cylinder(o+Vector3(0,2.69,-.02),o+Vector3(0,2.91,-.028),.145,bronze,20)
+	# Head volume and forehead/nose/ear silhouettes in bronze, no photo.
+	canopy_lobe(b,o+Vector3(0,3.05,-.035),Vector3(.21,.30,.22),1,bronze,false)
+	canopy_lobe(b,o+Vector3(0,3.08,-.24),Vector3(.075,.102,.072),6,bronze,false)
+	for sg in [-1.,1.]:canopy_lobe(b,o+Vector3(sg*.206,3.04,-.025),Vector3(.045,.087,.054),6,bronze,false)
+	for sg in [-1.,1.]:beam(b,o+Vector3(sg*.035,2.986,-.255),o+Vector3(sg*.109,2.976,-.23),.048,bronze.darkened(.15))
+static func ellipse_rail_visual(b:Builder,c:Vector3,rx:float,rz:float):
+	# A purely decorative stylized elliptical tramway in paved public space,
+	# not an operational geometry reconstruction. It is not connected to the
+	# driving network or any actual tram operation or signal.
+	for j in 100:
+		var a:=TAU*j/100.;var q:=TAU*(j+1)/100.
+		var p:=c+Vector3(rx*cos(a),.02,rz*sin(a));var u:=c+Vector3(rx*cos(q),.02,rz*sin(q))
+		var n0:=Vector3(cos(a),0,sin(a));var n1:=Vector3(cos(q),0,sin(q))
+		b.quad(p-n0*2.15,p+n0*2.15,u+n1*2.15,u-n1*2.15,Color("#727676"),Vector3.UP)
+		for lr in [-1.,1.]:
+			var s:Vector3=p+n0*lr*.75+Vector3.UP*.014;var t:Vector3=u+n1*lr*.75+Vector3.UP*.014
+			b.quad(s-n0*.035,s+n0*.035,t+n1*.035,t-n1*.035,Color("#abb1af"),Vector3.UP)
+static func tram_visual(b:Builder,origin:Vector3,rot:float,low:bool):
+	# Fictional civilian low-floor articulated tram, shape glazing/lamps/
+	# articulations. A static scenery object, not a new permitted train.
+	var bb:=Builder.new()
+	var blue:=Color("#4488ae");var white:=Color("#d3dbd8")
+	for j in 3:
+		var zz:float=(j-1)*5.90
+		var rings:Array=[]
+		for i in 11:
+			var t:=i/10.;var z:=zz-2.85+t*5.70
+			var shape:=minf(1.,.78+.22*sin(t*PI)*3.1)
+			var roof:=3.10 if j==1 else 3.10-.16*(pow(1.-t,4.) if j==0 else pow(t,4.))
+			var ring:Array=[]
+			for k in 16:
+				var ag:=TAU*k/16.;ring.append(Vector3(signf(cos(ag))*pow(absf(cos(ag)),.32)*1.23*shape,1.77+signf(sin(ag))*pow(absf(sin(ag)),.37)*(roof-1.77),z))
+			rings.append(ring)
+		for i in range(rings.size()-1):
+			for k in 16:
+				var p:Vector3=rings[i][k];var q:Vector3=rings[i][(k+1)%16];var u:Vector3=rings[i+1][(k+1)%16];var v:Vector3=rings[i+1][k]
+				var yy:float=(p.y+q.y+u.y+v.y)*.25
+				bb.quad(p,q,u,v,Color("#365260") if yy>1.57 and yy<2.77 else white if yy>2.77 else blue)
+		for i in [0,10]:
+			var z:float=zz-2.85+5.70*i/10.
+			var ring:Array=rings[i]
+			for k in 16:bb.tri(Vector3(0,1.78,z),ring[k],ring[(k+1)%16],blue if ring[k].y<1.6 else Color("#405964"))
+			for sg in [-1.,1.]:bb.block(Vector3(sg*.82,1.03,z+( -.012 if i==0 else .012)),Vector3(.31,.14,.025),Color("#e3e9dc"))
+		for sg in [-1.,1.]:
+			for i in 4:
+				var z:=zz-2.65+i*1.73
+				bb.block(Vector3(sg*1.245,2.19,z),Vector3(.036,1.11,.07),white)
+			for z in [-1.76,1.76]:
+				bb.cylinder(Vector3(sg*.8,.34,zz+z),Vector3(sg*.97,.34,zz+z),.305,SLATE,16)
+			for z in [-2.91,2.91]:
+				if j==1 or (j==0 and z>0.) or (j==2 and z<0.):
+					bb.block(Vector3(sg*1.05,1.75,zz+z),Vector3(.15,2.52,.17),Color("#525d62"))
+		if j!=1:
+			beveled(bb,Vector3(0,3.12,zz),Vector3(1.7,.22,2.6),.07,Color("#89918e"))
+	var basis:=Basis(Vector3.UP,rot)
+	for i in bb.vertices.size():b.vertices.append(basis*bb.vertices[i]+origin);b.normals.append(basis*bb.normals[i]);b.colors.append(bb.colors[i])
+static func tverskaya_square(b:Builder,low:bool):
+	# The recognizable civic composition: historic terminal on one edge,
+	# broad road, tram loop, offset square with monument and rectangular
+	# lawns. Compressed invented positions, fit within the existing lot.
+	var stone:=Color("#b9b6aa");var asphalt:=Color("#696f70");var lawn:=Color("#6f8b50")
+	b.block(Vector3(0,.078,-17.2),Vector3(108.,.15,10.0),stone)
+	b.block(Vector3(0,.075,-27.),Vector3(108.,.15,10.9),asphalt)
+	for j in range(-23,24):
+		b.block(Vector3(j*2.25,.158,-27.),Vector3(1.45,.02,.10),Color("#e0d9c4"))
+	for x in [-42.,31.]:
+		for j in 10:b.block(Vector3(x-2.5+j*.5,.158,-27.),Vector3(.28,.02,10.6),Color("#e0d9c4"))
+	var ctr:=Vector3(-10.,.15,-47.1)
+	# Large stone plaza contained inside the loop; narrow grain of paving.
+	b.block(ctr+Vector3.DOWN*.045,Vector3(56.4,.15,28.5),stone)
+	ellipse_rail_visual(b,ctr+Vector3.UP*.074,28.4,14.4)
+	# Four separate lawn panels frame geometric paths to the statue.
+	for x in [-24.2,4.8]:
+		for z in [-51.8,-41.3]:
+			var p:=Vector3(x,.232,z)
+			b.block(p,Vector3(23.,.28,7.85),STONE.darkened(.13))
+			b.block(p+Vector3.UP*.142,Vector3(22.40,.035,7.25),lawn)
+	# Shift park plaza axis so protagonist sees monument with station in
+	# context, not another empty lot. Pedestal faces open view.
+	monument(b,Vector3(-10.,.18,-46.5))
+	for j in range(-2,3):
+		for sg in [-1.,1.]:
+			var pp:=Vector3(-10.+j*7.9,.30,-47.1+sg*9.15)
+			if absf(j)==0:continue
+			var tree_mesh:=tree(1,true)
+			var ar:=tree_mesh.surface_get_arrays(0);var vv:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var nn:PackedVector3Array=ar[Mesh.ARRAY_NORMAL];var cc:PackedColorArray=ar[Mesh.ARRAY_COLOR];var ii:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+			var basis:=Basis(Vector3.UP,float(j)*1.7+sg)
+			for k in ii:
+				b.vertices.append(pp+basis*vv[k]*.81);b.normals.append(basis*nn[k]);b.colors.append(cc[k])
+			if not low:
+				for dx in [-.73,.73]:
+					b.block(pp+Vector3(dx,.26,-sg*.95),Vector3(.085,.52,.12),SLATE)
+				for k in 4:b.block(pp+Vector3(0,.55,-sg*(.88+k*.12)),Vector3(1.77,.071,.11),Color("#927657"))
+	# Public low-floor tram is an original stylized object on outer loop.
+	tram_visual(b,Vector3(-12.,.255,-32.72),PI*.5,low)
+	if not low:
+		for j in range(-floori(108./10.),floori(108./10.)):
+			var x:=j*5.0
+			if j%4!=3:taxi(b,x+sin(j*3.1)*.52,-25.1+.44*cos(j),Color("#d8b640") if j%4==0 else Color("#b2b9b9") if j%3==0 else Color("#697e87"))
+			if j%3==1:taxi(b,x+2.35,-28.9,Color("#9a9e9c"))
+		for x in [-43.,-26.,8.,27.,45.]:
+			var p:=Vector3(x,.16,-20.)
+			pipe(b,[p,p+Vector3.UP*.48,p+Vector3.UP*4.75],[.17,.10,.063],SLATE,12)
+			for sg in [-1.,1.]:
+				var q:=p+Vector3(sg*.67,4.90,0)
+				pipe(b,[p+Vector3.UP*4.55,q+Vector3(-sg*.18,.12,0),q],[.041,.039,.037],SLATE,8)
+				beveled(b,q,Vector3(.36,.19,.30),.07,STONE)
+		for ix in range(-24,24):
+			for j in range(0,3):
+				var z:=-13.6-j*1.8
+				b.block(Vector3(ix*2.2,.164,z),Vector3(2.16,.024,1.76),stone.lightened(.026*sin(ix*3.1+j)))
+		for i in 16:
+			var a:=TAU*i/16.;var p:=ctr+Vector3(cos(a)*24.1,.07,sin(a)*11.8)
+			b.cylinder(p,p+Vector3.UP*.82,.061,SLATE,10)
 static func belorussky(b:Builder,low:bool):
 	# Tverskaya Zastava: mint and white neoclassical rhythm, vast central clock arch, paired towers, mansard end pavilions.
 	for lr in [-1.,1.]:
 		facade(b,lr*29.,1.5,27.,19.,12.8,2,MINT,STONE,low,true)
+		# Historic wings have broad low hipped dark roofs, not plain top slabs.
+		roof(b,lr*29.,1.5,13.10,26.9,18.95,2.1,SLATE,true)
+		for j in [-1,0,1]:
+			var x:float=lr*29.+j*7.0
+			beveled(b,Vector3(x,13.7,-5.7),Vector3(.95,.76,.62),.045,SLATE)
+			b.block(Vector3(x,13.71,-6.02),Vector3(.60,.50,.042),PANE)
 		facade(b,lr*48.,1.,12.,22.,15.2,3,MINT,STONE,low)
-		dome(b,lr*48.,15.3,1.,6.4,11.3,4.35,GREEN)
+		dome(b,lr*48.,15.3,1.,6.4,11.3,4.35,SLATE)
+		for j in 18:
+			var ag:=TAU*j/18.;var pts:Array=[];var rr:Array=[]
+			for k in 9:
+				var t:=PI*.5*k/8.
+				pts.append(Vector3(lr*48.+6.42*cos(t)*cos(ag),15.34+4.35*sin(t),1.+11.33*cos(t)*sin(ag)))
+				rr.append(.050)
+			pipe(b,pts,rr,Color("#6f7677"),5)
+		for j in [-1.,1.]:
+			var z:float=1.+j*9.15
+			beveled(b,Vector3(lr*48.,16.22,z),Vector3(1.82,1.10,.77),.08,SLATE)
+			b.block(Vector3(lr*48.,16.22,z+j*.40),Vector3(1.21,.74,.08),PANE)
 		tower(b,lr*13.4,-5.7,7.8,19.5,MINT,low)
 	# Open, deep glazed central arch framed by real radial masonry.
 	facade(b,0,3.8,20.2,19.,14.6,2,MINT,STONE,low)
@@ -242,7 +417,7 @@ static func belorussky(b:Builder,low:bool):
 		beam(b,Vector3(x,4.11,z-.12),Vector3(x,4.11,z-5.22),.115,SLATE)
 		beam(b,Vector3(x,4.11,z-.12),Vector3(x+.92,4.11,z-2.67),.055,SLATE)
 		beam(b,Vector3(x+.92,4.11,z-2.67),Vector3(x,4.11,z-5.22),.055,SLATE)
-	plaza(b,108.,24.,low)
+	tverskaya_square(b,low)
 static func savelovsky(b:Builder,low:bool):
 	for lr in [-1.,1.]:facade(b,lr*21.5,1.0,28.,17.5,11.2,2,PEACH,STONE,low)
 	facade(b,0,0,15.2,19.5,14.2,2,PEACH,STONE,low,true)
@@ -469,12 +644,12 @@ static func residential(node:int,variant:int,low:bool,dim:Vector2)->ArrayMesh:
 		for face in 4:
 			var tmp:=Builder.new()
 			var ww:=w if face%2==0 else dep;var ll:=dep if face%2==0 else w
-			var z:=ll*.5-.18
+			var z:=ll*.5-.37
 			var bays:=maxi(3,roundi(ww/3.25));var span:=ww/bays
 			for j in bays:
 				var x:=-ww*.5+(j+.5)*span
 				var protrude:=j%3==1 and face%2==0
-				var depth:=.38 if protrude else .0
+				var depth:=.58 if protrude else .0
 				var front:=z+depth
 				var w0:=span*.49;var w1:=span*.37 if protrude else span*.49
 				var blockcol:=trim if protrude else brick
@@ -484,7 +659,7 @@ static func residential(node:int,variant:int,low:bool,dim:Vector2)->ArrayMesh:
 				for f in floors:
 					var f0:=f*3.;var bottom:=f0+.83;var top:=f0+2.34
 					if f==0 and j%2==1:bottom=.10;top=2.40
-					var opening:=w1*.77
+					var opening:=minf(w1*.82,.81) if not protrude else w1*.87
 					var color_:=blockcol.lightened(.012*sin(f*2.7+j*5.2))
 					tmp.quad(Vector3(x-w1,f0,front),Vector3(x+w1,f0,front),Vector3(x+w1,bottom,front),Vector3(x-w1,bottom,front),color_)
 					tmp.quad(Vector3(x-w1,top,front),Vector3(x+w1,top,front),Vector3(x+w1,f0+3.,front),Vector3(x-w1,f0+3.,front),color_)

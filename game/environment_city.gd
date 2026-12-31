@@ -520,6 +520,70 @@ static func street_prop(typ:int)->ArrayMesh:
 				beam(b,Vector3(x,.34,.53),Vector3(x,.79,-.08),.063,dark)
 				beam(b,Vector3(x,.79,-.08),Vector3(x,.34,-.53),.063,dark)
 				b.block(Vector3(x,.78,.02),Vector3(.20,.045,.30),Color("#4e4941"))
+		9: # actual parking court, curbs and stamped parking spaces; 13 x 9 m
+			b.block(Vector3(0,.08,0),Vector3(13.0,.16,9.),Color("#696e69"))
+			for sg in [-1.,1.]:
+				b.block(Vector3(0,.19,sg*4.4),Vector3(13.,.32,.19),stone)
+				for k in range(-2,3):
+					var x:=float(k)*2.54
+					b.block(Vector3(x,.174,sg*2.88),Vector3(.06,.018,2.88),Color("#d3d5ca"))
+					b.block(Vector3(x+.94,.174,sg*4.10),Vector3(1.82,.017,.065),Color("#d3d5ca"))
+			for x in [-5.7,5.7]:
+				b.block(Vector3(x,.19,0),Vector3(.98,.34,4.2),stone)
+				b.block(Vector3(x,.37,0),Vector3(.72,.035,3.98),Color("#6b8956"))
+				for k in [-1,0,1]:canopy_lobe(b,Vector3(x,.58,k*.98),Vector3(.48,.33,.52),k,Color("#687e50"),true)
+		10: # human scaled enclosed courtyard playground; 12 x 11 m
+			b.block(Vector3(0,.07,0),Vector3(11.8,.14,10.8),Color("#b7aa8e"))
+			for sg in [-1.,1.]:
+				b.block(Vector3(0,.19,sg*5.35),Vector3(11.8,.33,.20),stone)
+				b.block(Vector3(sg*5.83,.19,0),Vector3(.20,.33,10.8),stone)
+			var red:=Color("#aa7260");var blue:=Color("#688e96")
+			for x in [-3.6,.6]:
+				for sg in [-1.,1.]:pipe(b,[Vector3(x,0,sg*1.14),Vector3(x,1.1,sg*.59),Vector3(x,2.42,0)],[.08,.07,.07],blue,12)
+			beam(b,Vector3(-3.6,2.44,0),Vector3(.60,2.44,0),.13,blue)
+			for x in [-2.65,-.45]:
+				for lr in [-1.,1.]:beam(b,Vector3(x+lr*.26,2.40,0),Vector3(x+lr*.24,.62,0),.023,dark)
+				beveled(b,Vector3(x,.59,0),Vector3(.56,.08,.28),.018,red)
+			# Curved slide shell with real sides and steps.
+			for j in 18:
+				var t:=j/18.;var u:=(j+1)/18.;var p:=Vector3(3.0,1.72*(1.-t)+.19*sin(t*PI),-2.0+t*3.3);var q:=Vector3(3.0,1.72*(1.-u)+.19*sin(u*PI),-2.0+u*3.3)
+				b.quad(p+Vector3.LEFT*.35,p+Vector3.RIGHT*.35,q+Vector3.RIGHT*.35,q+Vector3.LEFT*.35,Color("#bfc0ad"))
+				for sg in [-1.,1.]:b.quad(p+Vector3(sg*.35,.08,0),q+Vector3(sg*.35,.08,0),q+Vector3(sg*.35,0,0),p+Vector3(sg*.35,0,0),red)
+			for sg in [-1.,1.]:
+				beam(b,Vector3(3.+sg*.38,.10,-3.3),Vector3(3.+sg*.38,1.76,-1.98),.085,blue)
+				beam(b,Vector3(3.+sg*.38,0,-1.98),Vector3(3.+sg*.38,2.32,-1.98),.085,blue)
+			for j in 6:b.block(Vector3(3.,.18+j*.28,-3.3+j*.22),Vector3(.76,.064,.24),red)
+			for x in [-3.9,3.9]:
+				b.block(Vector3(x,.43,4.5),Vector3(2.2,.085,.45),Color("#987757"))
+				for lr in [-.91,.91]:beam(b,Vector3(x+lr,.04,4.5),Vector3(x+lr,.43,4.5),.08,dark)
+		11: # private smallholder garden / dacha parcel, 14 x 10 m
+			var soil:=Color("#857b5b");var green:=Color("#809659")
+			for j in 7:
+				var x:=-5.4+j*1.46
+				b.block(Vector3(x,.065,1.8),Vector3(1.22,.13,4.9),soil)
+				for k in 6:
+					var z:=-.21+k*.78;var p:=Vector3(x,.14,z)
+					for a in 5:
+						var ag:=TAU*a/5.;var u:=p+Vector3(cos(ag)*.23,.20,sin(ag)*.23)
+						b.tri(p+Vector3(-.09,.12,0),p+Vector3(.09,.12,0),u,green.lightened(.045*sin(k+a)))
+			for sg in [-1.,1.]:
+				for i in 12:
+					var x:=-6.7+i*1.19
+					b.block(Vector3(x,.57,sg*4.90),Vector3(.085,1.12,.12),Color("#858672"))
+					b.tri(Vector3(x-.045,1.12,sg*4.94),Vector3(x+.045,1.12,sg*4.94),Vector3(x,1.22,sg*4.94),stone)
+				for h in [.30,.85]:b.block(Vector3(0,h,sg*4.90),Vector3(13.95,.067,.095),Color("#858672"))
+			# Secondary garden shed with timber-board relief and sloped roof,
+			# alongside an actual small greenhouse profile.
+			b.block(Vector3(-4.3,1.13,-2.62),Vector3(3.25,2.26,3.08),Color("#827463"))
+			for j in 8:b.block(Vector3(-5.84+j*.43,1.10,-4.18),Vector3(.025,2.17,.029),Color("#675b4e"))
+			roof(b,-4.3,-2.62,2.26,3.25,3.08,.94,Color("#777973"))
+			for j in 6:
+				var z:=-4.05+j*.64
+				for k in 12:
+					var a:=PI*k/12.;var q:=PI*(k+1)/12.
+					var p:=Vector3(2.40+cos(a)*1.24,.42+sin(a)*1.62,z);var u:=Vector3(2.40+cos(q)*1.24,.42+sin(q)*1.62,z)
+					beam(b,p,u,.032,Color("#a3ae9c"))
+					if j<5:b.quad(p,u,u+Vector3.BACK*.64,p+Vector3.BACK*.64,Color("#aabdae"))
 		8: # stair from sidewalk to an elevated individual lot
 			for i in 12:
 				var h:float=(i+.5)/12.

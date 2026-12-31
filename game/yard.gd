@@ -74,9 +74,9 @@ func boot():
 			for urban in [false,true]:
 				for low in [false,true]:Assets.building(region,variant,urban,low)
 	for kind in 4:
-		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind)
+		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	for i in 2:Assets.shrub(i)
-	Assets.tuft();Assets.ballast();Assets.rock()
+	Assets.tuft();Assets.ballast();Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	for i in 10:Station.station_mesh(i)
 	var seen:Dictionary={}
 	for city in land.towns:
@@ -86,7 +86,7 @@ func boot():
 			City.town_house(city.node,v,false);City.town_house(city.node,v,true)
 	for landmark in land.landmarks:
 		City.landmark(landmark.node,landmark.variant,false);City.landmark(landmark.node,landmark.variant,true)
-	for i in 9:City.street_prop(i)
+	for i in 12:City.street_prop(i)
 	City.bay_bridge()
 	for i in 2:City.sailboat(i)
 	thread.start(_worker)
@@ -169,7 +169,7 @@ func pump():
 			if not entry.scenery[key].is_empty():jobs.append({"kind":"surface","key":key})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
-			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_")
+			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_")
 			for low in (2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
@@ -244,12 +244,13 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 	var result:Dictionary={}
 	for k in groups:
 		var buf:PackedFloat32Array=groups[k]
-		var heavy:bool=k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("forest_") or k.begins_with("house_") or k.begins_with("town") or k in ["grass","rock"] or k.begins_with("shrub_")
+		var heavy:bool=k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("forest_") or k.begins_with("house_") or k.begins_with("town") or k in ["grass","rock","stone","paver","tactile","sleeper"] or k.begins_with("shrub_")
 		if not heavy or buf.size()<16*22:
 			result[k]=buf
 			continue
 		for i in range(0,buf.size(),16):
-			var x:=floori(buf[i+3]/256.);var z:=floori(buf[i+11]/256.)
+			var side:=96. if k in ["stone","paver","tactile","sleeper"] or k.begins_with("tree_") else 256.
+			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
 			var key:String=k+"__%d_%d"%[x,z]
 			if not result.has(key):result[key]=PackedFloat32Array()
 			result[key].append_array(buf.slice(i,i+16))
@@ -323,9 +324,19 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 			if side and p.distance_to(Rail.point(at))<2.8:continue
 			var b:=Rail.rail_basis(at,side);var yaw:=Rail.yaw(at,side);var cant:=Rail.cant(at,side)
 			var hue:=Color("#918f84").darkened(.10*(j%3)/3.) if id%4!=3 else tie_c
-			box(a,p+b*Vector3(0,.125,0),Vector3(2.63,.15,.25),yaw,hue,-cant)
+			# Old envelope remains the same; sculpted concrete sleeper replaces cube.
+			if id%4!=3:
+				var kbuf:PackedFloat32Array=current_groups.get("sleeper",PackedFloat32Array())
+				kbuf.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,p.y,b.x.z,b.y.z,b.z.z,p.z,hue.r/.60,hue.g/.60,hue.b/.60,1.]))
+				current_groups["sleeper"]=kbuf
+			else:box(a,p+b*Vector3(0,.125,0),Vector3(2.63,.15,.25),yaw,hue,-cant)
+			if j%2==0:
+				Land.inst(current_groups,"stone",p+b*Vector3(0.,.024,.28),Vector3(.90,.72,.90),-yaw+(j%4)*PI*.5)
 			for sign_ in [-1,1]:
 				box(a,p+b*Vector3(sign_*rail_half,.202,0),Vector3(.22,.044,.18),yaw,Color("#505a5a"),-cant)
+				# Small visual fastening hardware only; generic fictional profile.
+				for side_ in [-1,1]:
+					box(a,p+b*Vector3(sign_*rail_half+side_*.102,.235,0),Vector3(.054,.045,.089),yaw,Color("#4a4b49"),-cant)
 				if j%2==0 and sign_==1:Land.inst(current_groups,"stone",p+b*Vector3(1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 	# Civilian landscaped fence/footpath along selected urban cuttings.
@@ -458,10 +469,12 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			else:
 				stripe(a,Rail.pos(a0,lat,.61),Rail.pos(a1,lat,.61),4.35,1.66,stone)
 				for d in [-1.46,0.,1.46]:stripe(a,Rail.pos(a0+.012,lat+d,1.432),Rail.pos(a1-.012,lat+d,1.432),1.445,.061,paving.darkened(.036*((n+int(d*3))%5)))
+			for d in ([-1.562,1.562] if well else [-1.46,0.,1.46]):
+				Land.inst(current_groups,"paver",Rail.pos(a0+1.,lat+d,1.467),Vector3(.86 if well else 1.,1.,1.),-ang)
 			stripe(a,Rail.pos(a0,lat-sg*1.98,1.47),Rail.pos(a1,lat-sg*1.98,1.47),.24,.037,Color("#e9e3cb"))
 			stripe(a,Rail.pos(a0,lat-sg*1.50,1.475),Rail.pos(a1,lat-sg*1.50,1.475),.15,.036,edge)
-			for i in 3:
-				box(a,Rail.pos(a0+.333+i*.666,lat-sg*1.50,1.501),Vector3(.105,.014,.12),ang,edge.lightened(.12))
+			for i in 4:
+				Land.inst(current_groups,"tactile",Rail.pos(a0+.25+i*.50,lat-sg*1.50,1.486),Vector3.ONE,-ang)
 		# Distinct canopy profiles: historic riveted ridge, arched steel shed,
 		# flat modern cantilever and regional wooden eaves. Bridge void kept free.
 		for n in range(-136,22,8):
@@ -481,6 +494,17 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				stripe(a,Rail.pos(s,lat+fx,fy-.075),Rail.pos(s,lat+gx,gy-.075),.115,.12,steel)
 			for dx in [-1.62,1.62]:
 				stripe(a,Rail.pos(s,lat+dx,3.97),Rail.pos(s,lat,4.62),.095,.095,steel)
+				stripe(a,Rail.pos(s,lat+dx,4.25),Rail.pos(s+7.98,lat+dx,4.25),.112,.16,steel)
+				for truss in 4:
+					var z:=s+truss*2.
+					stripe(a,Rail.pos(z,lat+dx,4.22),Rail.pos(z+1.,lat+dx,4.43),.055,.065,steel)
+					stripe(a,Rail.pos(z+1.,lat+dx,4.43),Rail.pos(z+2.,lat+dx,4.22),.055,.065,steel)
+				stripe(a,Rail.pos(s,lat+dx,3.65),Rail.pos(s+.69,lat+dx,4.25),.079,.077,steel)
+				stripe(a,Rail.pos(s,lat+dx,3.65),Rail.pos(s-.69,lat+dx,4.25),.079,.077,steel)
+			# Cable-independent linear light housings, unlit until lighting stage.
+			for j in 2:
+				box(a,Rail.pos(s+1.55+j*4.,lat,4.34),Vector3(.19,.10,2.42),ang,steel)
+				box(a,Rail.pos(s+1.55+j*4.,lat,4.272),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
 			if n%16==0:
 				for i in 4:box(a,Rail.pos(s+3,lat+sg*(1.17-.15*i),1.96),Vector3(.135,.095,2.23),ang,Color("#927c61"))
 				for i in 5:box(a,Rail.pos(s+3,lat+sg*1.29,2.02+i*.095),Vector3(.07,.08,2.23),ang,Color("#927c61"))
@@ -689,11 +713,11 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
 	if is_lod:
-		var radius:=150. if rawkey.begins_with("tree_") else 185. if rawkey.begins_with("town_") else 230. if rawkey.begins_with("landmark_") else 210.
+		var radius:=85. if rawkey.begins_with("car_") else 125. if rawkey.begins_with("tree_") else 185. if rawkey.begins_with("town_") else 230. if rawkey.begins_with("landmark_") else 210.
 		if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=28.
 		else:n.visibility_range_end=radius;n.visibility_range_end_margin=28.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	if model_key in ["grass","stone"]:
-		n.visibility_range_end=185. if model_key=="grass" else 115.;n.visibility_range_end_margin=24.
+	if model_key in ["grass","stone","paver","tactile"]:
+		n.visibility_range_end=140. if model_key=="grass" else 95. if model_key=="stone" else 100.;n.visibility_range_end_margin=20.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	installing.instance_total+=mm.instance_count

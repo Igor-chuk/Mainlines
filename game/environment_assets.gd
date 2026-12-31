@@ -55,7 +55,7 @@ static func frond(b:Builder,a:Vector3,t:Vector3,w:float,c:Color,detail:bool,seed
 static func foliage(b:Builder,p:Vector3,extent:Vector3,kind:int,seed:float,detail:bool,col:Color):
 	# Small sprays of individual surfaces with curved central vein, randomized
 	# directions, visible gaps. Not billboard sheets or giant solid crowns.
-	var n:=14 if detail else 7
+	var n:=15 if detail else 9
 	for i in n:
 		var a:=i*2.39996+seed;var yy:=sin(i*4.77+seed)*extent.y*.72
 		var r:=sqrt(maxf(.02,1.-pow(yy/maxf(.01,extent.y),2.)))
@@ -129,9 +129,12 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 				var aa:=ag+k*2.399;var v:=Vector3(cos(aa),0,sin(aa))
 				var from:=q.lerp(t,k/5.);var tip:=from+v*(.54+.20*sin(k+j))+Vector3.UP*(.47+.28*sin(k*2.6))
 				if not low:pipe(b,[from,from.lerp(tip,.5),tip],[.019,.011,.003],bark,5)
-				var ex:=Vector3(.64,.62,.57)*(1.12 if kind==2 else .88)
+				var ex:=Vector3(.77,.71,.67)*(1.12 if kind==2 else .91)
 				# Small interior leaf mass, surrounded by separated outer sprays.
-				canopy_lobe(b,tip,ex*.65,j*9+k,col.darkened(.045),true)
+				canopy_lobe(b,tip,ex*.92,j*9+k,col.darkened(.045),true)
+				# More compact interior crown mass, in separate branch tips,
+				# not one inflated sphere: silhouettes remain irregular.
+				canopy_lobe(b,tip+Vector3.UP*.30-v*.24,ex*.62,j*9+k+5,col.lightened(.025),true)
 				foliage(b,tip,ex,kind,j*3.7+k,not low,col.lightened(.035*sin(k+j)))
 		for j in 4:
 			var p:=Vector3(.47*cos(j*2.4),h-.29+.19*cos(j),.47*sin(j*2.4))
@@ -178,10 +181,63 @@ static func tuft()->ArrayMesh:
 	var key:="tuft"
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
-	for i in 9:
-		var a:=i*2.399;var p:=Vector3(cos(a)*.11,0.,sin(a)*.11);var q:=Vector3(cos(a)*.23,.27+sin(i*4.0)*.10,sin(a)*.23)
-		var d:=Vector3(-sin(a),0,cos(a))*.017
-		b.tri(p-d,p+d,q,Color("#778556").lightened(.09*sin(i)))
+	# Several basal rosettes, each blade a curved taper with an actual
+	# chevron midrib. Small open gaps remain between blades.
+	for patch in 3:
+		var root:=Vector3(.27*cos(patch*2.399),0,.27*sin(patch*2.399))
+		for i in 7:
+			var a:=i*2.399+patch;var d:=Vector3(cos(a),0,sin(a));var side:=Vector3(-sin(a),0,cos(a))
+			var h:=.13+.22*absf(sin(i*3.1+patch));var p:=root+d*.044
+			var q:=p+d*.10+Vector3.UP*h*.73;var t:=q+d*.16+Vector3.UP*h*.27
+			var w:=.013+.011*absf(cos(i*3.4));var col:=Color("#788758").lightened(.10*sin(i+patch))
+			b.quad(p-side*w,p+side*w,q+side*w*.67,q-side*w*.67,col);b.tri(q-side*w*.67,q+side*w*.67,t,col.lightened(.05))
+		if patch==1:
+			var p:=root+Vector3.UP*.43;b.cylinder(root,p,.0085,Color("#8d9560"),5)
+			for j in 5:
+				var a:=TAU*j/5.;b.tri(p,p+Vector3(cos(a)*.045,.025,sin(a)*.045),p+Vector3(cos(a+.7)*.043,.025,sin(a+.7)*.043),Color("#c1bb83"))
+	var m:=b.finalize(key);saved[key]=m;return m
+static func paving_patch()->ArrayMesh:
+	var key:="paving_patch"
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	# Tiled platform stone relief over the already-walkable floor.
+	for j in 7:
+		for i in 6:
+			var x:=-.60+i*.24;var z:=-.84+j*.28
+			var p:=Vector3(x,.0,z)
+			var hx:=.118;var hz:=.138;var bevel:=.012
+			var c:=Color("#b8b8b0").lightened(.035*sin(i*3.3+j*5.2))
+			var a:=p+Vector3(-hx,.0,-hz);var d:=p+Vector3(hx,0,hz);var q:=p+Vector3(hx,0,-hz);var r:=p+Vector3(-hx,0,hz)
+			var v:=p+Vector3(-hx+bevel,.009,-hz+bevel);var w:=p+Vector3(hx-bevel,.009,-hz+bevel);var s:=p+Vector3(hx-bevel,.009,hz-bevel);var t:=p+Vector3(-hx+bevel,.009,hz-bevel)
+			b.quad(v,w,s,t,c,Vector3.UP);b.quad(a,q,w,v,c.darkened(.12));b.quad(q,d,s,w,c.darkened(.12));b.quad(d,r,t,s,c.darkened(.11));b.quad(r,a,v,t,c.darkened(.1))
+	var m:=b.finalize(key);saved[key]=m;return m
+static func tactile()->ArrayMesh:
+	var key:="tactile"
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var col:=Color("#d0b864")
+	b.block(Vector3(0,.009,0),Vector3(.21,.018,.485),col)
+	for j in 8:
+		for i in 3:
+			var p:=Vector3(-.070+i*.070,.018,-.217+j*.062)
+			for k in 6:
+				var a:=TAU*k/6.;var q:=TAU*(k+1)/6.
+				var u:=Vector3(cos(a),0,sin(a));var v:=Vector3(cos(q),0,sin(q))
+				b.quad(p+u*.020,p+v*.020,p+Vector3.UP*.011+v*.014,p+Vector3.UP*.011+u*.014,col.lightened(.08))
+				b.tri(p+Vector3.UP*.011,p+Vector3.UP*.011+u*.014,p+Vector3.UP*.011+v*.014,col.lightened(.11))
+	var m:=b.finalize(key);saved[key]=m;return m
+static func sleeper()->ArrayMesh:
+	var key:="sleeper"
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	# Concrete sleeper cross section follows shoulder bevels and recessed
+	# mid-span, rail seats remain at the old exact top elevation.
+	var sections:Array=[]
+	for v in [Vector3(-1.315,.055,.10),Vector3(-1.245,.205,.135),Vector3(-.91,.205,.14),Vector3(-.61,.176,.12),Vector3(.61,.176,.12),Vector3(.91,.205,.14),Vector3(1.245,.205,.135),Vector3(1.315,.055,.10)]:
+		var x:float=v.x;var h:float=v.y;var d:float=v.z
+		sections.append([Vector3(x,.052,-d),Vector3(x,.052,d),Vector3(x,h,d*.80),Vector3(x,h,-d*.80)])
+	for i in range(sections.size()-1):
+		for j in 4:b.quad(sections[i][j],sections[i][(j+1)%4],sections[i+1][(j+1)%4],sections[i+1][j],Color("#9a998f").darkened(.035*j))
+	for i in [0,sections.size()-1]:b.quad(sections[i][0],sections[i][1],sections[i][2],sections[i][3],Color("#8b8a80"))
 	var m:=b.finalize(key);saved[key]=m;return m
 static func ballast()->ArrayMesh:
 	var key:="stones"
@@ -245,7 +301,7 @@ static func arched_reveal(b:Builder,x:float,z:float,dir:float,lo:float,hi:float,
 			var yy:=spring+(rise-lip)*sqrt(maxf(0.,1.-pow((xx-x)/(r-lip),2)))
 			b.block(Vector3(xx,(yy+lo)*.5,z-dir*(inset-.024)),Vector3(.044,yy-lo,.059),trim.darkened(.08))
 		b.block(Vector3(x,spring,z-dir*(inset-.025)),Vector3(w-.09,.055,.06),trim)
-static func roof(b:Builder,x:float,z:float,y:float,w:float,l:float,rise:float,c:Color,hip:bool=false):
+static func roof(b:Builder,x:float,z:float,y:float,w:float,l:float,rise:float,c:Color,hip:bool=false,detail:bool=true):
 	# Complete hip/gable surface with actual eaves thickness, soffits,
 	# aluminium/tile seams, gutters and ridge flashing.
 	var a:=Vector3(x-w*.5-.32,y,z-l*.5-.32);var d:=Vector3(x+w*.5+.32,y,z+l*.5+.32)
@@ -260,13 +316,13 @@ static func roof(b:Builder,x:float,z:float,y:float,w:float,l:float,rise:float,c:
 	for s in [-1.,1.]:
 		var aa:=a if s<0. else c0;var dd:=c1 if s<0. else d
 		# Standing seam profiles follow actual sloping roof plane.
-		var n:=ceilf((l+.64)/.85)
+		var n:=ceilf((l+.64)/(.85 if detail else 3.4))
 		for j in int(n):
 			var t:float=(j+.5)/n;var u:=aa.lerp(dd,t);var v:=p.lerp(q,t)
 			beam(b,u+Vector3.UP*.017,v+Vector3.UP*.017,.043,c.darkened(.12))
 		var e:=aa+Vector3(s*.055,-.075,0);var f:=dd+Vector3(s*.055,-.075,0)
 		pipe(b,[e,f],[.077,.077],c.darkened(.27),9)
-		for v in [e,f]:pipe(b,[v,v+Vector3(s*.02,-.25,0),v+Vector3(-s*.12,-.42,0),Vector3(v.x-s*.12,.43,v.z)],[.052,.052,.044,.044],c.darkened(.21),7)
+		for v in ([e,f] if detail else []):pipe(b,[v,v+Vector3(s*.02,-.25,0),v+Vector3(-s*.12,-.42,0),Vector3(v.x-s*.12,.43,v.z)],[.052,.052,.044,.044],c.darkened(.21),7)
 static func aperture(b:Builder,x:float,y:float,z:float,w:float,h:float,dir:int,trim:Color,glass:Color,arch:bool=false,shutter:bool=false):
 	# Recessed pane with separate jambs, sills, lintel and glazing divisions.
 	var dz:float=dir
@@ -386,7 +442,7 @@ static func building(region:int,variant:int,urban:bool,low:bool=false)->ArrayMes
 		b.block(Vector3(0,base+h+.21,0),Vector3(w+.44,.42,l+.44),rc)
 		for s in [-1,1]:b.block(Vector3(s*w*.5,base+h+.55,0),Vector3(.18,.52,l),shade)
 	else:
-		roof(b,0,0,base+h,w,l,w*(.49 if region in [0,2] and variant!=1 else .27),rc,variant==1)
+		roof(b,0,0,base+h,w,l,w*(.49 if region in [0,2] and variant!=1 else .27),rc,variant==1,not low)
 		if urban and region==0 and variant!=1:
 			# Baltic narrow gabled townhouses: stepped brick parapets rather
 			# than the same suburban gable on every city building.
@@ -408,7 +464,7 @@ static func profile(t:float,keys:Array,values:Array)->float:
 	for i in range(1,keys.size()):
 		if t<=keys[i]:return lerpf(values[i-1],values[i],smoothstep(float(keys[i-1]),float(keys[i]),t))
 	return values[-1]
-static func car_body(b:Builder,variant:int,c:Color):
+static func car_body(b:Builder,variant:int,c:Color,low:bool=false):
 	# Longitudinal stations; different length and roof trajectories for
 	# compact hatchback, sedan, wagon and crossover, full wheel arch cutouts.
 	var long:float=[2.09,2.30,2.21,2.24][variant%4];var height:float=[1.49,1.43,1.56,1.76][variant%4]
@@ -418,7 +474,7 @@ static func car_body(b:Builder,variant:int,c:Color):
 	var belt:=[.76,.86,.91,.94,.96,.96,.95,.94,.88,.80]
 	var front_z:=-long*.91
 	var side_x:float=.90
-	var sections:=64
+	var sections:=22 if low else 64
 	for j in sections:
 		var t0:=-1.+2.*j/float(sections);var t1:=-1.+2.*(j+1)/float(sections)
 		var p:Array=[];var q:Array=[]
@@ -446,8 +502,8 @@ static func car_body(b:Builder,variant:int,c:Color):
 	for i in range(cab_z.size()-1):
 		var z0:float=cab_z[i]*long;var z1:float=cab_z[i+1]*long
 		var y0:float=cab_y[i];var y1:float=cab_y[i+1];var w0:float=cab_w[i];var w1:float=cab_w[i+1]
-		for k in 8:
-			var u:=k/8.;var v:=(k+1)/8.;var x0:=lerpf(-1.,1.,u);var x1:=lerpf(-1.,1.,v)
+		for k in (4 if low else 8):
+			var u:=k/float(4 if low else 8);var v:=(k+1)/float(4 if low else 8);var x0:=lerpf(-1.,1.,u);var x1:=lerpf(-1.,1.,v)
 			var p:=Vector3(x0*w0,y0-.075*x0*x0,z0);var q:=Vector3(x1*w0,y0-.075*x1*x1,z0);var r:=Vector3(x1*w1,y1-.075*x1*x1,z1);var s:=Vector3(x0*w1,y1-.075*x0*x0,z1)
 			b.quad(p,q,r,s,Color("#4c6069") if i in [0,1,4] else c)
 		for lr in [-1.,1.]:
@@ -460,13 +516,13 @@ static func car_body(b:Builder,variant:int,c:Color):
 	for lr in [-1.,1.]:
 		for z in [-ax,ax]:
 			var x:float=lr*.76
-			b.cylinder(Vector3(x-lr*.10,wheel_r,z),Vector3(x+lr*.16,wheel_r,z),wheel_r,Color("#313639"),24)
-			b.cylinder(Vector3(x+lr*.161,wheel_r,z),Vector3(x+lr*.168,wheel_r,z),wheel_r*.68,Color("#a1a5a4"),20,wheel_r*.52)
-			b.cylinder(Vector3(x+lr*.162,wheel_r,z),Vector3(x+lr*.167,wheel_r,z),wheel_r*.45,Color("#42494c"),20)
-			for j in 6:
+			b.cylinder(Vector3(x-lr*.10,wheel_r,z),Vector3(x+lr*.16,wheel_r,z),wheel_r,Color("#313639"),12 if low else 24)
+			b.cylinder(Vector3(x+lr*.161,wheel_r,z),Vector3(x+lr*.168,wheel_r,z),wheel_r*.68,Color("#a1a5a4"),12 if low else 20,wheel_r*.52)
+			b.cylinder(Vector3(x+lr*.162,wheel_r,z),Vector3(x+lr*.167,wheel_r,z),wheel_r*.45,Color("#42494c"),12 if low else 20)
+			for j in (0 if low else 6):
 				var d:=Vector3(0,cos(j*TAU/6.),sin(j*TAU/6.))
 				b.cylinder(Vector3(x+lr*.17,wheel_r,z)+d*wheel_r*.15,Vector3(x+lr*.17,wheel_r,z)+d*wheel_r*.55,.025,Color("#9ba3a2"),8)
-			for j in 18:
+			for j in (0 if low else 18):
 				var t:=PI*j/18.;var u:=PI*(j+1)/18.
 				var p:=Vector3(lr*.912,wheel_r+cos(t)*0.,z)+Vector3(0,sin(t)*(wheel_r+.073),cos(t)*(wheel_r+.073))
 				var q:=Vector3(lr*.912,wheel_r+sin(u)*(wheel_r+.073),z+cos(u)*(wheel_r+.073))
@@ -484,11 +540,11 @@ static func car_body(b:Builder,variant:int,c:Color):
 		beveled(b,Vector3(0,.56,sg*(long+.012)),Vector3(1.08,.14,.12),.043,Color("#444c4e"))
 		b.block(Vector3(0,.49,sg*(long+.085)),Vector3(.37,.105,.023),Color("#d5d5c6"))
 	for j in 8:b.block(Vector3(0,.58+j*.022,front_z-.22),Vector3(.76,.009,.025),Color("#9ba09d"))
-static func car(variant:int)->ArrayMesh:
-	var key:="roadcar%d"%variant
+static func car(variant:int,low:bool=false)->ArrayMesh:
+	var key:="roadcar%d_%d"%[variant,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var c:Color=[Color("#8eaaa8"),Color("#c1b6a1"),Color("#914d43"),Color("#435b78")][variant%4]
-	car_body(b,variant,c)
+	car_body(b,variant,c,low)
 	var m:=b.finalize(key);saved[key]=m;return m
 static func rock()->ArrayMesh:
 	if saved.has("rock"):return saved["rock"]
@@ -506,6 +562,9 @@ static func mesh_for(key:String)->Mesh:
 		"shrub":return shrub(a[1].to_int())
 		"grass":return tuft()
 		"stone":return ballast()
-		"car":return car(a[1].to_int())
+		"paver":return paving_patch()
+		"tactile":return tactile()
+		"sleeper":return sleeper()
+		"car":return car(a[1].to_int(),a.size()>2 and a[2].to_int()!=0)
 		"rock":return rock()
 	return null

@@ -63,6 +63,19 @@ static func cheek(a:float,sg:float,y:float,t:float)->Vector3:
 	var c:=p+Vector3(sg*minf(.30,absf(w-absf(p.x))+.08),0.,(q.z-p.z)*.31)
 	var d:=q-Vector3(0,0,(q.z-p.z)*.30)
 	return p.bezier_interpolate(c,d,q,t)
+static func cheek_strip(b:Builder,a:float,sg:float,y0:float,y1:float,t0:float,t1:float,t2:float,t3:float,col:Color,depth:float=0.):
+	var n:=maxi(1,ceili(18.*maxf(t1-t0,t3-t2)))
+	for i in n:
+		var u:=i/float(n);var v:=(i+1)/float(n)
+		var shift:=Vector3(sg*depth,0,0)
+		var p:=cheek(a,sg,y0,lerpf(t0,t1,u))+shift;var q:=cheek(a,sg,y0,lerpf(t0,t1,v))+shift
+		var r:=cheek(a,sg,y1,lerpf(t2,t3,v))+shift;var w:=cheek(a,sg,y1,lerpf(t2,t3,u))+shift
+		var st:=b.vertices.size()
+		b.quad(p,q,r,w,col,Vector3(sg,.10,-.18))
+		for k in range(st,b.vertices.size()):
+			var vv:=b.vertices[k]
+			var f:=clampf((vv.z-nose(a,sg,vv.y).z)/maxf(.001,a+4.05-nose(a,sg,vv.y).z),0.,1.)
+			b.normals[k]=Vector3(sg,clampf((vv.y-4.)*2.,0.,1.),-.6*(1.-f)).normalized()
 static func front(b:Builder,g:Builder,ins:Builder,a:float):
 	var ys:=[1.03,1.15,1.31,1.52,1.84,1.99,2.13,2.35,2.50,2.70,2.86,3.03,3.20,3.40,3.58,3.77,3.93,4.08,4.21,4.31,4.41,4.48,4.54,4.58]
 	var mask:=[0.,0.,0.,0.,0.,.70,.84,.88,.90,.92,.93,.93,.93,.93,.93,.92,.90,.87,.82,.73,.56,.40,.12,0.]
@@ -82,22 +95,29 @@ static func front(b:Builder,g:Builder,ins:Builder,a:float):
 				nose_strip(b,a,y0,y1,minf(sg*lo,sg*ll),maxf(sg*lo,sg*ll),minf(sg*hi,sg*rr),maxf(sg*hi,sg*rr),IV_BLACK)
 				nose_strip(ins,a,y0,y1,minf(sg*.96,sg*ll),maxf(sg*.96,sg*ll),minf(sg*.96,sg*rr),maxf(sg*.96,sg*rr),Color("#bcc3c5"),.085)
 			if ll>0. or rr>0.:nose_strip(g,a,y0,y1,-ll,ll,-rr,rr,Color(.11,.18,.22,.38),-.005)
-		# Rounded shoulder connects the same nose cross sections to car body.
+		# Swept side-cab glass aperture, shaped as the serial sloping
+		# black polygon (real interior view); then white/red cheek shell.
+		var wy:=[2.50,2.70,2.86,3.03,3.20,3.40,3.58,3.77,3.93,4.08]
+		var left:=[1.,.51,.44,.38,.30,.24,.23,.27,.39,1.]
+		var right:=[1.,.80,.87,.91,.94,.96,.96,.91,.72,1.]
 		for sg in [-1.,1.]:
 			var cp:=IV_RED if y0>4.0 else IV_ORANGE if y1<1.6 else IV_BLUE if y1<1.95 else IV_WHITE
-			for i in 12:
-				var t0:=i/12.;var t1:=(i+1)/12.
-				var p:=cheek(a,sg,y0,t0);var q:=cheek(a,sg,y0,t1);var r0:=cheek(a,sg,y1,t1);var u:=cheek(a,sg,y1,t0)
-				var col:=IV_RED if i<2 or y0>4.0 else cp
-				b.quad(p,q,r0,u,col,Vector3(sg,.10,-.18))
-				var st:=b.vertices.size()-6
-				if st>=0:
-					for k in range(st,b.vertices.size()):
-						var vv:=b.vertices[k];var f:=clampf((vv.z-nose(a,sg,vv.y).z)/maxf(.001,a+4.05-nose(a,sg,vv.y).z),0.,1.)
-						b.normals[k]=Vector3(sg,clampf((vv.y-4.)*2.,0.,1.),-.6*(1.-f)).normalized()
-				if y0>=1.52:
-					var shift:=Vector3(-sg*.066,0,.03)
-					ins.quad(p+shift,q+shift,r0+shift,u+shift,Color("#c5cbcd"))
+			var lt=curve(y0,wy,left);var rt=curve(y0,wy,right)
+			var lb=curve(y1,wy,left);var rb=curve(y1,wy,right)
+			if y1<=2.50 or y0>=4.08:lt=1.;rt=1.;lb=1.;rb=1.
+			cheek_strip(b,a,sg,y0,y1,0.,.16,0.,.16,IV_RED)
+			cheek_strip(b,a,sg,y0,y1,.16,lt,.16,lb,cp)
+			if lt<.999 or lb<.999:
+				var li:=minf(rt,lt+.026);var ri:=maxf(li,rt-.023)
+				var lj:=minf(rb,lb+.026);var rj:=maxf(lj,rb-.023)
+				cheek_strip(b,a,sg,y0,y1,lt,li,lb,lj,IV_BLACK,-.010)
+				cheek_strip(b,a,sg,y0,y1,ri,rt,rj,rb,IV_BLACK,-.010)
+				cheek_strip(g,a,sg,y0,y1,li,ri,lj,rj,Color(.13,.21,.26,.43),-.033)
+				if y0>=1.52:cheek_strip(ins,a,sg,y0,y1,0.,li,0.,lj,Color("#c5cbcd"),-.070)
+				if y0>=1.52:cheek_strip(ins,a,sg,y0,y1,ri,1.,rj,1.,Color("#c5cbcd"),-.070)
+			else:
+				if y0>=1.52:cheek_strip(ins,a,sg,y0,y1,0.,1.,0.,1.,Color("#c5cbcd"),-.070)
+			cheek_strip(b,a,sg,y0,y1,rt,1.,rb,1.,cp)
 	# Independently surfaced, almond-shaped LED modules with stepped gasket,
 	# reflector, lens and visible inner white light guides. No rod outlines.
 	for sg in [-1.,1.]:
@@ -140,10 +160,14 @@ static func sidewall(b:Builder,g:Builder,ins:Builder,a:float,end:float,head:bool
 		# Side bands and aperture geometry, not painted windows. Cabin side panel has an independent aperture.
 		var body_start:=start
 		if head:
-			window(b,g,sg,IV_W,start,start+2.18,2.47,3.96,2.74,3.75,IV_WHITE,1.54)
+			window(b,g,sg,IV_W,start,start+2.18,2.47,3.96,2.77,3.74,IV_WHITE,.82)
 			side_quad(b,sg,IV_W,start,start+2.18,IV_LOW,2.47,IV_WHITE);side_quad(b,sg,IV_W,start,start+2.18,3.96,IV_HIGH,IV_WHITE)
-			window(ins,dummy,sg,1.655,start,start+2.18,2.47,3.96,2.74,3.75,Color("#b9bec0"),1.54)
+			window(ins,dummy,sg,1.655,start,start+2.18,2.47,3.96,2.77,3.74,Color("#b9bec0"),.82)
 			side_quad(ins,sg,1.655,start,start+2.18,1.76,2.47,Color("#b9bec0"));side_quad(ins,sg,1.655,start,start+2.18,3.96,IV_HIGH,Color("#b9bec0"))
+			# Thin raised crew door frame and rubber break lines.
+			for dz in [.47,1.70]:b.block(Vector3(sg*1.748,2.79,start+dz),Vector3(.020,2.22,.024),IV_BLACK)
+			b.block(Vector3(sg*1.75,3.91,start+1.085),Vector3(.02,.025,1.23),IV_BLACK)
+			b.cylinder(Vector3(sg*1.767,2.40,start+1.48),Vector3(sg*1.767,2.56,start+1.48),.017,STEEL,9)
 			body_start=start+2.18
 		var spans:Array=[body_start]
 		for d in doors:spans.append(d-.72);spans.append(d+.72)
@@ -154,8 +178,7 @@ static func sidewall(b:Builder,g:Builder,ins:Builder,a:float,end:float,head:bool
 				var lo:=lerpf(z0,z1,k/float(nn));var hi:=lerpf(z0,z1,(k+1)/float(nn));var w:=minf(1.64,(hi-lo)*.76)
 				side_quad(b,sg,IV_W,lo,hi,IV_LOW,1.94,IV_BLUE)
 				# Distinct repeating diagonal red panels on lower waist, carrier art kept original.
-				var c:=IV_WHITE if k%4!=2 else IV_RED
-				side_quad(b,sg,IV_W,lo,hi,1.94,2.64,c)
+				side_quad(b,sg,IV_W,lo,hi,1.94,2.64,IV_WHITE)
 				window(b,g,sg,IV_W,lo,hi,2.64,3.88,2.77,3.77,IV_BLACK,w)
 				side_quad(b,sg,IV_W,lo,hi,3.88,4.015,IV_WHITE)
 				side_quad(b,sg,IV_W,lo,hi,4.015,IV_HIGH,IV_RED)
@@ -169,6 +192,22 @@ static func sidewall(b:Builder,g:Builder,ins:Builder,a:float,end:float,head:bool
 				b.block(Vector3(sg*1.72,2.795,z+ds*.735),Vector3(.094,2.09,.043),IV_BLACK)
 			b.block(Vector3(sg*1.704,1.74,z),Vector3(.11,.065,1.43),Color("#9fa9aa"))
 			b.block(Vector3(sg*1.758,2.49,z+.79),Vector3(.022,.14,.12),Color("#b4b797"))
+	# Diagonal original Mainlines paint geometry clipped only to existing
+	# opaque white waist triangles. True apertures are never covered.
+	var ntri:=b.vertices.size()
+	for i in range(0,ntri,3):
+		if b.colors[i]!=IV_WHITE:continue
+		var p:Array=[b.vertices[i],b.vertices[i+1],b.vertices[i+2]]
+		var lr:=signf(p[0].x)
+		if absf(absf(p[0].x)-IV_W)>.001 or absf(p[1].x-p[0].x)>.001 or absf(p[2].x-p[0].x)>.001:continue
+		for dz in doors:
+			var poly:=clip_poly(p,func(v:Vector3)->float:return v.y-1.94)
+			poly=clip_poly(poly,func(v:Vector3)->float:return 3.99-v.y)
+			poly=clip_poly(poly,func(v:Vector3)->float:return v.z-(dz-2.85+.80*(v.y-1.94)))
+			poly=clip_poly(poly,func(v:Vector3)->float:return dz-1.56+.80*(v.y-1.94)-v.z)
+			if poly.size()>=3:
+				for k in range(1,poly.size()-1):
+					b.tri(poly[0]+Vector3(lr*.007,0,0),poly[k]+Vector3(lr*.007,0,0),poly[k+1]+Vector3(lr*.007,0,0),IV_RED,Vector3(lr,0,0))
 	# Roof is formed across the real cross-section, red side shoulder and gray rooftop.
 	var profile:=[Vector2(-1.74,IV_HIGH),Vector2(-1.68,4.30),Vector2(-1.42,4.48),Vector2(-.92,4.56),Vector2(0,4.58),Vector2(.92,4.56),Vector2(1.42,4.48),Vector2(1.68,4.30),Vector2(1.74,IV_HIGH)]
 	for i in range(profile.size()-1):
@@ -208,10 +247,12 @@ static func seat(b:Builder,x:float,z:float,dir:float):
 	for j in levels.size():
 		var v:Vector4=levels[j]
 		var row:=cushion_ring(Vector3(x,v.x,z+v.w*dir),v.y,v.z,dir)
+		if j==4:
+			for k in row.size():row[k].y+=.105*pow(absf(cos(TAU*k/row.size())),1.6)-.035
 		if j>0:
 			for i in row.size():
 				var n: int=(i+1)%row.size()
-				var col:=IV_YELLOW if j>=6 or j==5 and (i<4 or i>15) else IV_SEAT.lightened(.025 if i in [3,4,5,6,7] else 0.)
+				var col:=IV_YELLOW if j>=5 else IV_SEAT.lightened(.025 if i in [3,4,5,6,7] else 0.)
 				b.quad(prev[i],prev[n],row[n],row[i],col)
 		prev=row
 	# Contoured cushion with bevelled front, shallow depression and rounded sides.
@@ -238,6 +279,15 @@ static func interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array
 		for k in range(ceili((end-start)/.34)):
 			b.block(Vector3(lr*1.10,3.98,start+.10+k*.34),Vector3(.26,.021,.045),Color("#999fa1"))
 		b.block(Vector3(lr*.55,3.951,(start+end)*.5),Vector3(.105,.025,end-start),Color("#f4f3df"))
+		# Curved overhead luggage tray and suspended tray lip, actual profile
+		# extruded along cabin, with panel seams and brackets.
+		var profile_:=[Vector2(1.61,3.91),Vector2(1.52,3.87),Vector2(1.33,3.80),Vector2(1.17,3.74),Vector2(1.04,3.75),Vector2(1.02,3.82),Vector2(1.12,3.85)]
+		for j in range(profile_.size()-1):
+			var p:Vector2=profile_[j];var q:Vector2=profile_[j+1]
+			b.quad(Vector3(lr*p.x,p.y,start),Vector3(lr*q.x,q.y,start),Vector3(lr*q.x,q.y,end),Vector3(lr*p.x,p.y,end),Color("#c1c8cc").darkened(.035*sin(j)))
+		b.cylinder(Vector3(lr*1.06,3.79,start),Vector3(lr*1.06,3.79,end),.036,Color("#b9c3c6"),12)
+		for z in range(1,ceili(end-start),2):
+			b.cylinder(Vector3(lr*1.10,3.80,start+z),Vector3(lr*1.58,4.03,start+z),.025,STEEL,8)
 		b.cylinder(Vector3(lr*.90,3.65,start),Vector3(lr*.90,3.65,end-.16),.022,IV_YELLOW,10)
 		var pos:=start+.75
 		while pos<end-.68:
@@ -290,6 +340,14 @@ static func cab(b:Builder,g:Builder,a:float):
 		beveled(b,Vector3(x,2.91,z),Vector3(.68,.39,.18),.028,IV_BLACK)
 		b.block(Vector3(x,2.91,z+.088),Vector3(.60,.31,.017),Color("#172d33"))
 		for k in 5:b.block(Vector3(x-.15+k*.072,2.79,z+.10),Vector3(.030,.013,.024),Color("#738686"))
+		for dx in [-.305,.305]:
+			for dy in [-.165,.165]:b.cylinder(Vector3(x+dx,2.91+dy,z+.10),Vector3(x+dx,2.91+dy,z+.112),.012,Color("#7e9095"),10)
+		for k in range(7):
+			var p:=Vector3(x-.24+k*.08,2.73,z+.22)
+			beveled(b,p,Vector3(.054,.022,.052),.008,Color("#73838a"))
+		# Thin decorative display frame and inset glass-like panel.
+		b.block(Vector3(x,3.109,z+.077),Vector3(.60,.018,.023),Color("#57676d"))
+		b.block(Vector3(x,2.71,z+.077),Vector3(.60,.018,.023),Color("#57676d"))
 		if x<0:
 			# Abstract visual telemetry, not a reconstruction of actual rail safety systems.
 			for j in 4:
@@ -365,8 +423,11 @@ static func speed(kmh:int)->ArrayMesh:
 	var m:=b.finalize(key);saved[key]=m;return m
 static func roof_equipment(b:Builder,a:float,end:float,panto:bool):
 	for k in 3:
-		var z:=lerpf(a+3.5,end-3.5,k/2.)
-		beveled(b,Vector3(0,4.63,z),Vector3(1.84,.25,2.25),.095,Color("#777e80"))
+		var z:=lerpf(a+5.25,end-3.5,k/2.)
+		beveled(b,Vector3(0,4.65,z),Vector3(1.84,.25,2.25),.095,Color("#777e80"))
+		for sg in [-1.,1.]:
+			for j in 17:b.block(Vector3(sg*.923,4.66,z-.95+j*.116),Vector3(.029,.11,.075),Color("#424f54"))
+			for j in [-.81,.81]:b.cylinder(Vector3(sg*.62,4.77,z+j),Vector3(sg*.62,4.787,z+j),.065,STEEL,14)
 		for j in 11:b.block(Vector3(0,4.77,z-.83+j*.16),Vector3(1.38,.018,.056),Color("#303c42"))
 	if panto:
 		var z:=(a+end)*.5+2.45
@@ -387,7 +448,8 @@ static func build(len:float,head:bool,panto:bool)->Dictionary:
 	gangway(b,end,1.);sidewall(b,g,ins,a,end,head,doors);roof_equipment(b,a,end,panto)
 	var anchors:=interior(ins,g,a,end,head,doors)
 	# Staggered undercarriage volumes and mounting frames (appearance only).
-	beveled(b,Vector3(0,1.48,0),Vector3(2.95,.20,len-.68),.055,INK)
+	var z0:=a+2.26 if head else a+.14
+	beveled(b,Vector3(0,1.48,(z0+end)*.5),Vector3(2.95,.20,end-z0),.055,INK)
 	var equipment:=[[-4.5,1.45,.44,1.97],[-2.40,2.15,.54,2.48],[.10,2.24,.57,2.52],[2.25,1.51,.48,2.18],[4.12,1.58,.45,2.26]]
 	for e in equipment:
 		var z:float=e[0];var l:float=e[1];var h:float=e[2];var w:float=e[3]

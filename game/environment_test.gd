@@ -46,7 +46,7 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 		var groups:Dictionary=entry.scenery.groups
 		for rawkey in groups:
 			var field:String=rawkey.get_slice("__",0)
-			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_")
+			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_") or field.begins_with("car_")
 			var mi:=sec.get_node_or_null(NodePath(rawkey+("_0" if lod else "")))
 			if not mi or not mi.multimesh.mesh:continue
 			var buf:PackedFloat32Array=groups[rawkey]

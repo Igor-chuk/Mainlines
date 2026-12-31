@@ -85,26 +85,42 @@ static func station_mesh(typ:int)->ArrayMesh:
 	for ss in [-1,1]:
 		var x:float=ss*half
 		for side in [-1,1]:
-			b.block(Vector3(x,1.47+h*.5,side*10.),Vector3(.35,h,16.),wall)
-			if typ in [1,2,4,5]:
-				for z in [3.1,7.35,11.60,15.85]:
-					var zz:float=side*z
-					b.block(Vector3(x+ss*.20,2.52,zz),Vector3(.10,1.72,2.13),light)
-					arch(b,x+ss*.27,zz,2.97,.78,1.34,light,pane)
-					if h>4.:arch(b,x+ss*.27,zz,5.67,.66,1.12,light,pane)
-			elif typ==3:
-				for z in range(3,18,3):
-					var zz:float=side*z
-					b.block(Vector3(x+ss*.19,4.52,zz),Vector3(.08,5.22,2.86),pane)
-					for y in [2.77,4.21,5.65,7.09]:
-						b.block(Vector3(x+ss*.25,y,zz),Vector3(.14,.08,2.97),light)
-					b.block(Vector3(x+ss*.25,4.55,zz+.5),Vector3(.12,5.15,.095),light)
-			else:
-				for z in [4.5,9.,13.5]:
-					var zz:float=side*z
-					b.block(Vector3(x+ss*.19,3.04,zz),Vector3(.10,1.69,2.40),light)
-					b.block(Vector3(x+ss*.256,3.04,zz),Vector3(.08,1.47,2.19),pane)
-					for j in [-.33,.33]:b.block(Vector3(x+ss*.31,3.04,zz+j*.90),Vector3(.12,1.49,.062),light)
+			# Actual side-wall bays: spandrels, structural piers, and reveals are
+			# opened in the wall itself. No wall box behind a painted window.
+			var shell:=G.Builder.new()
+			var n:=4 if typ!=3 else 5
+			var width:=16./n
+			for floor_id in (2 if h>4. and typ!=3 else 1):
+				var fy:=1.47+float(floor_id)*(h*.5)
+				var fh:=h*.5 if typ!=3 and h>4. else h
+				var lo:=fy+.67 if typ!=3 else fy+.50
+				var hi:=fy+fh-.51 if typ!=3 else fy+fh-.55
+				var opening:=width*(.58 if typ!=3 else .85)
+				var start:float=side*10.-8.
+				for j in n:
+					var zc:float=(-ss)*(start+(j+.50)*width)
+					# wall thickness and centre aperture
+					shell.block(Vector3(zc,(fy+lo)*.5,-.17),Vector3(width,lo-fy,.34),wall)
+					shell.block(Vector3(zc,(hi+fy+fh)*.5,-.17),Vector3(width,fy+fh-hi,.34),wall)
+					for lr in [-1.,1.]:
+						shell.block(Vector3(zc+lr*(width+opening)*.25,(lo+hi)*.5,-.17),Vector3((width-opening)*.5,hi-lo,.34),wall)
+					if typ in [1,2,4,5]:
+						G.arched_reveal(shell,zc,0.,1.,lo,hi,opening,wall,light,pane,1,false)
+					else:
+						var dep:=.20;var ww:=opening*.5
+						shell.quad(Vector3(zc-ww,lo,-dep),Vector3(zc+ww,lo,-dep),Vector3(zc+ww,hi,-dep),Vector3(zc-ww,hi,-dep),pane)
+						for lr in [-1.,1.]:
+							shell.quad(Vector3(zc+lr*ww,lo,0),Vector3(zc+lr*ww,hi,0),Vector3(zc+lr*ww*.97,hi-.04,-dep),Vector3(zc+lr*ww*.97,lo+.04,-dep),light)
+							shell.block(Vector3(zc+lr*ww*.97,(lo+hi)*.5,-dep+.028),Vector3(.06,hi-lo,.075),light)
+						shell.quad(Vector3(zc-ww,lo,0),Vector3(zc+ww,lo,0),Vector3(zc+ww,lo+.04,-dep),Vector3(zc-ww,lo+.04,-dep),light)
+						shell.quad(Vector3(zc-ww,hi,0),Vector3(zc+ww,hi,0),Vector3(zc+ww,hi-.04,-dep),Vector3(zc-ww,hi-.04,-dep),light.darkened(.12))
+						for mull in [-1.,0.,1.]:shell.block(Vector3(zc+mull*ww*.57,(lo+hi)*.5,-dep+.045),Vector3(.066,hi-lo,.08),light)
+						if typ==3:
+							for pane_id in 4:shell.block(Vector3(zc,lo+(pane_id+.5)*(hi-lo)/4.,-dep+.05),Vector3(opening,.064,.10),light)
+				# Continuous sill/course profile, real thickness in side-wall.
+				if typ!=3:G.moulding(shell,-ss*side*10.-8.,-ss*side*10.+8.,fy+.29,0.,1.,[Vector2(0,0),Vector2(.095,.12),Vector2(.18,.15),Vector2(.26,0)],light)
+			var rot:=Basis(Vector3.UP,ss*PI*.5)
+			for j in shell.vertices.size():b.vertices.append(rot*shell.vertices[j]+Vector3(x,0,0));b.normals.append(rot*shell.normals[j]);b.colors.append(shell.colors[j])
 		b.block(Vector3(x,1.47+(3.10+h)*.5,0),Vector3(.35,h-3.10,4.),wall)
 		for z in [-2.,2.]:b.block(Vector3(x,2.97,z),Vector3(.48,3.0,.29),light)
 		if typ in [1,2,4,5]:arch(b,x+ss*.29,0,4.52,1.85,3.05,light,pane,true)
@@ -113,6 +129,26 @@ static func station_mesh(typ:int)->ArrayMesh:
 		b.block(Vector3(0,1.47+h*.5,z),Vector3(6.28,h,.35),wall)
 		b.block(Vector3(0,1.47+h*.75,z+signf(z)*.19),Vector3(2.42,1.75,.12),pane)
 		for x in [-1.22,0.,1.22]:b.block(Vector3(x,1.47+h*.75,z+signf(z)*.25),Vector3(.12,1.77,.16),light)
+	# Public waiting hall is not an empty solid box: pass-through centre
+	# remains clear, seats, ticket windows, roof ribs and vestibules occupy
+	# the two long wings. They are scenery; existing walkway heights retained.
+	for sg in [-1.,1.]:
+		for z in [-15.,-9.,9.,15.]:
+			var p:=Vector3(sg*2.35,1.95,z)
+			for j in 4:b.block(p+Vector3(-.25+j*.135,0,0),Vector3(.12,.085,2.50),Color("#8f775d"))
+			for j in 5:b.block(p+Vector3(sg*.31,.11+j*.095,0),Vector3(.068,.086,2.50),Color("#8f775d"))
+			for zz in [-.91,.91]:G.pipe(b,[p+Vector3(0,-.45,zz),p+Vector3(0,-.05,zz),p+Vector3(-sg*.31,.01,zz)],[.05,.05,.04],Color("#566467"),8)
+		for z in [-5.,5.]:
+			var p:=Vector3(sg*2.42,2.32,z)
+			G.beveled(b,p,Vector3(.58,1.56,1.14),.06,Color("#78878a"))
+			b.block(p+Vector3(-sg*.304,.24,0),Vector3(.025,.56,.81),Color("#394f58"))
+			b.block(p+Vector3(-sg*.322,-.20,0),Vector3(.035,.07,.38),Color("#b2b4a9"))
+	for z in [-16.,-12.,-8.,0.,8.,12.,16.]:
+		var apex:=1.47+h+.24
+		for sg in [-1.,1.]:
+			G.beam(b,Vector3(sg*2.95,1.47+h-.20,z),Vector3(0,apex,z),.14,light)
+			G.beam(b,Vector3(sg*2.95,1.47+h-.20,z),Vector3(sg*1.52,1.47+h-.52,z),.08,light)
+		G.beam(b,Vector3(-2.95,1.47+h-.20,z),Vector3(2.95,1.47+h-.20,z),.12,light)
 	# Public-facing pediments and portals carry genuine 3D relief on
 	# both faces, while the central doorway remains open.
 	for sg in [-1,1]:

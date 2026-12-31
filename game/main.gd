@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.2-moscow-mcd"
+const BLOCK="0.5.3-geometry-quality"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
