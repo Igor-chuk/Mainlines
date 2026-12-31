@@ -1,0 +1,882 @@
+{
+  "candidate": "0.5.17-tsw3-iter14",
+  "published_scene_checkpoint": "f3174e8a981457c2c58413bc9079cdf10b1e3f2570320adf0f02c09999251680",
+  "actual_runtime_sha256": "96741a168a24f4eb7b9a94e84c22783c6c6ead854f9687be25b88062f064533a",
+  "unchanged_native_core_sha256": "6335c7943f362b90e466ee7d57b147250bcd56e6bac67315ee91810a1172d0aa",
+  "actual_native_python_suite": {
+    "checks": 43,
+    "status": "OK",
+    "sha256": "b9058de564d110c7ab268bf215f05600ed82f28981e146a5569fea7669042271"
+  },
+  "actual_command_exit_codes": {
+    "ambient-first": "9",
+    "ambient-gate": "0",
+    "composition-first": "9",
+    "composition-gate": "0",
+    "native": "0",
+    "green19": "0",
+    "green-balanced": "0",
+    "green-land": "0",
+    "old-draw18": "0",
+    "old-atmosphere": "0",
+    "old-city18": "0",
+    "old-land": "0",
+    "cab10": "0",
+    "entry": "0",
+    "motion": "0",
+    "live": "0",
+    "duty": "0",
+    "switch": "0",
+    "mcd": "0",
+    "tour-green": "0",
+    "tour": "0",
+    "city18-place": "0",
+    "city19-place": "0",
+    "city22-place": "0",
+    "workshop-create": "0",
+    "workshop-reopen": "0",
+    "coop-client": "0",
+    "coop-host": "0",
+    "geometry-exact": "0"
+  },
+  "actual_command_exit_code_history": [
+    "ambient-first=9",
+    "ambient-gate=0",
+    "composition-first=9",
+    "composition-gate=0",
+    "native=0",
+    "green19=0",
+    "green-balanced=0",
+    "green-land=0",
+    "old-draw18=0",
+    "old-atmosphere=0",
+    "old-city18=0",
+    "old-land=0",
+    "cab10=0",
+    "entry=0",
+    "motion=0",
+    "live=0",
+    "duty=0",
+    "switch=0",
+    "mcd=0",
+    "tour-green=0",
+    "tour=0",
+    "city18-place=0",
+    "city19-place=0",
+    "city22-place=0",
+    "workshop-create=0",
+    "workshop-reopen=0",
+    "coop-client=0",
+    "coop-host=0",
+    "geometry-exact=0"
+  ],
+  "actual_native_framebuffer": {
+    "baseline_mobile_track": {
+      "manifest": {
+        "frames": [
+          {
+            "eye": [
+              -0.324459105730057,
+              0.0,
+              0.945899724960327,
+              0.110774971544743,
+              0.99311888217926,
+              0.037997629493475,
+              -0.939390897750854,
+              0.117110699415207,
+              -0.322226464748383,
+              116.870979309082,
+              9.22399997711182,
+              6.45352554321289
+            ],
+            "fov": 72.0,
+            "mm": [],
+            "name": "track10",
+            "objects": [],
+            "slice_light": {
+              "ambient": 0.389999985694885,
+              "color": [
+                1.0,
+                0.960784316062927,
+                0.91372549533844
+              ],
+              "energy": 2.16000008583069,
+              "fog": 0.00067999999737367,
+              "lamps": [
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    66.3018264770508,
+                    11.2690696716309,
+                    5.32715797424316
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    59.8964767456055,
+                    11.2516222000122,
+                    4.81267070770264
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    53.4911270141602,
+                    11.2341747283936,
+                    4.29818344116211
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.941176474094391,
+                    0.933333337306976,
+                    0.886274516582489
+                  ],
+                  "energy": 0.46000000834465,
+                  "position": [
+                    67.7707061767578,
+                    11.4130716323853,
+                    5.44514083862305
+                  ],
+                  "range": 3.25
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    42.80810546875,
+                    11.2052936553955,
+                    3.43955850601196
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    36.6718902587891,
+                    11.1889867782593,
+                    2.94668793678284
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    30.5356731414795,
+                    11.172679901123,
+                    2.45381760597229
+                  ],
+                  "range": 4.80000019073486
+                }
+              ],
+              "sky_curve": null,
+              "sky_horizon": [],
+              "sky_model": "ShaderMaterial",
+              "sky_top": [],
+              "ssao": false,
+              "ssil": false,
+              "ssr": false,
+              "sun_transform": [
+                0.241921901702881,
+                0.0,
+                0.97029572725296,
+                0.721070289611816,
+                0.669130563735962,
+                -0.179783016443253,
+                -0.649254560470581,
+                0.743144929409027,
+                0.161877349019051,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "taa": false,
+              "tonemap": 4,
+              "volumetric": false
+            }
+          }
+        ],
+        "route_id": 17,
+        "slice_materials": {},
+        "source": "actual FreeCager viewport",
+        "station": "Одинцово",
+        "version": "0.5.16-tsw3-iter13"
+      },
+      "images": {
+        "track10.png": {
+          "sha256": "1b1d49679ea9b982a11accd5dcc40da47f63637fce9700b2238aaeff39801eb2",
+          "size_bytes": 1274448
+        }
+      },
+      "log_sha256": "68ca9f238a2d5610cb9eaa01aeab2b8c9b8cd2bb249775ba0cbb4358ffb3d2da"
+    },
+    "baseline_mobile_driver": {
+      "manifest": {
+        "frames": [
+          {
+            "eye": [
+              -0.080063670873642,
+              0.0,
+              0.996789753437042,
+              -0.0027064133901149,
+              0.999996304512024,
+              -0.000217383247218095,
+              -0.996786117553711,
+              -0.00271512963809073,
+              -0.0800633803009987,
+              67.4696502685547,
+              10.7523946762085,
+              6.09311771392822
+            ],
+            "fov": 65.0,
+            "mm": [],
+            "name": "driver_forward",
+            "objects": [],
+            "slice_light": {
+              "ambient": 0.389999985694885,
+              "color": [
+                1.0,
+                0.960784316062927,
+                0.91372549533844
+              ],
+              "energy": 2.16000008583069,
+              "fog": 0.00067999999737367,
+              "lamps": [
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    66.3018264770508,
+                    11.2690696716309,
+                    5.32715797424316
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    59.8964767456055,
+                    11.2516222000122,
+                    4.81267070770264
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    53.4911270141602,
+                    11.2341747283936,
+                    4.29818344116211
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.941176474094391,
+                    0.933333337306976,
+                    0.886274516582489
+                  ],
+                  "energy": 0.46000000834465,
+                  "position": [
+                    67.7707061767578,
+                    11.4130716323853,
+                    5.44514083862305
+                  ],
+                  "range": 3.25
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    42.80810546875,
+                    11.2052936553955,
+                    3.43955850601196
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    36.6718902587891,
+                    11.1889867782593,
+                    2.94668793678284
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    30.5356731414795,
+                    11.172679901123,
+                    2.45381760597229
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    20.0808506011963,
+                    11.1442012786865,
+                    1.61353778839111
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    13.9446353912354,
+                    11.1274871826172,
+                    1.12066745758057
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    7.80841970443726,
+                    11.1107730865479,
+                    0.62779700756073
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    -2.64565467834473,
+                    11.0832023620605,
+                    -0.212429851293564
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    -8.78186702728271,
+                    11.0664863586426,
+                    -0.705332696437836
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    -14.9180793762207,
+                    11.0497713088989,
+                    -1.19823551177979
+                  ],
+                  "range": 4.80000019073486
+                }
+              ],
+              "sky_curve": null,
+              "sky_horizon": [],
+              "sky_model": "ShaderMaterial",
+              "sky_top": [],
+              "ssao": false,
+              "ssil": false,
+              "ssr": false,
+              "sun_transform": [
+                0.241921901702881,
+                0.0,
+                0.97029572725296,
+                0.721070289611816,
+                0.669130563735962,
+                -0.179783016443253,
+                -0.649254560470581,
+                0.743144929409027,
+                0.161877349019051,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "taa": false,
+              "tonemap": 4,
+              "volumetric": false
+            }
+          }
+        ],
+        "route_id": 17,
+        "slice_materials": {},
+        "source": "actual FreeCager viewport",
+        "station": "Кунцевская",
+        "version": "0.5.16-tsw3-iter13"
+      },
+      "images": {
+        "driver_forward.png": {
+          "sha256": "c3aee030747b5cf7013919b02c0b0c339f7a7f732e2d4412128ffbcd1df48362",
+          "size_bytes": 593114
+        }
+      },
+      "log_sha256": "fb00191897c9e38ddfbf5db5b734a1e3b80da35f27c83b06b3484648c8b147d1"
+    },
+    "A/track-ambient-mobile": {
+      "manifest": {
+        "frames": [
+          {
+            "eye": [
+              -0.324459105730057,
+              0.0,
+              0.945899724960327,
+              0.110774971544743,
+              0.99311888217926,
+              0.037997629493475,
+              -0.939390897750854,
+              0.117110699415207,
+              -0.322226464748383,
+              116.870979309082,
+              9.22399997711182,
+              6.45352554321289
+            ],
+            "fov": 72.0,
+            "mm": [],
+            "name": "track10",
+            "objects": [],
+            "slice_light": {
+              "ambient": 0.324999988079071,
+              "color": [
+                1.0,
+                0.949019610881805,
+                0.874509811401367
+              ],
+              "energy": 2.26999998092651,
+              "fog": 0.000820000015664846,
+              "lamps": [
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    66.3018264770508,
+                    11.2690696716309,
+                    5.32715797424316
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    59.8964767456055,
+                    11.2516222000122,
+                    4.81267070770264
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    53.4911270141602,
+                    11.2341747283936,
+                    4.29818344116211
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.941176474094391,
+                    0.933333337306976,
+                    0.886274516582489
+                  ],
+                  "energy": 0.46000000834465,
+                  "position": [
+                    67.7707061767578,
+                    11.4130716323853,
+                    5.44514083862305
+                  ],
+                  "range": 3.25
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    42.80810546875,
+                    11.2052936553955,
+                    3.43955850601196
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    36.6718902587891,
+                    11.1889867782593,
+                    2.94668793678284
+                  ],
+                  "range": 4.80000019073486
+                },
+                {
+                  "color": [
+                    0.933333337306976,
+                    0.949019610881805,
+                    0.905882358551025
+                  ],
+                  "energy": 0.379999995231628,
+                  "position": [
+                    30.5356731414795,
+                    11.172679901123,
+                    2.45381760597229
+                  ],
+                  "range": 4.80000019073486
+                }
+              ],
+              "sky_curve": null,
+              "sky_horizon": [],
+              "sky_model": "ShaderMaterial",
+              "sky_top": [],
+              "ssao": false,
+              "ssil": false,
+              "ssr": false,
+              "sun_transform": [
+                0.882947623729706,
+                0.0,
+                0.469471603631973,
+                0.348885387182236,
+                0.669130563735962,
+                -0.656157970428467,
+                -0.314137786626816,
+                0.743144869804382,
+                0.590807199478149,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "taa": false,
+              "tonemap": 4,
+              "volumetric": false
+            }
+          }
+        ],
+        "route_id": 17,
+        "slice_materials": {},
+        "source": "actual FreeCager viewport",
+        "station": "Одинцово",
+        "version": "0.5.17-tsw3-iter14"
+      },
+      "images": {
+        "track10.png": {
+          "sha256": "4634199ab46e23ea1b0e9cd733590336617a4e6b19485b41d185678e1f41e2de",
+          "size_bytes": 1285479
+        }
+      },
+      "log_sha256": "616bec5795b7f4a34773ae3ddc878ed8c260d5a109360e46b4b5c437c2e223d6"
+    }
+  },
+  "camera_comparisons": {
+    "baseline_mobile_track -> A/track-ambient-mobile / track10": {
+      "max_component_delta": 0.0,
+      "fov": 72.0,
+      "changed_pixels": 750369,
+      "total_pixels": 752640,
+      "mean_abs_RGB_difference": 14.048148295776643
+    }
+  },
+  "actual_native_statuses": {
+    "A": {
+      "status.log": "track-ambient-mobile mobile native_saved=1 result=137\n",
+      "status-atlas-failure.log": "track-ambient-mobile mobile native_saved=0 result=137\n",
+      "status-preparation-failure.log": "track-ambient-mobile mobile native_saved=0 result=17\n"
+    },
+    "B": {
+      "status.log": "track-final-mobile mobile native_saved=0 result=137\n"
+    },
+    "C": {
+      "status.log": "track-final-mobile mobile native_saved=0 result=137\n"
+    },
+    "D": {
+      "status.log": "track-final-mobile mobile native_saved=0 result=137\n"
+    }
+  },
+  "actual_memory_diagnosis": {
+    "A/track-ambient-mobile-missing-extension": {
+      "peak_RSS_KiB": 444720,
+      "peak_HWM_KiB": 449876,
+      "minimum_system_available_KiB": 7047592,
+      "log_sha256": "a9e85a1b746513244e721524b718476c26823e8aba1fbf6710a2dcb7172680b4",
+      "actual_engine_frame_info": [],
+      "native_saved": false,
+      "invalid_setup": true,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": false
+    },
+    "A/track-ambient-mobile": {
+      "peak_RSS_KiB": 6037376,
+      "peak_HWM_KiB": 6037376,
+      "minimum_system_available_KiB": 1374728,
+      "log_sha256": "616bec5795b7f4a34773ae3ddc878ed8c260d5a109360e46b4b5c437c2e223d6",
+      "actual_engine_frame_info": [
+        {
+          "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "buffer_bytes": 542615872,
+          "draw_calls": 1225,
+          "engine_static_bytes": 300695078,
+          "name": "track10",
+          "objects": 1225,
+          "primitives": 10746431,
+          "renderer": "mobile",
+          "reported_video_bytes": 1123295072,
+          "texture_bytes": 501589248
+        }
+      ],
+      "native_saved": true,
+      "invalid_setup": false,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": false
+    },
+    "A/track-ambient-mobile-missing-atlas": {
+      "peak_RSS_KiB": 6204208,
+      "peak_HWM_KiB": 6204316,
+      "minimum_system_available_KiB": 1179616,
+      "log_sha256": "d4e1b62a0c76b232b30b170cef01b3ccb49f8ae6b314f91295e39451fcccef38",
+      "actual_engine_frame_info": [
+        {
+          "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "buffer_bytes": 541975984,
+          "draw_calls": 1225,
+          "engine_static_bytes": 284538374,
+          "name": "track10",
+          "objects": 1225,
+          "primitives": 10746431,
+          "renderer": "mobile",
+          "reported_video_bytes": 1112529088,
+          "texture_bytes": 500641024
+        }
+      ],
+      "native_saved": false,
+      "invalid_setup": true,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": false
+    },
+    "A/track-ambient-mobile-incomplete-data": {
+      "peak_RSS_KiB": 1939836,
+      "peak_HWM_KiB": 1939836,
+      "minimum_system_available_KiB": 5530580,
+      "log_sha256": "5299265e65de4659f061e73748c71db6f74546782edaa507e8086855a0c31ef6",
+      "actual_engine_frame_info": [],
+      "native_saved": false,
+      "invalid_setup": true,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": false
+    },
+    "B/driver-final-mobile": {
+      "peak_RSS_KiB": 1973740,
+      "peak_HWM_KiB": 1973740,
+      "minimum_system_available_KiB": 5139268,
+      "log_sha256": "e2dc1a575c2ffb8a22e49d22c4fdbb17841bbbb5c23418ed6a30f44c859831e8",
+      "actual_engine_frame_info": [],
+      "native_saved": false,
+      "invalid_setup": false,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": false
+    },
+    "B/track-final-mobile": {
+      "peak_RSS_KiB": 5868248,
+      "peak_HWM_KiB": 5868584,
+      "minimum_system_available_KiB": 1099580,
+      "log_sha256": "56bbdebcb0ea081067d9ff6f64751d1a6c778e0d71489f66b2e27b27a3559e38",
+      "actual_engine_frame_info": [
+        {
+          "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "buffer_bytes": 542892576,
+          "draw_calls": 1265,
+          "engine_static_bytes": 304627716,
+          "name": "track10",
+          "objects": 1265,
+          "primitives": 10906563,
+          "renderer": "mobile",
+          "reported_video_bytes": 1123571808,
+          "texture_bytes": 501589248
+        }
+      ],
+      "native_saved": false,
+      "invalid_setup": false,
+      "diagnostic_png_encoding_failed": true,
+      "diagnostic_raw_memory_attempt": false
+    },
+    "C/driver-final-mobile": {
+      "peak_RSS_KiB": 2424012,
+      "peak_HWM_KiB": 2424012,
+      "minimum_system_available_KiB": 4692672,
+      "log_sha256": "e2dc1a575c2ffb8a22e49d22c4fdbb17841bbbb5c23418ed6a30f44c859831e8",
+      "actual_engine_frame_info": [],
+      "native_saved": false,
+      "invalid_setup": false,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": true
+    },
+    "C/track-final-mobile": {
+      "peak_RSS_KiB": 5868464,
+      "peak_HWM_KiB": 5868464,
+      "minimum_system_available_KiB": 1165444,
+      "log_sha256": "e2dc1a575c2ffb8a22e49d22c4fdbb17841bbbb5c23418ed6a30f44c859831e8",
+      "actual_engine_frame_info": [],
+      "native_saved": false,
+      "invalid_setup": false,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": true
+    },
+    "D/driver-final-mobile": {
+      "peak_RSS_KiB": 1373744,
+      "peak_HWM_KiB": 1376740,
+      "minimum_system_available_KiB": 5658632,
+      "log_sha256": "5bc7677724233d8d0a52e361d4da2174eb94a4f8c7ae7dddf3ec8c9f763437f3",
+      "actual_engine_frame_info": [],
+      "native_saved": false,
+      "invalid_setup": false,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": true
+    },
+    "D/track-final-mobile": {
+      "peak_RSS_KiB": 5851344,
+      "peak_HWM_KiB": 5851344,
+      "minimum_system_available_KiB": 1157904,
+      "log_sha256": "1854e45d6283e46d4ca9a9cd86d6d7e9b1c313a7aceaa489b0ae62e9209db34e",
+      "actual_engine_frame_info": [
+        {
+          "actual_capture_release14": {
+            "released_cpu_audit_cells": 18,
+            "resident_cells": 18,
+            "static_bytes_after": 200818973,
+            "static_bytes_before": 266067281,
+            "unchanged_scene_nodes": true
+          }
+        }
+      ],
+      "native_saved": false,
+      "invalid_setup": false,
+      "diagnostic_png_encoding_failed": false,
+      "diagnostic_raw_memory_attempt": true
+    }
+  },
+  "temporary_exact_duplicate_bytes_released": 416322712,
+  "limitations": "Actual native Mobile software Vulkan viewport raw pixel readback, external PNG losslessly verified against actual RGB bytes when used; incomplete/truncated output and invalid setup diagnostics do not count as successful frames. Geometry-derived analytical ambient horizon visibility, not ray-traced GI or screen-space AO. New diagnostic pedestrian camera is on actual installed paving, not proof of unrestricted player walking outside the station; retained gameplay. No physical Arc A770 frame rate test or TSW3 visual acceptance. Forward+ previous modes retained; not repeated identical software benchmark.",
+  "invalid_truncated_png": {
+    "sha256": "c1eff84bed59e34849f0eb42e6df29d7a540a1037ea555a27d5300ef740689b2",
+    "bytes": 1216512,
+    "valid": false,
+    "not_in_delivered_evidence": true
+  },
+  "final_native_composition_verified": false,
+  "evidence_segments": {
+    "actual_headless_results": {
+      "file": "TSW3_ITER14_QA_HEADLESS.json",
+      "bytes": 107453,
+      "sha256": "64b848529c3061966b29c0cd12f658b1bcba9fe95b7aa0a3457cd1a2e27b4bbb"
+    },
+    "rejected_diagnostics": {
+      "file": "TSW3_ITER14_QA_REJECTED.json",
+      "bytes": 28460,
+      "sha256": "0281433b396ddbd8c7bfd10877c1dafb39fbc0d35fa1f470a4a38c658c038e9f"
+    }
+  }
+}
