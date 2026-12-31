@@ -25,6 +25,7 @@ var unit:=0.
 var total:=0.
 var region:=3
 var richer_land:=false
+var urban8_road_bins:Dictionary={}
 # Plan from synthetic rail alignment just once. Each world tile has exactly
 # one owner, unlike two mirrored ribbons overlaid on the atlas return track.
 # Tile sample lists include nearby routes of both directions.
@@ -745,7 +746,7 @@ func link_garden(roads:PackedFloat32Array,paths:Array,from:Vector3,outward:Vecto
 	var end:=road_center-outward*edge
 	var distance:=Vector2(end.x-from.x,end.z-from.z).length()
 	if distance<min_distance or distance>24. or (end-from).dot(outward)<0.:return false
-	var across:=Vector3(-outward.z,0,outward.x);var steps:=ceili(distance/.9)
+	var across:=Vector3(-outward.z,0,outward.x);var steps:=maxi(3,ceili(distance/.9))
 	for j in range(steps+1):
 		var center:=from.lerp(end,j/float(steps))
 		for dx in [-.76,0.,.76]:
@@ -1072,6 +1073,65 @@ func urban8_green(groups:Dictionary,roads:PackedFloat32Array,field:PackedFloat32
 # Connected public walkway along a mixed-use building's actual outward
 # frontage. No artificial asphalt cut across an existing drive lane. The
 # strip is fitted to the same terrain and existing sidewalk connector.
+# On broad metropolitan avenues the shop front meets the old outer
+# sidewalk rather than having room for a second parallel walk. Connect
+# the actual facade margin to that sidewalk across the entire valid strip.
+# This is a graded paved apron; no coplanar duplicate road triangles.
+# Spatial index of already emitted street surfaces on this tile. The
+# frontage never assumes a sidewalk at a clipped/unused tile boundary.
+func urban8_streets(roads:PackedFloat32Array,first:int):
+	urban8_road_bins.clear()
+	for j in range(first,roads.size(),30):
+		var a:=Vector3(roads[j],roads[j+1],roads[j+2]);var b:=Vector3(roads[j+10],roads[j+11],roads[j+12]);var c:=Vector3(roads[j+20],roads[j+21],roads[j+22])
+		if absf((b-a).cross(c-a).y)<.00001:continue
+		var lo:=Vector2i(floori(minf(a.x,minf(b.x,c.x))/8.),floori(minf(a.z,minf(b.z,c.z))/8.))
+		var hi:=Vector2i(floori(maxf(a.x,maxf(b.x,c.x))/8.),floori(maxf(a.z,maxf(b.z,c.z))/8.))
+		for x in range(lo.x,hi.x+1):
+			for z in range(lo.y,hi.y+1):
+				var key:=Vector2i(x,z)
+				if not urban8_road_bins.has(key):urban8_road_bins[key]=[]
+				urban8_road_bins[key].append([a,b,c])
+func urban8_sidewalk_height(p:Vector3)->float:
+	var key:=Vector2i(floori(p.x/8.),floori(p.z/8.));var best:=-1.e10
+	for face in urban8_road_bins.get(key,[]):
+		var hit=Geometry3D.ray_intersects_triangle(p+Vector3.UP*.60,Vector3.DOWN,face[0],face[1],face[2])
+		if hit is Vector3 and absf(hit.y-p.y-.27)<.10:best=maxf(best,hit.y)
+	return best
+func urban8_close_frontage(roads:PackedFloat32Array,paths:Array,p:Vector3,outward:Vector3,along:Vector3,span:float,depth:float,other_lots:Array,refs:Array,occupied:Array)->bool:
+	var axis:=0 if absf(outward.x)>.7 else 1
+	var start_lon:=p.x if axis==0 else p.z
+	var sign:=signf(outward.x if axis==0 else outward.z)
+	var line:=floorf(start_lon/64.)*64. if sign<0. else ceilf(start_lon/64.)*64.
+	var half:=span*.38;var count:=maxi(8,ceili(half*2./.82))
+	var rows:Array=[];var centers:=PackedVector3Array();var offsets:=PackedFloat32Array();var joins:=PackedVector3Array()
+	for j in range(count+1):
+		var a:=p+along*lerpf(-half,half,j/float(count))+outward*(depth*.5+.34)
+		var road:=a;road.y=0.;if axis==0:road.x=line
+		else:road.z=line
+		var w:=street_half(road);var b:=road-outward*(w+(2.35 if w>4.5 else 1.65))
+		var gap:float=(b-a).dot(outward);var ramp:=road_ramp(road,axis)
+		if gap<.38 or gap>6. or ramp<.98 or nearest(road,refs)[0]<28. or reserved(road,2.):return false
+		var c:=a.lerp(b,.5)
+		for q in [a,c,b]:
+			if nearest(q,refs)[0]<27. or not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty():return false
+			for lot in other_lots:
+				if lot.grow(.10).has_point(Vector2(q.x,q.z)):return false
+		var join:=b+outward*.10;join.y=ground_at(join)
+		var actual_height:=urban8_sidewalk_height(join)
+		if actual_height< -1.e6:return false
+		var finish:=actual_height-ground_at(join);var mid:float=(.11+finish)*.5
+		a.y=ground_at(a)+.11;b.y=ground_at(b)+finish;c.y=ground_at(c)+mid
+		rows.append([a,c,b]);centers.append(c+Vector3.UP*.005);offsets.append(mid+.005)
+		join.y=actual_height+.005;joins.append(join)
+	var col:=Color("#aaa69b")
+	for j in range(rows.size()-1):
+		for k in 2:paved_quad(roads,rows[j][k],rows[j][k+1],rows[j+1][k],rows[j+1][k+1],col.darkened(.012*(j%3)))
+	paths.append({"points":centers,"offset":.195,"offsets":offsets,"sidewalk":joins,"kind":"urban8_frontage"})
+	var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
+	for row in rows:
+		for q in row:
+			lo=lo.min(Vector2(q.x,q.z));hi=hi.max(Vector2(q.x,q.z))
+	occupied.append(Rect2(lo,hi-lo));return true
 func urban8_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vector3,angle:float,span:float,depth:float,occupied:Array,refs:Array)->bool:
 	var rot:=Basis(Vector3.UP,angle);var outward:=rot*Vector3.BACK;var along:=rot*Vector3.RIGHT
 	var center:=p+outward*(depth*.5+1.62);center.y=ground_at(center)+.115
@@ -1082,12 +1142,12 @@ func urban8_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Ve
 	for j in 13:
 		for side in [-.84,.84]:
 			var q:Vector3=center+along*lerpf(-half,half,j/12.)+outward*side
-			if nearest(q,refs)[0]<27. or not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty():return false
+			if nearest(q,refs)[0]<27. or not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty():return urban8_close_frontage(roads,paths,p,outward,along,span,depth,other_lots,refs,occupied)
 			for lot in other_lots:
-				if lot.grow(.10).has_point(Vector2(q.x,q.z)):return false
+				if lot.grow(.10).has_point(Vector2(q.x,q.z)):return urban8_close_frontage(roads,paths,p,outward,along,span,depth,other_lots,refs,occupied)
 	var edge:=center+outward*.87;edge.y=ground_at(edge)+.115
 	var before:=other_lots.size()
-	if not link_garden(roads,paths,edge,outward,other_lots,refs,.20):return false
+	if not link_garden(roads,paths,edge,outward,other_lots,refs,.20):return urban8_close_frontage(roads,paths,p,outward,along,span,depth,other_lots,refs,occupied)
 	occupied.append_array(other_lots.slice(before))
 	var points:=civic7_ribbon(roads,[center-along*half,center,center+along*half],1.74,Color("#aaa59a"))
 	paths.append({"points":points,"offset":.115,"kind":"urban8_frontage"})
@@ -1133,6 +1193,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	# sidewalks and curbs. Historic cores have denser frontage; Minsk and
 	# Moscow have distinct avenue widths. At water, streets end at quays.
 	if urban:
+		var street_start:=roads.size()
 		for axis in 2:
 			for line in [0.,64.]:
 				var c0:=base+Vector3(line,0,0) if axis==0 else base+Vector3(0,0,line)
@@ -1189,6 +1250,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					if e%16==6 and axis==0 and line>1.:
 						var pos:=p+across*(wp+sidewalk*.58);pos.y=ground_at(pos)+.276
 						inst(groups,"streetprop_4",pos,Vector3(.92,.9,.80),PI*.5)
+		if map_id==17 and preload("res://material_slice.gd").refinement8():urban8_streets(roads,street_start)
 		# Street-front parcels, not random detached blocks. For each city
 		# the frontage depth, width and use reflect its silhouette.
 		for ix in 2:

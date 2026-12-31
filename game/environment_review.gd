@@ -263,6 +263,15 @@ func dispatch(scene,nmode:bool):
 			if not app.args.has("--review-vertical-axis-only"):await record("station_hall_eye",st-22.,-9.35,3.12,12.,-9.35,3.22,74.)
 		if not app.args.has("--review-panorama-only") and not app.args.has("--review-vertical-only"):await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		if not app.args.has("--review-vertical-only"):await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
+		# Replay the exact camera saved by the native review, solely for
+		# same-pose A/B captures. No scene, lighting or object mutation.
+		for arg in app.args:
+			if not String(arg).begins_with("--review-urban8-pose="):continue
+			var vals:=String(arg).get_slice("=",1).split(",")
+			if vals.size()!=7:continue
+			var eye:=Vector3(vals[0].to_float(),vals[1].to_float(),vals[2].to_float())
+			var forward:=Vector3(vals[3].to_float(),vals[4].to_float(),vals[5].to_float())
+			await record_view("urban8_same_camera",st,eye,eye-forward*50.,vals[6].to_float())
 		if app.args.has("--review-urban8"):
 			await ready_at(st)
 			var chosen:Dictionary={};var best:=INF

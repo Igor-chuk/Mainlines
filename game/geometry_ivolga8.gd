@@ -15,7 +15,7 @@ const NY=[1.03,1.15,1.31,1.52,1.84,2.13,2.51,2.87,3.20,3.58,3.93,4.21,4.41,4.54,
 # The tangent cheek joins the unchanged 3.48m outside body envelope.
 const NW=[.77,1.14,1.35,1.48,1.58,1.62,1.64,1.64,1.63,1.62,1.58,1.45,1.18,.69,.02]
 const NZ=[.57,.34,.15,.035,.01,.07,.29,.57,.88,1.21,1.55,1.94,2.33,2.82,3.25]
-const BREAKS=[1.03,1.15,1.31,1.52,1.60,1.67,1.76,1.84,1.99,2.13,2.29,2.43,2.55,2.64,2.67,2.70,2.76,2.80,2.86,2.93,3.03,3.20,3.40,3.58,3.68,3.72,3.74,3.80,3.93,4.08,4.17,4.25,4.31,4.38,4.44,4.49,4.54,4.58]
+const BREAKS=[1.03,1.15,1.31,1.52,1.60,1.67,1.76,1.84,1.99,2.13,2.29,2.43,2.55,2.64,2.67,2.70,2.76,2.80,2.86,2.93,3.03,3.20,3.40,3.58,3.68,3.72,3.74,3.80,3.93,4.08,4.17,4.25,4.265,4.29,4.304,4.31,4.38,4.44,4.49,4.54,4.58]
 static func c(y:float,ys:Array,vs:Array)->float:return Legacy.curve(y,ys,vs)
 static func nose(a:float,t:float,y:float)->Vector3:
 	return Vector3(t*c(y,NY,NW),y,a+c(y,NY,NZ)+.28*t*t+.53*pow(absf(t),6.))
@@ -44,7 +44,7 @@ static func patch(b:Builder,a:float,y0:float,y1:float,l0:float,r0:float,l1:float
 static func mask(y:float)->float:
 	return c(y,[1.03,1.60,1.67,1.76,1.84,1.99,2.13,2.29,2.64,2.93,3.20,3.58,3.93,4.17,4.31,4.44,4.49,4.54,4.58],[0.,0.,.50,.72,.83,.90,.93,.95,.955,.956,.955,.954,.93,.85,.77,.57,.37,.11,0.])
 static func glass_width(y:float)->float:
-	return c(y,[1.03,2.67,2.70,2.76,2.80,2.86,2.93,3.20,3.58,3.93,4.08,4.17,4.25,4.29,4.58],[0.,0.,.38,.67,.80,.855,.885,.905,.906,.87,.79,.56,.27,0.,0.])
+	return c(y,[1.03,2.67,2.70,2.76,2.80,2.86,2.93,3.20,3.58,3.93,4.08,4.17,4.25,4.265,4.29,4.304,4.58],[0.,0.,.38,.67,.80,.855,.885,.905,.906,.89,.86,.81,.72,.68,.54,0.,0.])
 static func cheek(a:float,sg:float,y:float,t:float)->Vector3:
 	var p:=nose(a,sg,y)
 	var width:=lerpf(1.13,Legacy.IV_W,clampf((y-1.03)/.53,0.,1.)) if y<Legacy.IV_LOW else Legacy.IV_W if y<=Legacy.IV_HIGH else c(y,[Legacy.IV_HIGH,4.30,4.48,4.56,4.58],[1.74,1.68,1.42,.92,0.])
@@ -100,7 +100,11 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,a:float):
 				patch(b,a,y0,y1,minf(sg*seal0,sg*g0),maxf(sg*seal0,sg*g0),minf(sg*seal1,sg*g1),maxf(sg*seal1,sg*g1),seal,.004)
 				if y0>=1.52:
 					var rr0:=minf(1.,g0+.008);var rr1:=minf(1.,g1+.008)
-					patch(ins,a,y0,y1,minf(sg,sg*rr0),maxf(sg,sg*rr0),minf(sg,sg*rr1),maxf(sg,sg*rr1),Color("#b9c3c4") if y0>2.65 else Color("#435059"),-.085)
+					var lip0:=minf(1.,rr0+.057);var lip1:=minf(1.,rr1+.057)
+					if g0>.001 or g1>.001:
+						patch(ins,a,y0,y1,minf(sg*rr0,sg*lip0),maxf(sg*rr0,sg*lip0),minf(sg*rr1,sg*lip1),maxf(sg*rr1,sg*lip1),Color("#424e55"),-.085)
+					else:lip0=rr0;lip1=rr1
+					patch(ins,a,y0,y1,minf(sg,sg*lip0),maxf(sg,sg*lip0),minf(sg,sg*lip1),maxf(sg,sg*lip1),Color("#9da9ad") if y0>2.65 else Color("#435059"),-.085)
 		if g0>.0001 or g1>.0001:patch(g,a,y0,y1,-g0,g0,-g1,g1,Color(.10,.17,.22,.79),-.012)
 		elif y0>=1.52 and w0<.0001 and w1<.0001:patch(ins,a,y0,y1,-.94,.94,-.94,.94,Color("#aeb6ba"),-.085)
 		# Body cheeks retain the actual cab side opening, now with tapered

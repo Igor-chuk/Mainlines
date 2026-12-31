@@ -482,6 +482,10 @@ func dispatch(a):
 								for j in range(1,path.size()-1,2):
 									urban_samples+=1;var h:=pavement_at(pavement,path[j])
 									if absf(h-path[j].y+.005)>.060 or not a.yard.land.station_landscape_clear(path[j],.85) or not a.yard.land.river_hit(path[j]).is_empty():urban_bad+=1
+								if row.has("sidewalk"):
+									for k in range(1,row.sidewalk.size()-1,2):
+										var join:Vector3=row.sidewalk[k];urban_samples+=1
+										if absf(pavement_at(pavement,join)-join.y+.005)>.075:urban_bad+=1
 							continue
 						if row.kind=="vertical_civic_link":
 							access_paths+=1
