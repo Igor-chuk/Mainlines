@@ -84,7 +84,7 @@ func setup():
 	for st in towns:
 		var city:int=st.node
 		if city==17 and map_id==0:continue
-		for variant in (2 if city in [0,4,9,10,12,13,16] else 1):
+		for variant in (2 if city in [0,4,9,10,12,13,14,16] else 1):
 			var radius:=36. if city in [1,2,4,6,7,8,14,15,16] else 22.
 			if variant==1 and city in [0,9,10,12,13]:radius=63.
 			var picked:=false
@@ -124,7 +124,7 @@ func reserved(p:Vector3,margin:float=0.)->bool:
 	for m in landmarks:
 		if Vector2(p.x-m.p.x,p.z-m.p.z).length()<m.radius+margin:return true
 	return false
-func river_hit(p:Vector3)->Dictionary:
+func river_hit(p:Vector3,wide:bool=false)->Dictionary:
 	# Crossings are wholly invented game-space features. No real river crossing layout.
 	for e in rivers:
 		var d:Vector3=p-e.p
@@ -133,14 +133,14 @@ func river_hit(p:Vector3)->Dictionary:
 		var cross:float=d.dot(Vector3(e.f.z,0,-e.f.x))
 		var mid:=sin(cross*.009)*23.+sin(cross*.023)*7.0+sin(cross*.041)*2.8
 		var f:float=absf(longitudinal-mid)-(e.width*.5+4.0*sin(cross*.019)+1.4*cos(cross*.043))
-		if f<22.:return {"edge":f,"water":e.water,"kind":"river"}
+		if f<(52. if wide else 22.):return {"edge":f,"water":e.water,"kind":"river"}
 	for e in coasts:
 		var d:Vector3=p-e.p
 		if absf(d.x)>490. or absf(d.z)>490.:continue
 		var x:float=d.dot(e.x);var z:float=d.dot(e.z)
 		var radius:float=e.r+16.*sin(z*.016)+9.*cos(z*.007)+3.*sin(z*.037)
 		var f:=sqrt(pow(x/radius,2.)+pow(z/float(e.l),2.))-1.
-		if f*radius<26.:return {"edge":f*radius,"water":e.water,"kind":"coast"}
+		if f*radius<(88. if wide else 26.):return {"edge":f*radius,"water":e.water,"kind":"coast"}
 	return {}
 func nearest(p:Vector3,refs:Array)->Array:
 	var best:=1.e20;var h:=-3.;var loc:=-1;var id:=-1
@@ -190,11 +190,14 @@ func hill(p:Vector3,pick:Array)->float:
 		var vv:Vector3=p-st.centre
 		if absf(vv.x)<51. and absf(vv.z)<51. and vv.length()<56.:relief=minf(relief,st.centre.y+.22)
 
-	var river:=river_hit(p)
+	var river:=river_hit(p,true)
 	if not river.is_empty():
 		var edge_:float=river.edge
 		if edge_<=0.:return river.water-clampf(-edge_*.32+.23,.23,4.)
-		relief=lerpf(river.water-.23,relief,smoothstep(0.,18.,edge_))
+		var width:=77. if river.kind=="coast" and node in [14,15,16,10] else 40. if river.kind=="coast" else 32.
+		var bank_blend:=smoothstep(0.,width,edge_)
+		var water_grade:float=lerpf(river.water-.23,relief,bank_blend)
+		relief=lerpf(relief,water_grade,smoothstep(8.,38.,d)) if river.kind=="coast" else water_grade
 	return relief
 func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 	var r:int=local_town[2];var node:int=local_town[1]
@@ -413,10 +416,18 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						if high_y-low_y>.42:
 							var base_p:=pos;base_p.y=low_y-.24
 							inst(groups,"streetprop_7",base_p,Vector3(foot.x+.35,high_y-low_y+.26,foot.y+.34),0.)
-						var far_mode:bool=near_[0]>96. or town[0]>230.
+						var far_mode:bool=near_[0]>135. or town[0]>265.
 						var kind:="townlow" if far_mode else "town"
 						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
 						inst(groups,"%s_%d_%d"%[kind,city[1],v],pos,Vector3.ONE,angle)
+						if high_y-low_y>.42 and not far_mode:
+							var outward:=Basis(Vector3.UP,angle)*Vector3.BACK
+							var p0:=pos+outward*(dim.y*.5+1.65)
+							var street_y:=ground_at(p0)+.13
+							var rise:=pos.y+.48-street_y
+							if rise>.39 and rise<5.5 and river_hit(p0).is_empty():
+								p0.y=street_y
+								inst(groups,"streetprop_8",p0,Vector3(1.,rise,1.0),angle)
 						# Wood-house garden enclosure and street-level yards.
 						if form==4 and not far_mode:
 							for i in 2:
@@ -464,7 +475,8 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			for i in grid_n:
 				var p:=base+Vector3((i+.50+rng.randf_range(-.37,.37))*SIZE/grid_n,0.,(j+.50+rng.randf_range(-.37,.37))*SIZE/grid_n)
 				var r:=nearest(p,refs)
-				if r[0]<8.5 or r[0]>29. and r[0]<62. or reserved(p,2.) or not river_hit(p).is_empty():continue
+				var shore:=river_hit(p)
+				if r[0]<8.5 or r[0]>29. and r[0]<62. or reserved(p,2.) or (not shore.is_empty() and shore.edge<4.2):continue
 				var fv:=forest_mask(p,to[1])
 				var probability:=smoothstep(.36,.73,fv)*.96+.025
 				if rng.randf()>probability:continue
@@ -481,7 +493,8 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		# edges; undergrowth does not masquerade as giant HLOD crowns.
 		for j in (110 if near[0]<210. else 30):
 			var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs)
-			if r[0]<7. or r[0]>29. and r[0]<61. or not river_hit(p).is_empty():continue
+			var shore:=river_hit(p)
+			if r[0]<7. or r[0]>29. and r[0]<61. or (not shore.is_empty() and shore.edge<1.6):continue
 			var fv:=forest_mask(p,to[1])
 			if fv<.30 or fv>.79 and rng.randf()<.68:continue
 			p.y=ground_at(p)
@@ -498,7 +511,8 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var q:Vector3=p+side*sign_*(street_half(p)+1.2)
 						if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or nearest(q,refs)[0]<29. or to[0]<48. or reserved(q,3.) or not river_hit(q).is_empty():continue
 						q.y=ground_at(q)
-						inst(groups,"treemid_%d"%(2 if to[1] in [4,6,7,8,9] else 1),q,Vector3.ONE*rng.randf_range(.74,1.11),rng.randf()*TAU)
+						var key_name:="tree" if nearest(q,refs)[0]<95. else "treemid"
+						inst(groups,"%s_%d"%[key_name,2 if to[1] in [4,6,7,8,9] else 1],q,Vector3.ONE*rng.randf_range(.74,1.11),rng.randf()*TAU)
 	if urban:
 		# Rail cutting shoulders and low green strips separate the station
 		# from residential frontage. Keep platform approaches and rail clear.

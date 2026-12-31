@@ -67,7 +67,10 @@ func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:floa
 					# transition margin, CPU diagnostic chooses its midpoint;
 					# shader-dependent fade itself is not reconstructed.
 					if has_lod:
-						var distance:float=(node.multimesh.get_aabb().get_center()+node.global_position).distance_to(eye)
+						var lo:=Vector3.INF;var hi:=-Vector3.INF
+						for j in range(0,p.size(),16):
+							var q:=Vector3(p[j+3],p[j+7],p[j+11]);lo=lo.min(q);hi=hi.max(q)
+						var distance:float=((lo+hi)*.5).distance_to(eye)
 						if distance>node.visibility_range_end:
 							var low_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_1"))
 							if low_node:node=low_node

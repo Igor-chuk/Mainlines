@@ -49,7 +49,11 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_")
 			var mi:=sec.get_node_or_null(NodePath(rawkey+("_0" if lod else "")))
 			if not mi or not mi.multimesh.mesh:continue
-			if lod and (mi.multimesh.get_aabb().get_center()+mi.global_position).distance_to(eye)>mi.visibility_range_end:
+			var buf:PackedFloat32Array=groups[rawkey]
+			var lo:=Vector3.INF;var hi:=-Vector3.INF
+			for j in range(0,buf.size(),16):
+				var q:=Vector3(buf[j+3],buf[j+7],buf[j+11]);lo=lo.min(q);hi=hi.max(q)
+			if lod and ((lo+hi)*.5).distance_to(eye)>mi.visibility_range_end:
 				var low:=sec.get_node_or_null(NodePath(rawkey+"_1"))
 				if low:mi=low
 			group_count+=1
@@ -58,7 +62,6 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 				var arrlen:int=mesh.surface_get_array_index_len(0)
 				if arrlen<=0:arrlen=mesh.surface_get_array_len(0)
 				present_faces+=arrlen/3*mi.multimesh.instance_count
-			var buf:PackedFloat32Array=groups[rawkey]
 			if field.begins_with("landmark_"):
 				var model_node:=field.get_slice("_",1).to_int()
 				if model_node==node:

@@ -23,7 +23,7 @@ for name in ['game','native','docs','tools','tests','examples']:
  for f in (root/name).rglob('*'):
   if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt']:
    entries[f.relative_to(root).as_posix()]=f
-if args.evidence:
+if args.evidence and not args.reuse_runtime:
  for f in args.evidence.iterdir():
   if f.suffix.lower() in [".png",".jpg",".jpeg"]:entries['review/'+f.name]=f
 if not args.reuse_runtime:entries['runtime/freecager-editor']=engine
@@ -39,9 +39,9 @@ entries['Атлас.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\n
 entries['Маршрут_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nMAINLINES_BENCH_MAP="${MAINLINES_BENCH_MAP:-5}" exec bash ./benchmark.sh "$@"\n'
 entries['Снять_анимации.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --motion-frames\n'
 entries['Снять_окружение.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --environment-frames "$@"\n'
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.0-environment','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-environment','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 5A environment: six station families, two accessible pedestrian passages, seamless terrain cells, woods, roads, regional houses, rivers and coasts; retain seven regional corridors, two pilots, route workshop, user timetable/passenger destination, live weather and dispatch incidents, real mass freight delivery, exact saves, host and guest plus AI. Two existing stock types.'},indent=2)+'\n').encode()
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.1-environment','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-environment-refine','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 5A refinement: distinct civic skyline motifs and regional quarters, ten station silhouettes, graded roads, carved timber and masonry facades, plazas, woodland strata, natural banks and invented maritime city; spatial MultiMesh LOD, two accessible pedestrian passages; retain seven regional corridors, two pilots, route workshop, user timetable/passenger destination, live weather and dispatch incidents, real mass freight delivery, exact saves, host and guest plus AI. Two existing stock types.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.0/'
+folder='Mainlines-0.5.1/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

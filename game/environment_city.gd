@@ -15,7 +15,7 @@ static func envelope(node:int,variant:int)->Vector2:
 		0:return Vector2(8.35,15.0)
 		1:return Vector2(13.45,15.8)
 		2:return Vector2(21.3,17.2)
-		3:return Vector2(22.8,18.3)
+		3:return Vector2(24.4,14.4) if variant in [0,2] else Vector2(17.5,17.0) if variant in [1,4] else Vector2(22.,16.8)
 		4:return Vector2(11.9,10.6)
 		5:return Vector2(17.2,13.8)
 	return Vector2(17,14)
@@ -116,7 +116,21 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 				b0.block(Vector3(0,y+floor_h*.5,z-.13),Vector3(ww,floor_h,.26),col)
 				for i in cols:
 					var xx:float=-ww*.5+(i+.50)*cell
-					b0.block(Vector3(xx,(lo+hi)*.5,z+.02),Vector3(win,hi-lo,.035),Color("#42555c"))
+					# Simplified but sculpted outline, not texture-only black squares.
+					var rim:=trim if form!=3 else trim.darkened(.055)
+					# Far LOD uses actual planar jamb and mullion faces;
+					# avoid six hidden faces per distant window.
+					var rim_w:=win*.5+.075
+					b0.quad(Vector3(xx-rim_w,lo-.065,z+.015),Vector3(xx+rim_w,lo-.065,z+.015),Vector3(xx+rim_w,hi+.065,z+.015),Vector3(xx-rim_w,hi+.065,z+.015),rim)
+					b0.quad(Vector3(xx-win*.5,lo,z+.036),Vector3(xx+win*.5,lo,z+.036),Vector3(xx+win*.5,hi,z+.036),Vector3(xx-win*.5,hi,z+.036),Color("#42555c").lightened(.028*((i+level)%3)))
+					b0.quad(Vector3(xx-.024,lo,z+.053),Vector3(xx+.024,lo,z+.053),Vector3(xx+.024,hi,z+.053),Vector3(xx-.024,hi,z+.053),rim)
+					if form in [0,1,2,4,5]:
+						b0.block(Vector3(xx,lo-.045,z+.055),Vector3(win+.26,.080,.15),trim)
+					if form==4:
+						b0.block(Vector3(xx,hi+.09,z+.06),Vector3(win+.28,.14,.12),trim)
+						b0.tri(Vector3(xx-win*.54,hi+.14,z+.12),Vector3(xx+win*.54,hi+.14,z+.12),Vector3(xx,hi+.39,z+.12),trim)
+					if form==3 and variant%2==0 and level>0 and i%3==1:
+						b0.block(Vector3(xx,lo+.18,z+.39),Vector3(win+.48,.53,.72),trim.darkened(.12))
 			else:
 				b0.block(Vector3(0,(lo+y)*.5,z-depth*.5),Vector3(ww,lo-y,depth),col)
 				b0.block(Vector3(0,(hi+y+floor_h)*.5,z-depth*.5),Vector3(ww,y+floor_h-hi,depth),col)
@@ -182,12 +196,12 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 		["#d7c69d","#d2c0a3","#cdb996","#d4c7a8","#c7b69a","#d8d2ba"],
 		["#d3c4a8","#b8b2a1","#b29683","#d4d0c6","#aab8b8","#b5a68e"],
 		["#654b42","#8a6752","#678d88","#544e47","#849080","#8b6954"],
-		["#af876b","#d8c6a9","#9caaa8","#b9a891","#ba9e83","#9d9787"]][form]
+		["#a76d52","#d8c6a9","#9caaa8","#9f6a54","#b9b6aa","#c6b59b"]][form]
 	var walls:=Color(colors_[variant%6]);var trim:=Color("#e6d9ba") if form!=4 else Color("#ddd6bd")
 	if form==3:trim=Color("#bdbdb0")
 	var floorcount:int=[4,5,4,5,3,4][variant%6] if form in [0,1] else [5,6,5,4,7,5][variant%6]
 	if node in [3,5,17]:floorcount=2+int(variant%3!=0)+int(node==17 and variant==3)
-	if form==3:floorcount=[9,14,7,11,18,8][variant%6]
+	if form==3:floorcount=[9,14,7,11,18,6][variant%6]
 	if form==4:floorcount=1+int(variant%3!=0)
 	if form==5:floorcount=[4,5,7,3,9,4][variant%6]
 	var h:=.48+floorcount*(2.85 if form==4 else 3.15)
@@ -196,12 +210,25 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 	b.block(Vector3(0,-2.36,0),Vector3(w+.10,5.15,l+.10),Color("#92887a") if form!=3 else Color("#aaa69a"))
 	facade(b,w,l,floorcount,form,variant,walls,trim,low)
 	var rc:=Color("#607e6d") if node in [3,5] else Color("#995d47") if form in [0,1] else Color("#737b73") if form in [2,4,5] else Color("#939995")
-	if form==3:
+	if form==3 or (form==5 and variant in [2,4]):
 		b.block(Vector3(0,h+.25,0),Vector3(w+.35,.50,l+.35),rc)
 		for j in [-1,1]:
 			b.block(Vector3(j*w*.49,h+.57,0),Vector3(.20,.60,l),walls.darkened(.06))
 			b.block(Vector3(0,h+.57,j*l*.49),Vector3(w,.60,.20),walls.darkened(.06))
 		b.block(Vector3(0,h+1.13,-l*.19),Vector3(w*.42,1.48,l*.42),walls)
+		if variant in [1,4] and form==3:
+			# Narrow set-back penthouse levels change the massing of
+			# tower variants, rather than only different window counts.
+			var wh:=w*.72;var ll:=l*.78
+			b.block(Vector3(0,h+2.01,0),Vector3(wh,3.55,ll),walls.lightened(.035))
+			b.block(Vector3(0,h+3.89,0),Vector3(wh+.33,.24,ll+.33),trim)
+			for side in [-1,1]:
+				for j in 4:
+					b.block(Vector3((j-1.5)*wh/5.,h+2.21,side*ll*.503),Vector3(wh*.15,1.32,.08),Color("#5a7075"))
+		elif variant in [0,2] and form==3:
+			for side in [-1,1]:
+				for x in [-w*.30,0.,w*.30]:
+					b.block(Vector3(x,h*.52,side*l*.505),Vector3(.44,h*.96,.17),trim)
 		for j in [-1,1]:
 			b.block(Vector3(j*w*.26,h+.84,l*.22),Vector3(1.7,1.15,2.82),Color("#7f8882"))
 	elif form==0:
@@ -404,7 +431,7 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 		else:
 			for j in 4:
 				var p:=Vector3((j-1.5)*22.,0.,sin(j*4.)*12.)
-				var w:=15.5+(j%2)*2.8;var h:=52.+j*13.
+				var w:=15.5+(j%2)*2.8;var h:=87.+j*19. if node==9 else 62.+j*13.
 				if node==12 and j==2:
 					ring_mesh(b,p,[Vector2(10.2,0),Vector2(9.8,12),Vector2(8.9,77.),Vector2(9.3,83.)],Color("#698991"),32,true)
 					for i in 26:
@@ -480,6 +507,14 @@ static func street_prop(typ:int)->ArrayMesh:
 				beam(b,Vector3(x,.34,.53),Vector3(x,.79,-.08),.063,dark)
 				beam(b,Vector3(x,.79,-.08),Vector3(x,.34,-.53),.063,dark)
 				b.block(Vector3(x,.78,.02),Vector3(.20,.045,.30),Color("#4e4941"))
+		8: # stair from sidewalk to an elevated individual lot
+			for i in 12:
+				var h:float=(i+.5)/12.
+				var z:float=1.65-(i+.50)*3.3/12.
+				b.block(Vector3(0,h*.50,z),Vector3(2.40,h,3.30/12.+.018),stone)
+				if i%3==0:
+					for side in [-1,1]:b.block(Vector3(side*1.12,h+.34,z),Vector3(.065,.70,.065),dark)
+			for side in [-1,1]:beam(b,Vector3(side*1.12,.66,1.65),Vector3(side*1.12,1.65,-1.65),.058,dark)
 		7: # retaining plinth; unit geometry scaled to each individual graded parcel
 			b.block(Vector3(0,.485,0),Vector3(.992,.97,.992),Color("#8f8d7f"))
 			b.block(Vector3(0,.985,0),Vector3(1.,.04,1.),Color("#ada99a"))

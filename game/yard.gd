@@ -86,7 +86,7 @@ func boot():
 			City.town_house(city.node,v,false);City.town_house(city.node,v,true)
 	for landmark in land.landmarks:
 		City.landmark(landmark.node,landmark.variant,false);City.landmark(landmark.node,landmark.variant,true)
-	for i in 8:City.street_prop(i)
+	for i in 9:City.street_prop(i)
 	City.bay_bridge()
 	for i in 2:City.sailboat(i)
 	thread.start(_worker)
