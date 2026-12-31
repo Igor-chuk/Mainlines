@@ -57,3 +57,19 @@ Corrected final same-camera rail conservative estimate 10,223,878→5,422,712 gr
 
 The rejected first tier full Forward+ and Balanced diagnostic both still exited 137 without a PNG even with one llvmpipe CPU worker (high-water approximately 6.375m / 6.356m KiB). This is software-only and not hardware A770 data. The corrected final native Mobile and separate F+ Balanced attempt remain pending. Only own exact duplicate temporary release verification extracts (414,735,713 B, compared every file to retained archives) and own completed renderer cache directories (119,395,588 B) were removed before the final test; every original/archive/user artifact and real frame/log preserved.
 Corrected final actual driver-camera estimate 12,294,371→7,247,136 group source triangles (−41.1%), individually visible9,943,654→5,839,589 (−41.3%), candidate groups633→816. 264 near individual roots unchanged and all retained buffers resolved. High quarter/town source geometry counts remain exactly the old baseline, preserving facade closure. Native renderer counters separately measured, not inferred from these source estimates.
+
+## Corrected final native verification
+Both final actual FreeCager Vulkan Mobile software framebuffers were saved at the exact same camera transform and FOV as 0.5.15 (all 12 camera components delta zero). The corrected native track facade roofs/panels are intact, the close crown/trunks and rails remain; the rejected urban proxy is not in this candidate. Driver view retains the actual station, windshield and control dashboard. Native Mobile captures intentionally stopped after saving the frame and manifest when cleanup exceeded 10s; no false claim of graceful application exit.
+
+| actual CAGE renderer counter | 0.5.15 | corrected 0.5.16 |
+|---|---:|---:|
+| rail primitives | 13,714,597 | 11,802,194 |
+| rail draw calls | 1,000 | 1,307 |
+| driver primitives | 14,685,011 | 13,644,639 |
+| driver draw calls | 1,038 | 1,366 |
+| buffer bytes (both) | 548,295,830 | 542,615,872 |
+| texture bytes (both) | 501,589,248 | 501,589,248 |
+
+Rail RGB mean absolute change 1.013/255 (36,056 of 752,640 pixels differ); driver 0.295/255 (15,085 differ). These are actual native Mobile frames, not engine-independent projections or FPS. Software process high-water rail 5,272,304 KiB / driver 5,398,488 KiB. Corrected Forward+ Balanced (internal 0.72 render scale, one llvmpipe worker) still exited 137 without a PNG, high-water 6,412,832 KiB, minimum sampled system available 1,151,816 KiB. The earlier more aggressive diagnostic failed both full and Balanced; further identical software attempts would not establish performance. Full Forward+ on the physical A770 remains untested. The unusually high software peak may include internal compiled shaders and CPU-side framebuffer/draw replication; external process measurements do not identify their precise cause. The new draw profile lowers actual primitives and reported buffer bytes at the cost of more actual draw calls, not a measured frame-time improvement.
+
+**Honest comparison:** round 13 preserves the close native image while reducing geometric workload, but the substantial TSW3 visual gap remains. Trackside ground still reads too planar and uniform; distant housing/landscape is insufficiently composed; physically convincing AO/indirect light, glass and interior material depth need the next substantive pass. Hard tier distances are checked numerically, not a proof of imperceptible LOD transition during camera motion. No physical 1440p60 claim.
