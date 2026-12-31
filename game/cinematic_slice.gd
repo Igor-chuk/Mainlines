@@ -82,7 +82,7 @@ static func configure(app):
 			e.volumetric_fog_temporal_reprojection_amount=.86
 			# Restrained actual HDR glow only above the photometric
 			# threshold. No blanket haze/contrast postprocess.
-			e.glow_enabled=true;e.glow_intensity=.22;e.glow_bloom=.035;e.glow_hdr_threshold=1.55;e.glow_mix=.045
+			e.glow_enabled=OS.get_cmdline_user_args().has("--native-glow9");e.glow_intensity=.22;e.glow_bloom=.035;e.glow_hdr_threshold=1.55;e.glow_mix=.045
 		vp.msaa_3d=Viewport.MSAA_DISABLED
 		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED
 		vp.use_taa=true
@@ -94,12 +94,12 @@ static func configure(app):
 	var flags:=OS.get_cmdline_user_args()
 	if high and flags.has("--native-ablate-taa"):
 		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
-	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen")):e.ssil_enabled=false
-	if high and (flags.has("--native-ablate-ssr") or flags.has("--native-ablate-screen")):e.ssr_enabled=false
+	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssil_enabled=false
+	if high and (flags.has("--native-ablate-ssr") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssr_enabled=false
 	if high and (flags.has("--native-ablate-ao") or flags.has("--native-ablate-screen")):e.ssao_enabled=false
 	if high and flags.has("--native-ablate-fog"):e.volumetric_fog_enabled=false
 	if flags.has("--native-ablate-shadow"):sun.shadow_enabled=false
-	e.set_meta("mainlines_cinematic_slice",{"forward_plus":high,"physical_sky":true,"aerial_scattering":true,"ssao":high,"ssil":high,"ssr":high,"froxel_fog":high,"cascade_count":4,"iter8_actual_lighting":refined,"iter9_actual_lighting":depth9,"contact_normal_bias":sun.shadow_normal_bias,"shadow_split_1":sun.directional_shadow_split_1})
+	e.set_meta("mainlines_cinematic_slice",{"forward_plus":high,"physical_sky":true,"aerial_scattering":true,"ssao":e.ssao_enabled,"ssil":e.ssil_enabled,"ssr":e.ssr_enabled,"froxel_fog":e.volumetric_fog_enabled,"balanced_forward":high and flags.has("--tsw3-forward-balanced"),"cascade_count":4,"iter8_actual_lighting":refined,"iter9_actual_lighting":depth9,"contact_normal_bias":sun.shadow_normal_bias,"shadow_split_1":sun.directional_shadow_split_1})
 static func weather(app,day:float,cloud:float,live:bool,code:int):
 	var e:Environment=app.env
 	var physical:=e.sky.sky_material as PhysicalSkyMaterial

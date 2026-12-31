@@ -58,8 +58,7 @@ static func load_mesh(style:int)->ArrayMesh:
 	var material:Material=old_material
 	if refined9:
 		ar[Mesh.ARRAY_TANGENT]=tangents(v,n,tex,ix)
-		var m9:=ShaderMaterial.new();var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://human9.gdshader") if RenderingServer.get_current_rendering_method()=="forward_plus" else FileAccess.get_file_as_string("res://human9.gdshader").replace("SSS_STRENGTH=.075;","")
-		m9.shader=sh
+		var m9:=ShaderMaterial.new();m9.shader=preload("res://human9.gdshader")
 		m9.set_shader_parameter("person_atlas",old_material.albedo_texture)
 		m9.set_shader_parameter("textile_normal",preload("res://material_slice.gd").texture("seat_detail_normal"))
 		m9.set_shader_parameter("textile_arm",preload("res://material_slice.gd").texture("seat_detail_arm"))

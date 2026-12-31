@@ -632,7 +632,7 @@ func dispatch(a):
 				var env_meta:Dictionary=a.env.get_meta("mainlines_cinematic_slice")
 				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
 				if Slice.refinement9():
-					var actual_ground:Dictionary={};var gp_bad:=0;var gp_samples:=0;var glass9:=0;var lenses9:=0;var lights9:=0;var lighting_bad:=0
+					var actual_ground:Dictionary={};var gp_bad:=0;var gp_samples:=0;var glass9:=0;var opaque_windows9:=0;var proxy_glass9:=0;var pane_bad:=0;var lenses9:=0;var lights9:=0;var lighting_bad:=0
 					for section in a.yard.cells:
 						var public_paths:Array=a.yard.public_walks.get(section,[])
 						for fixture in a.yard.cells[section].find_children("Platform9Lamp*","OmniLight3D",true,false):
@@ -661,10 +661,15 @@ func dispatch(a):
 								if group in ["urban9lawn","urban9turf"] and (inst_.visibility_range_end>57.01 or inst_.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF):gp_bad+=1
 							for surf in mm.mesh.get_surface_count():
 								var mat:Material=mm.mesh.surface_get_material(surf)
-								if mat and mat.has_meta("mainlines_glass9") and mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA:glass9+=1
+								if mat and mat.has_meta("mainlines_residential_glass9") and mat.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:opaque_windows9+=1
+								if mat and mat.has_meta("mainlines_glass9_lod"):
+									if inst_.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:pane_bad+=1
+									if mat.get_meta("mainlines_glass9") and mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and absf(inst_.visibility_range_end-63.)<.001:glass9+=1
+									elif not mat.get_meta("mainlines_glass9") and mat.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and absf(inst_.visibility_range_begin-63.)<.001:proxy_glass9+=1
+									else:pane_bad+=1
 					ck(int(actual_ground.get("urban9lawn",0))+int(actual_ground.get("urban9turf",0))>100 and int(actual_ground.get("urban9bed",0))>50 and gp_samples>100 and gp_bad==0,"actual rooted woven grass/bed clusters outside physical paths and bounded near LOD")
 					ck(lenses9>24 and lights9>12 and lighting_bad==0,"actual emissive platform diffusers plus bounded shadowless local illumination")
-					ck(glass9>0,"actual urban building thin panes are physically transmissive without opaque depth prepass")
+					ck(glass9>0 and glass9==proxy_glass9 and opaque_windows9>0 and pane_bad==0,"actual matched near translucent / far reflective shop panes, no opaque shadow or overlap")
 					var profile_ids:Dictionary={};var fine_people:=0;var person_bad:=0
 					for h in a.civic_people.actors:
 						var m:Mesh=h.shape.mesh;var mat:Material=m.surface_get_material(0)
@@ -672,8 +677,15 @@ func dispatch(a):
 							fine_people+=1;profile_ids[h.shape.get_meta("human9_profile",{}).get("clothing","")]=true
 						else:person_bad+=1
 					ck(fine_people==a.civic_people.actors.size() and fine_people>7 and profile_ids.size()>=4 and person_bad==0,"all actual civic people retain source skinned geometry with varied fabric material instances and valid tangents")
+					var plastic:ShaderMaterial=Slice.material(5)
+					ck(plastic.get_shader_parameter("plastic9_normal")!=null and plastic.get_shader_parameter("plastic9_arm")!=null,"actual licensed molded-plastic microtexture and roughness bound to car interior")
 					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-.0027)<.0001 and absf(a.sun.shadow_blur-1.38)<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
-					modes["iter9"]={"actual_groundcover":actual_ground,"ground_samples":gp_samples,"ground_bad":gp_bad,"transmissive_glass_surfaces":glass9,"actual_platform_lens_instances":lenses9,"actual_platform_lights":lights9,"lighting_bad":lighting_bad,"actual_civic_people":fine_people,"garment_profiles":profile_ids.size(),"person_bad":person_bad}
+					var original_weather:=Rail.q(22)
+					a._set_weather(0);var clear_sun:float=a.sun.light_energy;var clear_fog:float=a.env.fog_density
+					a._set_weather(2);var storm_sun:float=a.sun.light_energy;var storm_fog:float=a.env.fog_density
+					ck(storm_sun<clear_sun*.55 and storm_fog>clear_fog*1.7,"actual ordinary weather action drives physical directional light and atmosphere")
+					a._set_weather(original_weather)
+					modes["iter9"]={"actual_groundcover":actual_ground,"ground_samples":gp_samples,"ground_bad":gp_bad,"transmissive_glass_surfaces":glass9,"far_glass_proxies":proxy_glass9,"reflective_upper_windows":opaque_windows9,"glass_bad":pane_bad,"actual_platform_lens_instances":lenses9,"actual_platform_lights":lights9,"lighting_bad":lighting_bad,"clear_daylight":clear_sun,"storm_daylight":storm_sun,"clear_density":clear_fog,"storm_density":storm_fog,"actual_civic_people":fine_people,"garment_profiles":profile_ids.size(),"person_bad":person_bad}
 
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:

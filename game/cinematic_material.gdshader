@@ -9,6 +9,9 @@ uniform bool natural_toe=true;
 uniform bool ecological_ground=true;
 uniform bool vertical_finish=true;
 uniform bool organic_ground9=false;
+uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D plastic9_arm:filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -247,7 +250,18 @@ void fragment(){
 			albedo=base*.93;rough=.43;coat=.28;
 		}else if(l>.78&&object_p.y>3.88&&nn.y<-.45&&sat<.16){
 			albedo=base*.92;rough=.38;EMISSION=vec3(.68,.75,.73)*.50;
-		}else if(panel){
+		}else if(organic_ground9 && ((l<.39 && sat<.20) || (l>.68 && l<.80 && sat<.18 && object_p.y>2.21))){
+            // Gray stippled molded polymer (the licensed procedural
+            // Plastic018A source), not concrete on the actual desk.
+            // Source color mean measured; preserve authored railcar dye.
+            vec3 t=triple(plastic9_albedo,p,nn,4.2);
+            vec3 surface=triple(plastic9_arm,p,nn,4.2);
+            albedo=relative_map(base,t,.73,.20937)*(l<.39?1.12:.94);
+            bump=trinormal(plastic9_normal,p,nn,4.2);
+            strength=l<.39?.43:.22;
+            rough=clamp(.39+.38*surface.g,.46,.82);
+            coat=.10;metal=0.;ao=1.;
+        }else if(panel){
 			vec3 t=triple(albedo_c,p,nn,scale_c*2.7);
 			albedo=relative_map(base,t,.24,.14)*.76;
 			arm=triple(arm_c,p,nn,scale_c*2.7);bump=trinormal(normal_c,p,nn,scale_c*2.7);rough=.43+.19*arm.g;coat=.12;strength=.19;ao=arm.r;

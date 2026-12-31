@@ -194,6 +194,18 @@ func dispatch(scene,nmode:bool):
 	folder=ProjectSettings.globalize_path("user://environment-review")
 	DirAccess.make_dir_recursive_absolute(folder)
 	app.set_physics_process(false);app.paused_local=true;app.yard.audit_mode=true
+	# Optional additional diagnostic uses actual player-selectable live
+	# weather/time in a normal route plan, not a bespoke screenshot sky.
+	var live_condition:=-1;var minute:=465
+	for arg in app.args:
+		if String(arg).begins_with("--review-live-weather="):live_condition=clampi(String(arg).get_slice("=",1).to_int(),0,2)
+		if String(arg).begins_with("--review-minute="):minute=clampi(String(arg).get_slice("=",1).to_int(),0,1439)
+	if live_condition>=0:
+		var plan:Dictionary=app.desk.default_plan();plan.conditions=3;plan.start=minute;plan.weather=live_condition
+		app.start_role("ride",plan)
+		if not app.started:printerr("Ordinary live-weather scene entry failed");app.get_tree().quit(17);return
+		app.set_physics_process(false);app.paused_local=true;app.loading_start=false
+
 	# Existing cells have committed only after _ready. Include prior buffer
 	# exports where available rather than adding replacement props.
 	if app.args.has("--review-ivolga"):

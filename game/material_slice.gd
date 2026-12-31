@@ -72,6 +72,10 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("ecological_ground",not OS.get_cmdline_user_args().has("--native-legacy-ecotone"))
 		m.set_shader_parameter("vertical_finish",vertical())
 		m.set_shader_parameter("organic_ground9",refinement9())
+		if mode==5 and refinement9():
+			m.set_shader_parameter("plastic9_albedo",texture("plastic9_albedo"))
+			m.set_shader_parameter("plastic9_normal",texture("plastic9_normal"))
+			m.set_shader_parameter("plastic9_arm",texture("plastic9_arm"))
 	for i in 3:
 		var a:String=["a","b","c"][i];var tex:String=d.textures[i]
 		for st in ["albedo","normal","arm"]:m.set_shader_parameter(st+"_"+a,texture(tex+"_"+st))

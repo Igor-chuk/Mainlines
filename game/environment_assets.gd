@@ -772,8 +772,16 @@ static func turf9(variant:int)->ArrayMesh:
 	var raw:=b.finalize(key)
 	var mat:=StandardMaterial3D.new();mat.vertex_color_use_as_albedo=true;mat.vertex_color_is_srgb=true;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 	mat.roughness=.91;mat.metallic_specular=.18;mat.backlight_enabled=true;mat.backlight=Color(.018,.035,.01)
-	var imp:=ImporterMesh.new();imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,raw.surface_get_arrays(0),[],{},mat,key);imp.generate_lods(22.,44.,[])
-	var m:=imp.get_mesh();m.set_meta("mainlines_grass_geometry",{"blades":stems,"triangles":m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3,"variant":variant,"area_m2":1.1664})
+	var ar:=raw.surface_get_arrays(0);var ix:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+	# Each blade consists of six independent real triangles. Preserve
+	# whole blade silhouettes, not arbitrary simplified holes. LODs
+	# are actual source-index subsets, not overlapping scene instances.
+	var medium:=PackedInt32Array();var far:=PackedInt32Array()
+	for j in range(0,ix.size(),18):
+		if (j/18)%2==0:medium.append_array(ix.slice(j,j+18))
+		if (j/18)%4==0:far.append_array(ix.slice(j,j+18))
+	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar,[],{.030:medium,.075:far});m.surface_set_material(0,mat)
+	m.set_meta("mainlines_grass_geometry",{"blades":stems,"triangles":ix.size()/3,"variant":variant,"area_m2":1.1664,"lod_triangles":[medium.size()/3,far.size()/3]})
 	saved[key]=m;return m
 static func sward(variant:int)->ArrayMesh:
 	var key:="nature_sward_%d"%variant

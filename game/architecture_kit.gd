@@ -32,14 +32,15 @@ static func source_material(mid:int)->Material:
 	m.vertex_color_is_srgb=true
 	if mid in [1,12]:
 		m.albedo_color=Color(.49,.60,.65,.59)
-		# Thin building panes need no opaque depth prepass. In real
-		# Forward+ the prior combined glass/opaque meshes produced
-		# black storefronts although the same geometry showed in Mobile.
-		# Preserve actual transmissive glazing, not black filled apertures.
+		# Recessed upper residential glazing has a reflective opaque
+		# distant approximation (retained true aperture meshes). The
+		# actual public shopfront gets its own nearby translucent pass,
+		# not thousands of overlapping transparent city surfaces.
 		if preload("res://material_slice.gd").refinement9() and not OS.get_cmdline_user_args().has("--native-legacy-urban-glass"):
-			m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.albedo_color=Color(.55,.63,.66,.55)
-			m.set_meta("mainlines_glass9",true)
+			m.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+			m.albedo_color=Color(.35,.44,.49,1.)
+			m.vertex_color_use_as_albedo=false
+			m.set_meta("mainlines_residential_glass9",true)
 		else:m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 		m.metallic=.06;m.roughness=.14;m.metallic_specular=.73
@@ -64,6 +65,16 @@ static func source_material(mid:int)->Material:
 				m.metallic_specular=.28;m.normal_scale=.62
 			else:m.normal_scale=1.0
 	m.set_meta("mainlines_cc0_architecture",mid);finishes[mid]=m;return m
+static func shop_glass9(near:bool)->Material:
+	var key:=91 if near else 92
+	if finishes.has(key):return finishes[key]
+	var m:=StandardMaterial3D.new()
+	m.albedo_color=Color(.54,.63,.68,.49) if near else Color(.38,.47,.52,1.)
+	m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA if near else BaseMaterial3D.TRANSPARENCY_DISABLED
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED;m.roughness=.155 if near else .19;m.metallic=.035;m.metallic_specular=.76
+	m.clearcoat_enabled=true;m.clearcoat=.32;m.clearcoat_roughness=.128
+	m.set_meta("mainlines_glass9",near);m.set_meta("mainlines_glass9_lod",true)
+	finishes[key]=m;return m
 static func module(key:String)->Array:
 	if catalog.has(key):return catalog[key]
 	var data:=FileAccess.get_file_as_bytes(ROOT+key+".mlkit").decompress_dynamic(16*1024*1024,FileAccess.COMPRESSION_GZIP)
@@ -253,11 +264,19 @@ class Assembly:
 			if builder.vertices.is_empty():continue
 			var authored:=builder.finalize(pair[1])
 			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,authored.surface_get_arrays(0),[],{},authored.surface_get_material(0),pair[1])
+		var shop_pair:Dictionary={}
 		if not storefront_glass.vertices.is_empty():
 			var glass:=storefront_glass.finalize(key+"_shop_glass",true)
-			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,glass.surface_get_arrays(0),[],{},owner.source_material(1),key+"_shop_glass")
+			if preload("res://material_slice.gd").refinement9() and not OS.get_cmdline_user_args().has("--native-legacy-urban-glass"):
+				var ar:=glass.surface_get_arrays(0)
+				var close:=ArrayMesh.new();var far:=ArrayMesh.new()
+				close.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);close.surface_set_material(0,owner.shop_glass9(true))
+				far.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);far.surface_set_material(0,owner.shop_glass9(false))
+				shop_pair={"near":close,"far":far,"exact_triangles":ar[Mesh.ARRAY_INDEX].size()/3}
+			else:importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,glass.surface_get_arrays(0),[],{},owner.source_material(1),key+"_shop_glass")
 		importer.generate_lods(22.,44.,[])
 		var m:=importer.get_mesh()
+		if not shop_pair.is_empty():m.set_meta("mainlines_shop_glass9",shop_pair)
 		var lods:Array=[]
 		for surf in importer.get_surface_count():
 			for j in importer.get_surface_lod_count(surf):lods.append(importer.get_surface_lod_indices(surf,j).size()/3)

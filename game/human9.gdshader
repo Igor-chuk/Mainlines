@@ -40,7 +40,6 @@ void fragment(){
         col*=skin_gain;
         ROUGHNESS=.58;
         SPECULAR=.28;
-        SSS_STRENGTH=.075;
         BACKLIGHT=col*vec3(.13,.072,.052);
     }else if(hair){
         ROUGHNESS=.65;

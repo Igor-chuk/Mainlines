@@ -1,0 +1,44 @@
+{
+  "license": "CC0",
+  "asset": "Plastic018A",
+  "provider": "ambientCG",
+  "source": "https://ambientcg.com/view?id=Plastic018A",
+  "download": "https://ambientcg.com/get?file=Plastic018A_1K-JPG.zip",
+  "source_archive_sha256": "fa0243913f9a56a052cec877db87a67a3c1e0a9bcfbe0fdd7611d639ba53f142",
+  "source_technique": "provider labelled procedural",
+  "all_source_maps": {
+    "Color": {
+      "source_file": "Plastic018A_1K-JPG_Color.jpg",
+      "source_sha256": "80f4fdfbacc99c1e7d8f125e8bc1732405ef3b28990b0380a55adf4940ee39e2"
+    },
+    "NormalGL": {
+      "source_file": "Plastic018A_1K-JPG_NormalGL.jpg",
+      "source_sha256": "258cfcdf8cf0eb7ac48a35ae450f7ef023e412448e0d3e1fc284d5e343416a95"
+    },
+    "Roughness": {
+      "source_file": "Plastic018A_1K-JPG_Roughness.jpg",
+      "source_sha256": "4475ccdaef59a394fc0ae6646463d410f706da93c52bf75a3eb4f6cf5f3da5d4"
+    }
+  },
+  "linear_color_mean": [
+    0.20936724610898244,
+    0.20936724610898244,
+    0.20936481848612387
+  ],
+  "tangent_orientation": "OpenGL",
+  "conversion": "512 albedo WebP84, renormalized lossless NormalGL, packed ARM with AO=1 and metallic=0 because source only supplies roughness",
+  "outputs": {
+    "plastic9_albedo.webp": {
+      "bytes": 1954,
+      "sha256": "01615e5c2d9d4340e100b5ee33bbbd139ba51de2dc1942d8cbd1ba24a6018fe1"
+    },
+    "plastic9_arm.webp": {
+      "bytes": 105848,
+      "sha256": "5bd64fd7a9b397178cf917200899b9dd8711341e93e6f0644c483dbc8e3c7d8e"
+    },
+    "plastic9_normal.webp": {
+      "bytes": 130122,
+      "sha256": "cfece48f601b9c82b04d0944810e5589618b1f8fb1fcb65e8ba3142a4206d965"
+    }
+  }
+}

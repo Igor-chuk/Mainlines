@@ -78,6 +78,14 @@ func boot():
 	mat.vertex_color_is_srgb=true
 	mat.roughness=.91
 	voxel.material=preload("res://material_slice.gd").material(8) if preload("res://material_slice.gd").cinematic() else mat
+	if preload("res://material_slice.gd").refinement9():
+		# Decode/bind actual streamed terrain textures at startup, before
+		# the async worker and before gameplay begins. Previously the first
+		# large land publication also performed nine map decodes/binds on
+		# the main thread, violating the short publication budget.
+		for mode in [0,1,2,18,20]:preload("res://material_slice.gd").material(mode)
+		if map_id==17:Station.canopy_lamp9()
+
 	# Warm every shared procedural model before starting a live trip. Streaming
 	# never tessellates a roof or a tree in the draw loop.
 	for region in 4:
@@ -317,13 +325,13 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
 		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("canopy_")
-		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		var side:=12. if k.begins_with("nature_turf9_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
 		for i in range(0,buf.size(),16):
 			var q:=Vector2(buf[i+3],buf[i+11]);lo=lo.min(q);hi=hi.max(q)
-		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense" and not k.begins_with("stone_coarse_") and not k.begins_with("canopy_"):
+		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense" and not k.begins_with("stone_coarse_") and not k.begins_with("canopy_") and not k.begins_with("nature_turf9_"):
 			result[k]=buf;continue
 		for i in range(0,buf.size(),16):
 			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
@@ -1001,6 +1009,21 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if mesh.has_meta("mainlines_shop_glass9"):
+		# Same actual architectural aperture triangles in two mutually
+		# exclusive distance LODs. Near is truly transmissive with its
+		# modeled room, far is an opaque reflective performance proxy.
+		# Neither pane creates an opaque shadow that would black out shops.
+		var pair:Dictionary=mesh.get_meta("mainlines_shop_glass9")
+		for near in [true,false]:
+			var glass_mm:=MultiMesh.new();glass_mm.transform_format=MultiMesh.TRANSFORM_3D;glass_mm.use_colors=true
+			glass_mm.mesh=pair.near if near else pair.far;glass_mm.instance_count=buf.size()/16;glass_mm.buffer=buf
+			var pane:=MultiMeshInstance3D.new();pane.name=key+("_shopglass_near" if near else "_shopglass_far");pane.multimesh=glass_mm
+			pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pane.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			if near:pane.visibility_range_end=63.
+			else:pane.visibility_range_begin=63.
+			parent.add_child(pane);installing.instance_total+=glass_mm.instance_count
 	if model_key=="platform9_lamp":
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# One modest actual local illumination source per pair of the
@@ -1069,7 +1092,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end=57.;n.visibility_range_end_margin=0.;n.lod_bias=.67
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("nature_"):
-		n.visibility_range_end=25. if model_key.contains("turf9") else 62. if model_key.contains("sward") else 48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
+		n.visibility_range_end=19. if model_key.contains("turf9") else 62. if model_key.contains("sward") else 48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
 		n.visibility_range_end_margin=0.
 		n.lod_bias=.90 if model_key.contains("turf9") else .58 if model_key.contains("sward") else .48 if model_key.contains("meadow") else .62
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if not model_key.contains("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON

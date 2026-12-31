@@ -1055,6 +1055,32 @@ func civic9_cover(groups:Dictionary,field:PackedFloat32Array,p:Vector3,rot:Basis
 			count+=1
 			if count>=180:break
 		if count>=180:break
+	# Low, continuous living edge along the *actual* public promenade,
+	# with narrow physical turf strips instead of a clipped naked margin.
+	# The inner projected edge stays outside the existing 1.86m paving.
+	var main_path:PackedVector3Array=[]
+	var near:=INF
+	for row in paths:
+		if not row.kind in ["urban8_green","vertical_courtyard"]:continue
+		var pts:PackedVector3Array=row.points
+		if pts.size()<6:continue
+		var dd:=Vector2(pts[pts.size()/2].x-p.x,pts[pts.size()/2].z-p.z).length_squared()
+		if dd<near:near=dd;main_path=pts
+	if near<24.:
+		for j in range(2,main_path.size()-2,2):
+			var origin:Vector3=main_path[j]
+			var tangent:Vector3=main_path[j+1]-main_path[j-1];tangent.y=0.;tangent=tangent.normalized()
+			var cross:=Vector3(-tangent.z,0,tangent.x)
+			for sg in [-1.,1.]:
+				var q:Vector3=origin+cross*sg*(1.46+.085*sin(j*1.1+seed))
+				var local:Vector3=rot.inverse()*(q-p)
+				if not civic9_open(q,Vector2(local.x,local.z),exclude,path_cells,occupied,refs,.09):continue
+				q.y=ground_at(q)+.004;var heading:float=-atan2(tangent.z,tangent.x);var size:=Vector3(.88,.62,.32)
+				var n:=Vector3(ground_at(q-Vector3.RIGHT*.40)-ground_at(q+Vector3.RIGHT*.40),.80,ground_at(q-Vector3.BACK*.40)-ground_at(q+Vector3.BACK*.40)).normalized()
+				var basis:= (Basis(Quaternion(Vector3.UP,n))*Basis(Vector3.UP,heading)).scaled_local(size)
+				var turf_key:="nature_turf9_0__urban9turf";var shade:=.83+.06*sin(j*2.39+seed)
+				if not groups.has(turf_key):groups[turf_key]=PackedFloat32Array()
+				groups[turf_key].append_array(PackedFloat32Array([basis.x.x,basis.y.x,basis.z.x,q.x,basis.x.y,basis.y.y,basis.z.y,q.y,basis.x.z,basis.y.z,basis.z.z,q.z,shade,shade*.99,shade*.92,1.]))
 	# Small organic substrate islands in open turf. Edge material matches
 	# its underlying canonical terrain colour; the central damp earth uses
 	# a different actual grass/forest/soil PBR weight through vertex colour.

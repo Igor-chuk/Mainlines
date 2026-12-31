@@ -92,7 +92,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 					lamp.light_color=Color("#eef2e7");lamp.light_energy=.38 if preload("res://material_slice.gd").cinematic() else .78;lamp.omni_range=4.8 if preload("res://material_slice.gd").cinematic() else 5.1;lamp.omni_attenuation=1.15;lamp.shadow_enabled=false;shell.add_child(lamp)
 				if j in [0,n-1]:
 					var lamp:=OmniLight3D.new();lamp.name="SliceCabLamp";lamp.position=Vector3(0,3.97,-len*.5+4.0)
-					lamp.light_energy=.27 if preload("res://material_slice.gd").cinematic() else .45;lamp.omni_range=3.0;lamp.light_color=Color("#eaf1ea");lamp.shadow_enabled=false;shell.add_child(lamp)
+					lamp.light_energy=.46 if preload("res://material_slice.gd").refinement9() else .27 if preload("res://material_slice.gd").cinematic() else .45;lamp.omni_range=3.25 if preload("res://material_slice.gd").refinement9() else 3.0;lamp.light_color=Color("#f0eee2") if preload("res://material_slice.gd").refinement9() else Color("#eaf1ea");lamp.shadow_enabled=false;shell.add_child(lamp)
 		if (kind!=1 and (j==0 or j==n-1)) or (kind==1 and j<2):
 			if kind==2 and preload("res://material_slice.gd").cinematic():preload("res://cab_visuals.gd").attach(shell,-len*.5+.20)
 			var readout:=node_mesh(shell,Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
