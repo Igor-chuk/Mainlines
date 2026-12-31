@@ -24,7 +24,8 @@ for name in ['game','native','docs','tools','tests','examples']:
   if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt']:
    entries[f.relative_to(root).as_posix()]=f
 if args.evidence:
- for f in args.evidence.glob('*.png'):entries['review/'+f.name]=f
+ for f in args.evidence.iterdir():
+  if f.suffix.lower() in [".png",".jpg",".jpeg"]:entries['review/'+f.name]=f
 if not args.reuse_runtime:entries['runtime/freecager-editor']=engine
 for name in ['AUTHORS.md','COPYRIGHT.txt','LICENSE.txt','README.txt','SHA256SUMS.txt']:
  f=engine.parent/name

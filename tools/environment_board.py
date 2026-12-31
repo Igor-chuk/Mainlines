@@ -10,7 +10,7 @@ import json,ctypes,subprocess,tempfile,sys
 src,out=map(Path,sys.argv[1:]);data=json.loads((src/'frames.json').read_text());out.mkdir(exist_ok=True,parents=True)
 tmp=tempfile.TemporaryDirectory()
 so=Path(tmp.name)/'r.so'
-subprocess.run(['c++','-std=c++17','-O2','-fPIC','-shared',str(Path(__file__).with_name('project_review.cpp')),'-o',str(so)],check=True)
+subprocess.run(['c++','-std=c++17','-O2','-fPIC','-shared',str(Path(__file__).with_name('environment_project.cpp')),'-o',str(so)],check=True)
 lib=ctypes.CDLL(str(so));ptr=ctypes.c_void_p
 lib.project.argtypes=[ptr,ctypes.c_int,ctypes.c_int,ctypes.c_int,ptr];lib.project.restype=None
 W,H=920,518;cache={}

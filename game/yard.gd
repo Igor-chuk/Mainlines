@@ -17,6 +17,7 @@ var mesh_cache:Dictionary={}
 var timings:PackedFloat32Array=[]
 var stage_instances:Dictionary={}
 var current_groups:Dictionary={}
+var route_road:=PackedFloat32Array()
 
 var N:=32
 const RADIUS=5
@@ -184,9 +185,16 @@ func _worker():
 
 		var ok:bool=d.get("id",-1)==id
 		current_groups={}
+		route_road=PackedFloat32Array()
 		land.vertex_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
+		var room:=Land.mesh_arrays(route_road)
+		if not room.is_empty():
+			if scenery.roads.is_empty():scenery.roads=room
+			else:
+				for idx in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR]:
+					scenery.roads[idx].append_array(room[idx])
 		for key in current_groups:
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
@@ -271,7 +279,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 	# Fictional wayside roads connect rural outskirts with the urban street
 	# grid; hard grade transitions use the same land function as the earth.
-	var road_count:=ceili(u/8.)
+	var road_count:=ceili(u/3.5)
 	for j in road_count:
 		var s:=s0+u*j/road_count;var e:=s0+u*(j+1)/road_count
 		var m:=.5*(s+e);var cp:=Rail.point(m)
@@ -290,17 +298,32 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				p.y=maxf(p.y,river.water+1.68);q.y=maxf(q.y,river.water+1.68)
 				for sg in [-1,1]:
 					stripe(a,p+Vector3.UP*.66+Rail.basis_at(m).x*sg*3.1,q+Vector3.UP*.66+Rail.basis_at(m).x*sg*3.1,.10,.10,Color("#697675"))
-			stripe(a,p,q,6.35,.105,Color("#75746b"))
-			if j%2==0:
-				var p0:=p.lerp(q,.25)+Vector3.UP*.062;var p1:=p.lerp(q,.7)+Vector3.UP*.062
-				stripe(a,p0,p1,.105,.012,Color("#d5cba7"))
-			for dx in [-3.35,3.35]:
-				var p0:Vector3=p+Rail.basis_at(s).x*dx;var p1:Vector3=q+Rail.basis_at(e).x*dx
-				stripe(a,p0,p1,.40,.095,Color("#999683"))
-			if j%5==1 and sin(m*.015)>0.:
+			var left:=Rail.basis_at(s).x;var right:=Rail.basis_at(e).x
+			var bridge_road:bool=not river.is_empty() and river.edge<8. and river.kind=="river"
+			if bridge_road:
+				stripe(a,p,q,6.35,.36,Color("#75746b"))
+				if j%4==0:
+					var centre:=p.lerp(q,.5);var hh:=maxf(.6,centre.y-river.water+1.2)
+					box(a,centre-Vector3.UP*(hh*.5+.15),Vector3(4.4,hh,1.08),Rail.yaw(m),Color("#929589"))
+			else:
+				# Mesh road ribbon with small cells following actual terrain.
+				# An 8m rigid slab cut through the hill; this mesh can't
+				# inherit a separate, mismatched ground-height profile.
+				var a0:=Rail.pos(s,x,0.);var a1:=Rail.pos(e,x2,0.)
+				for strip in [[-3.68,-3.15,Color("#999683")],[-3.15,-1.58,Color("#75746b")],[-1.58,0.,Color("#75746b")],[0.,1.58,Color("#75746b")],[1.58,3.15,Color("#75746b")],[3.15,3.68,Color("#999683")]]:
+					var aa:Vector3=a0+left*float(strip[0]);var bb:Vector3=a0+left*float(strip[1]);var cc:Vector3=a1+right*float(strip[0]);var dd:Vector3=a1+right*float(strip[1])
+					aa.y=land.ground_at(aa)+.23;bb.y=land.ground_at(bb)+.23;cc.y=land.ground_at(cc)+.23;dd.y=land.ground_at(dd)+.23
+					Land.tri(route_road,aa,bb,cc,strip[2],strip[2],strip[2]);Land.tri(route_road,bb,dd,cc,strip[2],strip[2],strip[2])
+				p=a0;p.y=land.ground_at(a0)+.26;q=a1;q.y=land.ground_at(a1)+.26
+			if j%4==0:
+				var p0:=p.lerp(q,.05)+Vector3.UP*(.20 if bridge_road else .005)
+				var p1:=p.lerp(q,.95)+Vector3.UP*(.20 if bridge_road else .005)
+				stripe(a,p0,p1,.105,.018,Color("#d5cba7"))
+
+			if j%11==1 and sin(m*.015)>0.:
 				var at:=p.lerp(q,.5)+Rail.basis_at(m).x*1.6
 				Land.inst(current_groups,"car_%d"%posmod(id+j,4),at+Vector3.UP*.061,Vector3.ONE,-Rail.yaw(m))
-			if j%3==0:
+			if j%7==0:
 				var pos:Vector3=p+Rail.basis_at(s).x*sign_*4.1
 				box(a,pos+Vector3.UP*.34,Vector3(.095,.68,.095),Rail.yaw(s),Color("#c1bba8"))
 	# Platform, building, train motion and sector subdivisions use the same metre coordinate.

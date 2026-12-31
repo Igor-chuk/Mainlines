@@ -241,24 +241,24 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var c0:=base+Vector3(line,0,0) if axis==0 else base+Vector3(0,0,line)
 				var dir:=Vector3.BACK if axis==0 else Vector3.RIGHT
 				var across:=Vector3.RIGHT if axis==0 else Vector3.BACK
-				for e in 16:
-					var p:=c0+dir*(e*8.);var q:=p+dir*8.
+				for e in 32:
+					var p:=c0+dir*(e*4.);var q:=p+dir*4.
 					var p0:=nearest(p,refs);var q0:=nearest(q,refs)
 					if minf(p0[0],q0[0])<21. or not river_hit(p).is_empty() or not river_hit(q).is_empty():continue
-					var crossroad:=e%8==0 or e%8==7
-					for strip in [[-4.9,-3.15,Color("#b2ad9e")],[-3.15,3.15,Color("#6a6b67")],[3.15,4.9,Color("#b2ad9e")]]:
-						var a:=point(p.x+across.x*strip[0],p.z+across.z*strip[0],refs)+Vector3.UP*.075
-						var b:=point(p.x+across.x*strip[1],p.z+across.z*strip[1],refs)+Vector3.UP*.075
-						var d:=point(q.x+across.x*strip[0],q.z+across.z*strip[0],refs)+Vector3.UP*.075
-						var f:=point(q.x+across.x*strip[1],q.z+across.z*strip[1],refs)+Vector3.UP*.075
+					var crossroad:=e%16<=1 or e%16>=14
+					for strip in [[-4.9,-3.15,Color("#6a6b67") if crossroad else Color("#b2ad9e")],[-3.15,-1.6,Color("#6a6b67")],[-1.6,0.,Color("#6a6b67")],[0.,1.6,Color("#6a6b67")],[1.6,3.15,Color("#6a6b67")],[3.15,4.9,Color("#6a6b67") if crossroad else Color("#b2ad9e")]]:
+						var a:=point(p.x+across.x*strip[0],p.z+across.z*strip[0],refs)+Vector3.UP*.23
+						var b:=point(p.x+across.x*strip[1],p.z+across.z*strip[1],refs)+Vector3.UP*.23
+						var d:=point(q.x+across.x*strip[0],q.z+across.z*strip[0],refs)+Vector3.UP*.23
+						var f:=point(q.x+across.x*strip[1],q.z+across.z*strip[1],refs)+Vector3.UP*.23
 						tri(roads,a,b,d,strip[2],strip[2],strip[2]);tri(roads,b,f,d,strip[2],strip[2],strip[2])
-					if e%2==0 and not crossroad:
-						var a:=point(p.x,p.z,refs)+Vector3.UP*.100
-						var b:=point(p.x+dir.x*3.,p.z+dir.z*3.,refs)+Vector3.UP*.100
+					if e%4==0 and not crossroad:
+						var a:=point(p.x,p.z,refs)+Vector3.UP*.255
+						var b:=point(p.x+dir.x*3.,p.z+dir.z*3.,refs)+Vector3.UP*.255
 						var col:=Color("#d8d1b3");var d:=across*.065
 						tri(roads,a-d,a+d,b-d,col,col,col);tri(roads,a+d,b+d,b-d,col,col,col)
-					if e%7==3 and line>1. and rng.randf()<.65:
-						var pcar:=p+dir*3.+across*(1.55 if axis else -1.55);pcar.y=hill(pcar,nearest(pcar,refs))+.10
+					if e%11==3 and line>1. and rng.randf()<.65:
+						var pcar:=p+dir*3.+across*(1.55 if axis else -1.55);pcar.y=ground_at(pcar)+.255
 						inst(groups,"car_%d"%rng.randi_range(0,3),pcar,Vector3.ONE,PI*.5 if axis else 0.)
 		for ix in [17.,43.,81.,105.]:
 			for iz in [18.,44.,82.,108.]:
