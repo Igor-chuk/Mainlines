@@ -1384,6 +1384,37 @@ func corridor11_houses(groups:Dictionary,roads:PackedFloat32Array,field:PackedFl
 			var rot:=Basis(Vector3.UP,angle);var cross:=rot*Vector3.RIGHT
 			var entry_path:PackedVector3Array=paths[-1].points
 			var entry_length:=entry_path[0].distance_to(entry_path[-1])
+			# Narrow foundation-front gardens fit *inside* the specifically
+			# reserved house apron, even on a short sidewalk link. Avoid the
+			# central door and actual stairs. Larger free courtyard below is
+			# additional, never required to leave these facades stranded.
+			for lr in [-1.,1.]:
+				var center:Vector3=p+cross*lr*3.90+forward*(d*.5+.66)
+				var a0:=center-cross*2.15-forward*.31
+				var a1:=center+cross*2.15-forward*.31
+				var a2:=center-cross*2.15+forward*.31
+				var a3:=center+cross*2.15+forward*.31
+				# Actual dark soil strip on the canonical terrain and a closed
+				# raised concrete edge on both sides, no overlapping central path.
+				var root:=center;root.y=ground_at(root)+.06
+				var co:=Color("#6f604d")
+				var arr:=[a0,a1,a3,a2]
+				for k in 4:
+					var v0:Vector3=arr[k];var v1:Vector3=arr[(k+1)%4]
+					v0.y=ground_at(v0)+.063;v1.y=ground_at(v1)+.063
+					tri(field,root,v0,v1,co.darkened(.07),co,co)
+					var w0:=v0;var w1:=v1;w0.y+=.038;w1.y+=.038
+					var h0:=v0;var h1:=v1;h0.y=ground_at(h0)-.018;h1.y=ground_at(h1)-.018
+					paved_quad(roads,w0,w1,h0,h1,Color("#9a9d92"))
+				for k in 5:
+					var q:Vector3=center+cross*(-1.75+k*.86)+forward*.04*sin(k*2.4+v)
+					q.y=ground_at(q)+.063
+					inst(groups,"nature_fern_%s__urban9bed"%("a" if k%2 else "b"),q,Vector3(.32,.65,.36),k*2.399+v)
+				var railp:Vector3=center+forward*.40
+				for k in [-1.,1.]:
+					var rr:Vector3=railp+cross*k*.99
+					rr.y=ground_at(rr)
+					inst(groups,"corridor11_garden_railing",rr,Vector3(.70,1.0,1.0),angle)
 			for sx in [-1.,1.]:
 				var q:Vector3=entry+forward*1.10+cross*sx*2.35
 				var benchdim:=Vector2(1.50,2.85) if rotate else Vector2(2.85,1.50)
