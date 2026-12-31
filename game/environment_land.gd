@@ -1,5 +1,6 @@
 extends RefCounted
 const Rail=preload("res://rail.gd")
+const Moscow=preload("res://moscow_places.gd")
 const City=preload("res://environment_city.gd")
 const SIZE:=128.
 const GRID:=16
@@ -25,28 +26,28 @@ func setup():
 	map_id=Rail.q(231);count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
-		if map_id==1:t=9
+		if map_id==1 and t<0:t=9
 		elif map_id==0:t=17
 		var root:=Rail.point(s-74.);var b:=Rail.basis_at(s-74.)
 		for x in [-4.1,12.1]:trenches.append({"root":root+b.x*x,"x":b.x,"z":b.z})
 		towns.append({"mark":s,"node":t,"centre":Rail.point(s-20.),"basis":Rail.basis_at(s-20.),"region":0 if t in [0,1,2] else 1 if t in [3,4,5] else 2 if t in [6,7,8] else 3})
 	for st in towns:
 		var city:int=st.node
-		if not city in [1,8,10,14,15,16]:continue
+		if not city in [1,8,10,14,15,16,21]:continue
 		var seen:=false
 		for e in coasts:
 			if e.node==city:seen=true
 		if seen:continue
 		var at:float=st.mark-102.
-		var p:=Rail.pos(at,-305.,0.);var b:=Rail.basis_at(at)
-		coasts.append({"p":p,"x":b.x,"z":b.z,"node":city,"water":Rail.point(at).y-1.82,"r":191. if city in [1,8] else 160. if city in [10,15] else 222.,"l":410. if city in [10,14,15,16] else 320.})
+		var p:=Rail.pos(at,-455. if city==21 else -305.,0.);var b:=Rail.basis_at(at)
+		coasts.append({"p":p,"x":b.x,"z":b.z,"node":city,"water":Rail.point(at).y-1.82,"r":87. if city==21 else 191. if city in [1,8] else 160. if city in [10,15] else 222.,"l":270. if city==21 else 410. if city in [10,14,15,16] else 320.})
 	# A wider highland valley grade must use all nearby track samples on
 	# BOTH sides of every tile boundary. The original 230m padding was
 	# sufficient for the old 145m grade, but not a 225m valley + 64m
 	# half tile. Extend sample overlap only for maps with steep regions.
 	var ref_span:=230.
 	for st in towns:
-		if st.node in [12,14,15,16]:ref_span=320.;break
+		if st.node in [12,14,15,16,21,31]:ref_span=320.;break
 	var crossings:Array=[]
 	for i in count:
 		var pts:Array=[]
@@ -91,11 +92,15 @@ func setup():
 	for st in towns:
 		var city:int=st.node
 		if city==17 and map_id==0:continue
-		for variant in (2 if city in [0,4,9,10,12,13,14,16] else 1):
+		for variant in (2 if city in [0,4,9,10,12,13,14,16,21] else 1):
 			var radius:=36. if city in [1,2,4,6,7,8,14,15,16] else 22.
 			if variant==1 and city in [0,9,10,12,13]:radius=63.
+			if city==9 or city>=18:radius=Moscow.lot_radius(city,variant)
 			var picked:=false
-			for dx in ([-92.,-126.,-61.,85.,132.,-180.] if variant==0 else [-235.,-188.,235.,184.,-315.]):
+			if city==9 or city>=18:
+				for existing in landmarks:
+					if existing.node==city and existing.variant==variant:picked=true;break
+			for dx in ([-92.,-126.,-61.,85.,132.,-180.,-218.,218.,-266.,266.] if variant==0 else [-235.,-188.,235.,184.,-315.,315.]):
 				if picked:break
 				for z in ([38.,-46.,76.,-85.,0.] if variant==0 else [-150.,138.,-80.,105.,9.]):
 					var pos:Vector3=st.centre+st.basis.x*dx+st.basis.z*z
@@ -115,7 +120,7 @@ func setup():
 		var p:Vector3=item.p
 		item.height=hill(p,nearest(p,tile_plan[item.tile].refs))
 func urban_radius(node:int)->float:
-	return 335. if node in [0,4,7,9,12,13,16] else 300. if node in [1,2,6,8,14] else 245.
+	return 535. if node>=18 and node not in [18,25,26,34,35,42,43,44,47] else 335. if node in [0,4,7,9,12,13,16] else 300. if node in [1,2,6,8,14] else 245.
 func forest_mask(p:Vector3,node:int)->float:
 	# Bounded, coherent patches; the same distribution determines canopy
 	# coverage, ground color and clearings instead of disconnected trees.
@@ -126,7 +131,7 @@ func forest_mask(p:Vector3,node:int)->float:
 	return clampf(.43+.22*a+.19*b+.09*c+offset*.42,0.,1.)
 func street_half(p:Vector3)->float:
 	var to:=town_at(p)
-	return 7.15 if to[1]==4 else 5.35 if to[1] in [0,7,9,10,12,13,15] else 3.1 if to[1] in [1,2,6,14] else 4.1
+	return 7.15 if to[1]==4 or (to[1]>=18 and to[1] not in [18,25,26,34,35,42,43,44,47]) else 5.35 if to[1] in [0,7,9,10,12,13,15] else 3.1 if to[1] in [1,2,6,14] else 4.1
 func reserved(p:Vector3,margin:float=0.)->bool:
 	for m in landmarks:
 		if Vector2(p.x-m.p.x,p.z-m.p.z).length()<m.radius+margin:return true
@@ -589,7 +594,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.38,1.1),rng.randf()*TAU)
 	# Civic waterfront: masonry retaining edge, narrow walkway at the
 	# dry bank. Data use the same synthetic river/shore function as terrain.
-	if urban and to[1] in [1,8,10,14,15,16]:
+	if urban and to[1] in [1,8,10,14,15,16,21]:
 		for z in range(0,128,4):
 			for x in range(0,128,4):
 				var cp:=base+Vector3(x+2.,0,z+2.);var rr:=river_hit(cp)
@@ -609,7 +614,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	for coast in coasts:
 		var ctr:Vector3=coast.p
 		var ck:=Vector2i(floori(ctr.x/SIZE),floori(ctr.z/SIZE))
-		if ck==key and coast.node in [1,8,14,16]:
+		if ck==key and coast.node in [1,8,14,16,21]:
 			for j in 4:
 				var pp:Vector3=ctr+coast.z*(float(j)-1.5)*38.+coast.x*(17.+sin(j*3.3)*48.)
 				var wet_point:=river_hit(pp)
@@ -646,7 +651,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		var p:Vector3=item.p;p.y=ground_at(p)
 		inst(groups,"landmark_%d_%d"%[item.node,item.variant],p,Vector3.ONE,item.rot)
 		var rad:float=item.radius
-		var grid:=ceili(rad/3.)
+		var grid:=0 if item.node==9 or item.node>=18 else ceili(rad/3.)
 		for x in range(-grid,grid):
 			for z in range(-grid,grid):
 				var cp:=p+Vector3((x+.5)*3.,0.,(z+.5)*3.)

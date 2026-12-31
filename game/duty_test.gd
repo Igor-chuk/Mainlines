@@ -50,7 +50,7 @@ func dispatch(scene):
 		ck(ok,"host accepts independent guest input")
 		if live:a._set_weather(2);ck(Rail.q(22)==2 and Rail.q(273)==3,"host changes weather without clearing live surface")
 		ck(Rail.q(21)==0 and Rail.q(224)==1 and Rail.q(106,2)==1,"host / guest / third AI distinct")
-		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"guest and AI moved in host world")
+		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>(10000 if Rail.q(249) else 500),35000),"guest and AI moved in host world")
 		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2)
 		ck(await check_until(func():return a.link.trusted==0,25000),"guest left")
 		ck(Rail.q(106,1)==1 and Rail.q(21)==0,"AI takes back guest train")
@@ -64,17 +64,18 @@ func dispatch(scene):
 		ck(await check_until(func():return a.started and not a.link.client_first,12000),"first host world")
 		a.link.request_seat(0);await wait_frames(25);ck(a.role=="passenger","cannot claim host's cab")
 		a.link.request_seat(1)
-		ck(await check_until(func():return a.role=="driver" and a.current==1,7000),"guest takes 2TE25KM")
+		ck(await check_until(func():return a.role=="driver" and a.current==1,7000),"guest takes independent cab")
+		if Rail.q(107,1)==2 and Rail.q(105,1):a.link.send_control(5,0)
 		for _i in 7:a.link.send_control(4,0)
 		a.link.send_control(3,8)
-		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"receive moving guest + AI")
+		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>(10000 if Rail.q(249) else 500),35000),"receive moving guest + AI")
 		ck(a.link.received>=10 and Rail.net_active,"interpolated authoritative snapshots")
 		var guest_stock=a.fleet[1];var ai_stock=a.fleet[2]
 		guest_stock.update(1.);ai_stock.update(1.)
 		ck(guest_stock.last_motion>0. and ai_stock.last_motion>0. and guest_stock.last_motion<=Rail.q(114,1)*.001+.001,"guest and AI wheelsets on authoritative interpolated odometers")
 		var desk_ok:=false
 		for c in guest_stock.controls:
-			if c.key=="te_power":desk_ok=absf(c.node.quaternion.dot(Quaternion(Vector3.RIGHT,-.53)))>.99999
+			if c.key in ["te_power","iv_power"]:desk_ok=absf(c.node.quaternion.dot(Quaternion(Vector3.RIGHT,-.53)))>.99999
 		ck(desk_ok and guest_stock.last_speed==roundi(Rail.q(102,1)*.0036),"guest locomotive desk follows host notch and real speed")
 		if a.args.has("--room-live-conditions"):
 			ck(await check_until(func():return Rail.q(22)==2 and Rail.q(273)==3 and Rail.q(257)>10,6000),"client receives evolving authoritative snow, not a local toggle")

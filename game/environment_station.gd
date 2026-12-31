@@ -28,6 +28,7 @@ static func walkway(n:float,x:float,mid:float,reference:float=1.47)->float:
 static func family(node:int,local_id:int,map_id:int)->int:
 	if map_id==0:return local_id%3
 	if map_id==1:return [6,0,6][local_id%3]
+	if map_id>=17:return 6 if node in [21,24,29,31,37,40,45,46] else 3 if node in [22,23,30,32] else 3 if node%2==0 else 0
 	if node==9:return 6
 	if node==14:return 7
 	if node==16:return 8

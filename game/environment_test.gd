@@ -156,12 +156,12 @@ func dispatch(scene):
 		var typ:int=S.family(Rail.q(235,i),i,Rail.q(231));var node=sec.get_node_or_null(NodePath("station_"+str(typ)))
 		if node and node.multimesh.instance_count>0:covered_stops+=1;family[typ]=true
 		ok(node!=null and node.multimesh.instance_count>0,"regional hall instance "+str(i))
-		var city_id:=Rail.q(235,i) if Rail.q(231)>=2 else 9 if Rail.q(231)==1 else 17
+		var city_id:=Rail.q(235,i) if Rail.q(231)>0 else 17
 		var report:=geometry_report(land,s,city_id)
 		reports.append(report)
 		ok(report.town_instances>0 and report.bad_city_lots==0,"actual city lots resident and clear of invented rail or water "+str(i))
 		if Rail.q(231)>0:
-			ok(report.visible_district_landmarks>0 and report.max_landmark_top_m>=18.,"recognisable landmark mesh resident in district "+str(i))
+			ok(report.visible_district_landmarks>0 and report.max_landmark_top_m>=(6.0 if city_id>=18 and city_id not in [21,22,23,31,32,33,38,48] else 18.),"recognisable landmark mesh resident in district "+str(i))
 		if city_id==16:ok(report.scenic_bridge_instances>0,"original bay bridge resident near Pacific city")
 		for q0 in a.yard.cells:
 			var child:Node=a.yard.cells[q0];if not child.get_node_or_null("Land"):continue

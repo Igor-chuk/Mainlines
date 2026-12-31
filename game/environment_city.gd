@@ -2,7 +2,9 @@ extends "res://environment_assets.gd"
 # Civilian artistic city motifs. All meshes original and metric, shared across
 # the fictional compressed map. No real addresses, alignment or plans used.
 # Variant is architectural type, not a random scaling of one generic box.
+const Moscow=preload("res://moscow_places.gd")
 static func style(node:int)->int:
+	if node>=18:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
 	if node==1:return 0 # Hanseatic
 	if node in [2,3,5,6,8,17]:return 1 # continuous historical plaster frontage
 	if node in [4,11]:return 2 # large masonry civic rhythms
@@ -187,6 +189,7 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 		for j in b0.vertices.size():
 			b.vertices.append(rot*b0.vertices[j]+offset);b.normals.append(rot*b0.normals[j]);b.colors.append(b0.colors[j])
 static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
+	if node==9 or node>=18:return Moscow.residential(node,variant,low,envelope(node,variant))
 	var key:="town_%d_%d_%d"%[node if node in [3,5,17] else 40+style(node),variant,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var form:=style(node);var dim:=envelope(node,variant);var w:=dim.x;var l:=dim.y
@@ -313,6 +316,7 @@ static func palace(b:Builder,p:Vector3,w:float,l:float,h:float,wall:Color,trim:C
 	b.block(Vector3(p.x,yy+.27,p.z-l*.5-1.2),Vector3(w*.59,.52,3.8),trim)
 	gable(b,p.x,yy+.54,p.z-l*.5-3.1,w*.59,-1,2,wall,trim)
 static func landmark(node:int,v:int,low:bool)->ArrayMesh:
+	if node==9 or node>=18:return Moscow.landmark(node,v,low)
 	var key:="landmark_%d_%d_%d"%[node,v,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var brick:=Color("#a05c45");var cream:=Color("#d6c6a5");var stone:=Color("#e1d4b8");var green:=Color("#557c70");var slate:=Color("#696b68")

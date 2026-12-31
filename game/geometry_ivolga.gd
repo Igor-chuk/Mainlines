@@ -18,9 +18,9 @@ static func curve(y:float,ys:Array,vs:Array)->float:
 		if y<=float(ys[k]):return lerpf(float(vs[k-1]),float(vs[k]),smoothstep(float(ys[k-1]),float(ys[k]),y))
 	return float(vs[-1])
 static func nose(a:float,t:float,y:float)->Vector3:
-	var ys:=[1.54,1.72,2.13,2.60,3.20,3.86,4.27,4.50,4.57]
-	var w:=curve(y,ys,[1.34,1.58,1.70,1.74,1.74,1.72,1.51,1.03,.22])
-	var zz:=curve(y,ys,[.28,.13,.09,.49,1.13,1.84,2.45,3.05,3.58])
+	var ys:=[1.04,1.22,1.40,1.54,1.72,2.13,2.60,3.20,3.86,4.27,4.50,4.57]
+	var w:=curve(y,ys,[.99,1.35,1.56,1.65,1.70,1.73,1.74,1.74,1.72,1.51,1.03,.22])
+	var zz:=curve(y,ys,[.51,.27,.12,.10,.08,.09,.49,1.13,1.84,2.45,3.05,3.58])
 	return Vector3(t*w,y,a+zz+.36*pow(absf(t),2.)+.61*pow(absf(t),8.))
 static func nose_strip(b:Builder,a:float,y0:float,y1:float,l0:float,r0:float,l1:float,r1:float,c:Color,depth:float=0.):
 	for i in 28:
@@ -28,14 +28,16 @@ static func nose_strip(b:Builder,a:float,y0:float,y1:float,l0:float,r0:float,l1:
 		var p:=nose(a,lerpf(l0,r0,f0),y0)+Vector3.BACK*depth;var q:=nose(a,lerpf(l0,r0,f1),y0)+Vector3.BACK*depth
 		var u:=nose(a,lerpf(l1,r1,f1),y1)+Vector3.BACK*depth;var v:=nose(a,lerpf(l1,r1,f0),y1)+Vector3.BACK*depth
 		b.quad(p,q,u,v,c)
-static func front(b:Builder,g:Builder,a:float):
+static func front(b:Builder,g:Builder,ins:Builder,a:float):
 	# Serial 3.0: orange lower face, black raked mask, continuous silver surround, narrow vertical LED blades.
-	var levels:=[1.54,1.65,1.82,2.02,2.15,2.34,2.55,2.78,2.98,3.15,3.38,3.59,3.80,3.99,4.16,4.30,4.40,4.50,4.57]
-	var opening:=[0.,0.,0.,0.,0.,0.,0.,0.,.61,.71,.76,.80,.81,.79,.69,.52,.33,0.,0.]
-	var mask:=[0.,0.,0.,0.,.80,.84,.86,.88,.90,.91,.92,.93,.93,.90,.82,.67,.47,.19,0.]
+	var levels:=[1.04,1.22,1.40,1.54,1.65,1.82,2.02,2.15,2.34,2.55,2.78,2.98,3.15,3.38,3.59,3.80,3.99,4.16,4.30,4.40,4.50,4.57]
+	var opening:=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.61,.71,.76,.80,.81,.79,.69,.52,.33,0.,0.]
+	var mask:=[0.,0.,0.,0.,0.,0.,0.,.80,.84,.86,.88,.90,.91,.92,.93,.93,.90,.82,.67,.47,.19,0.]
 	for j in range(levels.size()-1):
 		var y0:float=levels[j];var y1:float=levels[j+1];var l:float=mask[j];var r:float=mask[j+1]
-		if y1<=2.15:nose_strip(b,a,y0,y1,-1,1,-1,1,IV_ORANGE)
+		if y1<=2.15:
+			nose_strip(b,a,y0,y1,-1,1,-1,1,IV_ORANGE)
+			if y0>1.5:nose_strip(ins,a,y0,y1,-.95,.95,-.95,.95,Color("#aeb4b6"),.08)
 		else:
 			for sg in [-1.,1.]:
 				var ll:float=sg*l;var rr:float=sg*r
@@ -44,15 +46,21 @@ static func front(b:Builder,g:Builder,a:float):
 					var inner_l:=maxf(0.,l-.022);var inner_r:=maxf(0.,r-.022)
 					nose_strip(b,a,y0,y1,minf(ll,sg*inner_l),maxf(ll,sg*inner_l),minf(rr,sg*inner_r),maxf(rr,sg*inner_r),Color("#dbe1e1"),-.008)
 					var ol:float=opening[j];var oh:float=opening[j+1]
+					nose_strip(ins,a,y0,y1,minf(sg*.96,sg*ol),maxf(sg*.96,sg*ol),minf(sg*.96,sg*oh),maxf(sg*.96,sg*oh),Color("#bbc1c0") if y0>3.9 else Color("#747d80"),.095)
 					nose_strip(b,a,y0,y1,minf(sg*inner_l,sg*ol),maxf(sg*inner_l,sg*ol),minf(sg*inner_r,sg*oh),maxf(sg*inner_r,sg*oh),IV_BLACK)
 			if opening[j]>0. or opening[j+1]>0.:nose_strip(g,a,y0,y1,-opening[j],opening[j],-opening[j+1],opening[j+1],IV_WINDOW,-.006)
 		# Side cheeks join the independent rectangular car body. White lower panels, red forehead sweep.
 		for sg in [-1.,1.]:
 			var p:=nose(a,sg,y0);var q:=nose(a,sg,y1)
-			var end0:=Vector3(sg*(IV_W if y0<IV_HIGH else lerpf(IV_W,.22,clampf((y0-IV_HIGH)/.44,0,1))),y0,a+4.05)
-			var end1:=Vector3(sg*(IV_W if y1<IV_HIGH else lerpf(IV_W,.22,clampf((y1-IV_HIGH)/.44,0,1))),y1,a+4.05)
+			var zz0:float=a+4.05 if y0>=IV_LOW else lerpf(a+1.5,a+4.05,clampf((y0-1.04)/.52,0,1))
+			var zz1:float=a+4.05 if y1>=IV_LOW else lerpf(a+1.5,a+4.05,clampf((y1-1.04)/.52,0,1))
+			var end0:=Vector3(sg*(IV_W if y0<IV_HIGH else lerpf(IV_W,.22,clampf((y0-IV_HIGH)/.44,0,1))),y0,zz0)
+			var end1:=Vector3(sg*(IV_W if y1<IV_HIGH else lerpf(IV_W,.22,clampf((y1-IV_HIGH)/.44,0,1))),y1,zz1)
 			var c:=IV_RED if y0>3.99 or y1<2.17 else IV_WHITE
 			b.quad(p,end0,end1,q,c)
+			if y0>1.5:
+				var shift:=Vector3(-sg*.067,0,.03)
+				ins.quad(p+shift,end0+shift,end1+shift,q+shift,Color("#c6cbcc"))
 	# LED lenses separate from black face, silver raised surround and wipers.
 	for sg in [-1.,1.]:
 		for i in 8:
@@ -72,15 +80,19 @@ static func front(b:Builder,g:Builder,a:float):
 		var p:=nose(a,-.30+k*.043,4.175)+Vector3.FORWARD*.029
 		b.block(p,Vector3(.021,.028,.021),Color("#b9d1da"))
 	# Belly closes underside, coupled aft body remains hollow.
-	b.quad(nose(a,-1.,1.54),nose(a,1.,1.54),Vector3(1.74,1.54,a+4.05),Vector3(-1.74,1.54,a+4.05),IV_BLUE)
-static func sidewall(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array):
+	b.quad(nose(a,-1.,1.04),nose(a,1.,1.04),Vector3(1.28,1.09,a+1.75),Vector3(-1.28,1.09,a+1.75),IV_BLUE)
+	beveled(b,Vector3(0,.96,a+1.15),Vector3(2.42,.23,1.04),.10,IV_BLACK)
+static func sidewall(b:Builder,g:Builder,ins:Builder,a:float,end:float,head:bool,doors:Array):
 	var start:=a+4.05 if head else a
+	var dummy:=Builder.new()
 	for sg in [-1,1]:
 		# Side bands and aperture geometry, not painted windows. Cabin side panel has an independent aperture.
 		var body_start:=start
 		if head:
 			window(b,g,sg,IV_W,start,start+2.18,2.47,3.96,2.74,3.75,IV_WHITE,1.54)
 			side_quad(b,sg,IV_W,start,start+2.18,IV_LOW,2.47,IV_WHITE);side_quad(b,sg,IV_W,start,start+2.18,3.96,IV_HIGH,IV_WHITE)
+			window(ins,dummy,sg,1.655,start,start+2.18,2.47,3.96,2.74,3.75,Color("#b9bec0"),1.54)
+			side_quad(ins,sg,1.655,start,start+2.18,1.76,2.47,Color("#b9bec0"));side_quad(ins,sg,1.655,start,start+2.18,3.96,IV_HIGH,Color("#b9bec0"))
 			body_start=start+2.18
 		var spans:Array=[body_start]
 		for d in doors:spans.append(d-.72);spans.append(d+.72)
@@ -96,6 +108,10 @@ static func sidewall(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array
 				window(b,g,sg,IV_W,lo,hi,2.64,3.88,2.77,3.77,IV_BLACK,w)
 				side_quad(b,sg,IV_W,lo,hi,3.88,4.015,IV_WHITE)
 				side_quad(b,sg,IV_W,lo,hi,4.015,IV_HIGH,IV_RED)
+				var lining:=Color("#ccd0d1")
+				side_quad(ins,sg,1.655,lo,hi,1.78,2.64,lining)
+				window(ins,dummy,sg,1.655,lo,hi,2.64,3.88,2.77,3.77,lining,w-.025)
+				side_quad(ins,sg,1.655,lo,hi,3.88,4.14,lining)
 		for z in doors:
 			side_quad(b,sg,IV_W,z-.72,z+.72,IV_LOW,1.75,IV_BLUE);side_quad(b,sg,IV_W,z-.72,z+.72,3.84,IV_HIGH,IV_RED)
 			for ds in [-1.,1.]:
@@ -130,8 +146,10 @@ static func leaf()->Dictionary:
 static func seat(b:Builder,x:float,z:float,dir:float):
 	# Molded yellow headrest, charcoal cushion and fabric back, separate armrest & underseat supports.
 	beveled(b,Vector3(x,2.25,z),Vector3(.45,.16,.52),.08,IV_SEAT)
-	beveled(b,Vector3(x,2.62,z+.27*dir),Vector3(.45,.70,.14),.07,Color("#2e3741"))
-	beveled(b,Vector3(x,2.98,z+.31*dir),Vector3(.43,.32,.16),.075,IV_YELLOW)
+	beveled(b,Vector3(x,2.48,z+.25*dir),Vector3(.46,.43,.15),.065,Color("#414b53"))
+	beveled(b,Vector3(x,2.70,z+.285*dir),Vector3(.43,.37,.14),.07,Color("#343e47"))
+	beveled(b,Vector3(x,2.98,z+.31*dir),Vector3(.45,.37,.19),.085,IV_YELLOW)
+	beveled(b,Vector3(x,2.87,z+.23*dir),Vector3(.29,.12,.04),.019,IV_YELLOW.darkened(.08))
 	for y in [2.4,2.58,2.74]:b.block(Vector3(x,y,z+.347*dir),Vector3(.30,.014,.013),Color("#68717a"))
 	for lr in [-1.,1.]:
 		b.cylinder(Vector3(x+lr*.20,2.22,z+.16*dir),Vector3(x+lr*.20,2.47,z+.19*dir),.023,STEEL,9)
@@ -143,6 +161,9 @@ static func interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array
 	for lr in [-1.,1.]:
 		b.block(Vector3(lr*.42,1.822,(start+end)*.5),Vector3(.042,.012,end-start),IV_YELLOW)
 		b.block(Vector3(lr*.81,4.02,(start+end)*.5),Vector3(.78,.10,end-start),Color("#cbd0cf"))
+		b.quad(Vector3(lr*1.65,3.91,start),Vector3(lr*1.20,4.09,start),Vector3(lr*1.20,4.09,end),Vector3(lr*1.65,3.91,end),Color("#cbd0cf"))
+		for k in range(ceili((end-start)/.34)):
+			b.block(Vector3(lr*1.10,3.98,start+.10+k*.34),Vector3(.26,.021,.045),Color("#999fa1"))
 		b.block(Vector3(lr*.55,3.951,(start+end)*.5),Vector3(.105,.025,end-start),Color("#f4f3df"))
 		b.cylinder(Vector3(lr*.90,3.65,start),Vector3(lr*.90,3.65,end-.16),.022,IV_YELLOW,10)
 		var pos:=start+.75
@@ -176,15 +197,36 @@ static func cab(b:Builder,g:Builder,a:float):
 	for i in range(-9,9):
 		var x:=i*.16;var nx:=(i+1)*.16;var z:=a+3.12+.19*x*x;var nz:=a+3.12+.19*nx*nx
 		b.quad(Vector3(x,2.82,z-.46),Vector3(nx,2.82,nz-.46),Vector3(nx,2.70,nz+.27),Vector3(x,2.70,z+.27),IV_BLACK)
-		b.quad(Vector3(x,2.70,z+.27),Vector3(nx,2.70,nz+.27),Vector3(nx,2.54,nz+.20),Vector3(x,2.54,z+.20),DARK)
-	for x in [-.89,-.30,.30,.87]:
+		b.quad(Vector3(x,2.70,z+.27),Vector3(nx,2.70,nz+.27),Vector3(nx,2.51,nz+.20),Vector3(x,2.51,z+.20),DARK)
+		b.quad(Vector3(x,2.82,z-.46),Vector3(nx,2.82,nz-.46),Vector3(nx,3.11,nz-.48),Vector3(x,3.11,z-.48),Color("#303c42"))
+		b.quad(Vector3(x,3.11,z-.48),Vector3(nx,3.11,nz-.48),Vector3(nx,3.11,nz-.22),Vector3(x,3.11,z-.22),IV_BLACK)
+		b.quad(Vector3(x,3.11,z-.22),Vector3(nx,3.11,nz-.22),Vector3(nx,2.82,nz-.04),Vector3(x,2.82,z-.04),IV_BLACK)
+	for x in [-.89,-.30,.30]:
 		var z:float=a+2.96+.19*x*x
 		beveled(b,Vector3(x,2.91,z),Vector3(.46,.30,.16),.023,IV_BLACK)
 		b.block(Vector3(x,2.91,z+.088),Vector3(.397,.235,.017),Color("#172d33"))
 		for k in 5:b.block(Vector3(x-.15+k*.072,2.79,z+.10),Vector3(.030,.013,.024),Color("#738686"))
 		if x!=.30:
-			for j in 3:b.block(Vector3(x,2.87+j*.052,z+.101),Vector3(.29-j*.031,.016,.018),Color("#608c79"))
-		else:saved["iv_speed_anchor"]=Vector3(x,2.92,z+.105)
+			# Abstract visual telemetry, not a reconstruction of actual rail safety systems.
+			for j in 4:
+				var yy:=2.851+j*.044
+				b.block(Vector3(x-.125,yy,z+.101),Vector3(.045,.018,.018),Color("#91a7a5"))
+				b.block(Vector3(x+.035,yy,z+.101),Vector3(.20,.022,.018),Color("#36534e"))
+				b.block(Vector3(x-.025+j*.012,yy,z+.116),Vector3(.08+j*.025,.011,.015),Color("#6e9b87"))
+		else:
+			saved["iv_speed_anchor"]=Vector3(x,2.92,z+.105)
+			for j in 16:
+				var a0:=PI*(.02+j*.96/16.);var a1:=PI*(.02+(j+1)*.96/16.)
+				b.cylinder(Vector3(x+.15*cos(a0),2.87+.10*sin(a0),z+.11),Vector3(x+.15*cos(a1),2.87+.10*sin(a1),z+.11),.004,Color("#86ab9c"),6)
+	for x in [.68,1.0]:
+		var z:float=a+3.00+.19*x*x
+		b.cylinder(Vector3(x,2.96,z),Vector3(x,2.96,z+.11),.115,STEEL,24)
+		b.cylinder(Vector3(x,2.96,z+.11),Vector3(x,2.96,z+.124),.098,Color("#e4e6d9"),24)
+		for j in 11:
+			var angle:=PI*(.12+j*.176);var v:=Vector3(cos(angle),sin(angle),0)
+			b.cylinder(Vector3(x,2.96,z+.128)+v*.072,Vector3(x,2.96,z+.128)+v*.086,.0034,INK,7)
+		b.cylinder(Vector3(x,2.96,z+.134),Vector3(x-.04,2.995,z+.134),.004,IV_BLACK,7)
+		for j in 2:b.cylinder(Vector3(x-.045+j*.09,2.71,z+.18),Vector3(x-.045+j*.09,2.745,z+.18),.034,Color("#9e4545") if j==0 else Color("#4e8c67"),12)
 	for i in range(8):
 		var x:=-1.24+i*.35;var z:=a+3.30+.19*x*x
 		for j in 3:b.cylinder(Vector3(x,2.685,z+j*.083),Vector3(x,2.716,z+j*.083),.027,[Color("#44524f"),Color("#cfdfd2"),Color("#819d89")][(i+j)%3],10)
@@ -229,17 +271,17 @@ static func roof_equipment(b:Builder,a:float,end:float,panto:bool):
 		for lr in [-1.,1.]:
 			b.cylinder(base+Vector3(lr*.52,0,-.7),base+Vector3(lr*.52,.24,-.7),.12,Color("#a5a18e"),12)
 			b.cylinder(base+Vector3(lr*.38,.24,-.72),base+Vector3(lr*.24,1.05,.48),.042,IV_RED,10)
-			b.cylinder(base+Vector3(lr*.24,1.05,.48),base+Vector3(lr*.45,1.97,-.50),.039,IV_RED,10)
-		b.block(base+Vector3(0,1.97,-.5),Vector3(1.68,.06,.22),DARK)
+			b.cylinder(base+Vector3(lr*.24,1.05,.48),base+Vector3(lr*.45,1.65,-.50),.039,IV_RED,10)
+		b.block(base+Vector3(0,1.65,-.5),Vector3(1.68,.06,.22),DARK)
 static func build(len:float,head:bool,panto:bool)->Dictionary:
 	var key:="iv_3_%d_%d"%[int(head),int(panto)]
 	if saved.has(key):return saved[key]
 	var a:float=-len*.5+.20;var end:float=len*.5-.20
 	var doors:Array=[-len*.5+10.95,-len*.5+19.65] if head else [-len*.5+5.30,-len*.5+17.50]
 	var b:=Builder.new();var g:=Builder.new();var ins:=Builder.new()
-	if head:front(b,g,a);cab(ins,g,a)
+	if head:front(b,g,ins,a);cab(ins,g,a)
 	else:gangway(b,a,-1.)
-	gangway(b,end,1.);sidewall(b,g,a,end,head,doors);roof_equipment(b,a,end,panto)
+	gangway(b,end,1.);sidewall(b,g,ins,a,end,head,doors);roof_equipment(b,a,end,panto)
 	var anchors:=interior(ins,g,a,end,head,doors)
 	# Low underframe equipment and visible suspension attachment points, unique profile.
 	for k in range(-3,4):

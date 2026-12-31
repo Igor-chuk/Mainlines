@@ -444,6 +444,8 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	var typ:=Station.family(Rail.q(235,k),k,map_id)
 	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ%6]
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
+	if map_id>=17:
+		steel=Color("#676d70");paving=Color("#c3c4bf");stone=Color("#a7acaa")
 	for lat in [-4.1,12.1]:
 		var sg:=signf(lat)
 		for n in range(-146,30,2):
@@ -474,7 +476,8 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				var fy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(fx/2.42,2))) if shape==1 else .27*(1.-absf(fx)/2.30) if shape==2 else .13*fx)
 				var gy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(gx/2.42,2))) if shape==1 else .27*(1.-absf(gx)/2.30) if shape==2 else .13*gx)
 				var d:=Vector3(gx-fx,gy-fy,0.)
-				box(a,Rail.pos(s+3.99,lat+(fx+gx)*.5,(fy+gy)*.5),Vector3(d.length()+.017,.11,7.98),ang,Color("#9a9f91").darkened(.066*(j%2)),atan2(d.y,d.x))
+				box(a,Rail.pos(s+3.99,lat+(fx+gx)*.5,(fy+gy)*.5),Vector3(d.length()+.017,.11,7.98),ang,(Color("#b9b9b2") if map_id>=17 else Color("#9a9f91")).darkened(.066*(j%2)),atan2(d.y,d.x))
+				if map_id>=17 and j in [0,9]:stripe(a,Rail.pos(s,lat+(fx+gx)*.5,(fy+gy)*.5-.16),Rail.pos(s+7.97,lat+(fx+gx)*.5,(fy+gy)*.5-.16),.14,.28,[Color("#e0ad35"),Color("#d86391"),Color("#df8345"),Color("#54b8aa")][map_id-17])
 				stripe(a,Rail.pos(s,lat+fx,fy-.075),Rail.pos(s,lat+gx,gy-.075),.115,.12,steel)
 			for dx in [-1.62,1.62]:
 				stripe(a,Rail.pos(s,lat+dx,3.97),Rail.pos(s,lat,4.62),.095,.095,steel)

@@ -125,6 +125,8 @@ func _ready():
 		var transfer:Dictionary=get_tree().get_meta("rail_transfer");get_tree().remove_meta("rail_transfer")
 		call_deferred("_arrive_transfer",transfer)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--mcd-test"):
+		var module=preload("res://mcd_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-test"):
 		var module=preload("res://environment_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-review") or args.has("--environment-frames"):
@@ -186,11 +188,11 @@ func _signage():
 	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
 		for off in [-58.,2.]:
-			var label:=Label3D.new();label.text=NAMES[k].to_upper()+("  /  "+str(atlas.tag(Rail.q(231))).get_slice(" / ",0).to_upper() if Rail.q(231)>=2 else "");label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.74);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
+			var label:=Label3D.new();label.text=("D%d  /  "%Rail.q(249) if Rail.q(249) else "")+NAMES[k].to_upper()+("  /  "+str(atlas.tag(Rail.q(231))).get_slice(" / ",0).to_upper() if Rail.q(231)>=2 else "");label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.74);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
 			var sign:=Label3D.new();sign.text=NAMES[k];sign.font_size=40;sign.pixel_size=.010;sign.outline_size=5;sign.modulate=Color("#e6d6aa")
 			sign.position=Rail.pos(mark+off,13.63,3.66);sign.rotation.y=-Rail.yaw(mark)+PI*.5;sign.double_sided=true;add_child(sign)
 		var board:=Label3D.new();board.font_size=34;board.pixel_size=.006;board.outline_size=2;board.modulate=Color("#e0c47f");board.outline_modulate=Color("#263840");board.double_sided=true
-		board.position=Rail.pos(mark-22.,-12.72,3.35);board.rotation.y=-Rail.yaw(mark)-PI*.50;board.text="MAINLINES";board.visibility_range_end=102.;add_child(board)
+		board.position=Rail.pos(mark-22.,-12.72,3.35);board.rotation.y=-Rail.yaw(mark)-PI*.50;board.text="МЦД-%d  /  MAINLINES"%Rail.q(249) if Rail.q(249) else "MAINLINES";board.visibility_range_end=102.;add_child(board)
 		boards.append({"node":board,"station":k})
 func _refresh_lights():
 	for sig in signals:
@@ -269,7 +271,7 @@ func start_role(mode:String,plan:Dictionary={}):
 		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
 	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
 	use_plan.train=mode
-	if plan.is_empty() and not test_mode and not simtest and not bench_mode and not args.has("--stage3-test") and not args.has("--atlas-test") and not args.has("--transfer-test") and not args.has("--switch-test") and not args.has("--room-host-test") and not args.has("--vehicle-frames") and not args.has("--vehicle-poses"):
+	if plan.is_empty() and not test_mode and not simtest and not bench_mode and not args.has("--mcd-test") and not args.has("--stage3-test") and not args.has("--atlas-test") and not args.has("--transfer-test") and not args.has("--switch-test") and not args.has("--room-host-test") and not args.has("--vehicle-frames") and not args.has("--vehicle-poses"):
 		use_plan.conditions=3
 	if not desk.check(use_plan):panel.notice("Неверное расписание. Текущий рейс сохранён.");return
 	if recording:finish_record()

@@ -77,6 +77,6 @@ func dispatch(scene):
 	ck(a.yard.failures==0 and a.yard.loaded_count>10 and a.yard.N==Rail.q(17) and sample_misses==0,"route streamed from real graph, not old 32 sectors")
 	ck(Rail.q(24)==0 and Rail.q(37)==0 and Rail.q(116,0)==0,"no conflicts or skipped stops")
 	var snapshot:=Rail.pack_world();ck(a.desk.save_world(),"atlas slot saved");Rail.q(1,120);ck(a.desk.load_world() and Rail.pack_world()==snapshot,"actual route and stock restored exactly")
-	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"stream_sample_misses":sample_misses,"max_sample_wait_ms":sample_wait_ms,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":"diesel" if Rail.q(107,0) else "ES2G"})
+	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"stream_sample_misses":sample_misses,"max_sample_wait_ms":sample_wait_ms,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":["ES2G","diesel","EGE2Tv 3.0"][Rail.q(107,0)]})
 func end(title:String,data:Dictionary):
 	data["checks"]=passed;data["failed"]=failed;print("MAINLINES_"+title+" "+JSON.stringify(data));a.get_tree().quit(0 if failed.is_empty() else 31)

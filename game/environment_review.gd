@@ -36,6 +36,8 @@ func ready_at(s:float):
 	printerr("Review tiles not all resident: ",app.yard.cells.size(),"/",app.yard.wanted.size())
 func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:float,fov:float):
 	var eye:=Rail.pos(s,lateral,up);var target:=Rail.pos(s+ds,dl,dh)
+	await record_view(name,s,eye,target,fov)
+func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 	await ready_at(s)
 	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=fov;app.panel.hide()
 	var data:Dictionary={"name":name,"eye":xf(app.cam.global_transform),"fov":fov,"objects":[],"mm":[]}
@@ -109,17 +111,54 @@ func dispatch(scene,nmode:bool):
 	app.set_physics_process(false);app.paused_local=true;app.yard.audit_mode=true
 	# Existing cells have committed only after _ready. Include prior buffer
 	# exports where available rather than adding replacement props.
-	if app.args.has("--review-city"):
+	if app.args.has("--review-ivolga"):
+		var t=app.fleet[0]
+		if t.kind!=2:printerr("Not an Ivolga service");app.get_tree().quit(4);return
+		var pose:Transform3D=t.body_frames[0].global_transform
+		var a:float=-t.lengths[0]*.5
+		await record_view("iv_nose",Rail.q(100,0)*.001,pose*Vector3(5.2,3.5,a-7.5),pose*Vector3(0,2.7,a+2.6),59.)
+		await record_view("iv_front",Rail.q(100,0)*.001,pose*Vector3(.1,2.75,a-8.0),pose*Vector3(0,2.85,a+1.9),48.)
+		await record_view("iv_formation",Rail.q(100,0)*.001,pose*Vector3(17.,5.8,a-16.),pose*Vector3(0.,2.8,a+31.),48.)
+		await record_view("iv_cab",Rail.q(100,0)*.001,pose*Vector3(-.72,3.77,a+4.95),pose*Vector3(.16,2.85,a+2.85),64.)
+		var salon:Transform3D=t.body_frames[1].global_transform
+		await record_view("iv_salon",Rail.q(100,0)*.001,salon*Vector3(0,3.29,-7.2),salon*Vector3(.03,3.0,7.),69.)
+		await record_view("iv_door",Rail.q(100,0)*.001,salon*Vector3(-3.3,2.8,-7.1),salon*Vector3(-1.72,2.8,-6.10),66.)
+	elif app.args.has("--review-moscow"):
+		if not app.args.has("--only-landmark"):
+			await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
+			await record("approach",st-166.,0.4,4.0,112.,-8.,6.0,69.)
+		var chosen:Dictionary={};var best:=INF
+		for lot in app.yard.land.landmarks:
+			if lot.node!=requested or lot.variant!=(1 if requested==21 else 0):continue
+			var dist:float=lot.p.distance_to(Rail.point(st))
+			if dist<best:best=dist;chosen=lot
+		if chosen.is_empty():printerr("No requested civic lot ",requested);app.get_tree().quit(7);return
+		var origin:Vector3=chosen.p;origin.y=app.yard.land.ground_at(origin)
+		var dir:=Basis(Vector3.UP,chosen.rot)*Vector3.FORWARD
+		var right:=Basis(Vector3.UP,chosen.rot)*Vector3.RIGHT
+		var radius:float=chosen.radius
+		var eye:=origin+dir*(radius*.70)+right*radius*.22+Vector3.UP*(2.65 if requested not in [21,38,48] else 21.)
+		var target:=origin+Vector3.UP*(11.5 if requested not in [21,38,48] else 92.)
+		if requested==21:eye=origin+dir*(radius*.89)+right*5.+Vector3.UP*9.
+		elif requested in [38,48]:eye=origin+dir*(radius+155.)+right*35.+Vector3.UP*18.
+		await record_view("landmark",st,eye,target,94. if requested==21 else 90.)
+		if requested==21:
+			for bay in app.yard.land.coasts:
+				if bay.node!=21:continue
+				var towards:Vector3=(bay.p-origin).normalized();towards.y=0.;towards=towards.normalized()
+				await record_view("city_river",st,bay.p+towards*(float(bay.r)+11.)+Vector3.UP*14.,target,70.);break
+	elif app.args.has("--review-city"):
 		await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
-		await record("approach",st-166.,0.4,4.0,112.,-8.,6.0,69.)
-		await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
-		await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
+		if not app.args.has("--only-comparison"):
+			await record("approach",st-166.,0.4,4.0,112.,-8.,6.0,69.)
+			await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
+			await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
 		if requested in [1,8,14,16]:await record("waterfront",st-60.,-20.,17.,20.,-235.,11.,70.)
 	elif not app.args.has("--review-land"):
 		await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
 		await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
-	if not app.args.has("--review-city") and not app.args.has("--review-station"):
+	if not app.args.has("--review-city") and not app.args.has("--review-station") and not app.args.has("--review-moscow") and not app.args.has("--review-ivolga"):
 		var s:=st+520.
 		if app.args.has("--review-river"):
 			var runs:Array=[]
@@ -135,7 +174,7 @@ func dispatch(scene,nmode:bool):
 
 		await record("landscape",s,-14.,10.,48.,-45.,4.,67.)
 		if id>=2:await record("outskirts",st+480.,-28.,12.,94.,-125.,11.,65.)
-	if not app.args.has("--review-city") and not app.args.has("--review-land") and not app.args.has("--review-station") and app.yard.get("land")!=null:
+	if not app.args.has("--review-moscow") and not app.args.has("--review-ivolga") and not app.args.has("--review-city") and not app.args.has("--review-land") and not app.args.has("--review-station") and app.yard.get("land")!=null:
 		await record("underpass",st-63.7,-3.6,-1.58,0.2,11.9,-1.5,73.)
 		await record("overpass",st-94.,-3.1,10.58,.4,12.,10.1,69.)
 	var out:=FileAccess.open(folder+"/frames.json",FileAccess.WRITE)
