@@ -41,7 +41,7 @@ func dispatch(scene):
 			ck(Rail.q(231)==0 and a.desk.load_world() and a.role=="passenger","return to original saved training trip")
 			end("SWITCH",{})
 	elif a.args.has("--room-host-test"):
-		var mode:String="electric" if not Rail.q(107,0) else "freight"
+		var mode:String="electric" if Rail.q(107,0)!=1 else "freight"
 		var live:bool=a.args.has("--room-live-conditions")
 		if live:
 			var p:Dictionary=a.desk.default_plan();p.train=mode;p.conditions=3;p.weather=1;a.start_role(mode,p)

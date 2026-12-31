@@ -48,7 +48,7 @@ func dispatch(scene):
 		ck(Rail.q(107,0)==1 and Rail.q(241,0)==1,"diesel replacement on AC, no wrong ES2G")
 		end("TRANSFER",{"town":a.NAMES[a.platform],"gauge":Rail.q(237),"start_minute":Rail.q(216)});return
 	ck(id>=2 and a.NAMES.size()==Rail.q(234),"native station graph used by GUI")
-	a.atlas.show();ck(a.atlas.picker.item_count==9 and a.atlas.panel.visible,"ordinary atlas lists all nine worlds");a.atlas.hide()
+	a.atlas.show();ck(a.atlas.picker.item_count==13 and a.atlas.panel.visible,"ordinary atlas lists all thirteen built-in worlds");a.atlas.hide()
 	if not Rail.q(241,0):
 		a.start_role("electric");ck(not a.started and Rail.q(21)==-1,"strict incompatible cab cannot start")
 		a.start_role("walk");await settle()

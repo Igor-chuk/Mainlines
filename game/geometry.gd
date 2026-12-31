@@ -1,6 +1,7 @@
 extends "res://geometry_common.gd"
 # Stable runtime API. Each prototype has its own independent surface construction.
 const ES=preload("res://geometry_es2g.gd")
+const IV=preload("res://geometry_ivolga.gd")
 const TE=preload("res://geometry_2te25km.gd")
 static func emu_car(axis_len:float,head:bool,panto:bool)->Dictionary:
 	return ES.emu_car(axis_len,head,panto)

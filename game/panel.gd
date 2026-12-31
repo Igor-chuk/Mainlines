@@ -114,13 +114,13 @@ func setup(owner):
 	mv.add_child(label("%s  ·  %.2f км"%[app.route_name,app.Rail.q(244)*.000001],17,MUTED))
 	mv.add_child(HSeparator.new())
 	choices=stack(mv,7)
-	var b=btn(choices,"01   ЭС2Г   /   рейс по расписанию",func():app.start_role("electric"),true)
-	b.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)!=0
-	var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1)
-	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.q(107,0) else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,1)
+	var b=btn(choices,("01   Иволга 3.0   /   рейс МЦД" if app.Rail.q(107,0)==2 else "01   ЭС2Г   /   рейс по расписанию"),func():app.start_role("electric"),true)
+	b.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)==1
+	var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1) or app.Rail.q(107,1)!=1
+	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.q(107,0)==1 else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,1)
 	btn(choices,"04   На платформу   /   пешком",func():app.start_role("walk"))
 	btn(choices,"05   Служба движения   /   F2",func():app.desk.show())
-	btn(choices,"06   Атлас четырёх стран   /   F10",func():app.atlas.show())
+	btn(choices,"06   Атлас / МЦД D1–D4   /   F10",func():app.atlas.show())
 	btn(choices,"Управление   ·   F1",func():set_help(not help_card.visible))
 	btn(choices,"Выйти из игры",func():app.quit_game())
 	mv.add_child(label("F2 — служба  ·  F10 — атлас  ·  F11 — редактор линий",14,MUTED))
@@ -156,7 +156,7 @@ func set_menu(on:bool):
 			b.set_meta("resume",true)
 		if choices.get_node_or_null("AgainElectric")==null:
 			var reset=btn(choices,"Сначала   /   электричка",func():app.start_role("electric"))
-			reset.name="AgainElectric";reset.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)!=0
+			reset.name="AgainElectric";reset.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)==1
 			choices.move_child(reset,1)
 func notice(t:String):
 	toast.text=t

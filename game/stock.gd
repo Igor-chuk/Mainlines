@@ -44,6 +44,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if reversed:shell.rotation.y=PI
 		var design:Dictionary
 		if kind==0:design=Geo.emu_car(len,j==0 or j==n-1,j==1 or j==3)
+		elif kind==2:design=Geo.IV.build(len,j==0 or j==n-1,j in [1,3,4])
 		elif j<2:design=Geo.diesel()
 		else:design=Geo.hopper()
 		spans.append(float(design.bogie))
@@ -53,61 +54,62 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if design.glass:node_mesh(shell,design.glass)
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
-		if (kind==0 and (j==0 or j==n-1)) or (kind==1 and j<2):
-			var readout:=node_mesh(shell,Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
-			var keys:Array=["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
+		if (kind!=1 and (j==0 or j==n-1)) or (kind==1 and j<2):
+			var readout:=node_mesh(shell,Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
+			var keys:Array=["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
 			for key in keys:
 				var entry:Dictionary=Geo.saved[key]
 				var m:=node_mesh(shell,entry.mesh);m.name=key;m.position=entry.pivot;m.visibility_range_end=120.
 				controls.append({"key":key,"node":m,"axis":entry.get("axis",Vector3.UP if key=="te_brake" else Vector3.RIGHT)})
 			if j==0:
 				driver=Human.new();shell.add_child(driver);driver.setup(0);driver.name="Driver"
-				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.58,2.095,-6.985)
+				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.67,1.82,-len*.5+4.57) if kind==2 else Vector3(.58,2.095,-6.985)
 				driver.set_pose("drive",0.)
-		if kind==0:
+		if kind!=1:
 			# Attach occupants to actual approved window seats, not to the world
 			# or aisle. For the aft cab the shell supplies its 180-degree reversal.
 			for k in 2:
 				var human:=Human.new();shell.add_child(human);human.setup((j+k*2+1)%5)
 				var is_head:bool=j==0 or j==n-1
 				var z:float=-len*.5+((1298.-(984. if k==0 else 938.))/48.94 if is_head else ((115. if k==0 else 169.)-16.)/52.9)
-				human.position=Vector3(-1.34 if k==0 else 1.34,1.738,z)
+				human.position=design.seats[k] if kind==2 else Vector3(-1.34 if k==0 else 1.34,1.738,z)
 				human.rotation.y=PI;human.set_pose("sit",float(k));human.hide();seats.append(human)
 			for lr in [-1.,1.]:
-				var sign:=Label3D.new();sign.text="MAINLINES  /  ЭС2Г"
+				var sign:=Label3D.new();sign.text="MAINLINES  /  ЭГЭ2Тв" if kind==2 else "MAINLINES  /  ЭС2Г"
 				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#283136")
 				sign.position=Vector3(lr*1.748,2.06,-len*.035)
 				sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
 		# Independent bogie poses keep wheelset centres on rails even on the sharp ring.
-		var bogie_mesh:Mesh=Geo.bogie(kind==0,kind==1 and j>1,true)
+		var bogie_mesh:Mesh=Geo.bogie(kind!=1,kind==1 and j>1,true)
+		if kind==2:bogie_mesh=Geo.IV.bogie_frame()
 		for sg in [-1,1]:
 			var frame:=Node3D.new();frame.name="Bogie_%d_%d_%d"%[id,j,sg];parent.add_child(frame)
-			var category:String="bogie_emu" if kind==0 else "bogie_3axle" if j<2 else "bogie_hopper"
-			var radius:float=.46 if kind==0 else .525 if j<2 else .475
-			var offsets:Array=[-1.25,1.25] if kind==0 else [-1.85,0.,1.85] if j<2 else [-.93,.93]
+			var category:String="bogie_emu" if kind!=1 else "bogie_3axle" if j<2 else "bogie_hopper"
+			var radius:float=.46 if kind!=1 else .525 if j<2 else .475
+			var offsets:Array=[-1.25,1.25] if kind!=1 else [-1.85,0.,1.85] if j<2 else [-.93,.93]
 			for z in offsets:
 				var wheel:=node_mesh(frame,Geo.saved[category+"_frame_axle"])
 				wheel.name="Wheelset%d"%wheels.size();wheel.position=Vector3(0,Geo.RAIL_Y+radius,z);wheel.visibility_range_end=235.
 				wheels.append({"node":wheel,"r":radius})
 			var close_mesh:=node_mesh(frame,bogie_mesh);close_mesh.visibility_range_end=235.;close_mesh.visibility_range_end_margin=0.
-			var far_mesh:=node_mesh(frame,Geo.bogie_far(kind==0,kind==1 and j>1));far_mesh.visibility_range_begin=235.;far_mesh.visibility_range_begin_margin=0.
+			var far_mesh:=node_mesh(frame,Geo.bogie_far(kind!=1,kind==1 and j>1));far_mesh.visibility_range_begin=235.;far_mesh.visibility_range_begin_margin=0.
 			bogies.append({"frame":frame,"back":back+pivot_shift+float(sg)*float(design.bogie)})
 		for zz in design.doors:
 			var door_back:float=back+(-float(zz) if reversed else float(zz))
 			var index:=j*2
 			var err:=INF
 			for i in range(j*2,j*2+2):
-				var delta:=absf(door_back-float(Rail.q(33,i))*.001)
+				var delta:=absf(door_back-float(Rail.q(33,i|(kind<<8)))*.001)
 				if delta<err:err=delta;index=i
 			assert(err<.002,"Native door axis and mesh disagree")
 			door_stops.append(door_back)
-			var leaf:Dictionary=Geo.door_leaf()
+			var leaf:Dictionary=Geo.IV.leaf() if kind==2 else Geo.door_leaf()
 			for lr in [-1.,1.]:
 				for dir in [-1.,1.]:
-					var door:=Node3D.new();door.scale.x=lr;door.position=Vector3(lr*1.666,2.81,float(zz)+dir*.369);shell.add_child(door)
+					var door:=Node3D.new();door.scale.x=lr;door.position=Vector3(lr*(1.676 if kind==2 else 1.666),2.795 if kind==2 else 2.81,float(zz)+dir*(.35 if kind==2 else .369));shell.add_child(door)
 					node_mesh(door,leaf.mesh);node_mesh(door,leaf.glass)
 					var block:=AnimatableBody3D.new();block.sync_to_physics=false;block.collision_layer=512;block.collision_mask=0;shell.add_child(block)
-					var solid:=CollisionShape3D.new();var extent:=BoxShape3D.new();extent.size=Vector3(.138,2.07,.72);solid.shape=extent;block.add_child(solid);block.position=door.position
+					var solid:=CollisionShape3D.new();var extent:=BoxShape3D.new();extent.size=Vector3(.138,2.07,.68 if kind==2 else .72);solid.shape=extent;block.add_child(solid);block.position=door.position
 					doors.append({"collider":block,"obj":door,"base":door.position.z,"dir":dir,"local_lr":lr,"lr":-lr if reversed else lr,"index":index,"travel":0.})
 		audits.append({"mesh":design.mesh,"glass":design.glass,"kind":kind,"j":j,"reversed":reversed,"len":len,"back":back})
 		if j>0:
@@ -155,14 +157,14 @@ func update(alpha:float):
 	for c in controls:
 		var ang:=0.
 		match c.key:
-			"es_power","te_power":ang=-.53*notch
-			"es_brake":ang=.64*brake
+			"es_power","te_power","iv_power":ang=-.53*notch
+			"es_brake","iv_brake":ang=.64*brake
 			"te_brake":ang=1.02*brake
 			"te_needle2":ang=-lerpf(-2.36,1.42,applied)-.49
 		c.node.quaternion=Quaternion(c.axis,ang)
 	var speed:=roundi(Rail.q(102,train_id)*.0036)
 	if speed!=last_speed:
-		for m in readouts:m.mesh=Geo.speed_face(kind==0,speed)
+		for m in readouts:m.mesh=Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
 		last_speed=speed
 	var n:=Rail.q(103,train_id)
 	if driver and n!=last_posture:
@@ -183,11 +185,11 @@ func update(alpha:float):
 		d.travel=t
 		# Plug then slide, inverse on closure; partial reversals preserve the path.
 		var plug:=smoothstep(0.,.20,t);var slide:=smoothstep(.10,1.,t)
-		d.obj.position.x=float(d.local_lr)*(1.666+.119*plug)
-		d.obj.position.z=d.base+d.dir*.73*slide
+		d.obj.position.x=float(d.local_lr)*((1.676 if kind==2 else 1.666)+.119*plug)
+		d.obj.position.z=d.base+d.dir*(.70 if kind==2 else .73)*slide
 		if d.collider.position!=d.obj.position:d.collider.position=d.obj.position
 func door_is_open(index:int)->bool:
-	if index<0 or index>=10:return false
+	if index<0 or index>=door_stops.size():return false
 	return Rail.q(102,train_id)<=80 and Rail.q(160,train_id)==54 and Rail.q(159,train_id)==0 and bool(Rail.q(156,train_id)&(1<<index))
 func passage(index:int,along:float)->bool:
 	# Player shoulder radius .19 m; clearance is the opening between inner edges.
@@ -195,7 +197,7 @@ func passage(index:int,along:float)->bool:
 	var reach:=0.
 	for d in doors:
 		if int(d.index)==index:reach=maxf(reach,absf(float(d.obj.position.z)-float(d.base)))
-	return absf(along-Rail.q(33,index)*.001)<=maxf(0.,reach+.009-.19)
+	return absf(along-Rail.q(33,index|(kind<<8))*.001)<=maxf(0.,reach+.009-.19)
 func door_world(index:int,side:float)->Vector3:
 	var pos:=Vector3.ZERO;var n:=0
 	for d in doors:

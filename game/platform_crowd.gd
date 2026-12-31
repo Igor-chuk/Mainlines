@@ -68,7 +68,7 @@ func refresh():
 func begin_path(tid:int,st:int,board:bool,focus:Vector3):
 	var app=get_parent();var train=app.fleet[tid]
 	var candidates:Array=[];var side:float=app._open_side(tid,st)
-	for d in 10:
+	for d in train.door_stops.size():
 		if not train.door_is_open(d):continue
 		var centre:Vector3=train.door_world(d,side);var dd:=centre.distance_squared_to(focus)
 		if dd<9500.:candidates.append([dd,d])
@@ -79,7 +79,7 @@ func begin_path(tid:int,st:int,board:bool,focus:Vector3):
 		if not x.active:slot=x;break
 	if slot.is_empty():return
 	var door:int=candidates[phase_bias%mini(4,candidates.size())][1];phase_bias+=1
-	var s:=Rail.q(100,tid)*.001-Rail.q(33,door)*.001
+	var s:=Rail.q(100,tid)*.001-Rail.q(33,door|(train.kind<<8))*.001
 	var branch:=bool(Rail.q(110,tid));var basis:=Rail.rail_basis(s,branch)
 	var centre:Vector3=train.door_world(door,side)
 	# At full aperture, leaf centroids straddle the doorway. Use their

@@ -22,7 +22,7 @@ struct AtlasRoute{
   MVec cur{0,0};anchors.push_back(cur);nodes.push_back(route.nodes[0]);
   for(int i=1;i<route.n;i++){auto a=towns[route.nodes[i-1]],b=towns[route.nodes[i]];
    MVec d=normalized({(b.lon-a.lon)*std::cos((a.lat+b.lat)*.5*pi/180.),-(b.lat-a.lat)}),n{-d.z,d.x};
-   double span=route.legs[i-1];anchors.push_back(cur+d*(span*.47)+n*(k>=CORRIDORS?double(design_bend(k,i-1)):((i%2?1:-1)*std::min(205.,span*.095))));nodes.push_back(-1);
+   double span=route.legs[i-1];anchors.push_back(cur+d*(span*.47)+n*(is_custom(k+2)?double(design_bend(k,i-1)):((i%2?1:-1)*std::min(205.,span*.095))));nodes.push_back(-1);
    cur=cur+d*span;anchors.push_back(cur);nodes.push_back(route.nodes[i]);}
   const int m=anchors.size();std::vector<MVec> tang(m);
   for(int i=0;i<m;i++)tang[i]=i==0?normalized(anchors[1]-anchors[0]):i==m-1?normalized(anchors[i]-anchors[i-1]):normalized(normalized(anchors[i]-anchors[i-1])+normalized(anchors[i+1]-anchors[i]));
@@ -50,13 +50,13 @@ struct AtlasRoute{
 }atlas;
 void configure_world(int id,bool adapt=false){
  adaptation=adapt&&id>=2;layout=id;
- if(id<2){NB=32;active_stops=3;station_side=1;atlas_region=3;atlas_power=1;atlas_gauge=1520;for(int i=0;i<3;i++){spawn_station[i]=i;station_nodes[i]=-1;}choose_layout(id);return;}
+ if(id<2){NB=32;active_stops=3;station_side=1;atlas_region=3;atlas_power=1;atlas_gauge=1520;for(int i=0;i<3;i++){spawn_station[i]=i;station_nodes[i]=id==1?(i==0?27:i==1?48:49):-1;}choose_layout(id);return;}
  const auto&r=spec(id-2);atlas.build(id-2);L=atlas.length;active_stops=atlas.skm.size();atlas_region=r.region;atlas_power=r.power;atlas_gauge=r.gauge;
  NB=std::min(MAX_BLOCKS,int(std::ceil(L/190.)));BL=L/NB;
  for(int i=0;i<active_stops;i++){stations[i]=atlas.skm[i];station_nodes[i]=atlas.townids[i];}
  spawn_station[0]=0;spawn_station[1]=std::max(1,r.n/2);spawn_station[2]=std::min(active_stops-1,r.n+1);station_side=spawn_station[1];
  side_b=std::max(0,int(stations[station_side]/BL)-2);side_e=std::min(NB,side_b+5);SPLIT=side_b*BL;MERGE=side_e*BL;
 }
-int compatibility(int kind){return (atlas_gauge!=1520?1:0)|(!kind&&atlas_power!=1?2:0);}
-int roster(int i){return i==1||(!adaptation&&compatibility(0)!=0)?1:0;}
+int compatibility(int kind){return (atlas_gauge!=1520?1:0)|(kind!=1&&atlas_power!=1?2:0);}
+int roster(int i){if(is_mcd(layout))return 2;return i==1||(!adaptation&&compatibility(0)!=0)?1:0;}
 bool enabled_train(int i){return adaptation||compatibility(roster(i))==0;}

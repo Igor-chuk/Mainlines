@@ -48,8 +48,8 @@ func _draw():
 	for i in 3:
 		if not Rail.q(241,i):continue
 		var s:=Rail.q(100,i)*.001;var pos:=chart(horizontal(s,bool(Rail.q(110,i))))
-		var color:=Color("#e79c75") if Rail.q(107,i) else Color("#81c5dc")
+		var color:=Color("#e79c75") if Rail.q(107,i)==1 else Color("#81c5dc")
 		draw_circle(pos,4.,color)
 		var status: String=("ИИ" if Rail.q(106,i) else "машинист")
-		var title:String="2ТЭ25КМ" if Rail.q(107,i) else "ЭС2Г"
+		var title:String=["ЭС2Г","2ТЭ25КМ","Иволга"][Rail.q(107,i)]
 		draw_string(font,Vector2(24,size.y-60+i*20),"%d · %s · %s · %.1f км/ч → %s"%[i+1,title,status,Rail.q(102,i)*.0036,app.NAMES[Rail.q(108,i)]],HORIZONTAL_ALIGNMENT_LEFT,-1,15,color)

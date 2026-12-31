@@ -11,10 +11,20 @@ var status:Label
 var current_town:=-1
 func read_data():
 	data=JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas.json"))
+func map_for_index(index:int)->int:
+	return index if index<2 else int(data.lines[index-2].get("map_id",index))
+func index_for_map(id:int)->int:
+	if id<2:return id
+	for i in data.lines.size():
+		if map_for_index(i+2)==id:return i+2
+	return -1
+func line_for(id:int)->Dictionary:
+	var i:=index_for_map(id)
+	return data.lines[i-2] if i>=2 else {}
 func tag(id:int)->String:
-	return str(data.regions[int(data.lines[id-2].region)]) if id>=2 else "Россия"
+	return str(data.regions[int(line_for(id).region)]) if id>=2 else "Россия"
 func title(id:int)->String:
-	return str(data.lines[id-2].name) if id>=2 else ("Москва · кольцевой экспресс" if id==1 else "Северное кольцо")
+	return str(line_for(id).name) if id>=2 else ("Москва · кольцевой экспресс" if id==1 else "Северное кольцо")
 func names(id:int)->Array:
 	if id==0:return ["Северная","Литейная","Озёрная"]
 	if id==1:return ["Стрешнево","Ростокино","Угрешская"]
@@ -34,7 +44,7 @@ func setup(a):
 	var h:=Label.new();h.text="MAINLINES   /   АТЛАС ЛИНИЙ";h.add_theme_font_size_override("font_size",22);box.add_child(h)
 	diagram=preload("res://atlas_diagram.gd").new();diagram.controller=self;box.add_child(diagram)
 	picker=ItemList.new();picker.custom_minimum_size.y=185;box.add_child(picker)
-	for id in data.lines.size()+2:picker.add_item(title(id))
+	for id in data.lines.size()+2:picker.add_item(title(map_for_index(id)))
 	picker.item_selected.connect(func(_i):refresh())
 	sandbox=CheckBox.new();sandbox.text="Свободный режим: условный допуск под колею и питание маршрута";sandbox.toggled.connect(func(_b):refresh());box.add_child(sandbox)
 	desc=Label.new();desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(desc)
@@ -45,7 +55,7 @@ func setup(a):
 	app.desk.button(btns,"Закрыть",hide)
 	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(status)
 func show():
-	picker.select(Rail.q(231));sandbox.button_pressed=bool(Rail.q(240));current_town=-1
+	picker.select(index_for_map(Rail.q(231)));sandbox.button_pressed=bool(Rail.q(240));current_town=-1
 	if app.started:
 		var st:int=app.platform if app.role=="platform" else Rail.q(155,app.current) if Rail.q(102,app.current)<80 else -1
 		if st>=0:current_town=Rail.q(235,st)
@@ -54,23 +64,32 @@ func show():
 func hide():
 	panel.hide()
 	if app.started and not app.paused_local and DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-func selection()->int:return int(picker.get_selected_items()[0]) if not picker.get_selected_items().is_empty() else 0
+func selection()->int:return map_for_index(int(picker.get_selected_items()[0])) if not picker.get_selected_items().is_empty() else 0
 func refresh():
 	if diagram:diagram.queue_redraw()
 	if not desc:return
 	var id:=selection()
 	sandbox.disabled=id<2
 	if id<2:desc.text=title(id)+" · учебный игровой участок · 1520 мм / 3 кВ · три остановки.";return
-	var line:Dictionary=data.lines[id-2];var ns:=PackedStringArray()
+	var line:Dictionary=line_for(id);var ns:=PackedStringArray()
 	for c in line.cities:ns.append(str(data.cities[int(c)].local))
 	var traction:String=["без контактной сети","3 кВ DC","25 кВ AC","смешанная DC / AC"][int(line.power)]
+	if line.has("diameter"):
+		desc.text="МЦД-%d  ·  ЭГЭ2Тв Иволга 3.0  ·  6 вагонов\n%s\nВсе остановки, пассажирские пересадки, собственное игровое расписание. Сокращённая схема."%[int(line.diameter)," → ".join(ns)];return
 	desc.text="%s   ·   %d мм   ·   %s\n%s\nЭС2Г: %s.     2ТЭ25КМ: %s.\n%s"%[tag(id),int(line.gauge_mm),traction," → ".join(ns),reason(line.gauge_mm,line.power,0),reason(line.gauge_mm,line.power,1),"Свободный допуск меняет игровую ходовую / питание. Это не реальная модификация." if sandbox.button_pressed else "Строгий допуск: несовместимый состав не поедет. Если нет допустимого парка, доступна прогулка."]
 func go():
 	app.load_line(selection(),sandbox.button_pressed and selection()>=2)
 func transfer():
 	var id:=selection()
 	if app.role!="platform" or not app.started or current_town<0:status.text="Сначала выйди на платформу общего города.";return
-	if id==Rail.q(231) or id<2:status.text="Выбери другую линию атласа.";return
-	var cities:Array=data.lines[id-2].cities
-	if not cities.has(float(current_town)) and not cities.has(current_town):status.text="У выбранной линии здесь нет остановки.";return
-	app.load_line(id,sandbox.button_pressed,current_town)
+	if id==Rail.q(231) or id<1:status.text="Выбери другую линию атласа.";return
+	var cities:Array=[27,48,49] if id==1 else line_for(id).cities
+	var destination:=current_town
+	if not cities.has(float(destination)) and not cities.has(destination):
+		# Moscow long-distance hub and public city transfer are abstract passenger interchanges.
+		if destination==9:
+			for k in [22,31,32]:
+				if cities.has(k) or cities.has(float(k)):destination=k;break
+		elif destination in [22,31,32] and (cities.has(9) or cities.has(9.0)):destination=9
+	if not cities.has(float(destination)) and not cities.has(destination):status.text="У выбранной линии здесь нет остановки.";return
+	app.load_line(id,sandbox.button_pressed,destination)

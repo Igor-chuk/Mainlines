@@ -21,11 +21,12 @@ var status:Label
 var app
 
 func slot_tag()->String:
+	if Rail.q(249):return "mcd-%d-v1"%Rail.q(249)
 	if Rail.q(231)>=9:return "workshop-%d-%d-%d-v1"%[Rail.q(231),Rail.q(240),Rail.q(253)]
 	return "ring-v1" if Rail.q(231)==0 else "moscow-v1" if Rail.q(231)==1 else "atlas-%d-%d-v1"%[Rail.q(231),Rail.q(240)]
 func default_plan()->Dictionary:
 	var p:=DEFAULT.duplicate();p.stops=(1<<Rail.q(234))-1
-	p.train="walk" if not Rail.q(241,0) else "freight" if Rail.q(107,0) else "electric"
+	p.train="walk" if not Rail.q(241,0) else "freight" if Rail.q(107,0)==1 else "electric"
 	return p
 func check(p:Dictionary)->bool:
 	for k in DEFAULT:
@@ -36,6 +37,7 @@ func check(p:Dictionary)->bool:
 		if p.has(k) and typeof(p[k])!=TYPE_BOOL:return false
 	if p.has("conditions"):
 		if typeof(p.conditions) not in [TYPE_INT,TYPE_FLOAT] or p.conditions!=floor(p.conditions) or p.conditions<0 or p.conditions>3:return false
+	if Rail.q(249) and p.train=="freight":return false
 	if bool(p.get("cargo_job",false)) and (p.train!="freight" or p.wagons==0):return false
 	if typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
 	for k in ["version","seed","stops","dwell","start","load","demand","weather","wagons"]:
@@ -69,7 +71,7 @@ func setup(a):
 	add_label(body,"СЛУЖБА ДВИЖЕНИЯ     /     "+app.route_name,23)
 	add_label(body,"Создай рейс и проедь его по своим условиям.",16)
 	var grid:=GridContainer.new();grid.columns=2;body.add_child(grid)
-	pick(grid,"train","Режим",["ЭС2Г / расписание","2ТЭ25КМ / свободный","Пассажир / билет","Пешком"],["electric","freight","ride","walk"])
+	pick(grid,"train","Режим",["Иволга 3.0 / расписание","Пассажир / билет","Пешком"] if Rail.q(249) else ["ЭС2Г / расписание","2ТЭ25КМ / свободный","Пассажир / билет","Пешком"],["electric","ride","walk"] if Rail.q(249) else ["electric","freight","ride","walk"])
 	var ns:=Rail.q(234)
 	if ns==3:
 		pick(grid,"stops","Остановки электричек",["Все три",app.NAMES[0]+" → "+app.NAMES[1],app.NAMES[0]+" → "+app.NAMES[2],app.NAMES[1]+" → "+app.NAMES[2]],[7,3,5,6])

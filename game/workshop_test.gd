@@ -13,7 +13,7 @@ func dispatch(scene):
 	for _i in 8:await a.get_tree().process_frame
 	var w=a.workshop
 	if a.args.has("--workshop-reopen"):
-		ck(Rail.q(231)==9 and a.route_name=="Тест · Волга — Урал" and a.atlas.picker.item_count==10,"fresh process sees saved authored route")
+		ck(Rail.q(231)==9 and a.route_name=="Тест · Волга — Урал" and a.atlas.picker.item_count==14,"fresh process sees saved authored route")
 		ck(a.desk.load_world() and a.role=="platform" and Rail.q(235,a.platform)==12,"saved alighted passenger in authored terminal")
 		end("REOPEN",{"map":Rail.q(231),"town":a.NAMES[a.platform]});return
 	if not a.get_tree().has_meta("workshop_trip"):
@@ -34,7 +34,7 @@ func dispatch(scene):
 		ck(w.checked()==spec,"native geometry validates distance, angles and gauge")
 		a.get_tree().set_meta("workshop_trip",{"ok":failed.is_empty(),"passed":passed});w.run_button.pressed.emit();return
 	var phase:Dictionary=a.get_tree().get_meta("workshop_trip");ck(phase.ok,"previous UI checks passed");passed+=int(phase.passed)
-	ck(Rail.q(231)==9 and Rail.q(234)==8 and a.atlas.picker.item_count==10 and a.route_name=="Тест · Волга — Урал","new world in atlas and native")
+	ck(Rail.q(231)==9 and Rail.q(234)==8 and a.atlas.picker.item_count==14 and a.route_name=="Тест · Волга — Урал","new world in atlas and native")
 	a.desk.show();a.desk.ctrl.train.select(2);a.desk.ctrl.dwell.value=8;a.desk.ctrl.destination.select(4)
 	var select:OptionButton=a.desk.ctrl.stops;select.select(select.item_count-1);select.item_selected.emit(select.selected)
 	for j in a.desk.station_boxes.size():a.desk.station_boxes[j].button_pressed=(j in [0,1,3,7])

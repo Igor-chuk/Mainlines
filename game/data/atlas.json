@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Natural Earth 1:10m Populated Places Simple, public domain; rounded city centers, not track data",
+  "source": "Natural Earth 1:10m Populated Places Simple, public domain; rounded city centers, not track data; Moscow passenger station names/order from Moscow Transport portal, diagram axes and all lengths entirely fictional, not geodata.",
   "gameplay": "Original fictional alignments, lengths, power sections, timetables and abstract international transfers; not contemporary operations.",
   "regions": [
     "Wisła / Польша",
@@ -134,6 +134,262 @@
       "region": 3,
       "lat": 54.783,
       "lon": 32.047
+    },
+    {
+      "name": "Одинцово",
+      "local": "Одинцово",
+      "region": 3,
+      "lat": 55.7115,
+      "lon": 37.3072,
+      "schematic": true
+    },
+    {
+      "name": "Кунцевская",
+      "local": "Кунцевская",
+      "region": 3,
+      "lat": 55.7185,
+      "lon": 37.4109,
+      "schematic": true
+    },
+    {
+      "name": "Фили",
+      "local": "Фили",
+      "region": 3,
+      "lat": 55.7255,
+      "lon": 37.478,
+      "schematic": true
+    },
+    {
+      "name": "Москва-Сити",
+      "local": "Москва-Сити",
+      "region": 3,
+      "lat": 55.736,
+      "lon": 37.52375,
+      "schematic": true
+    },
+    {
+      "name": "Белорусская",
+      "local": "Белорусская",
+      "region": 3,
+      "lat": 55.75875,
+      "lon": 37.58475,
+      "schematic": true
+    },
+    {
+      "name": "Савёловская",
+      "local": "Савёловская",
+      "region": 3,
+      "lat": 55.78675,
+      "lon": 37.606100000000005,
+      "schematic": true
+    },
+    {
+      "name": "Окружная",
+      "local": "Окружная",
+      "region": 3,
+      "lat": 55.8235,
+      "lon": 37.618300000000005,
+      "schematic": true
+    },
+    {
+      "name": "Лобня",
+      "local": "Лобня",
+      "region": 3,
+      "lat": 55.9145,
+      "lon": 37.6488,
+      "schematic": true
+    },
+    {
+      "name": "Нахабино",
+      "local": "Нахабино",
+      "region": 3,
+      "lat": 55.883,
+      "lon": 37.3072,
+      "schematic": true
+    },
+    {
+      "name": "Стрешнево",
+      "local": "Стрешнево",
+      "region": 3,
+      "lat": 55.827,
+      "lon": 37.4658,
+      "schematic": true
+    },
+    {
+      "name": "Дмитровская",
+      "local": "Дмитровская",
+      "region": 3,
+      "lat": 55.81125,
+      "lon": 37.5817,
+      "schematic": true
+    },
+    {
+      "name": "Марьина Роща",
+      "local": "Марьина Роща",
+      "region": 3,
+      "lat": 55.792,
+      "lon": 37.642700000000005,
+      "schematic": true
+    },
+    {
+      "name": "Рижская",
+      "local": "Рижская",
+      "region": 3,
+      "lat": 55.78325,
+      "lon": 37.68845,
+      "schematic": true
+    },
+    {
+      "name": "Площадь трёх вокзалов",
+      "local": "Площадь трёх вокзалов",
+      "region": 3,
+      "lat": 55.76225,
+      "lon": 37.722,
+      "schematic": true
+    },
+    {
+      "name": "Курская",
+      "local": "Курская",
+      "region": 3,
+      "lat": 55.736,
+      "lon": 37.74945,
+      "schematic": true
+    },
+    {
+      "name": "Царицыно",
+      "local": "Царицыно",
+      "region": 3,
+      "lat": 55.645,
+      "lon": 37.722,
+      "schematic": true
+    },
+    {
+      "name": "Подольск",
+      "local": "Подольск",
+      "region": 3,
+      "lat": 55.5505,
+      "lon": 37.6854,
+      "schematic": true
+    },
+    {
+      "name": "Зеленоград-Крюково",
+      "local": "Зеленоград-Крюково",
+      "region": 3,
+      "lat": 55.9565,
+      "lon": 37.3072,
+      "schematic": true
+    },
+    {
+      "name": "Химки",
+      "local": "Химки",
+      "region": 3,
+      "lat": 55.8935,
+      "lon": 37.4536,
+      "schematic": true
+    },
+    {
+      "name": "Петровско-Разумовская",
+      "local": "Петровско-Разумовская",
+      "region": 3,
+      "lat": 55.8445,
+      "lon": 37.5695,
+      "schematic": true
+    },
+    {
+      "name": "Останкино",
+      "local": "Останкино",
+      "region": 3,
+      "lat": 55.82,
+      "lon": 37.642700000000005,
+      "schematic": true
+    },
+    {
+      "name": "Митьково",
+      "local": "Митьково",
+      "region": 3,
+      "lat": 55.785,
+      "lon": 37.73725,
+      "schematic": true
+    },
+    {
+      "name": "Электрозаводская",
+      "local": "Электрозаводская",
+      "region": 3,
+      "lat": 55.76925,
+      "lon": 37.801300000000005,
+      "schematic": true
+    },
+    {
+      "name": "Выхино",
+      "local": "Выхино",
+      "region": 3,
+      "lat": 55.715,
+      "lon": 37.886700000000005,
+      "schematic": true
+    },
+    {
+      "name": "Ипподром",
+      "local": "Ипподром",
+      "region": 3,
+      "lat": 55.6625,
+      "lon": 38.081900000000005,
+      "schematic": true
+    },
+    {
+      "name": "Апрелевка",
+      "local": "Апрелевка",
+      "region": 3,
+      "lat": 55.6065,
+      "lon": 37.1974,
+      "schematic": true
+    },
+    {
+      "name": "Внуково",
+      "local": "Внуково",
+      "region": 3,
+      "lat": 55.652,
+      "lon": 37.3011,
+      "schematic": true
+    },
+    {
+      "name": "Кутузовская",
+      "local": "Кутузовская",
+      "region": 3,
+      "lat": 55.7045,
+      "lon": 37.478,
+      "schematic": true
+    },
+    {
+      "name": "Нижегородская",
+      "local": "Нижегородская",
+      "region": 3,
+      "lat": 55.72025,
+      "lon": 37.825700000000005,
+      "schematic": true
+    },
+    {
+      "name": "Железнодорожная",
+      "local": "Железнодорожная",
+      "region": 3,
+      "lat": 55.7115,
+      "lon": 38.069700000000005,
+      "schematic": true
+    },
+    {
+      "name": "Ростокино",
+      "local": "Ростокино",
+      "region": 3,
+      "lat": 55.8235,
+      "lon": 37.7098,
+      "schematic": true
+    },
+    {
+      "name": "Угрешская",
+      "local": "Угрешская",
+      "region": 3,
+      "lat": 55.69225,
+      "lon": 37.783,
+      "schematic": true
     }
   ],
   "lines": [
@@ -249,6 +505,126 @@
       "gauge_mm": 1520,
       "power": 2,
       "region": 3
+    },
+    {
+      "name": "D1 · Одинцово — Лобня",
+      "cities": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        37,
+        24,
+        25
+      ],
+      "legs_m": [
+        1720,
+        1150,
+        960,
+        1260,
+        1040,
+        920,
+        1150,
+        1830
+      ],
+      "gauge_mm": 1520,
+      "power": 1,
+      "region": 3,
+      "map_id": 17,
+      "diameter": 1,
+      "color": "#ecbe39"
+    },
+    {
+      "name": "D2 · Нахабино — Подольск",
+      "cities": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "legs_m": [
+        1750,
+        1480,
+        980,
+        920,
+        920,
+        920,
+        1760,
+        1830
+      ],
+      "gauge_mm": 1520,
+      "power": 1,
+      "region": 3,
+      "map_id": 18,
+      "diameter": 2,
+      "color": "#dc679d"
+    },
+    {
+      "name": "D3 · Зеленоград-Крюково — Ипподром",
+      "cities": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "legs_m": [
+        1850,
+        1620,
+        1120,
+        1260,
+        1060,
+        1710,
+        1950
+      ],
+      "gauge_mm": 1520,
+      "power": 1,
+      "region": 3,
+      "map_id": 19,
+      "diameter": 3,
+      "color": "#e98043"
+    },
+    {
+      "name": "D4 · Апрелевка — Железнодорожная",
+      "cities": [
+        43,
+        44,
+        45,
+        21,
+        22,
+        23,
+        29,
+        31,
+        32,
+        47
+      ],
+      "legs_m": [
+        1780,
+        1730,
+        960,
+        1320,
+        1040,
+        990,
+        1230,
+        940,
+        2070
+      ],
+      "gauge_mm": 1520,
+      "power": 1,
+      "region": 3,
+      "map_id": 20,
+      "diameter": 4,
+      "color": "#59bcb0"
     }
   ]
 }

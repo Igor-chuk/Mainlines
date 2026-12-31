@@ -76,7 +76,8 @@ func attach_catalog(at):
 	for i in valid.size():
 		if not native(valid[i],i,true):damaged=true;return
 	rows=valid
-	for p in rows:at.data.lines.append(p.duplicate(true))
+	for i in rows.size():
+		var row:Dictionary=rows[i].duplicate(true);row.map_id=FIRST+i;at.data.lines.append(row)
 func empty()->Dictionary:
 	return {"name":"Новая линия","cities":[],"legs_m":[],"bends_m":[],"gauge_mm":1520,"power":1,"region":3}
 func setup(a):
@@ -156,9 +157,11 @@ func save_line(replace:bool,go:bool)->bool:
 	if not write_json(REGISTRY,{"format":"MainlinesRoutes/1","routes":all}):status.text="Не удалось записать проект.";return false
 	if not native(p,slot,true):status.text="Не удалось собрать геометрию.";return false
 	rows=all
-	if slot+FIRST>=catalog.picker.item_count:
-		catalog.data.lines.append(p.duplicate(true));catalog.picker.add_item(p.name);choose.add_item(p.name)
-	else:catalog.data.lines[slot+FIRST-2]=p.duplicate(true);catalog.picker.set_item_text(slot+FIRST,p.name);choose.set_item_text(slot+1,p.name)
+	var line:Dictionary=p.duplicate(true);line.map_id=FIRST+slot
+	var idx:int=catalog.index_for_map(slot+FIRST)
+	if idx<0:
+		catalog.data.lines.append(line);catalog.picker.add_item(p.name);choose.add_item(p.name)
+	else:catalog.data.lines[idx-2]=line;catalog.picker.set_item_text(idx,p.name);choose.set_item_text(slot+1,p.name)
 	replacing=slot;choose.select(slot+1);status.text="Сохранено: "+p.name+" · F10: выбрать участок."
 	if go:hide();app.load_line(FIRST+slot,false)
 	return true

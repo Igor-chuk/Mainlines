@@ -10,7 +10,7 @@ struct Wire {
  void state(Sim&s){
  auto magic=word(0x4d4c5303),version=word(3),map=word(layout+(adaptation?256:0));if(magic!=0x4d4c5303||(version!=2&&version!=3)||map!=uint32_t(layout+(adaptation?256:0)))ok=false;
  // Store full user alignment words in custom saves/network. Even equally long different designs must never accept a snapshot.
- if(layout>=BASE_MAP){auto&d=customs[layout-BASE_MAP];auto&r=d.route;auto same=[&](int n){if(word(uint32_t(n))!=uint32_t(n))ok=false;};
+ if(is_custom(layout)){auto&d=customs[layout-BASE_MAP];auto&r=d.route;auto same=[&](int n){if(word(uint32_t(n))!=uint32_t(n))ok=false;};
  same(r.n);same(r.gauge);same(r.power);same(r.region);for(int i=0;i<r.n;i++){same(r.nodes[i]);if(i){same(r.legs[i-1]);same(d.bends[i-1]);}}}
  all(s.tick,s.driver,s.weather,s.route,s.refused,s.emergency,s.conflicts,s.collisions,s.stops,s.dwell_seconds,s.start_minute,s.demand,s.freight_load,s.freight_wagons,s.guest,s.finished,s.generated,s.boarded,s.seed);
  for(int i=0;i<active_stops;i++)for(int j=0;j<active_stops;j++)scalar(s.queued[i][j]);
@@ -25,7 +25,7 @@ struct Wire {
 bool valid_state(const Sim&s){
  if(s.tick<0||s.tick>(int64_t(1)<<43)||s.driver < -1||s.driver>=N||s.guest < -1||s.guest>=N||(s.guest>=0&&s.guest==s.driver)||s.weather<0||s.weather>2||s.stops<3||s.stops>=(1<<active_stops)||__builtin_popcount(unsigned(s.stops))<2||s.start_minute<0||s.start_minute>1439||s.dwell_seconds<5||s.dwell_seconds>90||s.demand<0||s.demand>2||s.freight_load<10||s.freight_load>100||s.freight_wagons<0||s.freight_wagons>9||s.finished<0||s.generated<0||s.boarded<0)return false;
  if(s.wet<0||s.wet>1||s.snow<0||s.snow>1||s.incident<0||s.incident>2||s.incident_train < -1||s.incident_train>=N||s.weather_changes<0||s.weather_next<0||s.event_next<0||s.incident_until<0||s.event_count<0||s.job_train< -1||s.job_train>=N||s.job_phase<0||s.job_phase>3||s.job_elapsed<0||s.job_duration<0||s.job_elapsed>s.job_duration||s.job_duration>60*40||s.job_transfers<0||s.job_transfers>2)return false;
- if(s.job_phase){if(s.job_train<0||s.job_origin<0||s.job_origin>=active_stops||s.job_dest<0||s.job_dest>=active_stops||s.job_dest==s.job_origin||!s.tr[s.job_train].kind||s.freight_wagons==0|| (s.handling?(s.job_phase==3||s.job_duration<=0||s.job_elapsed>=s.job_duration):false))return false;}
+ if(s.job_phase){if(s.job_train<0||s.job_origin<0||s.job_origin>=active_stops||s.job_dest<0||s.job_dest>=active_stops||s.job_dest==s.job_origin||s.tr[s.job_train].kind!=1||s.freight_wagons==0|| (s.handling?(s.job_phase==3||s.job_duration<=0||s.job_elapsed>=s.job_duration):false))return false;}
  else if(s.job_train!=-1||s.handling)return false;
  int64_t total=s.finished;for(auto&r:s.queued)for(auto n:r){if(n<0||n>96)return false;total+=n;}for(auto&r:s.riders)for(auto n:r){if(n<0||n>360)return false;total+=n;}if(total!=s.generated)return false;
  for(int i=0;i<N;i++){const auto&t=s.tr[i];if(t.kind!=roster(i)||t.s<0||t.s>=L||t.prev<0||t.prev>=L||t.v<0||t.v>150||t.prev_v<0||t.prev_v>150||t.mass<100000||t.mass>1500000||t.len<39||t.len>174||t.traction<0||t.traction>8||t.brake<0||t.brake>7||t.target<0||t.target>=active_stops||t.last_grade<0||t.last_grade>=active_stops||t.safety<0||t.safety>6||t.door_position<0||t.door_position>54||t.door_motion<0||t.door_motion>54||t.pressure<0||t.pressure>1.001)return false;}return true;
