@@ -101,7 +101,7 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 				m.set_meta("mainlines_material_slice",{"mode":6,"roughness":m.roughness,"metallic":.04,"clearcoat":.32,"vertical_finish":vertical()})
 				materials[6]=m
 			return materials[6]
-		return material(5 if key.ends_with("_inside") or key.contains("speed") or key in ["iv_power","iv_brake"] else 4)
+		return material(5 if key.ends_with("_inside") or key.contains("speed") or key in ["iv_power","iv_brake"] or key.begins_with("iv_visual_meter") else 4)
 	if cinematic():
 		if key.begins_with("landmark_") or key.begins_with("moscow_"):return material(7)
 		if key=="concourse_glass":

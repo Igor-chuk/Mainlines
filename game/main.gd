@@ -136,6 +136,8 @@ func _ready():
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
 	if args.has("--mcd-test") or args.has("--mcd-place-test"):
 		var module=preload("res://mcd_test.gd");module.run.call_deferred(self);return
+	if args.has("--cab10-test"):
+		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--material-slice-test"):
 		var module=preload("res://material_slice_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-test"):

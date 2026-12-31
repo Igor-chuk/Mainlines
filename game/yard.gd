@@ -334,7 +334,7 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
 		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("track10_") or k.begins_with("canopy_")
-		var side:=12. if k.begins_with("nature_turf9_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		var side:=12. if k.begins_with("nature_turf9_") else 16. if k.begins_with("track10_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -1037,12 +1037,12 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		# Near detailed curved mesh / far simple true 3D approximation,
 		# same retained basis and transforms. No simultaneous alpha fades.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.visibility_range_end=44.
+		n.visibility_range_end=30.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		var fast:=MultiMesh.new();fast.transform_format=MultiMesh.TRANSFORM_3D;fast.use_colors=true
 		fast.mesh=Station10.track_hardware((gauge_m+.074)*.5,false);fast.instance_count=buf.size()/16;fast.buffer=buf
 		var far:=MultiMeshInstance3D.new();far.name=key+"_far_hardware";far.multimesh=fast
-		far.visibility_range_begin=44.;far.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(far)
+		far.visibility_range_begin=30.;far.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(far)
 		installing.instance_total+=fast.instance_count
 	if mesh.has_meta("mainlines_shop_glass9"):
 		# Same actual architectural aperture triangles in two mutually

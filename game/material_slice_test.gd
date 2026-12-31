@@ -500,10 +500,10 @@ func dispatch(a):
 										if box.size.x>2.05 or box.size.z>.70 or absf(meta.seat_height-.49)>.001:problems+=1
 						if mesh.has_meta("mainlines_track10_hardware"):
 							var meta:Dictionary=mesh.get_meta("mainlines_track10_hardware");var near:bool=meta.near
-							var tris:=mesh.surface_get_array_index_len(0)/3;hardware_triangles["near" if near else "far"]=tris
+							var tris:int=int(mesh.surface_get_array_index_len(0)/3);hardware_triangles["near" if near else "far"]=tris
 							if near:
 								near_hardware+=mm.instance_count
-								if absf(instance.visibility_range_end-44.)>.01 or instance.visibility_range_begin>0.:problems+=1
+								if absf(instance.visibility_range_end-30.)>.01 or instance.visibility_range_begin>0.:problems+=1
 								var raw:String=String(instance.name);var buf:PackedFloat32Array=src.get(raw,PackedFloat32Array())
 								if buf.size()!=mm.instance_count*16:problems+=1;continue
 								for i in range(0,mm.instance_count,19):
@@ -511,7 +511,7 @@ func dispatch(a):
 									if absf(absf(Basis(bx,by,bz).determinant())-1.)>.001:problems+=1
 							else:
 								far_hardware+=mm.instance_count
-								if absf(instance.visibility_range_begin-44.)>.01 or instance.visibility_range_end>0.:problems+=1
+								if absf(instance.visibility_range_begin-30.)>.01 or instance.visibility_range_end>0.:problems+=1
 							if instance.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or instance.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or mesh.get_aabb().end.y>.30:problems+=1
 				ck(station10.size()==5 and station10.get("folded_soffit",0)==roof_count and station10.get("rolled_support",0)==2*roof_count and problems==0,"actual rolled supports, folded soffits and human-scale two-faced furniture occupy the original station envelope")
 				ck(near_hardware==far_hardware and near_hardware>0 and basis_samples>0 and float(hardware_triangles.get("near",9999))<2300 and float(hardware_triangles.get("far",9999))<120,"actual original visual rail hardware has same game basis and disjoint bounded geometric LOD")

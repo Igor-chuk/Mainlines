@@ -4,6 +4,7 @@ const Geo=preload("res://geometry.gd")
 const Human=preload("res://human_motion.gd")
 var wheels:Array[Dictionary]=[]
 var controls:Array[Dictionary]=[]
+var visual_meters:Array[Dictionary]=[]
 var drawbars:Array[MeshInstance3D]=[]
 var seats:Array[Node3D]=[]
 var driver:Node3D
@@ -96,6 +97,11 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if (kind!=1 and (j==0 or j==n-1)) or (kind==1 and j<2):
 			if kind==2 and preload("res://material_slice.gd").cinematic():preload("res://cab_visuals.gd").attach(shell,-len*.5+.20)
 			var readout:=node_mesh(shell,Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
+			if kind==2 and preload("res://material_slice.gd").refinement10():
+				for j0 in 2:
+					var item:Dictionary=Geo.saved["iv_visual_meter"+str(j0)]
+					var needle:=node_mesh(shell,item.mesh);needle.name="FictionalMeterNeedle_"+str(j0);needle.position=item.pivot;needle.visibility_range_end=90.
+					visual_meters.append({"type":j0,"node":needle})
 			var keys:Array=["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
 			for key in keys:
 				var entry:Dictionary=Geo.saved[key]
@@ -205,6 +211,11 @@ func update(alpha:float):
 			"te_needle2":ang=-lerpf(-2.36,1.42,applied)-.49
 		c.node.quaternion=Quaternion(c.axis,ang)
 	var speed:=roundi(Rail.q(102,train_id)*.0036)
+	# Separate decorative meters use existing fictional game state only.
+	# No modification to controls, native physics or real train devices.
+	for meter in visual_meters:
+		var value:float=clampf(float(speed)/160.,0.,1.) if meter.type==0 else applied
+		meter.node.quaternion=Quaternion(Vector3(0,.15,1).normalized(),-deg_to_rad(218.)*value)
 	if speed!=last_speed:
 		for m in readouts:m.mesh=Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
 		last_speed=speed

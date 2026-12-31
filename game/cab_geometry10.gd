@@ -144,7 +144,7 @@ static func desk_button_plate(b:Builder,x:float,z:float,y:float,col:Color):
 	for dx in [-.135,.135]:
 		for dz in [-.092,.092]:
 			b.cylinder(Vector3(x+dx,y+.006,z+dz),Vector3(x+dx,y+.011,z+dz),.008,METAL,12)
-static func gauge(b:Builder,p:Vector3):
+static func gauge(b:Builder,p:Vector3,index:int):
 	# Deliberately fictitious unlabelled decorative meter, not a real safety instrument.
 	var direction:=Vector3(0,.15,1).normalized()
 	var up:=Vector3(0,1,-.15).normalized()
@@ -155,8 +155,11 @@ static func gauge(b:Builder,p:Vector3):
 	for j in 36:
 		var angle:=deg_to_rad(-44.+j*8.0);var v:=Vector3.RIGHT*cos(angle)+up*sin(angle)
 		b.cylinder(p+direction*.019+v*(r*.69 if j%5==0 else r*.77),p+direction*.019+v*r*.82,.0019 if j%5==0 else .0012,CAB_DARK,8)
-	var tip:=p+direction*.024+(-Vector3.RIGHT*.038+up*.031)
-	b.cylinder(p+direction*.023,tip,.0029,Color("#242c32"),12)
+	var pivot:=p+direction*.023
+	var tip:=pivot+direction*.001+(-Vector3.RIGHT*.038+up*.031)
+	var mark:=b.vertices.size()
+	b.cylinder(pivot,tip,.0029,Color("#242c32"),12)
+	split_control(b,mark,pivot,"iv_visual_meter"+str(index))
 	b.cylinder(p+direction*.022,p+direction*.033,.010,METAL,24)
 static func meter_bezel_labels(b:Builder,pos:Vector3,w:float,h:float,basis:Basis):
 	for j in 11:
@@ -244,8 +247,9 @@ static func build(b:Builder,g:Builder,a:float)->Dictionary:
 		# Support bridge behind the actual aperture, not in front of screen.
 		solid(b,pos-bas.z*.075,Vector3(w+.084,h+.077,.052),.043,POLY,bas,.012)
 		if x==.22:saved["iv_speed_anchor"]=Vector3(x,2.92,a+2.96+.19*x*x+.182)
-	for x in [.65,.845]:
-		gauge(b,Vector3(x,2.96,a+3.+.19*x*x+.105))
+	for i in 2:
+		var x:float=[.65,.845][i]
+		gauge(b,Vector3(x,2.96,a+3.+.19*x*x+.105),i)
 	# Sculpted and individually keyed generic control panel visible to player.
 	for x in [-1.19,-.82,-.17,.54,1.21]:
 		var z:=profile_center(x,a)+.13
