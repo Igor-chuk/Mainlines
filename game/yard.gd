@@ -23,6 +23,8 @@ var N:=32
 const RADIUS=5
 const MAX_PENDING=2*RADIUS+1
 const PER_FRAME=1
+const PUBLISH_BUDGET_US:=2100
+var installing:Dictionary={}
 var cells:Dictionary={}
 var wanted:Dictionary={}
 var pending:Array[int]=[]
@@ -104,6 +106,11 @@ func center(s:float):
 				if not ordered.has(tile):ordered.append(tile)
 	wanted.clear()
 	for k in ordered:wanted[k]=true
+	if not installing.is_empty() and not wanted.has(installing.id):
+		installing.node.queue_free()
+		audit_buffers.erase(installing.id)
+		installing.clear()
+		discarded+=1
 	for k in cells.keys():
 		if not wanted.has(k):
 			cells[k].queue_free()
@@ -120,43 +127,56 @@ func center(s:float):
 		var found:=false
 		for e in ready_data:
 			if e.id==k:found=true
-		if not cells.has(k) and building!=k and not found:pending.append(k)
+		if not cells.has(k) and building!=k and not found and (installing.is_empty() or installing.id!=k):pending.append(k)
 	peak_queue=maxi(peak_queue,pending.size())
 	mtx.unlock()
 	wake.post()
 
 func pump():
-	for _n in PER_FRAME:
+	# Main-thread publication is incremental and a cell becomes visible
+	# atomically only after its complete geometry exists. The worker can
+	# continue preparing the next section while we spend bounded draw time.
+	var timer:=Time.get_ticks_usec()
+	if installing.is_empty():
 		mtx.lock()
 		var entry:Dictionary={} if ready_data.is_empty() else ready_data.pop_front()
 		mtx.unlock()
 		if entry.is_empty():return
 		wake.post()
 		var id:int=entry.id
-		if not wanted.has(id) or cells.has(id):
-			discarded+=1
-			continue
+		if not wanted.has(id) or cells.has(id):discarded+=1;return
 		if not entry.ok:failures+=1
-		var timer:=Time.get_ticks_usec()
 		var data:PackedFloat32Array=entry.buffer
 		if audit_mode:audit_buffers[id]=data
-		var m:=MultiMesh.new()
-		m.transform_format=MultiMesh.TRANSFORM_3D
-		m.use_colors=true
-		m.mesh=voxel
-		m.instance_count=data.size()/16
-		m.buffer=data
-		var ins:=MultiMeshInstance3D.new()
-		ins.multimesh=m
-		ins.name="Section_%02d"%id
-		add_child(ins)
-		cells[id]=ins
-		_install_land(ins,entry)
-		loaded_count+=1
-		longest_build_us=maxi(longest_build_us,int(entry.us))
-		var spent:=Time.get_ticks_usec()-timer
-		longest_commit_us=maxi(longest_commit_us,spent)
-		if timings.size()<120000:timings.append_array(PackedFloat32Array([float(entry.us),float(spent)]))
+		var m:=MultiMesh.new();m.transform_format=MultiMesh.TRANSFORM_3D;m.use_colors=true;m.mesh=voxel
+		m.instance_count=data.size()/16;m.buffer=data
+		var ins:=MultiMeshInstance3D.new();ins.multimesh=m;ins.name="Section_%02d"%id
+		ins.hide();add_child(ins)
+		var jobs:Array=[]
+		for key in ["land","water","roads"]:
+			if not entry.scenery[key].is_empty():jobs.append({"kind":"surface","key":key})
+		for rawkey in entry.scenery.groups:
+			if entry.scenery.groups[rawkey].is_empty():continue
+			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_")
+			for low in (2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
+		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
+	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
+		_install_job(installing.node,installing.entry,installing.jobs[installing.index])
+		installing.index+=1
+	var spent:=Time.get_ticks_usec()-timer
+	installing.peak_slice=maxi(installing.peak_slice,spent)
+	longest_commit_us=maxi(longest_commit_us,spent)
+	if installing.index<installing.jobs.size():return
+	var id:int=installing.id;var entry:Dictionary=installing.entry
+	var node:Node3D=installing.node
+	cells[id]=node;node.show()
+	loaded_count+=1
+	longest_build_us=maxi(longest_build_us,int(entry.us))
+	committed_tiles+=int(entry.scenery.tiles);stage_instances[id]=installing.instance_total
+	peak_instances=maxi(peak_instances,stage_instances.values().reduce(func(x,y):return x+y,0))
+	if audit_mode or review_mode:audit_scene[id]=entry
+	if timings.size()<120000:timings.append_array(PackedFloat32Array([float(entry.us),float(installing.peak_slice)]))
+	installing.clear()
 
 func _worker():
 	while true:
@@ -513,40 +533,28 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		box(a,Rail.pos(mark+n,-27.1,3.35),Vector3(.12,3.75,.12),ang,steel)
 		box(a,Rail.pos(mark+n,-26.7,5.22),Vector3(.77,.12,.30),ang,Color("#e2ddcc"))
 
-func _install_land(parent:Node3D,entry:Dictionary):
+func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var scenery:Dictionary=entry.scenery
-	var id:int=entry.id
-	var instance_total:int=entry.buffer.size()/16;var triangles:=instance_total*12
-	for key in ["land","water","roads"]:
-		var ar:Array=scenery[key]
-		if ar.is_empty():continue
-		var count:int=ar[Mesh.ARRAY_VERTEX].size()
-
+	if job.kind=="surface":
+		var key:String=job.key;var ar:Array=scenery[key]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
 		var node:=MeshInstance3D.new();node.name=key.capitalize();node.mesh=m;parent.add_child(node)
-		triangles+=count/3
 		if key=="water":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for rawkey in scenery.groups:
-		var buf:PackedFloat32Array=scenery.groups[rawkey]
-		if buf.is_empty():continue
-		var is_lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_")
-		for low in (2 if is_lod else 1):
-			var key:String=rawkey+("_"+str(low) if is_lod else "")
-			var mesh:Mesh=Station.station_mesh(int(key.get_slice("_",1))) if key.begins_with("station_") else Assets.mesh_for(key)
-			if not mesh:failures+=1;continue
-			var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
-			mm.instance_count=buf.size()/16;mm.buffer=buf
-			var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
-			if is_lod:
-				var radius:=170. if rawkey.begins_with("tree_") else 210.
-				if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=28.
-				else:n.visibility_range_end=radius;n.visibility_range_end_margin=28.
-				n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			if key in ["grass","stone"]:
-				n.visibility_range_end=185. if key=="grass" else 115.;n.visibility_range_end_margin=24.
-				n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			instance_total+=mm.instance_count
-			triangles+=int(mesh.get_surface_count())*mm.instance_count # instance count proxy; accurate mesh metrics below
-	committed_tiles+=int(scenery.tiles);stage_instances[id]=instance_total
-	peak_instances=maxi(peak_instances,stage_instances.values().reduce(func(x,y):return x+y,0))
-	if audit_mode or review_mode:audit_scene[id]=entry
+		return
+	var rawkey:String=job.rawkey;var low:int=job.low;var is_lod:bool=job.lod
+	var buf:PackedFloat32Array=scenery.groups[rawkey]
+	var key:String=rawkey+("_"+str(low) if is_lod else "")
+	var mesh:Mesh=Station.station_mesh(int(key.get_slice("_",1))) if key.begins_with("station_") else Assets.mesh_for(key)
+	if not mesh:failures+=1;return
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
+	mm.instance_count=buf.size()/16;mm.buffer=buf
+	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if is_lod:
+		var radius:=170. if rawkey.begins_with("tree_") else 210.
+		if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=28.
+		else:n.visibility_range_end=radius;n.visibility_range_end_margin=28.
+		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	if key in ["grass","stone"]:
+		n.visibility_range_end=185. if key=="grass" else 115.;n.visibility_range_end_margin=24.
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	installing.instance_total+=mm.instance_count
