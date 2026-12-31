@@ -33,7 +33,7 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 	ar[Mesh.ARRAY_VERTEX]=v;ar[Mesh.ARRAY_NORMAL]=n;ar[Mesh.ARRAY_COLOR]=c;ar[Mesh.ARRAY_TEX_UV]=tex;ar[Mesh.ARRAY_INDEX]=ii
 	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar)
 	var owner=load("res://geometry.gd")
-	if atlas.is_empty():m.surface_set_material(0,owner.material())
+	if atlas.is_empty():m.surface_set_material(0,preload("res://material_slice.gd").for_mesh(key,false,owner.material()))
 	else:
 		if not materials.has(atlas):
 			var im:=Image.load_from_file(ROOT+atlas)
@@ -46,7 +46,9 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 			material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.roughness=1.
 			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			materials[atlas]=material
-		m.surface_set_material(0,materials[atlas]);atlases[m.get_instance_id()]=ROOT+atlas
+		var source:Material=materials[atlas]
+		if not opaque_texture:source=preload("res://material_slice.gd").foliage(atlas,source.albedo_texture,source)
+		m.surface_set_material(0,source);atlases[m.get_instance_id()]=ROOT+atlas
 		if opaque_texture:opaque_atlases[m.get_instance_id()]=true
 	if OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--motion-review"):
 		owner.review_arrays[m.get_instance_id()]=ar

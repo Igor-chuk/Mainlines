@@ -1,0 +1,176 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+// Photographed CC0 physical maps with local train UVs and metric world
+// projection. No material follows the camera. Original geometry colours
+// carry immutable biome and architectural surface identity.
+uniform int slice_mode=0;
+uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D albedo_b:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D normal_b:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D arm_b:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D albedo_c:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D normal_c:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D arm_c:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform float scale_a=.5;
+uniform float scale_b=.5;
+uniform float scale_c=.5;
+varying vec3 world_p;
+varying vec3 world_n;
+varying vec3 object_p;
+varying vec3 object_n;
+varying vec3 basis_x;
+varying vec3 basis_y;
+varying vec3 basis_z;
+void vertex(){
+	object_p=VERTEX;object_n=NORMAL;
+	world_p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	world_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	basis_x=normalize(MODEL_NORMAL_MATRIX[0]);basis_y=normalize(MODEL_NORMAL_MATRIX[1]);basis_z=normalize(MODEL_NORMAL_MATRIX[2]);
+}
+vec3 linear_rgb(vec3 x){return mix(x/12.92,pow(max((x+.055)/1.055,vec3(0.)),vec3(2.4)),step(vec3(.04045),x));}
+float lum(vec3 x){return dot(x,vec3(.299,.587,.114));}
+float hash2(vec2 p){return fract(sin(dot(mod(p,vec2(8192.)),vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(q),hash2(q+vec2(1.,0.)),f.x),mix(hash2(q+vec2(0.,1.)),hash2(q+1.),f.x),f.y);}
+vec3 triple(sampler2D t,vec3 p,vec3 n,float s){
+	if(abs(n.y)>.96){return texture(t,vec2(p.x,-p.z)*s).rgb;}
+	vec3 w=pow(abs(n),vec3(5.));w/=max(.0001,w.x+w.y+w.z);
+	return texture(t,p.zy*s).rgb*w.x+texture(t,vec2(p.x,-p.z)*s).rgb*w.y+texture(t,p.xy*s).rgb*w.z;
+}
+vec3 trinormal(sampler2D t,vec3 p,vec3 n,float s){
+	vec3 w=pow(abs(n),vec3(5.));w/=max(.0001,w.x+w.y+w.z);
+	vec3 y=texture(t,vec2(p.x,-p.z)*s).rgb*2.-1.;
+	vec3 ny=vec3(y.x,y.z*sign(n.y),-y.y*sign(n.y));
+	if(abs(n.y)>.96){return normalize(ny);}
+	vec3 x=texture(t,p.zy*s).rgb*2.-1.;vec3 z=texture(t,p.xy*s).rgb*2.-1.;
+	return normalize(vec3(x.z*sign(n.x),x.y,-x.x*sign(n.x))*w.x+ny*w.y+vec3(z.x*sign(n.z),z.y,z.z*sign(n.z))*w.z);
+}
+vec3 tint_ratio(vec3 rgb){return clamp(rgb/max(.065,lum(rgb)),vec3(.50),vec3(1.9));}
+vec3 relative_map(vec3 base,vec3 tex,float amount,float mean){
+	return base*mix(1.,clamp(lum(tex)/mean,.44,1.75),amount);
+}
+void fragment(){
+	vec3 c=COLOR.rgb;vec3 base=linear_rgb(c);float l=lum(c);float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+	vec3 n=normalize(world_n);
+	bool local_coords=slice_mode==4||slice_mode==5;
+	vec3 p=local_coords?object_p:world_p;
+	vec3 nn=local_coords?normalize(object_n):n;
+	vec3 bump=nn;
+	vec3 albedo=base;
+	vec3 arm=vec3(1.,.86,0.);
+	float strength=0.,rough=.86,metal=0.,coat=0.,ao=1.;
+	float micro=vnoise(p.xz*1.13),macro=vnoise(p.xz*.096)*.60+vnoise(p.xz*.043)*.40;
+	if(slice_mode==0){
+		// Irregular biome-ground transitions, obvious spatial repetition broken
+		// by physical forest soil, open grass and old leafy meadow maps.
+		float green=smoothstep(-.025,.092,c.g-c.r);
+		float forest=(1.-smoothstep(.285,.55,l))*(.48+.38*macro);
+		float weeds=smoothstep(.29,.72,macro)*.63;
+		float soil=clamp(forest+(.36-.32*green)*weeds,0.,.76);
+		vec3 a=triple(albedo_a,p,nn,scale_a),b=triple(albedo_b,p,nn,scale_b),d=triple(albedo_c,p,nn,scale_c);
+		vec3 ground=mix(mix(a,b,weeds),d,soil);
+		albedo=mix(base*.56,ground*tint_ratio(base)*(.61+.30*green),.79)*(.73+.34*macro);
+		arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),weeds),triple(arm_c,p,nn,scale_c),soil);
+		bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),weeds),trinormal(normal_c,p,nn,scale_c),soil));
+		strength=.48;rough=clamp(arm.g*.94,.62,1.);ao=arm.r;
+	}else if(slice_mode==1){
+		// Camera-independent gravel grain at surveyed photograph scale;
+		// pockets of packed earth explain the coherent grey-brown bed.
+		float dirt=smoothstep(.36,.79,macro)*.42;
+		vec3 t=mix(triple(albedo_a,p,nn,scale_a),triple(albedo_b,p,nn,scale_b),dirt);
+		albedo=mix(base*.52,t*tint_ratio(base)*.62,.82)*(.80+.27*micro);
+		arm=mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),dirt);
+		bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),dirt));
+		strength=.72;rough=clamp(arm.g,.76,1.);ao=arm.r*.94;
+	}else if(slice_mode==2){
+		if(l<.55&&sat<.18){
+			vec3 t=triple(albedo_a,p,nn,scale_a);
+			albedo=mix(base*.66,t*.78,.73)*(.87+.25*macro);
+			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.40;rough=clamp(arm.g,.61,.96);ao=arm.r;
+		}else if(l<.86&&sat<.24){
+			albedo=relative_map(base,triple(albedo_b,p,nn,scale_b),.62,.28)*.88;
+			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);strength=.48;rough=clamp(arm.g,.64,.98);ao=arm.r;
+		}else{albedo=base*.88;rough=.71;}
+	}else if(slice_mode==3||slice_mode==7){
+		bool horiz=abs(nn.y)>.78;
+		bool glass=l<.55&&c.b>c.r*1.10&&c.g>c.r*1.07;
+		bool brick=slice_mode==3&&c.r>c.g*1.13&&c.r>c.b*1.19&&l>.32&&l<.72;
+		if(horiz&&slice_mode==7&&object_p.y<.85&&c.g>c.r*1.06){
+			albedo=mix(base*.62,triple(albedo_c,p,nn,scale_c)*tint_ratio(base)*.60,.78)*(.76+.33*macro);
+			arm=triple(arm_c,p,nn,scale_c);bump=trinormal(normal_c,p,nn,scale_c);strength=.44;rough=.92;ao=arm.r;
+		}else if(horiz&&object_p.y<1.6){
+			vec3 t=triple(albedo_c,p,nn,scale_c);
+			if(slice_mode==7){t=triple(albedo_b,p,nn,scale_b);}
+			albedo=relative_map(base,t,.58,.28)*.85;
+			rough=.84;
+		}else if(glass){
+			// Actual opaque recessed glazed panes reflect the scene. The
+			// darker base is not a painted bright flat wall.
+			albedo=base*.37;rough=.14+.15*macro;metal=.10;coat=.64;
+		}else if(brick&&!horiz){
+			vec3 t=triple(albedo_b,p,nn,scale_b);
+			albedo=mix(base*.83,t*tint_ratio(base)*.88,.75);
+			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);strength=.63;rough=clamp(arm.g,.62,1.);ao=arm.r;
+		}else if(!horiz&&l>.37&&l<.94){
+			vec3 t=triple(albedo_a,p,nn,scale_a);
+			albedo=relative_map(base,t,.60,.14)*(.86+.10*macro);
+			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.35;rough=clamp(arm.g,.55,.95);ao=arm.r;
+			// Weathering gradients at plinths, parapets and window reveals.
+			albedo*=mix(.72,1.,smoothstep(.25,2.4,object_p.y));
+		}else{rough=.78;albedo*=.92;}
+	}else if(slice_mode==4){
+		// Painted metal, glass-like windows, rubber and chassis. Bulk paint is
+		// dielectric clear-coated, never a metallic-colour car shell.
+		bool paint=l>.61||sat>.26;
+		bool tinted=l<.37&&c.b>c.r*1.14&&c.g>c.r*1.09;
+		rough=paint?.23+.07*micro:tinted?.16:.53;
+		metal=paint?.035:tinted?.05:(sat<.12&&l>.30?.78:.10);
+		coat=paint?.78:tinted?.50:.12;
+		albedo=base*(paint?.94:tinted?.42:.85);
+		if(object_p.y<1.55){albedo*=.64+.24*macro;rough=max(.55,rough);coat*=.25;}
+	}else if(slice_mode==5){
+		// Real upholstery/floor textures follow the railcar, not the world.
+		bool floor=abs(nn.y)>.83&&object_p.y>1.75&&object_p.y<1.86&&l<.55;
+		bool seat=object_p.y>2.12&&object_p.y<3.16&&((l>.17&&l<.32&&c.b>c.r*1.09)||(c.r>.68&&c.g>.40&&c.b<.30));
+		bool panel=l<.29&&c.g>c.r*1.12;
+		if(floor){
+			vec3 t=triple(albedo_b,p,nn,scale_b);
+			albedo=relative_map(base,t,.68,.054)*.77;
+			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);rough=.84;strength=.40;ao=arm.r;
+		}else if(seat){
+			vec3 t=triple(albedo_a,p,nn,scale_a);
+			albedo=relative_map(base,t,.38,.20)*.87;
+			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);rough=.84;strength=.25;ao=arm.r;
+		}else if(l>.78&&object_p.y>3.88&&nn.y<-.45&&sat<.16){
+			albedo=base*.92;rough=.38;EMISSION=vec3(.68,.75,.73)*.50;
+		}else if(panel){rough=.27;coat=.40;albedo=base*.81;}
+		else{rough=.58;metal=sat<.10&&l>.43&&l<.68?.22:.02;albedo=base*.92;}
+	}else if(slice_mode==8){
+		// Exact colour tags from the game's generic visual profiles only.
+		// This is artwork, not a reconstruction of operational equipment.
+		bool railhead=distance(c,vec3(.498,.557,.576))<.035;
+		bool railweb=distance(c,vec3(.408,.459,.470))<.028;
+		if(railhead){
+			albedo=base*(nn.y>.86?.92:.43);rough=nn.y>.86?.19:.45;metal=.96;coat=.13;
+		}else if(railweb){
+			albedo=mix(base*.53,vec3(.102,.058,.031),.65)*(.81+.34*micro);rough=.75;metal=.49;
+		}else{albedo=base*.85;rough=.79;metal=sat<.075&&l>.30&&l<.52?.24:.01;}
+	}else if(slice_mode==9){
+		albedo=relative_map(base,triple(albedo_a,p,nn,scale_a),.61,.14)*(.78+.15*macro);
+		arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.39;rough=.91;ao=arm.r;
+	}else{
+		// Angular stones match the same coherent darker bed, instead of
+		// isolated high-contrast shapes on white sand.
+		albedo=base*(.53+.25*micro);rough=.94;ao=.77+.23*max(0.,nn.y);
+	}
+	ALBEDO=max(albedo,vec3(.004));
+	ROUGHNESS=clamp(rough,.12,1.);
+	METALLIC=metal;
+	SPECULAR=.44;
+	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=.20;
+	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=.36;
+	vec3 adjusted=normalize(mix(nn,bump,strength));
+	if(local_coords){adjusted=normalize(basis_x*adjusted.x+basis_y*adjusted.y+basis_z*adjusted.z);}
+	NORMAL=normalize((VIEW_MATRIX*vec4(adjusted,0.)).xyz);
+}

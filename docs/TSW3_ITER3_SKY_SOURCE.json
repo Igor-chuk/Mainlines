@@ -1,0 +1,17 @@
+{
+  "license": "CC0",
+  "asset": "kloofendal_48d_partly_cloudy_puresky",
+  "source_page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+  "source_md5": "2eba3a4d7eeb23cbfbeca364c97e7980",
+  "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+  "size": 5451493,
+  "file": "sky48_2k.hdr",
+  "solar_peak_uv": [
+    0.59497,
+    0.23388
+  ],
+  "measured_peak_radiance": 72558.8,
+  "solar_elevation_degrees": 47.99,
+  "usage": "Fixed daylight optical HDR environment radiance; source sun orientation aligned to actual scene light; lower hemisphere replaced by neutral ground; cubemap radiance clipped to avoid double-counting direct sun; live weather/day-night uses physical analytic sky. Photographed clouds, not volumetric."
+}

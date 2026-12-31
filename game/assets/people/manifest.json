@@ -1,0 +1,263 @@
+{
+  "license": "CC0",
+  "base_source": "https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+  "asset_pack": "https://www.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "asset_archive": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "sources": [
+    {
+      "file": "assets/clothes/female_casualsuit01/female_casualsuit01.mhclo",
+      "sha256": "8a17e4edceeb22ef30ce102ed05fb3463ca0eeb61addc7811f4867fde5963fa4"
+    },
+    {
+      "file": "assets/clothes/female_casualsuit01/female_casualsuit01.obj",
+      "sha256": "b6cfaf08b291fe10ea312d37e98d5e328eced5828bdb6f96ecac6bf4ababe652"
+    },
+    {
+      "file": "assets/clothes/female_casualsuit01/female_casualsuit01_diffuse.png",
+      "sha256": "414d46afa55fba09ad0913484d57df2ba6b597dc8193595a13a12436137dc21b"
+    },
+    {
+      "file": "assets/clothes/female_casualsuit02/female_casualsuit02.mhclo",
+      "sha256": "dbbce782dcb95f2dc9d9b70fe66629c9a177fe0a8d14fd546961ed01eeb556c8"
+    },
+    {
+      "file": "assets/clothes/female_casualsuit02/female_casualsuit02.obj",
+      "sha256": "569ce1a79f61c1a213fd813d14da656863e6832badaa41225543fcba93bbe1ce"
+    },
+    {
+      "file": "assets/clothes/female_casualsuit02/female_casualsuit02_diffuse.png",
+      "sha256": "23bd3c8e4df3993fe3bdb849daba7a4dd0476f3a28fd8402cd28abbb26666f49"
+    },
+    {
+      "file": "assets/clothes/male_casualsuit03/male_casualsuit03.mhclo",
+      "sha256": "ce796e4cc6ac312e0426d793ccc874d0d94c085e1c06764fe096ec8d59ae94c5"
+    },
+    {
+      "file": "assets/clothes/male_casualsuit03/male_casualsuit03.obj",
+      "sha256": "c55e02caa1f04126606eee5ac704637e9d3461bd527f26ade65e01973dc7aabb"
+    },
+    {
+      "file": "assets/clothes/male_casualsuit03/male_casualsuit03_diffuse.png",
+      "sha256": "d9079ed2e52d23e1ccce53ddc3d4397e48883729f9324c97c2737f4f79af5153"
+    },
+    {
+      "file": "assets/clothes/male_casualsuit04/male_casualsuit04.mhclo",
+      "sha256": "8c1a2d3272cd51ba03f0840d593eddc6325d3d2c4c8529f8203d2c2cad3d0cef"
+    },
+    {
+      "file": "assets/clothes/male_casualsuit04/male_casualsuit04.obj",
+      "sha256": "9a56b7b1cb27589233dc048e8ccf1fd93d03f3a5c01a668f0e8a189ebdea7a34"
+    },
+    {
+      "file": "assets/clothes/male_casualsuit04/male_casualsuit04_diffuse.png",
+      "sha256": "eb33337f43b006159773ab2fdff1293f51f72c3d0d24c132c2272b4deff9bcbe"
+    },
+    {
+      "file": "assets/clothes/shoes02/shoes02.mhclo",
+      "sha256": "0d447fd6b7415d6b2603e91697336ee51ac2f00ef85878d6667e9acfb45a20fe"
+    },
+    {
+      "file": "assets/clothes/shoes02/shoes02.obj",
+      "sha256": "5726aabac42ff489998d0a769545dea013961bbb71b9c6024d75170181a98818"
+    },
+    {
+      "file": "assets/clothes/shoes02/shoes02_diffuse.png",
+      "sha256": "efef94ea34b0e0c2283095cb47a9e0389b55449c61a4f4972d0ad4d2bf06b4f0"
+    },
+    {
+      "file": "assets/eyebrows/eyebrow001/eyebrow001.mhclo",
+      "sha256": "54c8892c2ba577f4152d779ce1f20f7cd323beb8cbd9cb701796165c221b4f5b"
+    },
+    {
+      "file": "assets/eyebrows/eyebrow001/eyebrow001.obj",
+      "sha256": "88b13146395133f3901715e11706cdfd293e5d6087ad7c5e01efe1485a26b513"
+    },
+    {
+      "file": "assets/eyebrows/eyebrow001/eyebrow001.png",
+      "sha256": "9940f7d0b1b223709a19b05156ba6f6e9e4dbdbced02d7574f4d51d72c58967b"
+    },
+    {
+      "file": "assets/eyes/low-poly/low-poly.mhclo",
+      "sha256": "68582e28e9176cba7cfcf35208f671b6201b8d1bc95c32decff61a3160ec34d8"
+    },
+    {
+      "file": "assets/eyes/low-poly/low-poly.obj",
+      "sha256": "783fe1e6331162c876520b4c2bed7a8ca06354ca15497e8ebd68bb1b59f4d3de"
+    },
+    {
+      "file": "assets/eyes/materials/brown_eye.png",
+      "sha256": "4659691c7295ad6206c78b003e5fd0e5f91dcd53032fa914a229bb48cabe424b"
+    },
+    {
+      "file": "assets/hair/bob02/bob02.mhclo",
+      "sha256": "a48dcf87c6a618f9c6e90fcb00eed07cd59ab024d8d994606fa1b070da515b96"
+    },
+    {
+      "file": "assets/hair/bob02/bob02.obj",
+      "sha256": "30d44038836d786364eb4134a9259cf93ca0c707f883861b0135ebfb149caa08"
+    },
+    {
+      "file": "assets/hair/bob02/bob02_diffuse.png",
+      "sha256": "38c88e6f71631356591f09b1f17a1bb5a99c3bb095b1a29003f1dc3d3e839b0d"
+    },
+    {
+      "file": "assets/hair/short01/short01.mhclo",
+      "sha256": "ae1ffaa98da5753b803b3a173bede4895d2215e6bb94763f3765a71f0e984f35"
+    },
+    {
+      "file": "assets/hair/short01/short01.obj",
+      "sha256": "d998d8416f9b5d5591f1d756f4d292288d000a6951bc0f4d2e8e72727bbc44fa"
+    },
+    {
+      "file": "assets/hair/short01/short01_diffuse.png",
+      "sha256": "f34a0957184e3d1e911ed59245f874f8d4843f61ee44ff49f43edb4be0196949"
+    },
+    {
+      "file": "assets/skins/middleage_caucasian_female/middleage_lightskinned_female_diffuse.png",
+      "sha256": "bcb9c2c8ace23880bc4407602a249abbcf4608b6ba0894e423b031913012a363"
+    },
+    {
+      "file": "assets/skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png",
+      "sha256": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb"
+    },
+    {
+      "file": "base.obj",
+      "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+    },
+    {
+      "file": "default.mhskel",
+      "sha256": "99f179bce0aa850b45d4191a1d0d234c5851f881c057439470ded3bddf729a24"
+    },
+    {
+      "file": "default_weights.mhw",
+      "sha256": "0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625"
+    }
+  ],
+  "actors": [
+    {
+      "vertices": 15112,
+      "triangles": 25168,
+      "bounds": [
+        [
+          -0.37336286902427673,
+          0.005919076502323151,
+          -0.20289941132068634
+        ],
+        [
+          0.37336286902427673,
+          1.7311005592346191,
+          0.12616771459579468
+        ]
+      ],
+      "max_weights": 4,
+      "weighted_blend_vertices": 7954,
+      "sha256": "91ec0320d9330298505e3ebb06853ba5d85f6a3422479c40abf20db9e5f86ff7",
+      "style": 0,
+      "clothing": "male_casualsuit04",
+      "hair": "short01",
+      "mesh": "person_0.mlhuman",
+      "atlas": "person_0.webp",
+      "atlas_sha256": "f459efda824a9bba9b6240415be91357725ba5f85a5a905a96617445ee0f15eb"
+    },
+    {
+      "vertices": 14185,
+      "triangles": 24684,
+      "bounds": [
+        [
+          -0.37336286902427673,
+          0.005919076502323151,
+          -0.20289941132068634
+        ],
+        [
+          0.37336286902427673,
+          1.7236716747283936,
+          0.11785531789064407
+        ]
+      ],
+      "max_weights": 4,
+      "weighted_blend_vertices": 8766,
+      "sha256": "aaea89fdaeb726662b117470a5324bd57e134aefe50cf55dc5079548069a2fb9",
+      "style": 1,
+      "clothing": "female_casualsuit01",
+      "hair": "bob02",
+      "mesh": "person_1.mlhuman",
+      "atlas": "person_1.webp",
+      "atlas_sha256": "616050dc6ed195fcd568bf08b39635aa7ed32b025fa34b62eb5d99953dfb14b9"
+    },
+    {
+      "vertices": 15325,
+      "triangles": 25410,
+      "bounds": [
+        [
+          -0.37336286902427673,
+          0.005919076502323151,
+          -0.20289941132068634
+        ],
+        [
+          0.37336286902427673,
+          1.7311005592346191,
+          0.14398370683193207
+        ]
+      ],
+      "max_weights": 4,
+      "weighted_blend_vertices": 8300,
+      "sha256": "442d579c4c5b740dce33386943120e93c85e1a796edb9e3ce6c75b8bc6bee83c",
+      "style": 2,
+      "clothing": "male_casualsuit03",
+      "hair": "short01",
+      "mesh": "person_2.mlhuman",
+      "atlas": "person_2.webp",
+      "atlas_sha256": "e8d1c82a5208d611d2ad247c275fb53ad9318382b9528364dbf74755d80aeebd"
+    },
+    {
+      "vertices": 15755,
+      "triangles": 27312,
+      "bounds": [
+        [
+          -0.37336286902427673,
+          0.005919076502323151,
+          -0.20289941132068634
+        ],
+        [
+          0.37336286902427673,
+          1.7236716747283936,
+          0.12332064658403397
+        ]
+      ],
+      "max_weights": 4,
+      "weighted_blend_vertices": 10145,
+      "sha256": "b87ce470f7dddbdf378bded4ab13b07d2e23a8e23e77379201fb48a9fbb84c37",
+      "style": 3,
+      "clothing": "female_casualsuit02",
+      "hair": "bob02",
+      "mesh": "person_3.mlhuman",
+      "atlas": "person_3.webp",
+      "atlas_sha256": "036f5d565ca7aedda5e266223d504366aa39fb3afc9a7d64b6912ca167760519"
+    },
+    {
+      "vertices": 15112,
+      "triangles": 25168,
+      "bounds": [
+        [
+          -0.37336286902427673,
+          0.005919076502323151,
+          -0.20289941132068634
+        ],
+        [
+          0.37336286902427673,
+          1.7311005592346191,
+          0.12616771459579468
+        ]
+      ],
+      "max_weights": 4,
+      "weighted_blend_vertices": 7954,
+      "sha256": "91ec0320d9330298505e3ebb06853ba5d85f6a3422479c40abf20db9e5f86ff7",
+      "style": 4,
+      "clothing": "male_casualsuit04",
+      "hair": "short01",
+      "mesh": "person_4.mlhuman",
+      "atlas": "person_4.webp",
+      "atlas_sha256": "3745f9697433e1d8ece7fb8d1b2b655cc19b28b74669dbf8f9fa292404644737"
+    }
+  ]
+}

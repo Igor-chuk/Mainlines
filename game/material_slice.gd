@@ -6,6 +6,9 @@ const PATH="res://assets/material_slice/"
 static var materials:Dictionary={}
 static var maps:Dictionary={}
 static var effect:Shader=null
+static var cinematic_effect:Shader=null
+static var foliage_shader:Shader=null
+static var foliage_materials:Dictionary={}
 static func active()->bool:
 	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
 static func cinematic()->bool:
@@ -17,6 +20,19 @@ static func texture(key:String)->Texture2D:
 	im.generate_mipmaps()
 	var t:=ImageTexture.create_from_image(im);maps[key]=t;return t
 static func description(mode:int)->Dictionary:
+	if cinematic():
+		var modes:Dictionary={
+			0:[["ground","grass_detail","forest_detail"],[.50,.398,.317]],
+			1:[["ballast","forest_detail","ballast"],[.50,.317,1.0]],
+			2:[["road","pavers","plaster_detail"],[.333,.63,1.0]],
+			3:[["plaster_detail","brick_detail","pavers"],[1.0,.333,.63]],
+			4:[["steel_detail","floor_detail","plaster_detail"],[2.0,.50,1.0]],
+			5:[["seat_detail","floor_detail","plaster_detail"],[3.70,.50,1.0]],
+			7:[["plaster_detail","pavers","grass_detail"],[1.0,.63,.398]],
+			8:[["steel_detail","road","plaster_detail"],[2.0,.333,1.0]],
+			9:[["plaster_detail","plaster_detail","plaster_detail"],[1.5,1.5,1.5]],
+			10:[["ballast","ballast","forest_detail"],[.50,.50,.317]]}
+		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
 	return {"mode":mode,"textures":types[mode],"scales":sizes[mode],"texture_gain":.72 if mode==0 else .60 if mode==1 else 1.0}
@@ -25,7 +41,13 @@ static func material(mode:int)->ShaderMaterial:
 	if effect==null:
 		effect=Shader.new();effect.code=FileAccess.get_file_as_string("res://material_slice.gdshader")
 	var d:=description(mode)
-	var m:=ShaderMaterial.new();m.shader=effect;m.set_shader_parameter("slice_mode",mode)
+	var m:=ShaderMaterial.new()
+	if cinematic():
+		if cinematic_effect==null:
+			cinematic_effect=Shader.new();cinematic_effect.code=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
+		m.shader=cinematic_effect
+	else:m.shader=effect
+	m.set_shader_parameter("slice_mode",mode)
 	for i in 3:
 		var a:String=["a","b","c"][i];var tex:String=d.textures[i]
 		for st in ["albedo","normal","arm"]:m.set_shader_parameter(st+"_"+a,texture(tex+"_"+st))
@@ -44,6 +66,24 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 				materials[6]=m
 			return materials[6]
 		return material(5 if key.ends_with("_inside") or key.contains("speed") or key in ["iv_power","iv_brake"] else 4)
+	if cinematic():
+		if key.begins_with("landmark_") or key.begins_with("moscow_"):return material(7)
+		if key.begins_with("stationfamily") or key.begins_with("house"):return material(3)
+		if key=="sleeper":return material(9)
+		if key.begins_with("stone") or key=="rock":return material(10)
+		if key.begins_with("car_") or key.begins_with("roadcar") or key.begins_with("bus"):return material(4)
+		if key=="paving_patch":return material(2)
 	if key.begins_with("quarter_") or key.begins_with("town_") or key.begins_with("moscow_") or key.begins_with("landmark_") or key.begins_with("station_") or key.begins_with("infill_"):
 		return material(3)
 	return existing
+
+static func foliage(atlas:String,texture_:Texture2D,source:Material)->Material:
+	if not cinematic():return source
+	if foliage_materials.has(atlas):return foliage_materials[atlas]
+	if foliage_shader==null:
+		foliage_shader=Shader.new();foliage_shader.code=FileAccess.get_file_as_string("res://cinematic_foliage.gdshader")
+	var m:=ShaderMaterial.new();m.shader=foliage_shader;m.set_shader_parameter("foliage_atlas",texture_)
+	m.set_shader_parameter("is_grass",atlas.contains("grass") or atlas.contains("meadow"))
+	m.set_meta("mainlines_cinematic_foliage",true)
+	foliage_materials[atlas]=m
+	return m

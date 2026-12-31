@@ -61,10 +61,10 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				for k in 3:
 					var z:float=[-len*.27,0.,len*.27][k]
 					var lamp:=OmniLight3D.new();lamp.name="SliceSaloonLamp_%d"%k;lamp.position=Vector3(0,3.83,z)
-					lamp.light_color=Color("#eef2e7");lamp.light_energy=.78;lamp.omni_range=5.1;lamp.omni_attenuation=1.15;lamp.shadow_enabled=false;shell.add_child(lamp)
+					lamp.light_color=Color("#eef2e7");lamp.light_energy=.38 if preload("res://material_slice.gd").cinematic() else .78;lamp.omni_range=4.8 if preload("res://material_slice.gd").cinematic() else 5.1;lamp.omni_attenuation=1.15;lamp.shadow_enabled=false;shell.add_child(lamp)
 				if j in [0,n-1]:
 					var lamp:=OmniLight3D.new();lamp.name="SliceCabLamp";lamp.position=Vector3(0,3.97,-len*.5+4.0)
-					lamp.light_energy=.45;lamp.omni_range=3.0;lamp.light_color=Color("#eaf1ea");lamp.shadow_enabled=false;shell.add_child(lamp)
+					lamp.light_energy=.27 if preload("res://material_slice.gd").cinematic() else .45;lamp.omni_range=3.0;lamp.light_color=Color("#eaf1ea");lamp.shadow_enabled=false;shell.add_child(lamp)
 		if (kind!=1 and (j==0 or j==n-1)) or (kind==1 and j<2):
 			var readout:=node_mesh(shell,Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
 			var keys:Array=["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]

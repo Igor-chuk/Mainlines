@@ -3,16 +3,21 @@ extends RefCounted
 # Explicit renderer capabilities: forward+ can use screen-space lighting
 # and froxel fog; mobile has analytic scattering and cascades only.
 const Rail=preload("res://rail.gd")
+static var analytic:PhysicalSkyMaterial
+static var photo:ShaderMaterial
 static func configure(app):
 	var e:Environment=app.env
 	var physical:=PhysicalSkyMaterial.new()
 	physical.rayleigh_coefficient=2.15
+	physical.rayleigh_color=Color("#83b6ff")
 	physical.mie_coefficient=.008
 	physical.mie_eccentricity=.82
-	physical.turbidity=4.8
+	physical.turbidity=3.4
 	physical.ground_color=Color("#52604b")
 	physical.sun_disk_scale=1.35
 	physical.energy_multiplier=1.75
+	analytic=physical
+	photo=null
 	e.sky.sky_material=physical
 	e.sky.radiance_size=Sky.RADIANCE_SIZE_128
 	e.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
@@ -78,11 +83,28 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 	e.fog_light_color=Color("#1a293a").lerp(Color("#9ebacd").lerp(Color("#95a5a9"),cloud),day)
 	sun.light_energy=lerpf(1.62,.65,cloud)*day
 	sun.light_color=Color("#fff2db").lerp(Color("#d8e3ed"),cloud)
-	if not live:sun.rotation_degrees=Vector3(-41.,-36.,0.)
+	if not live:
+		sun.rotation_degrees=Vector3(-48.,-138.,0.)
+		if photo==null:
+			var im:=Image.load_from_file("res://assets/material_slice/sky48_2k.hdr")
+			if not im.is_empty():
+				im.generate_mipmaps()
+				var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://photographic_sky.gdshader")
+				photo=ShaderMaterial.new();photo.shader=sh
+				photo.set_shader_parameter("sky_radiance",ImageTexture.create_from_image(im))
+		if photo:
+			if e.sky.sky_material!=photo:e.sky.sky_material=photo
+			if e.get_meta("last_photo_cloud",-1)!=code:
+				photo.set_shader_parameter("scene_sun_direction",sun.global_transform.basis.z)
+				photo.set_shader_parameter("cloudiness",cloud)
+				e.set_meta("last_photo_cloud",code)
+	else:
+		if e.sky.sky_material!=analytic:e.sky.sky_material=analytic
+		physical=analytic
 	if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00055,.004,cloud)
 	# Avoid frequent environment-radiance recomputation while driving.
 	if physical and e.get_meta("last_cinematic_sky",-1)!=code:
-		physical.turbidity=lerpf(4.8,11.,cloud)
+		physical.turbidity=lerpf(3.4,11.,cloud)
 		physical.mie_coefficient=lerpf(.008,.025,cloud)
 		physical.energy_multiplier=lerpf(.22,1.75,day)
 		e.set_meta("last_cinematic_sky",code)

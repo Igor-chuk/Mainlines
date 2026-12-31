@@ -24,6 +24,9 @@ func setup(style:int):
 	shape.custom_aabb=AABB(Vector3(-.50,-.05,-.75),Vector3(1.,1.89,1.35))
 	set_pose("idle",0.)
 func build_mesh(style:int)->ArrayMesh:
+	var source:=preload("res://human_assets.gd").load_mesh(style)
+	if source:return source
+	# Emergency fallback remains for corrupted third-party asset data only.
 	var b:=Geom.Builder.new();var bones:=PackedInt32Array();var weights:=PackedFloat32Array()
 	var cloth:Color=[Color("#414f5d"),Color("#7f5443"),Color("#676447"),Color("#4e4b68"),Color("#456051")][style%5]
 	var face:Color=[Color("#b28a71"),Color("#c79b80"),Color("#a27860"),Color("#a78976"),Color("#c9a48e")][style%5]

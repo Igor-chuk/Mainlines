@@ -67,7 +67,7 @@ func boot():
 	mat.vertex_color_use_as_albedo=true
 	mat.vertex_color_is_srgb=true
 	mat.roughness=.91
-	voxel.material=mat
+	voxel.material=preload("res://material_slice.gd").material(8) if preload("res://material_slice.gd").cinematic() else mat
 	# Warm every shared procedural model before starting a live trip. Streaming
 	# never tessellates a roof or a tree in the draw loop.
 	for region in 4:
