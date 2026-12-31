@@ -33,6 +33,8 @@ static func refinement11()->bool:
 # gameplay remain the exact previous comparison, including the default.
 static func light12()->bool:
 	return refinement11() and OS.get_cmdline_user_args().has("--tsw3-lighting-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter12")
+static func balanced12()->bool:
+	return light12() and OS.get_cmdline_user_args().has("--tsw3-forward-balanced")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -62,6 +64,10 @@ static func description(mode:int)->Dictionary:
 			21:[["plastic9","plastic9","plastic9"],[5.0,5.0,5.0]],
 			22:[["plastic9","plastic9","ground"],[9.5,2.4,.75]],
 			23:[["plastic9","plastic9","ground"],[9.5,2.4,.75]]}
+		if light12() and mode==1:
+			# The toe of the actual shoulder now uses the same metric lawn
+			# and soil source as adjacent terrain. No brown-only edge seam.
+			modes[1]=[["ballast_coarse","lawn_dense","ground"],[.50,.714286,.50]]
 		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]

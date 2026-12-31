@@ -333,12 +333,19 @@ static func split_surface(ar:Array,cap:int=12288)->Array:
 	return result
 static func partition_groups(groups:Dictionary)->Dictionary:
 	var result:Dictionary={}
+	var reduced:=preload("res://material_slice.gd").balanced12()
 	for k in groups:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
 		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("track10_") or k.begins_with("canopy_") or k.begins_with("corridor11_home_") or k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_")
 		var side:=20. if k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_") else 12. if k.begins_with("nature_turf9_") else 16. if k.begins_with("track10_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		if reduced:
+			# Actual spatial culling, not camera-specific removal. Fine
+			# grains stay full geometry in the near 18m; farther pixels
+			# resolve their real gravel/normal source instead.
+			if k.begins_with("stone_coarse_"):side=12.
+			elif k.begins_with("townlow_") or k.begins_with("quarterlow_"):heavy=true;side=64.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -1168,4 +1175,15 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end_margin=0.
 		n.lod_bias=.90 if model_key.contains("turf9") else .58 if model_key.contains("sward") else .48 if model_key.contains("meadow") else .62
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if not model_key.contains("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if preload("res://material_slice.gd").balanced12():
+		if model_key.begins_with("stone_coarse_"):
+			n.visibility_range_end=18.;n.visibility_range_end_margin=2.;n.lod_bias=.50
+		elif model_key.begins_with("tree_") or model_key.begins_with("treemid_"):
+			n.lod_bias=.38
+		elif model_key.begins_with("townlow_") or model_key.begins_with("quarterlow_"):
+			# Actual far-only mesh groups never need to cast nearby
+			# contact shadows; near full buildings retain their shadows.
+			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;n.lod_bias=.55
+		elif model_key.begins_with("corridor11_verge_") or model_key.begins_with("verge_"):
+			n.visibility_range_end=minf(n.visibility_range_end,39.)
 	installing.instance_total+=mm.instance_count

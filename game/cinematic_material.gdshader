@@ -174,13 +174,33 @@ void fragment(){
 			rough=clamp(arm.g*.99,.70,1.);ao=arm.r*.93;
 		}
 		if(ground_finish12){
+			// Same actual lawn/soil source and meter coordinates as
+			// neighboring land. The exposed bed has independent gravel
+			// normals; the toe smoothly becomes a grass-earth surface,
+			// rather than a hard dark ribbon ending against a pale plane.
 			float toe=smoothstep(-.008,.071,c.g-c.r);
-			float wet=smoothstep(.53,.86,vnoise(p.xz*.21));
-			vec3 clean=mix(t,vec3(.0807,.0803,.075),.14);
-			vec3 verge=triple(albedo_c,p,nn,scale_c)*.75;
-			albedo=mix(clean,verge,toe*.86)*(1.-.19*wet);
-			rough=clamp(arm.g*(1.-.16*wet),.70,.99);
-			strength=.92;ao=clamp(arm.r,.38,1.);
+			vec2 warp=vec2(vnoise(p.xz*.19),vnoise(p.xz*.22+vec2(8.7,12.1)))*3.1;
+			vec2 q=p.xz+warp;
+			float patch=vnoise(q*.22)*.58+vnoise(q*.071)*.30+vnoise(q*.71)*.12;
+			float worn=smoothstep(.56,.83,patch);
+			float grass=clamp(.89-.42*worn,.45,.985);
+			float damp=smoothstep(.42,.82,vnoise(q*.31+vec2(21.3,1.4)));
+			vec3 gravel=triple(albedo_a,p,nn,scale_a);
+			vec3 earth=triple(albedo_c,p,nn,scale_c);
+			vec3 lawn=triple(albedo_b,p,nn,scale_b);
+			float mixed_soil=.05+.13*smoothstep(.47,.80,macro);
+			float edge=smoothstep(.02,.98,toe);
+			vec3 clean=mix(gravel,earth,mixed_soil);
+			vec3 verge=mix(earth,lawn,grass);
+			albedo=mix(clean,verge,edge)*(1.-.19*damp);
+			vec3 garm=mix(triple(arm_a,p,nn,scale_a),triple(arm_c,p,nn,scale_c),mixed_soil);
+			vec3 varm=mix(triple(arm_c,p,nn,scale_c),triple(arm_b,p,nn,scale_b),grass);
+			arm=mix(garm,varm,edge);
+			vec3 gn=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_c,p,nn,scale_c),mixed_soil));
+			vec3 vn=normalize(mix(trinormal(normal_c,p,nn,scale_c),trinormal(normal_b,p,nn,scale_b),grass));
+			bump=normalize(mix(gn,vn,edge));
+			rough=clamp(arm.g*(1.-.17*damp),.65,.99);
+			strength=.92;ao=clamp(arm.r,.40,1.);
 		}
 	}else if(slice_mode==2){
 		if(c.g>c.r*1.04&&c.g>c.b*1.13&&sat>.09){

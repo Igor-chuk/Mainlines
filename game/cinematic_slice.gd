@@ -97,7 +97,7 @@ static func configure(app):
 		var balanced:=high and flags.has("--tsw3-forward-balanced")
 		# Bounded real renderer resources, no hidden camera crop or grading.
 		# Ordinary and previous comparison modes do not touch these values.
-		vp.mesh_lod_threshold=3.0 if balanced else 1.55
+		vp.mesh_lod_threshold=4.2 if balanced else 1.55
 		e.tonemap_exposure=.985
 		e.tonemap_agx_contrast=1.16
 		e.ambient_light_energy=.39
@@ -120,7 +120,7 @@ static func configure(app):
 		if high:
 			RenderingServer.directional_shadow_atlas_set_size(2048 if balanced else 4096,true)
 			vp.positional_shadow_atlas_size=1024 if balanced else 2048
-			vp.scaling_3d_scale=.80 if balanced else 1.0
+			vp.scaling_3d_scale=.72 if balanced else 1.0
 			RenderingServer.environment_set_volumetric_fog_volume_size(44 if balanced else 64,48 if balanced else 64)
 			e.ssao_radius=.76
 			e.ssao_intensity=2.05

@@ -113,7 +113,7 @@ func _ready():
 		fleet.append(t)
 		t.update(1.)
 	_signage()
-	cam=Camera3D.new();cam.near=.10;cam.far=3500;cam.fov=65;add_child(cam)
+	cam=Camera3D.new();cam.near=.10;cam.far=1700. if preload("res://material_slice.gd").balanced12() else 3500.;cam.fov=65;add_child(cam)
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
 	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);atlas.setup(self);workshop.setup(self);route_map.setup(self)
 	add_child(crowd);crowd.setup()

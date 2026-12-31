@@ -892,7 +892,9 @@ func dispatch(a):
 							if k<0 or k>=ar[Mesh.ARRAY_VERTEX].size():bad12+=1
 					if tv!=d.vertices or tt!=d.triangles or mesh.get_surface_count()!=d.surfaces:bad12+=1
 					source_tris+=int(d.source_triangles);compact_tris+=tt;src_v+=int(d.source_vertices);cmp_v+=tv
-			ck(far_batches>0 and far_instances>0 and compact_tris<source_tris*.75 and cmp_v<src_v and bad12==0,"actual far-only building resident meshes use compact source LOD indices and attributes")
+			if Rail.q(231)==17 or far_batches>0:
+				ck(far_batches>0 and far_instances>0 and compact_tris<source_tris*.75 and cmp_v<src_v and bad12==0,"actual far-only building resident meshes use compact source LOD indices and attributes")
+			else:ck(bad12==0,"no malformed compact buildings on the timber route, where these replacement families need not be present")
 			var zcount:=0;var bad_soil:=0;var dmax:=0.;var local_verts:=0;var visited:Dictionary={}
 			for entry in a.yard.audit_scene.values():
 				if entry.scenery.land.is_empty():continue
@@ -913,6 +915,19 @@ func dispatch(a):
 						if absf(p.y-a.yard.land.ground_at(p))>.0025:bad_soil+=1
 						local_verts+=1
 			if Rail.q(231)==17:ck(zcount>10 and dmax>.08 and local_verts>30 and bad_soil==0,"actual shallow urban green-belt nested mesh profiles match physical ground and clear hardscape")
+			if Slice.balanced12():
+				var stone_groups:=0;var bad_budget:=0;var actual_near_stones:=0;var far_shadow_off:=0
+				for section in a.yard.cells.values():
+					for inst_ in section.find_children("*","MultiMeshInstance3D",true,false):
+						var mesh:Mesh=inst_.multimesh.mesh
+						if mesh.has_meta("mainlines_coarse_gravel"):
+							stone_groups+=1;actual_near_stones+=inst_.multimesh.instance_count
+							if absf(inst_.visibility_range_end-18.)>.001:bad_budget+=1
+						if mesh.has_meta("mainlines_far12"):
+							if inst_.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:bad_budget+=1
+							else:far_shadow_off+=1
+				ck(stone_groups>0 and actual_near_stones>0 and bad_budget==0 and absf(a.cam.far-1700.)<.001,"actual Balanced profile preserves replicated stone instances with bounded near geometry and no distant contact shadow casters")
+				modes["balanced12"]={"stone_groups":stone_groups,"stone_instances":actual_near_stones,"bounded_far_shadow_groups":far_shadow_off,"bad":bad_budget,"camera_far_m":a.cam.far}
 			modes["iter12"]={"light":lm,"far_lod_batches":far_batches,"far_lod_instances":far_instances,"far_unique_source_triangles":source_tris,"far_unique_compact_triangles":compact_tris,"far_unique_source_vertices":src_v,"far_unique_compact_vertices":cmp_v,"far_index_bad":bad12,"relief_patches":zcount,"relief_max_centroid_m":dmax,"actual_mesh_vertices_checked":local_verts,"soil_bad":bad_soil}
 
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
