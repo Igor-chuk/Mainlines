@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Create a small, reversible upgrade from two exact Linux release archives.
+The target manifest is authoritative. Reuse an existing installation only
+for byte-identical files; changed files are included in this archive. Never
+remove or modify the prior user's installation. The entire result is hashed.
+"""
+import argparse,hashlib,json,stat,zipfile
+from pathlib import Path,PurePosixPath
+parser=argparse.ArgumentParser();parser.add_argument('--base',type=Path,required=True);parser.add_argument('--target',type=Path,required=True);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
+sha=lambda b:hashlib.sha256(b).hexdigest()
+def read_bundle(path):
+ z=zipfile.ZipFile(path);assert z.testzip() is None
+ roots={PurePosixPath(n).parts[0] for n in z.namelist()};assert len(roots)==1;root=roots.pop();prefix=root+'/'
+ entries={n[len(prefix):]:n for n in z.namelist() if not n.endswith('/')};lines=z.read(entries['SHA256SUMS']).decode().splitlines();hashes={l.split('  ',1)[1]:l.split('  ',1)[0] for l in lines};assert set(hashes)==set(entries)-{'SHA256SUMS'}
+ for n,h in hashes.items():assert sha(z.read(entries[n]))==h,n
+ return z,root,entries,hashes
+base,br,be,bh=read_bundle(args.base);target,tr,te,th=read_bundle(args.target)
+reused=[n for n,h in th.items() if h==bh.get(n)];changed=[n for n,h in th.items() if h!=bh.get(n)]
+manifest={'source_archive_name':args.base.name,'source_archive_sha256':sha(args.base.read_bytes()),'target_archive_name':args.target.name,'target_archive_sha256':sha(args.target.read_bytes()),'base_folder':br,'target_folder':tr,'target_hashes':th,'reused':reused,'payload':changed,'manifest_sha256':sha(target.read(te['SHA256SUMS'])),'target_commit':json.loads(target.read(te['BUILD.json']))['commit'],'file_modes':{n:(target.getinfo(te[n]).external_attr>>16)&0o777 for n in th}}
+apply=r'''#!/usr/bin/env python3
+import hashlib,json,os,shutil,sys,tempfile
+from pathlib import Path,PurePosixPath
+pkg=Path(__file__).resolve().parent;m=json.loads((pkg/'UPGRADE.json').read_text());base=Path(sys.argv[1]).expanduser().resolve() if len(sys.argv)>1 else pkg.parent/m['base_folder'];target=Path(sys.argv[2]).expanduser().resolve() if len(sys.argv)>2 else base.parent/m['target_folder']
+def hash_file(p):
+ h=hashlib.sha256()
+ with p.open('rb') as f:
+  for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
+ return h.hexdigest()
+def rel(n):
+ p=PurePosixPath(n)
+ if p.is_absolute() or '..' in p.parts or not n:raise RuntimeError('Invalid package relative path')
+ return Path(*p.parts)
+if not base.is_dir():raise SystemExit('Не найдена '+str(base)+'. Положите обновление рядом с распакованной '+m['base_folder']+' или передайте путь первым аргументом.')
+if target.exists():raise SystemExit('Папка '+str(target)+' уже существует. Она не изменена. Укажите новую папку вторым аргументом.')
+if base==target or base in target.parents:raise SystemExit('Новая версия должна быть отдельной соседней папкой.')
+for n in m['reused']:
+ p=base/rel(n)
+ if not p.is_file() or p.is_symlink() or hash_file(p)!=m['target_hashes'][n]:raise SystemExit('Старая сборка не совпадает с эталоном: '+n+'. Возьмите полный архив новой версии. Исходная папка не изменена.')
+for n in m['payload']:
+ p=pkg/'payload'/rel(n)
+ if not p.is_file() or p.is_symlink() or hash_file(p)!=m['target_hashes'][n]:raise SystemExit('Повреждён файл обновления: '+n)
+if hash_file(pkg/'TARGET-SHA256SUMS')!=m['manifest_sha256']:raise SystemExit('Повреждён манифест обновления.')
+work=Path(tempfile.mkdtemp(prefix='.'+m['target_folder']+'-upgrade-',dir=target.parent));finalized=False
+try:
+ changed=set(m['payload'])
+ for n,h in m['target_hashes'].items():
+  src=(pkg/'payload'/rel(n)) if n in changed else (base/rel(n));dst=work/rel(n);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst);dst.chmod(m['file_modes'][n])
+  if hash_file(dst)!=h:raise RuntimeError("Target SHA-256 mismatch: "+n)
+ shutil.copyfile(pkg/'TARGET-SHA256SUMS',work/'SHA256SUMS')
+ if hash_file(work/'SHA256SUMS')!=m['manifest_sha256']:raise RuntimeError('Target manifest mismatch')
+ if target.exists():raise RuntimeError('Target appeared while copying; it was not modified')
+ os.rename(work,target);finalized=True
+except Exception as e:
+ raise SystemExit('Обновление не применено: '+str(e))
+finally:
+ if not finalized:shutil.rmtree(work,ignore_errors=True)
+print('Готово:',target,'—',len(m['target_hashes']),'файлов проверено SHA-256. Старая сборка сохранена без изменений.')
+'''
+launch='#!/usr/bin/env bash\nset -euo pipefail\ncd "$(dirname "$0")"\nexec python3 ./upgrade.py "$@"\n'
+help_='''Mainlines: небольшое обновление без повторной загрузки неизменного движка.
+Распакуйте ZIP рядом с папкой '''+br+''' и запустите «Применить.sh».
+Можно явно указать путь к старой игре первым аргументом, новую пустующую папку вторым.
+Создаётся отдельная '''+tr+'''. Старая игра не меняется. Все повторно использованные файлы, полезная нагрузка и итог проверяются SHA-256. Подходит также для Cab1, поскольку изменённые файлы заново поставляются. Если какой-либо повторно используемый файл отличается, скрипт откажется создавать обновление, тогда скачайте полный архив из Библиотеки.
+Запуск нового кандидата: «Графика_Кунцевская_Mobile.sh», «Графика_Иркутск_Mobile.sh», обычный «Играть.sh».
+'''
+args.output.parent.mkdir(exist_ok=True,parents=True);prefix=tr+'-Update/'
+with zipfile.ZipFile(args.output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6)as z:
+ def put(n,b,exe=False):
+  i=zipfile.ZipInfo(prefix+n,date_time=(2026,12,31,0,0,0));i.create_system=3;i.external_attr=(stat.S_IFREG|(0o755 if exe else 0o644))<<16;z.writestr(i,b,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+ for n in changed:put('payload/'+n,target.read(te[n]))
+ put('TARGET-SHA256SUMS',target.read(te['SHA256SUMS']));put('UPGRADE.json',(json.dumps(manifest,indent=2)+'\n').encode());put('upgrade.py',apply.encode(),True);put('Применить.sh',launch.encode(),True);put('Как обновиться.txt',help_.encode())
+print(args.output,len(reused),'reused',len(changed),'payload files',args.output.stat().st_size,'bytes',sha(args.output.read_bytes()))

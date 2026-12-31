@@ -472,15 +472,20 @@ static func cab(b:Builder,g:Builder,a:float):
 			for j in (0 if refined else 16):
 				var a0:=PI*(.02+j*.96/16.);var a1:=PI*(.02+(j+1)*.96/16.)
 				b.cylinder(Vector3(x+.15*cos(a0),2.87+.10*sin(a0),z+.11),Vector3(x+.15*cos(a1),2.87+.10*sin(a1),z+.11),.004,Color("#86ab9c"),6)
-	for x in [.68,1.0]:
+	# In the refined generic dashboard, two actual circular instruments
+	# must physically fit between the speed screen and right sidebar.
+	# Old x=1.0 / radius=.115 crossed the right display's x=1.0025
+	# edge; the ordinary driver view exposed this genuine overlap.
+	var dial_scale:=.78 if refined else 1.
+	for x in ([.63,.88] if refined else [.68,1.0]):
 		var z:float=a+3.00+.19*x*x
-		b.cylinder(Vector3(x,2.96,z),Vector3(x,2.96,z+.11),.115,STEEL,24)
-		b.cylinder(Vector3(x,2.96,z+.11),Vector3(x,2.96,z+.124),.098,Color("#e4e6d9"),24)
+		b.cylinder(Vector3(x,2.96,z),Vector3(x,2.96,z+.11),.115*dial_scale,STEEL,32 if refined else 24)
+		b.cylinder(Vector3(x,2.96,z+.11),Vector3(x,2.96,z+.124),.098*dial_scale,Color("#d9ddd0"),32 if refined else 24)
 		for j in 11:
 			var angle:=PI*(.12+j*.176);var v:=Vector3(cos(angle),sin(angle),0)
-			b.cylinder(Vector3(x,2.96,z+.128)+v*.072,Vector3(x,2.96,z+.128)+v*.086,.0034,INK,7)
-		b.cylinder(Vector3(x,2.96,z+.134),Vector3(x-.04,2.995,z+.134),.004,console_black,7)
-		for j in 2:b.cylinder(Vector3(x-.045+j*.09,2.71,z+.18),Vector3(x-.045+j*.09,2.745,z+.18),.034,Color("#9e4545") if j==0 else Color("#4e8c67"),12)
+			b.cylinder(Vector3(x,2.96,z+.128)+v*.072*dial_scale,Vector3(x,2.96,z+.128)+v*.086*dial_scale,.0034*dial_scale,INK,7)
+		b.cylinder(Vector3(x,2.96,z+.134),Vector3(x-.04*dial_scale,2.96+.035*dial_scale,z+.134),.004*dial_scale,console_black,7)
+		for j in 2:b.cylinder(Vector3(x+(-.045+j*.09)*dial_scale,2.71,z+.18),Vector3(x+(-.045+j*.09)*dial_scale,2.745,z+.18),.034*dial_scale,Color("#9e4545") if j==0 else Color("#4e8c67"),12)
 	for i in range(8):
 		var x:=-1.24+i*.35;var z:=a+3.30+.19*x*x
 		for j in 3:b.cylinder(Vector3(x,2.685,z+j*.083),Vector3(x,2.716,z+j*.083),.027,[Color("#44524f"),Color("#cfdfd2"),Color("#819d89")][(i+j)%3],10)

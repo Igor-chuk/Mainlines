@@ -81,7 +81,7 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 				gm.set_meta("mainlines_material_slice",{"mode":12,"glass":true})
 				materials[12]=gm
 			return materials[12]
-		if key.begins_with("canopy_sheet"):return material(14)
+		if key.begins_with("canopy_sheet") or key.begins_with("canopy_seams"):return material(14)
 		if key.begins_with("house") and (key.contains("house_3") or Rail.q(231)==5):return material(13)
 		if key.begins_with("town_") and Rail.q(231)==5 and key.get_slice("_",1).to_int()%2==0:return material(13)
 		if key.begins_with("stationfamily") or key.begins_with("house"):return material(3)

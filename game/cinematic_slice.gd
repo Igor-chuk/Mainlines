@@ -84,7 +84,7 @@ static func configure(app):
 	if high and (flags.has("--native-ablate-ssr") or flags.has("--native-ablate-screen")):e.ssr_enabled=false
 	if high and (flags.has("--native-ablate-ao") or flags.has("--native-ablate-screen")):e.ssao_enabled=false
 	if high and flags.has("--native-ablate-fog"):e.volumetric_fog_enabled=false
-	if high and flags.has("--native-ablate-shadow"):sun.shadow_enabled=false
+	if flags.has("--native-ablate-shadow"):sun.shadow_enabled=false
 	e.set_meta("mainlines_cinematic_slice",{"forward_plus":high,"physical_sky":true,"aerial_scattering":true,"ssao":high,"ssil":high,"ssr":high,"froxel_fog":high,"cascade_count":4})
 static func weather(app,day:float,cloud:float,live:bool,code:int):
 	var e:Environment=app.env

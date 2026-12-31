@@ -376,16 +376,7 @@ static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 			b.quad(Vector3(x,y-.065,sg*3.99),Vector3(q,v-.065,sg*3.99),Vector3(q,v+.045,sg*3.99),Vector3(x,y+.045,sg*3.99),rails)
 		# A single continuous top shell. Avoid cylinders largely buried in
 		# its surface, whose subpixel metal sides produced shimmer.
-	for i in 12:
-		var xx:float=-2.20+i*.40;var yy:=canopy_y(xx,shape)
-		# One continuous folded seam profile, 3 real exposed faces.
-		# No stacked intersecting box skins or coplanar caps.
-		var z0:=-3.985;var z1:=3.985;var lo:=yy+.038;var hi:=yy+.073
-		var a0:=Vector3(xx-.019,lo,z0);var a1:=Vector3(xx-.012,hi,z0);var a2:=Vector3(xx+.012,hi,z0);var a3:=Vector3(xx+.019,lo,z0)
-		var d:=Vector3(0,0,z1-z0)
-		b.quad(a0,a0+d,a1+d,a1,coat.darkened(.035),Vector3(-.8,.4,0))
-		b.quad(a1,a1+d,a2+d,a2,coat.lightened(.021),Vector3.UP)
-		b.quad(a2,a2+d,a3+d,a3,coat.darkened(.035),Vector3(.8,.4,0))
+
 	for sg in [-1.,1.]:
 		var xx:float=sg*2.30;var yy:=canopy_y(xx,shape)
 		# Deep U-shaped gutter at both eaves, edge fascia and drip lip.
@@ -396,6 +387,26 @@ static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 		# Downspout follows the existing outer support, outside clear aisle.
 		G.pipe(b,[Vector3(xx,yy-.14,-3.62),Vector3(sg*1.63,yy-.30,-3.62),Vector3(sg*1.63,3.98,-3.62)],[.050,.047,.045],rails,8)
 	var m:=b.finalize(key);G.saved[key]=m;return m
+
+# Fine 24mm physical folds are a separate real near-field surface.
+# At the elevated panorama their projected width is subpixel; older mesh
+# made long parallel strokes break into a regular dash/moiré pattern even
+# with sun shadows disabled. Keep a continuous shell at farther ranges.
+static func canopy_seams(shape:int,metro:bool)->ArrayMesh:
+	var key:="canopy_seams_%d_%d"%[shape,int(metro)]
+	if G.saved.has(key):return G.saved[key]
+	var b:=G.Builder.new();var coat:=Color("#788687") if metro else Color("#828880")
+	for i in 12:
+		var xx:float=-2.20+i*.40;var yy:=canopy_y(xx,shape)
+		# One continuous folded seam profile, 3 real exposed faces.
+		# No stacked intersecting box skins or coplanar caps.
+		var z0:=-3.985;var z1:=3.985;var lo:=yy+.038;var hi:=yy+.073
+		var a0:=Vector3(xx-.019,lo,z0);var a1:=Vector3(xx-.012,hi,z0);var a2:=Vector3(xx+.012,hi,z0);var a3:=Vector3(xx+.019,lo,z0)
+		var d:=Vector3(0,0,z1-z0)
+		b.quad(a0,a0+d,a1+d,a1,coat.darkened(.035),Vector3(-.8,.4,0))
+		b.quad(a1,a1+d,a2+d,a2,coat.lightened(.021),Vector3.UP)
+		b.quad(a2,a2+d,a3+d,a3,coat.darkened(.035),Vector3(.8,.4,0))
+	var m:=b.finalize(key);m.set_meta("mainlines_canopy_seams",true);G.saved[key]=m;return m
 
 # Separate inexpensive actual geometry casts the roof's real ground and
 # platform shadow. It is below the visible folded upper shell, preventing

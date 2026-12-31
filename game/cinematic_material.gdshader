@@ -195,7 +195,12 @@ void fragment(){
 		arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.39;rough=.91;ao=arm.r;
 	}else if(slice_mode==14){
 		// Thin painted roof sheets and folds, no polished rail-head finish.
-		albedo=base*(.88+.12*micro);rough=.66;metal=.24;coat=.10;
+		// Analytic low-contrast local seam colour is footprint filtered.
+		float phase=fract((object_p.x+2.20)/.40);
+		float seam_dist=min(phase,1.-phase)*.40;
+		float sw=max(.001,fwidth(object_p.x));
+		float seam=(1.-smoothstep(.010,.010+sw,seam_dist))*(1.-smoothstep(.018,.064,sw));
+		albedo=base*(.88+.12*micro)*(1.-.036*seam);rough=.66+.05*seam;metal=.24;coat=.10;
 	}else if(slice_mode==13){
 		bool glass=l<.55&&c.b>c.r*1.10&&c.g>c.r*1.07;
 		if(glass){albedo=base*.38;rough=.18;coat=.52;}

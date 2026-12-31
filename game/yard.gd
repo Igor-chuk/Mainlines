@@ -91,7 +91,8 @@ func boot():
 	for i in 11:Station.station_mesh(i)
 	Station.modern_concourse(true)
 	for j in 3:
-		for metro in [false,true]:Station.canopy_mesh(j,metro)
+		for metro in [false,true]:
+			Station.canopy_mesh(j,metro);Station.canopy_seams(j,metro)
 		Station.canopy_caster(j)
 	var seen:Dictionary={}
 	for city in land.towns:
@@ -297,14 +298,14 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_")
-		var side:=32. if k=="stone_dense" or k.begins_with("nature_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("canopy_")
+		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
 		for i in range(0,buf.size(),16):
 			var q:=Vector2(buf[i+3],buf[i+11]);lo=lo.min(q);hi=hi.max(q)
-		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense":
+		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense" and not k.begins_with("canopy_"):
 			result[k]=buf;continue
 		for i in range(0,buf.size(),16):
 			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
@@ -868,16 +869,22 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
-	if model_key.begins_with("canopy_") and land.richer_land and not OS.get_cmdline_user_args().has("--native-legacy-canopy-shadow"):
-		# Visible real shell receives the scene lighting; a lower opaque
-		# geometric proxy still casts its physical canopy shadow, avoiding
-		# self-shadow acne on the detailed upper folded sheet.
-		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var shell:=MultiMesh.new();shell.transform_format=MultiMesh.TRANSFORM_3D;shell.use_colors=true
-		shell.mesh=Station.canopy_caster(model_key.get_slice("_",1).to_int());shell.instance_count=buf.size()/16;shell.buffer=buf
-		var caster:=MultiMeshInstance3D.new();caster.name=key+"_shadow_only";caster.multimesh=shell
-		caster.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY;parent.add_child(caster)
-		installing.instance_total+=shell.instance_count
+	if model_key.begins_with("canopy_"):
+		# True separate near-distance geometry for thin folded metal lips.
+		# Main roof stays continuous and casts actual shadows at all ranges.
+		var shape:int=model_key.get_slice("_",1).to_int();var metro:bool=model_key.get_slice("_",2).to_int()!=0
+		var fine:=MultiMesh.new();fine.transform_format=MultiMesh.TRANSFORM_3D;fine.use_colors=true
+		fine.mesh=Station.canopy_seams(shape,metro);fine.instance_count=buf.size()/16;fine.buffer=buf
+		var seam:=MultiMeshInstance3D.new();seam.name=key+"_near_folds";seam.multimesh=fine
+		seam.visibility_range_end=18.;seam.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		seam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(seam);installing.instance_total+=fine.instance_count
+		# Hidden caster retained explicitly, not the full game default.
+		if land.richer_land and OS.get_cmdline_user_args().has("--native-roof-shadow-proxy"):
+			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var shell:=MultiMesh.new();shell.transform_format=MultiMesh.TRANSFORM_3D;shell.use_colors=true
+			shell.mesh=Station.canopy_caster(shape);shell.instance_count=buf.size()/16;shell.buffer=buf
+			var caster:=MultiMeshInstance3D.new();caster.name=key+"_shadow_only";caster.multimesh=shell
+			caster.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY;parent.add_child(caster);installing.instance_total+=shell.instance_count
 	var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
 	if single:
 		n.lod_bias=.70 if rawkey.begins_with("tree") else .85

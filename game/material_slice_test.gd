@@ -97,7 +97,7 @@ func dispatch(a):
 			ck(hdr!=null and hdr.get_width()==2048 and hdr.get_height()==1024,"actual full HDR environment radiance bound")
 		else:ck(e.sky.sky_material is PhysicalSkyMaterial,"live analytic sky preserved")
 		ck(a.yard.voxel.material.has_meta("mainlines_material_slice") and a.yard.voxel.material.get_meta("mainlines_material_slice").mode==8,"actual instanced generic rail/metal material")
-		var lod_nodes:=0;var overlap_nodes:=0;var grass_count:=0;var foliage_count:=0;var roof_shells:=0;var roof_proxies:=0;var roof_modes_bad:=0
+		var lod_nodes:=0;var overlap_nodes:=0;var grass_count:=0;var foliage_count:=0;var roof_shells:=0;var roof_proxies:=0;var roof_modes_bad:=0;var seam_batches:=0
 		for sec in a.yard.cells.values():
 			for n in sec.find_children("*","MultiMeshInstance3D",true,false):
 				var mesh:Mesh=n.multimesh.mesh
@@ -107,16 +107,20 @@ func dispatch(a):
 				if mesh and mesh.has_meta("mainlines_canopy_shadow_proxy"):
 					roof_proxies+=1
 					if n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:roof_modes_bad+=1
+				elif mesh and mesh.has_meta("mainlines_canopy_seams"):
+					seam_batches+=1
+					if n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or n.visibility_range_end>18.1:roof_modes_bad+=1
 				elif String(n.name).begins_with("canopy_"):
 					roof_shells+=1
-					if n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:roof_modes_bad+=1
+					var expected_shadow:=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if OS.get_cmdline_user_args().has("--native-roof-shadow-proxy") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					if n.cast_shadow!=expected_shadow:roof_modes_bad+=1
 				if String(n.name).begins_with("lawn_blades"):grass_count+=n.multimesh.instance_count
 				if mesh and mesh.surface_get_material(0) and mesh.surface_get_material(0).has_meta("mainlines_cinematic_foliage"):foliage_count+=1
 		ck(lod_nodes>0 and overlap_nodes==0,"actual single-mesh city LOD without dual-faded overlap")
 		ck(foliage_count>0,"actual CC0 alpha textures and leaf transmission materials on resident foliage")
-		if not OS.get_cmdline_user_args().has("--native-legacy-canopy-shadow"):
-			ck(roof_shells==roof_proxies and roof_shells>0 and roof_modes_bad==0,"paired actual receiving roof shells and hidden shadow-only geometry")
-			modes["canopy_shadow_proxy_batches"]=roof_proxies
+		ck(roof_shells==seam_batches and roof_shells>0 and roof_modes_bad==0,"continuous actual roof shells and separate bounded near-distance folds")
+		ck(roof_proxies==roof_shells if OS.get_cmdline_user_args().has("--native-roof-shadow-proxy") else roof_proxies==0,"shadow-only experiment retained only as explicit optical diagnosis")
+		modes["canopy_shadow_proxy_batches"]=roof_proxies;modes["canopy_near_fold_batches"]=seam_batches
 		modes["single_city_lod_batches"]=lod_nodes;modes["real_lawn_instances"]=grass_count;modes["foliage_batches"]=foliage_count
 		# Actual attributed geometry/PBR in live world, not a side asset
 		# gallery. Keep input/render/streaming mechanisms unchanged.
@@ -258,6 +262,22 @@ func dispatch(a):
 				if nearest>=eye.distance_to(target)-.004:clear_screen_rays+=1
 			ck(clear_screen_rays==4,"actual cab screen centers unobstructed by console mesh")
 			modes["clear_cab_screen_centers"]=clear_screen_rays
+			# The real gameplay driver's centered eye differs from the older
+			# review camera. Test a horizontal row across all four displays
+			# against the same actual console mesh, including peripheral dial.
+			var driver_eye:=Vector3(.67,3.31,4.25-float(formation.backs[0]))
+			var driver_visible:=0
+			for monitor in formation.cars[0].find_children("Display_*","MeshInstance3D",true,false):
+				for side in [-.32,0.,.32]:
+					var target:Vector3=monitor.transform*Vector3(float(side)*monitor.mesh.size.x,0,0)
+					var dir:Vector3=(target-driver_eye).normalized();var closest:=INF
+					for f in range(0,ix.size(),3):
+						var hit=Geometry3D.ray_intersects_triangle(driver_eye,dir,v[ix[f]],v[ix[f+1]],v[ix[f+2]])
+						if hit is Vector3:closest=minf(closest,driver_eye.distance_to(hit))
+					if closest>=driver_eye.distance_to(target)-.005:driver_visible+=1
+					else:print("DRIVER_SCREEN_OCCLUDED ",monitor.name," part=",side," delta=",driver_eye.distance_to(target)-closest)
+			ck(driver_visible==12,"ordinary in-cab driver's twelve screen sample rays clear dial and console geometry")
+			modes["actual_driver_screen_samples_clear"]=driver_visible
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")

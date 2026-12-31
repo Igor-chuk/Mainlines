@@ -115,6 +115,7 @@ func _initialize():
 		ck(envelope.position.y>3.7 and envelope.end.y<5.7 and envelope.size.x<4.96 and envelope.size.z<8.03,"canopy original walking/roof envelope "+str(shape))
 		var clear_top:=0;var total_top:=0;var shadow_clear:=0
 		var caster:=Station.canopy_caster(shape);valid(caster,"actual_shadow_only_canopy_%d"%shape)
+		var seam:=Station.canopy_seams(shape,true);valid(seam,"real_close_roof_folds_%d"%shape);ck(count(seam)==72,"actual independent near roof folds "+str(shape))
 		for ix in 17:
 			var x:float=-2.08+4.16*ix/16.
 			for z in [-3.40,-1.7,-.15,1.58,3.21]:

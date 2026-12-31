@@ -242,7 +242,7 @@ func dispatch(scene,nmode:bool):
 				await record_view("city_river",st,bay.p+towards*(float(bay.r)+11.)+Vector3.UP*14.,target,70.);break
 	elif app.args.has("--review-city"):
 		var ordinary_fov:float=app.cam.fov
-		await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
+		if not app.args.has("--review-panorama-only"):await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
 		if app.args.has("--review-driver-forward"):
 			# Ordinary driver's actual camera chain, at the route's actual
