@@ -179,7 +179,7 @@ func dispatch(a):
 		modes["terrain_triangles"]=terrain_tris;modes["terrain_barycentric_samples"]=terrain_samples;modes["terrain_max_height_error_m"]=terrain_max;modes["fine_relief_sample_triangles"]=refined_samples
 		if a.yard.natural_ground_transition():
 			var apron_tris:=0;var toe_checks:=0;var toe_error:=0.;var apron_samples:=0;var apron_sunken:=0;var apron_low:=1.e7
-			var verge_instances:=0;var verge_samples:=0;var verge_bad:=0;var grove_instances:=0;var grove_checks:=0;var grove_bad:=0
+			var verge_instances:=0;var verge_samples:=0;var verge_bad:=0;var grove_instances:=0;var grove_checks:=0;var grove_bad:=0;var flank_instances:=0;var flank_checks:=0;var flank_bad:=0
 			for entry in a.yard.audit_scene.values():
 				if not entry.scenery.apron.is_empty():
 					var v:PackedVector3Array=entry.scenery.apron[Mesh.ARRAY_VERTEX];var c:PackedColorArray=entry.scenery.apron[Mesh.ARRAY_COLOR]
@@ -193,10 +193,12 @@ func dispatch(a):
 								toe_checks+=1;toe_error=maxf(toe_error,absf(v[3*j+k].y-a.yard.land.ground_at(v[3*j+k])-.022))
 				for raw in entry.scenery.groups:
 					var is_verge:bool=String(raw).begins_with("verge_");var is_grove:bool=String(raw).begins_with("tree_") and String(raw).contains("__grove")
-					if not is_verge and not is_grove:continue
+					var is_flank:bool=String(raw).begins_with("tree_") and String(raw).contains("__flank")
+					if not is_verge and not is_grove and not is_flank:continue
 					var buf:PackedFloat32Array=entry.scenery.groups[raw]
 					if is_verge:verge_instances+=buf.size()/16
-					else:grove_instances+=buf.size()/16
+					elif is_grove:grove_instances+=buf.size()/16
+					else:flank_instances+=buf.size()/16
 					for j in range(0,buf.size()/16,maxi(1,buf.size()/160)):
 						var p:=Vector3(buf[16*j+3],buf[16*j+7],buf[16*j+11]);var tile:=Vector2i(floori(p.x/Land.SIZE),floori(p.z/Land.SIZE))
 						if not a.yard.land.tile_plan.has(tile):continue
@@ -204,13 +206,30 @@ func dispatch(a):
 						if is_verge:
 							verge_samples+=1
 							if pick[0]<3.35 or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_landscape_clear(p,.54) or absf(p.y-a.yard.land.ground_at(p)-.004)>.002:verge_bad+=1
+						elif is_flank:
+							flank_checks+=1
+							if pick[0]<16.5 or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_flank_clear(p) or absf(p.y-a.yard.land.ground_at(p))>.002:flank_bad+=1
 						else:
 							grove_checks+=1
 							if pick[0]<24. or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_landscape_clear(p,.84) or absf(p.y-a.yard.land.ground_at(p))>.002:grove_bad+=1
+			var stone_batches:=0;var stone_instances:=0;var stone_variants:Dictionary={};var stone_mesh_bad:=0
+			for sec in a.yard.cells.values():
+				for node in sec.find_children("*","MultiMeshInstance3D",true,false):
+					var mesh:Mesh=node.multimesh.mesh
+					if not mesh or not mesh.has_meta("mainlines_coarse_gravel"):continue
+					var info:Dictionary=mesh.get_meta("mainlines_coarse_gravel")
+					stone_batches+=1;stone_instances+=node.multimesh.instance_count;stone_variants[info.variant]=info
+					if info.stones<550 or info.stones>1000 or info.nominal_area_m2<3. or info.triangles>16000 or node.visibility_range_end>38.:stone_mesh_bad+=1
+			ck(stone_variants.size()==3 and stone_batches>0 and stone_instances>0 and stone_mesh_bad==0,"actual three bounded dense angular gravel geometry variants in resident sections")
+			ck(Slice.description(1).textures[0]=="ballast_coarse" and Slice.material(1).get_shader_parameter("normal_a")!=null and Slice.material(1).get_shader_parameter("arm_a")!=null,"actual licensed coarse ballast colour normal and ARM in terrain material")
+			modes["coarse_stone_batches"]=stone_batches;modes["coarse_stone_instances"]=stone_instances;modes["coarse_stone_variants"]=stone_variants;modes["coarse_stone_mesh_bad"]=stone_mesh_bad
 			ck(apron_tris>100 and toe_checks>30 and toe_error<.0025,"actual layered earth apron touches canonical terrain at every sampled outer toe vertex")
 			ck(apron_samples>100 and apron_sunken<apron_samples*.06,"actual sampled graded apron has no broad buried layer")
 			ck(verge_instances>0 and verge_samples>0 and verge_bad==0,"actual curved grass clusters rooted outside fictional station/rail/water and at correct terrain height")
-			if a.yard.land.ecological_land and Rail.q(231)==17:ck(grove_instances>0 and grove_checks>0 and grove_bad==0,"actual mature civic groves in resident city geometry, no station/water overlap")
+			if a.yard.land.ecological_land and Rail.q(231)==17:
+				ck(grove_instances>0 and grove_checks>0 and grove_bad==0,"actual mature civic groves in resident city geometry, no station/water overlap")
+				ck(flank_instances>0 and flank_checks>0 and flank_bad==0,"actual station-side mature planting outside authored public circulation and fictional rail")
+				modes["flank_tree_instances"]=flank_instances;modes["flank_clearance_samples"]=flank_checks;modes["flank_bad"]=flank_bad
 			modes["apron_triangles"]=apron_tris;modes["apron_toe_checks"]=toe_checks;modes["apron_toe_max_error_m"]=toe_error;modes["apron_samples"]=apron_samples;modes["apron_sunken_samples"]=apron_sunken;modes["apron_min_height_m"]=apron_low
 			modes["verge_instances"]=verge_instances;modes["verge_samples"]=verge_samples;modes["verge_bad"]=verge_bad;modes["civic_grove_instances"]=grove_instances;modes["grove_clearance_samples"]=grove_checks;modes["grove_bad"]=grove_bad
 		# Headless rendering uses the dummy RenderingServer, whose

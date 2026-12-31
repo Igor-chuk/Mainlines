@@ -84,7 +84,7 @@ func boot():
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	if land.richer_land:
 		for i in 4:Assets.tree_geometric_lod(i);Assets.tree_geometric_lod(i,true)
-		for key in ["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","verge_0","verge_1","verge_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
+		for key in ["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","verge_0","verge_1","verge_2","stone_coarse_0","stone_coarse_1","stone_coarse_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
 			Assets.mesh_for(key)
 	for i in 2:Assets.shrub(i)
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
@@ -301,14 +301,14 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("canopy_")
-		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("canopy_")
+		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
 		for i in range(0,buf.size(),16):
 			var q:=Vector2(buf[i+3],buf[i+11]);lo=lo.min(q);hi=hi.max(q)
-		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense" and not k.begins_with("canopy_"):
+		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense" and not k.begins_with("stone_coarse_") and not k.begins_with("canopy_"):
 			result[k]=buf;continue
 		for i in range(0,buf.size(),16):
 			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
@@ -453,9 +453,10 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				var wet:=land.river_hit(p)
 				if wet.is_empty() or wet.edge>1.0:
 					var centre:=p+b*Vector3(0,0,.32)
-					var stonebuf:PackedFloat32Array=current_groups.get("stone_dense",PackedFloat32Array())
+					var stone_key:="stone_coarse_%d"%posmod(j/2+id*7+lane,3) if natural_ground_transition() else "stone_dense"
+					var stonebuf:PackedFloat32Array=current_groups.get(stone_key,PackedFloat32Array())
 					stonebuf.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,centre.x,b.x.y,b.y.y,b.z.y,centre.y,b.x.z,b.y.z,b.z.z,centre.z,1.,1.,1.,1.]))
-					current_groups["stone_dense"]=stonebuf
+					current_groups[stone_key]=stonebuf
 				# Close verge layer outside the ballast, anchored to the
 				# same terrain used by the walker. No grass enters the track.
 				if j%2==0 and (wet.is_empty() or wet.edge>3.):
@@ -956,6 +957,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.
 		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model_key.begins_with("stone_coarse_"):
+		n.visibility_range_end=30.;n.visibility_range_end_margin=7.;n.lod_bias=.80;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("verge_"):
 		n.visibility_range_end=57.;n.visibility_range_end_margin=0.;n.lod_bias=.67
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

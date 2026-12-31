@@ -683,7 +683,23 @@ func station_landscape_clear(p:Vector3,margin:float)->bool:
 		if n>-57.-margin and n<45.+margin and lat<0. and lat>-57.-margin:return false
 		if n>-29.-margin and n<-15.+margin and lat<0. and lat>-95.-margin:return false
 	return true
-func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array)->bool:
+# Open park land flanking *authored fictional* station structures.
+# These artistic planting bands derive from the existing game's forecourt
+# meshes, not an actual railway diagram. Entrance, platform, stairs and
+# taxi/paved corridors remain clear; old broad exclusion stays elsewhere.
+func station_flank_clear(p:Vector3)->bool:
+	var matched:=false
+	for st in towns:
+		var delta:Vector3=p-st.centre
+		if Vector2(delta.x,delta.z).length()>185.:continue
+		var forward:Vector3=-st.basis.z;forward.y=0.;forward=forward.normalized()
+		var side:Vector3=st.visual_side;side.y=0.;side=side.normalized()
+		var n:=delta.dot(forward)-20.;var lat:=delta.dot(side)
+		var open:bool=(n>-143. and n<-58. and lat<-19.2 and lat>-57.) or (n>12.5 and n<48. and lat<-18.5 and lat>-30.5) or (n>47. and n<98. and lat<-19.2 and lat>-56.)
+		if open:matched=true
+		elif n>-151. and n<52. and absf(lat)<26. or n>-57. and n<45. and lat<0. and lat>-58.:return false
+	return matched
+func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array,flank:bool=false)->bool:
 	# Garden paths conform to the actual gradient; the former rigid-box
 	# plot test was much too strict for real small urban leftover wedges.
 	var rect:=Rect2(Vector2(p.x-w*.5,p.z-d*.5),Vector2(w,d))
@@ -696,7 +712,7 @@ func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array)->bool:
 			var ux:=fposmod(q.x,64.);var uz:=fposmod(q.z,64.)
 			if minf(minf(ux,64.-ux),minf(uz,64.-uz))<street_half(q)+2.75:return false
 			var qp:=nearest(q,refs)
-			if not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty() or qp[0]<24. or (map_id==5 and road_reserve(qp,5.4)):return false
+			if (not station_flank_clear(q) if flank else not station_landscape_clear(q,.85)) or reserved(q,.7) or not river_hit(q).is_empty() or qp[0]<(16.5 if flank else 24.) or (map_id==5 and road_reserve(qp,5.4)):return false
 			var hh:=ground_at(q);hi=maxf(hi,hh);lo=minf(lo,hh)
 	return hi-lo<1.6
 func link_garden(roads:PackedFloat32Array,paths:Array,from:Vector3,outward:Vector3,occupied:Array,refs:Array)->bool:
@@ -825,6 +841,39 @@ func plant_civic_groves(groups:Dictionary,key:Vector2i,base:Vector3,occupied:Arr
 				q.y=ground_at(q)
 				if j%3==0:inst(groups,"shrub_%d__grove"%(j%2),q,Vector3.ONE*rng.randf_range(.65,1.28),angle)
 				else:inst(groups,"nature_sward_%d"%(j%3),q,Vector3(.88,.52,.79),angle)
+	# The broad station reserve was leaving two giant featureless lawns.
+	# Designer planting bands use the actual authored platforms/plaza
+	# boundaries, mature mixed canopy, a staggered barrier of understory.
+	# These free-site parcels are separate from the civic grove test.
+	if map_id!=17:return
+	var planted:=0
+	for st in towns:
+		if st.centre.distance_to(base+Vector3(64.,0,64.))>230.:continue
+		var direction:Vector3=-st.basis.z;direction.y=0.;direction=direction.normalized()
+		var lateral:Vector3=st.visual_side;lateral.y=0.;lateral=lateral.normalized()
+		for span in [Vector2(-136.,-62.),Vector2(17.,43.),Vector2(53.,91.)]:
+			var count_:int=ceili((span.y-span.x)/7.6)
+			for j in count_:
+				for k in (3 if span.x<0. or span.x>47. else 1):
+					if planted>=29:break
+					var n:float=span.x+(j+.50)*(span.y-span.x)/count_+rng.randf_range(-1.7,1.7)
+					var lat:float=-25.1-k*9.5+rng.randf_range(-1.45,1.45)
+					var p:Vector3=st.centre+direction*(n+20.)+lateral*lat
+					if p.x<base.x+3.4 or p.x>base.x+SIZE-3.4 or p.z<base.z+3.4 or p.z>base.z+SIZE-3.4:continue
+					var xy:=Vector2(p.x,p.z);var crowd:=false
+					for q in existing:
+						if xy.distance_squared_to(q)<31.:crowd=true;break
+					if crowd or not park_clear(p,6.6,6.6,occupied,refs,true):continue
+					var tall:=1.63+rng.randf_range(.04,.44) if span.x<0. or span.x>47. else 1.25+rng.randf_range(.05,.29)
+					var breed:=2 if j%5==1 else 1;var a:=rng.randf()*TAU;p.y=ground_at(p)
+					inst(groups,"tree_%d__flank"%breed,p,Vector3(1.11,tall,1.07),a)
+					for j2 in rng.randi_range(2,4):
+						var az:=a+j2*2.39;var rr:=1.2+rng.randf_range(.2,1.55);var q:=p+Vector3(cos(az)*rr,0,sin(az)*rr)
+						if not park_clear(q,1.05,1.05,occupied,refs,true):continue
+						q.y=ground_at(q)
+						if j2%3==0:inst(groups,"shrub_%d__flank"%(j2%2),q,Vector3.ONE*rng.randf_range(.76,1.22),az)
+						else:inst(groups,"nature_sward_%d"%(j2%3),q,Vector3(.87,.64,.87),az)
+					existing.append(xy);planted+=1
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)

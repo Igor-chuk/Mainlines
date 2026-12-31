@@ -25,7 +25,7 @@ static func description(mode:int)->Dictionary:
 	if cinematic():
 		var modes:Dictionary={
 			0:[["ground","grass_detail","forest_detail"],[.50,.398,.317]] if OS.get_cmdline_user_args().has("--native-legacy-meadow-material") else [["ground","lawn_dense","forest_detail"],[.50,.714286,.317]],
-			1:[["ballast","forest_detail","ground"],[.50,.317,.50]] if not OS.get_cmdline_user_args().has("--native-legacy-verge") else [["ballast","forest_detail","ballast"],[.50,.317,1.0]],
+			1:[["ballast_coarse","forest_detail","ground"],[.50,.317,.50]] if not OS.get_cmdline_user_args().has("--native-legacy-verge") else [["ballast","forest_detail","ballast"],[.50,.317,1.0]],
 			2:[["road","pavers","grass_detail"],[.333,.63,.398]],
 			3:[["plaster_detail","brick_detail","pavers"],[1.0,.333,.63]],
 			4:[["steel_detail","floor_detail","plaster_detail"],[2.0,.50,1.0]],
@@ -33,7 +33,7 @@ static func description(mode:int)->Dictionary:
 			7:[["plaster_detail","pavers","grass_detail"],[1.0,.63,.398]],
 			8:[["steel_detail","road","plaster_detail"],[2.0,.333,1.0]],
 			9:[["concrete_detail","concrete_detail","concrete_detail"],[1.0,1.0,1.0]],
-			10:[["ballast","ballast","forest_detail"],[.50,.50,.317]],
+			10:[["ballast_coarse","ballast_coarse","forest_detail"],[.50,.50,.317]] if not OS.get_cmdline_user_args().has("--native-legacy-verge") else [["ballast","ballast","forest_detail"],[.50,.50,.317]],
 			13:[["wood_detail","plaster_detail","pavers"],[.50,1.0,.63]],
 			14:[["steel_detail","plaster_detail","plaster_detail"],[2.0,1.0,1.0]]}
 		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}

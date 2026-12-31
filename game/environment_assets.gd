@@ -320,6 +320,42 @@ static func ballast_dense()->ArrayMesh:
 				b.quad(bottom[k],bottom[q],top[q],top[k],c.darkened(.06*float(k%3)))
 				b.tri(crest,top[k],top[q],c.lightened(.025*(k%2)))
 	var m:=b.finalize(key);saved[key]=m;return m
+# Rounded/angular graded stone mix produced at the existing fictional
+# sleeper envelope. Independent variations avoid repeating the same rocks.
+# Much higher coverage, physically sized 6–11 cm visual grains; not a
+# real railway engineering specification. Keep original mesh as A/B.
+static func ballast_coarse(variant:int)->ArrayMesh:
+	var key:="stone_coarse_%d"%variant
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var count:=0;var plan_area:=0.
+	var heights:=[Vector2(0.,.108),Vector2(1.38,.112),Vector2(1.60,.075),Vector2(2.08,-.035),Vector2(2.60,-.15),Vector2(3.05,-.28)]
+	for j in 17:
+		for i in 72:
+			var id:=i+j*72+variant*1777
+			var x:=-2.83+(i+.50)*5.66/72.+.023*sin(id*4.77)
+			var z:=-.638+(j+.50)*1.276/17.+.020*cos(id*3.13)
+			if absf(x)<1.36 and absf(absf(z)-.32)<.137:continue
+			if sin(id*8.371+cos(j*3.1))<-.44:continue
+			var y:=.108
+			for k in range(heights.size()-1):
+				if absf(x)<=heights[k+1].x:
+					y=lerpf(heights[k].y,heights[k+1].y,(absf(x)-heights[k].x)/maxf(.001,heights[k+1].x-heights[k].x));break
+			var p:=Vector3(x,y-.009,z)
+			var rx:=.034+.023*absf(sin(id*2.519));var rz:=.031+.020*absf(cos(id*4.113));var h:=.026+.031*absf(sin(id*3.91))
+			var c:=Color("#65645f").lerp(Color("#494b47"),.4+.22*sin(id*2.11)).lightened(.20*absf(cos(id*4.1)))
+			var bottom:Array=[];var top:Array=[];var sides:=4 if id%3==0 else 5
+			for k in sides:
+				var a:=TAU*k/sides+id*.91;var f:=.78+.22*sin(k*3.7+id)
+				bottom.append(p+Vector3(rx*cos(a)*f,0.,rz*sin(a)*f))
+				top.append(p+Vector3(rx*cos(a)*f*.66+.005*sin(id),h*(.76+.18*sin(k*3.2+id)),rz*sin(a)*f*.70))
+			var crest:=p+Vector3(.008*sin(id*3.3),h,.008*cos(id*2.7))
+			for k in sides:
+				var q1:=(k+1)%sides
+				b.quad(bottom[k],bottom[q1],top[q1],top[k],c.darkened(.055*float(k%3)))
+				b.tri(crest,top[k],top[q1],c.lightened(.025*(k%2)))
+			count+=1;plan_area+=PI*rx*rz
+	var m:=b.finalize(key);m.set_meta("mainlines_coarse_gravel",{"stones":count,"triangles":b.vertices.size()/3,"nominal_area_m2":plan_area,"variant":variant})
+	saved[key]=m;return m
 static func ballast()->ArrayMesh:
 	var key:="stones"
 	if saved.has(key):return saved[key]
@@ -636,6 +672,7 @@ static func rock()->ArrayMesh:
 		canopy_lobe(b,Vector3(.34*sin(j*4.),.27+j*.11,.34*cos(j*4.)),Vector3(.68-j*.09,.40+j*.04,.57-j*.07),j+6,Color("#8b8b7b").darkened(j*.035),true)
 	var m:=b.finalize("rock");saved["rock"]=m;return m
 static func mesh_for(key:String)->Mesh:
+	if key.begins_with("stone_coarse_"):return ballast_coarse(key.get_slice("_",2).to_int())
 	if key.begins_with("verge_"):return verge_tuft(key.get_slice("_",1).to_int())
 	if key.begins_with("nature_meadow_"):return load("res://architecture_kit.gd").meadow_patch(key.get_slice("_",2).to_int())
 	if key.begins_with("nature_sward_"):return sward(key.get_slice("_",2).to_int())

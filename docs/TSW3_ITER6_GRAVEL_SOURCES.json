@@ -1,0 +1,81 @@
+[
+  {
+    "source": "https://polyhaven.com/a/gravel_stones",
+    "author": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0",
+    "dimensions_mm": [
+      2000,
+      2000
+    ],
+    "asset": "ballast_coarse",
+    "channel": "albedo",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_stones/gravel_stones_diff_1k.jpg",
+    "source_md5": "0e04ba65c86cbc55554877bad6a40354",
+    "source_sha256": "b77a4c0824f4c860b9230949baca764fdb0651fa0016b2644cd07490f82fac43",
+    "source_size": 802344,
+    "shipped_file": "game/assets/material_slice/ballast_coarse_albedo.webp",
+    "shipped_size": 267962,
+    "sha256": "949bcc7fdbe68f6ea2bdf0925212b2abef8b001a5690aae90eaa6855fe0dee3a",
+    "resolution": [
+      1024,
+      1024
+    ],
+    "linear_albedo_mean": [
+      0.08109141886234283,
+      0.0800173208117485,
+      0.07538003474473953
+    ]
+  },
+  {
+    "source": "https://polyhaven.com/a/gravel_stones",
+    "author": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0",
+    "dimensions_mm": [
+      2000,
+      2000
+    ],
+    "asset": "ballast_coarse",
+    "channel": "normal",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravel_stones/gravel_stones_nor_gl_1k.png",
+    "source_md5": "4c537a73fc540c783e6c9f2fd327794a",
+    "source_sha256": "afc9158b3a11958c43d2b598d524243241781c4660b37533e293eeab66bbffa2",
+    "source_size": 7039766,
+    "shipped_file": "game/assets/material_slice/ballast_coarse_normal.webp",
+    "shipped_size": 1491298,
+    "sha256": "22dfffeb3404749c0edd70aa610bad286cb50eecac7ecf2472ac0f743ce63fd9",
+    "resolution": [
+      768,
+      768
+    ],
+    "linear_albedo_mean": []
+  },
+  {
+    "source": "https://polyhaven.com/a/gravel_stones",
+    "author": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0",
+    "dimensions_mm": [
+      2000,
+      2000
+    ],
+    "asset": "ballast_coarse",
+    "channel": "arm",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_stones/gravel_stones_arm_1k.jpg",
+    "source_md5": "c59176ad39cf572390a45463d94bc789",
+    "source_sha256": "fbaf068cf2841b3f257489b8a7f3a730b23e37fecb81678661b160d96c95718e",
+    "source_size": 1051915,
+    "shipped_file": "game/assets/material_slice/ballast_coarse_arm.webp",
+    "shipped_size": 954090,
+    "sha256": "2abc5e52d97d8a695f7a0ca34052a136702ecc4b1da68a09176525db971ea628",
+    "resolution": [
+      768,
+      768
+    ],
+    "linear_albedo_mean": []
+  }
+]

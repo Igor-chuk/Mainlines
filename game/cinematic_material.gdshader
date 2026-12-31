@@ -110,6 +110,7 @@ void fragment(){
 		// Camera-independent gravel grain at surveyed photograph scale;
 		// pockets of packed earth explain the coherent grey-brown bed.
 		float dirt=smoothstep(.36,.79,macro)*.42;
+		if(natural_toe){dirt=smoothstep(.44,.82,macro)*.17;}
 		vec3 t=mix(triple(albedo_a,p,nn,scale_a),triple(albedo_b,p,nn,scale_b),dirt);
 		albedo=mix(base*.43,t*tint_ratio(base)*.42,.84)*(.71+.31*micro);
 		arm=mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),dirt);
@@ -121,7 +122,10 @@ void fragment(){
 			float soil_toe=smoothstep(-.008,.071,c.g-c.r);
 			vec3 soil_map=triple(albedo_c,p,nn,scale_c);
 			vec3 soil_color=soil_map*tint_ratio(base)*(.38+.15*macro);
-			albedo=mix(albedo*(.84+.13*macro),soil_color,soil_toe*.92);
+			// The new direct scan is already dark angular gravel. Use its
+			// measured diffuse contrast without washing to the lighter bed.
+			vec3 dark_gravel=mix(t*mix(vec3(1.),tint_ratio(base),.32),base*.40,.12)*(.86+.21*micro);
+			albedo=mix(dark_gravel,soil_color,soil_toe*.92);strength=.88;
 			arm=mix(arm,triple(arm_c,p,nn,scale_c),soil_toe);
 			bump=normalize(mix(bump,trinormal(normal_c,p,nn,scale_c),soil_toe));
 			rough=clamp(arm.g*.99,.70,1.);ao=arm.r*.93;
@@ -236,6 +240,11 @@ void fragment(){
 		// Angular stones match the same coherent darker bed, instead of
 		// isolated high-contrast shapes on white sand.
 		albedo=base*(.53+.25*micro);rough=.94;ao=.77+.23*max(0.,nn.y);
+		if(natural_toe&&slice_mode==10){
+			vec3 stone=triple(albedo_a,p,nn,scale_a);vec3 stone_arm=triple(arm_a,p,nn,scale_a);
+			albedo=relative_map(base,stone,.42,.0802)*(.72+.16*micro);
+			rough=clamp(stone_arm.g,.79,1.);ao=stone_arm.r*.90;strength=.12;bump=trinormal(normal_a,p,nn,scale_a);
+		}
 	}
 	ALBEDO=max(albedo,vec3(.004));
 	ROUGHNESS=clamp(rough,.12,1.);
