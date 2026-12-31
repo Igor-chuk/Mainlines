@@ -175,7 +175,11 @@ func hill(p:Vector3,pick:Array)->float:
 	var y:=amp*(.08+.94*ridge+.09*sin(x*.0161+z*.0103)+.048*cos(x*.029-z*.018))
 	y+=.70*sin(x*.054+z*.033)+.30*sin(z*.103-x*.073)
 	if node in [14,15,16,12]:y+=amp*.14*absf(sin(x*.0124+z*.0156+sin(z*.006)))
-	var relief:=lerpf(pick[1]-.32, y, smoothstep(13.,145.,d))
+	# In steep provinces the fictional parallel public road sits
+	# within a broader river/cut valley, not on a cliff face. Remote
+	# slopes still retain the full ridge height.
+	var rising:float=smoothstep(43.,225.,d) if node in [12,14,15,16] else smoothstep(13.,145.,d)
+	var relief:=lerpf(pick[1]-.32,y,rising)
 	var town:=town_here
 	# Rail cutting and public plaza remain grade-correct; outer part of
 	# hillside settlements terraces naturally instead of flattening whole cities.
@@ -250,6 +254,18 @@ func ground_at(p:Vector3)->float:
 	var ix:=roundi(x0/8.);var iz:=roundi(z0/8.)
 	var h0:=grid_height(ix,iz);var h1:=grid_height(ix+1,iz);var h2:=grid_height(ix,iz+1);var h3:=grid_height(ix+1,iz+1)
 	return h0*(1.-dx-dz)+h1*dx+h2*dz if dx+dz<=1. else h1*(1.-dz)+h2*(1.-dx)+h3*(dx+dz-1.)
+func scenic_road_grade(p:Vector3,cross:Vector3)->float:
+	# Common grade for both touching ribbon segments, including the
+	# synthetic bridge approach. Crossfall never cuts across the road.
+	var base:=maxf(ground_at(p),maxf(ground_at(p+cross*3.68),ground_at(p-cross*3.68)))+.23
+	var water:=river_hit(p,true)
+	if not water.is_empty() and water.kind=="river":
+		var e:float=water.edge
+		if e<27.:
+			var deck:float=maxf(base,float(water.water)+1.68)
+			return lerpf(deck,base,smoothstep(2.,27.,maxf(0.,e)))
+	return base
+
 func clip_half(poly:Array,v:Vector3,root:Vector3,limit:float,keep_less:bool)->Array:
 	var result:Array=[]
 	if poly.is_empty():return result
@@ -544,6 +560,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var p0:=nearest(u,refs);var p1:=nearest(v,refs)
 				if minf(p0[0],p1[0])<58. or forest_mask((u+v)*.5,to[1])>.48 or not river_hit(u).is_empty() or not river_hit(v).is_empty():continue
 				var a:=point(u.x-.56,u.z,refs);var b:=point(u.x+.56,u.z,refs);var d:=point(v.x-.56,v.z,refs);var e:=point(v.x+.56,v.z,refs)
+				# Cultivated field rows belong on gentle slopes; do not
+				# put conspicuous stripes across nearly vertical hills.
+				if maxf(absf(a.y-d.y),absf(b.y-e.y))>2.0 or maxf(absf(a.y-b.y),absf(d.y-e.y))>.26:continue
 				var top:=point(u.x,u.z,refs)+Vector3.UP*.13;var end:=point(v.x,v.z,refs)+Vector3.UP*.13
 				tri(out,a,top,d,col,col.lightened(.10),col);tri(out,top,end,d,col,col,col)
 				tri(out,top,b,end,col,col.darkened(.13),col);tri(out,b,e,end,col,col,col)

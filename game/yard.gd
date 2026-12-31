@@ -367,17 +367,16 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 			# Tile grid remains the main road network inside towns.
 			if density<land.urban_radius(town[1])+7.:continue
 			var normal:=Rail.basis_at(m).x
-			p.y=maxf(land.ground_at(p),maxf(land.ground_at(p+normal*3.4),land.ground_at(p-normal*3.4)))+.16
-			q.y=maxf(land.ground_at(q),maxf(land.ground_at(q+normal*3.4),land.ground_at(q-normal*3.4)))+.16
+			p.y=land.scenic_road_grade(p,Rail.basis_at(s).x)
+			q.y=land.scenic_road_grade(q,Rail.basis_at(e).x)
 			var river:=land.river_hit((p+q)*.5)
 			if not river.is_empty() and river.edge<8.:
-				p.y=maxf(p.y,river.water+1.68);q.y=maxf(q.y,river.water+1.68)
 				for sg in [-1,1]:
 					stripe(a,p+Vector3.UP*.66+Rail.basis_at(m).x*sg*3.1,q+Vector3.UP*.66+Rail.basis_at(m).x*sg*3.1,.10,.10,Color("#697675"))
 			var left:=Rail.basis_at(s).x;var right:=Rail.basis_at(e).x
 			var bridge_road:bool=not river.is_empty() and river.edge<8. and river.kind=="river"
 			if bridge_road:
-				stripe(a,p,q,6.35,.36,Color("#75746b"))
+				stripe(a,p-Vector3.UP*.18,q-Vector3.UP*.18,6.35,.36,Color("#75746b"))
 				if j%4==0:
 					var centre:=p.lerp(q,.5);var hh:=maxf(.6,centre.y-river.water+1.2)
 					box(a,centre-Vector3.UP*(hh*.5+.15),Vector3(4.4,hh,1.08),Rail.yaw(m),Color("#929589"))
@@ -388,9 +387,14 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				var a0:=Rail.pos(s,x,0.);var a1:=Rail.pos(e,x2,0.)
 				for strip in [[-3.68,-3.15,Color("#999683")],[-3.15,-1.58,Color("#75746b")],[-1.58,0.,Color("#75746b")],[0.,1.58,Color("#75746b")],[1.58,3.15,Color("#75746b")],[3.15,3.68,Color("#999683")]]:
 					var aa:Vector3=a0+left*float(strip[0]);var bb:Vector3=a0+left*float(strip[1]);var cc:Vector3=a1+right*float(strip[0]);var dd:Vector3=a1+right*float(strip[1])
-					aa.y=land.ground_at(aa)+.23;bb.y=land.ground_at(bb)+.23;cc.y=land.ground_at(cc)+.23;dd.y=land.ground_at(dd)+.23
+					aa.y=p.y;bb.y=p.y;cc.y=q.y;dd.y=q.y
 					Land.tri(route_road,aa,bb,cc,strip[2],strip[2],strip[2]);Land.tri(route_road,bb,dd,cc,strip[2],strip[2],strip[2])
-				p=a0;p.y=land.ground_at(a0)+.26;q=a1;q.y=land.ground_at(a1)+.26
+				for lr in [-1,1]:
+					var a2:Vector3=a0+left*lr*3.68;var b2:Vector3=a1+right*lr*3.68
+					var c2:Vector3=a0+left*lr*5.45;var d2:Vector3=a1+right*lr*5.45
+					a2.y=p.y-.015;b2.y=q.y-.015;c2.y=land.ground_at(c2)+.055;d2.y=land.ground_at(d2)+.055
+					var soil:=Color("#93947b")
+					Land.tri(route_road,a2,c2,b2,soil,soil,soil);Land.tri(route_road,c2,d2,b2,soil,soil,soil)
 			if j%4==0:
 				var p0:=p.lerp(q,.05)+Vector3.UP*(.20 if bridge_road else .005)
 				var p1:=p.lerp(q,.95)+Vector3.UP*(.20 if bridge_road else .005)
