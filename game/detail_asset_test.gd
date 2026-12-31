@@ -39,7 +39,10 @@ func _initialize():
 	for key in ["grass","grass_patch","shrub0","shrub1"]:
 		var atlas:="grass_atlas.png" if key=="grass" else "meadow_atlas.png" if key=="grass_patch" else "shrub_atlas.png"
 		verify(Detail.load_mesh(key,atlas),key,true)
-	for key in ["city_bench","city_lamp","city_bus","frame_apt","frame_double","frame_entry","frame_industrial","panel_apt","panel_apt_double","panel_apt_entry","panel_factory","panel_factory_entry"]:verify(Detail.load_mesh(key),key,false)
+	for key in ["city_bench","city_lamp","city_bus_vertex","frame_apt","frame_double","frame_entry","frame_industrial","panel_apt","panel_apt_double","panel_apt_entry","panel_factory","panel_factory_entry"]:verify(Detail.load_mesh(key),key,false)
+	var bus:=Detail.load_mesh("city_bus","city_bus_color.png",true)
+	verify(bus,"city_bus",false)
+	ck(bus.surface_get_material(0).albedo_texture!=null and triangles(bus)>triangles(Detail.load_mesh("city_bus_vertex")),"real opaque bus source texture and distinct LOD")
 	ck(triangles(Detail.load_mesh("grass_patch","meadow_atlas.png"))<=50,"dense herb patch budget")
 	print("MAINLINES_DETAIL_ASSETS ",JSON.stringify({"checks":passed,"failures":failures,"metrics":metrics,"mode":DisplayServer.get_name()}))
 	quit(0 if failures.is_empty() else 9)

@@ -33,6 +33,8 @@ func dumpmesh(m:Mesh)->String:
 		f.store_buffer(uv.to_byte_array());f.close()
 		var pf:=FileAccess.open(folder+"/"+key+".png",FileAccess.WRITE)
 		pf.store_buffer(FileAccess.get_file_as_bytes(Detail.atlases[m.get_instance_id()]));pf.close()
+		if Detail.opaque_atlases.has(m.get_instance_id()):
+			var mark:=FileAccess.open(folder+"/"+key+".opaque",FileAccess.WRITE);mark.store_string("1");mark.close()
 	return result
 func write_buffer(key:String,data:PackedFloat32Array):
 	var f:=FileAccess.open(folder+"/"+key+".mm",FileAccess.WRITE);f.store_buffer(data.to_byte_array());f.close()
@@ -71,7 +73,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 			for rawkey in entry.scenery.groups:
 				var p:PackedFloat32Array=entry.scenery.groups[rawkey]
 				var asset:Mesh=null
-				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_")
+				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.get_slice("__",0)=="streetprop_1"
 				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if has_lod else "")))
 				if node:
 					# Same near/far geometry nodes as play. In the native

@@ -478,9 +478,9 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 							beam(b,profile[step][k],profile[step+1][k],.10,Color("#a1b4b3"))
 				b.block(p+Vector3.UP*(h+.19),Vector3(w*.65,.38,w*.62),Color("#9da7a4"))
 	var m:=b.finalize(key);saved[key]=m;return m
-static func street_prop(typ:int)->ArrayMesh:
+static func street_prop(typ:int,low:bool=false)->ArrayMesh:
 	if typ in [1,2]:
-		var actual:=Detail.load_mesh("city_bus" if typ==1 else "city_bench")
+		var actual:=Detail.load_mesh("city_bus_vertex") if typ==1 and low else Detail.load_mesh("city_bus","city_bus_color.png",true) if typ==1 else Detail.load_mesh("city_bench")
 		if actual:return actual
 	var key:="streetprop_"+str(typ)
 	if saved.has(key):return saved[key]
@@ -703,7 +703,7 @@ static func city_mesh(key:String)->Mesh:
 		"town":return town_house(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
 		"townlow":return town_house(a[1].to_int(),a[2].to_int(),true)
 		"landmark":return landmark(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
-		"streetprop":return street_prop(a[1].to_int())
+		"streetprop":return street_prop(a[1].to_int(),a.size()>2 and a[2].to_int()!=0)
 		"baybridge":return bay_bridge()
 		"sailboat":return sailboat(a[1].to_int())
 		"infill":return infill(a[1].to_int(),a.size()>2 and a[2].to_int()!=0)

@@ -7,7 +7,8 @@ static var meshes:Dictionary={}
 static var raw_arrays:Dictionary={}
 static var materials:Dictionary={}
 static var atlases:Dictionary={}
-static func load_mesh(key:String,atlas:String="")->ArrayMesh:
+static var opaque_atlases:Dictionary={}
+static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->ArrayMesh:
 	if meshes.has(key):return meshes[key]
 	var path:=ROOT+key+".mlmesh"
 	if not FileAccess.file_exists(path):
@@ -41,11 +42,12 @@ static func load_mesh(key:String,atlas:String="")->ArrayMesh:
 			im.generate_mipmaps()
 			var material:=StandardMaterial3D.new();material.albedo_texture=ImageTexture.create_from_image(im)
 			material.vertex_color_use_as_albedo=true;material.vertex_color_is_srgb=true
-			material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;material.alpha_scissor_threshold=.4
+			material.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED if opaque_texture else BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;material.alpha_scissor_threshold=.4
 			material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.roughness=1.
 			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			materials[atlas]=material
 		m.surface_set_material(0,materials[atlas]);atlases[m.get_instance_id()]=ROOT+atlas
+		if opaque_texture:opaque_atlases[m.get_instance_id()]=true
 	if OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--motion-review"):
 		owner.review_arrays[m.get_instance_id()]=ar
 	meshes[key]=m

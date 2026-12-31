@@ -34,7 +34,7 @@ def load(k):
  idx=take('<i4',ni).reshape(-1,3) if ni else np.arange(nv,dtype='i4').reshape(-1,3)
  assert p==len(b),(k,p,len(b))
  return v,n,c,idx
-def material(key,has_alpha,atlas):
+def material(key,has_alpha,atlas,opaque=False):
  m=bpy.data.materials.new('Geometry '+key);m.use_nodes=True;m.diffuse_color=(.5,.5,.5,1.)
  N=m.node_tree.nodes;L=m.node_tree.links;N.clear()
  out=N.new('ShaderNodeOutputMaterial');shader=N.new('ShaderNodeBsdfPrincipled')
@@ -47,9 +47,10 @@ def material(key,has_alpha,atlas):
   t=N.new('ShaderNodeTexImage');t.image=bpy.data.images.load(str(src/atlas),check_existing=True)
   mix2=N.new('ShaderNodeMixRGB');mix2.blend_type='MULTIPLY';mix2.inputs[0].default_value=1.
   L.new(rgb,mix2.inputs[1]);L.new(t.outputs['Color'],mix2.inputs[2]);rgb=mix2.outputs['Color']
-  cut=N.new('ShaderNodeMath');cut.operation='GREATER_THAN';cut.inputs[1].default_value=.45;L.new(t.outputs['Alpha'],cut.inputs[0]);alpha=cut.outputs[0];has_alpha=True
+  if not opaque:
+   cut=N.new('ShaderNodeMath');cut.operation='GREATER_THAN';cut.inputs[1].default_value=.45;L.new(t.outputs['Alpha'],cut.inputs[0]);alpha=cut.outputs[0];has_alpha=True
  L.new(rgb,shader.inputs['Base Color'])
- if atlas:
+ if atlas and not opaque:
   # Thin leaves transmit a little sky; the separate transparent closure must
   # handle alpha holes before the opaque/subsurface branch. This avoids
   # opaque black crowns when a ray crosses dozens of cutouts.
@@ -84,7 +85,7 @@ def mesh_for(k,cache):
  atlas=None
  if (src/(k+'.uv')).exists():
   uv=np.fromfile(src/(k+'.uv'),'f4').reshape(-1,2);uv[:,1]=1-uv[:,1];layer=m.uv_layers.new(name='UVMap');layer.data.foreach_set('uv',np.ascontiguousarray(uv[idx.ravel()]).ravel());atlas=k+'.png'
- m.materials.append(material(k,bool(np.min(c[:,3])<.97),atlas))
+ m.materials.append(material(k,bool(np.min(c[:,3])<.97),atlas,(src/(k+".opaque")).exists()))
  bounds=np.array([v.min(axis=0),v.max(axis=0)])
  center=bounds.mean(axis=0);radius=np.linalg.norm(bounds[1]-center)
  cache[k]=(m,center,radius,len(idx));return cache[k]
@@ -109,6 +110,13 @@ def run(f):
  co=bpy.data.objects.new('Exact camera',cam);sc.collection.objects.link(co)
  view=np.asarray(f['eye'],'f4').reshape(4,3);T=np.vstack([np.c_[view[:3].T,view[3]],[[0,0,0,1]]])
  co.matrix_world=A4@Matrix(T.tolist());sc.camera=co
+ # Limited neutral diagnostic fill for closed interior views: the actual
+ # game interior lighting will be a later stage. Same camera-relative
+ # position/energy used in both before-and-after views.
+ if f['name'] in ('iv_cab','iv_salon'):
+  light=bpy.data.lights.new('Neutral interior review fill','AREA');light.energy=125.;light.shape='DISK';light.size=1.2
+  ob=bpy.data.objects.new('Neutral interior review fill',light);sc.collection.objects.link(ob)
+  ob.matrix_world=co.matrix_world.copy();ob.location+=co.matrix_world.to_quaternion()@Vector((0,.24,.35))
  # Frustum + margin (shadow casters). No replacement geometry.
  k=math.tan(math.radians(f['fov']*.5));count=0;tri=0
  for o in f['objects']:

@@ -182,7 +182,7 @@ static func plaza(b:Builder,w:float,d:float,low:bool):
 			if j%3!=0:taxi(b,j*8.,-d*.5-18.0,Color("#e3bc45") if j%2==0 else Color("#d0d1cb"))
 		# Full licensed low-floor urban bus shape, not an elongated cube.
 		var bx:float=-w*.28;var bz:float=-d*.5-25.0
-		Detail.append_module(b,"city_bus",Vector3(bx,.18,bz),Vector3.ONE,Basis(Vector3.UP,PI*.5))
+		Detail.append_module(b,"city_bus_vertex",Vector3(bx,.18,bz),Vector3.ONE,Basis(Vector3.UP,PI*.5))
 
 # Original simplified bronze figure in a long winter coat, modeled from
 # silhouette, not a scan of the public sculpture. Red granite pedestal,

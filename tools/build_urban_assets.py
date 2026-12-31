@@ -97,6 +97,13 @@ def bus_model():
  tex=doc['materials'][p['material']]['pbrMetallicRoughness']['baseColorTexture']['index'];image=doc['images'][doc['textures'][tex]['source']];bv=doc['bufferViews'][image['bufferView']];off=bv.get('byteOffset',0)
  c=np.c_[sample_image(Image.open(io.BytesIO(raw[off:off+bv['byteLength']])),uv),np.ones(len(v))]
  dim=[2.48,2.95,10.4];a=normalized(name,part(v,n,uv,idx[:,[0,2,1]],c),dim,'floor')
- save('city_bus',normalized(name,decimate(*a,3500,.055),dim,'floor'))
+ # The first visual check showed vertex-color welding blurred the bus.
+ # Keep actual source UVs and original geometry at walking distance.
+ # Its original diffuse alone is retained; no ORM/normal/PBR maps.
+ color=Image.open(io.BytesIO(raw[off:off+bv['byteLength']])).convert('RGB')
+ color.thumbnail((1024,1024),Image.Resampling.LANCZOS);color.save(out/'city_bus_color.png',optimize=True)
+ vv,nn,cc,uu,ii=a
+ save('city_bus',part(vv,nn,uu,ii,[1.,1.,1.,1.]),'city_bus_color.png')
+ save('city_bus_vertex',normalized(name,decimate(*a,4500,.043),dim,'floor'))
 car_models();modules();bus_model()
 (out/'asset_manifest.json').write_text(json.dumps(manifest,indent=2))
