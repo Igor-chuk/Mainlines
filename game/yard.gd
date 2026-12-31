@@ -23,6 +23,7 @@ var stage_instances:Dictionary={}
 var current_groups:Dictionary={}
 var route_road:=PackedFloat32Array()
 var route_beds:=PackedFloat32Array()
+var route_station_ground:=PackedFloat32Array()
 var route_ballast:=PackedFloat32Array()
 var route_apron:=PackedFloat32Array()
 var route_public_walks:Array=[]
@@ -198,7 +199,7 @@ func pump():
 		ins.hide();add_child(ins)
 		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
 		var jobs:Array=[]
-		for key in ["land","field","water","roads","ballast","apron","beds"]:
+		for key in ["land","field","water","roads","ballast","apron","beds","station_ground"]:
 			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
@@ -258,6 +259,7 @@ func _worker():
 		current_groups={}
 		route_road=PackedFloat32Array()
 		route_beds=PackedFloat32Array()
+		route_station_ground=PackedFloat32Array()
 		route_ballast=PackedFloat32Array()
 		route_apron=PackedFloat32Array()
 		route_public_walks=[]
@@ -268,6 +270,7 @@ func _worker():
 		scenery["ballast"]=Land.mesh_arrays(route_ballast)
 		scenery["apron"]=Land.mesh_arrays(route_apron)
 		scenery["beds"]=Land.mesh_arrays(route_beds)
+		scenery["station_ground"]=Land.mesh_arrays(route_station_ground)
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
 			if scenery.roads.is_empty():scenery.roads=room
@@ -279,7 +282,7 @@ func _worker():
 			scenery.groups[key].append_array(current_groups[key])
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
-		for key in ["land","field","water","roads","ballast","apron","beds"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
+		for key in ["land","field","water","roads","ballast","apron","beds","station_ground"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -628,8 +631,37 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 					if z%2==1:stripe(a,Rail.pos(u0,loc0,y,side),Rail.pos(u0,0,y+.61-.40*f0,side),.018,.018,Color("#535b59"))
 	return a
 
+# Fill the visual dirt/gravel median in the actual fictional station
+# footprint, outside both existing active track bed meshes and raised
+# platform geometry. It has no new rail, route, or operational function.
+func station_ground8(mark:float):
+	for n in range(-146,30,2):
+		var s:=mark+n;var e:=s+2.
+		for k in 15:
+			var x0:float=-1.85+k*.78;var x1:float=x0+.78
+			if x1>9.87:continue
+			var points:=[Rail.pos(s,x0,0.),Rail.pos(s,x1,0.),Rail.pos(e,x0,0.),Rail.pos(e,x1,0.)]
+			var clear:=true;var nearest:=INF
+			for j in 4:
+				var at:=s if j<2 else e;var pp:Vector3=points[j];var lane0:=Rail.point(at,false)
+				var dd:=Vector2(pp.x-lane0.x,pp.z-lane0.z).length()
+				var id:=floori(at/unit)
+				if id>=side_start and id<side_end:
+					var lane1:=Rail.point(at,true);dd=minf(dd,Vector2(pp.x-lane1.x,pp.z-lane1.z).length())
+				var tile:=Vector2i(floori(pp.x/Land.SIZE),floori(pp.z/Land.SIZE))
+				if land.tile_plan.has(tile):dd=minf(dd,float(land.nearest(pp,land.tile_plan[tile].refs)[0]))
+				if dd<3.12 or not land.river_hit(pp).is_empty():clear=false;break
+				nearest=minf(nearest,dd);pp.y=land.ground_at(pp)+.019;points[j]=pp
+			if not clear:continue
+			var soil:=Color("#81796b").lerp(Color("#78815c"),clampf((nearest-4.1)*.19,0.,.56))
+			Land.tri(route_station_ground,points[0],points[1],points[2],soil,soil,soil)
+			Land.tri(route_station_ground,points[1],points[3],points[2],soil,soil,soil)
+			if nearest>4.67 and n%4==0 and sin(n*1.83+k*2.39)>.05:
+				var pp:=Rail.pos(s+1.,(x0+x1)*.5,0.);pp.y=land.ground_at(pp)+.02
+				Land.inst(current_groups,"nature_sward_%d__station8margin"%(k%3),pp,Vector3(.32,.22,.46),-Rail.yaw(s))
 func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	var typ:=Station.family(Rail.q(235,k),k,map_id,preload("res://material_slice.gd").vertical())
+	if map_id==17 and preload("res://material_slice.gd").refinement8():station_ground8(mark)
 	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ%6]
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
 	if map_id>=17:
@@ -952,8 +984,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
-		if key in ["land","field","roads","ballast","apron","beds"] and preload("res://material_slice.gd").active():
-			m.surface_set_material(0,preload("res://material_slice.gd").material(18 if key=="beds" else 0 if key in ["land","field"] else 1 if key in ["ballast","apron"] else 2))
+		if key in ["land","field","roads","ballast","apron","beds","station_ground"] and preload("res://material_slice.gd").active():
+			m.surface_set_material(0,preload("res://material_slice.gd").material(18 if key=="beds" else 0 if key in ["land","field"] else 1 if key in ["ballast","apron","station_ground"] else 2))
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m;parent.add_child(node)
 		if key=="water":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return

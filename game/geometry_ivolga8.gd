@@ -44,7 +44,7 @@ static func patch(b:Builder,a:float,y0:float,y1:float,l0:float,r0:float,l1:float
 static func mask(y:float)->float:
 	return c(y,[1.03,1.60,1.67,1.76,1.84,1.99,2.13,2.29,2.64,2.93,3.20,3.58,3.93,4.17,4.31,4.44,4.49,4.54,4.58],[0.,0.,.50,.72,.83,.90,.93,.95,.955,.956,.955,.954,.93,.85,.77,.57,.37,.11,0.])
 static func glass_width(y:float)->float:
-	return c(y,[1.03,2.67,2.70,2.76,2.80,2.86,2.93,3.20,3.58,3.93,4.17,4.31,4.38,4.44,4.49,4.58],[0.,0.,.38,.67,.80,.855,.885,.905,.906,.87,.79,.69,.59,.40,0.,0.])
+	return c(y,[1.03,2.67,2.70,2.76,2.80,2.86,2.93,3.20,3.58,3.93,4.08,4.17,4.25,4.29,4.58],[0.,0.,.38,.67,.80,.855,.885,.905,.906,.87,.79,.56,.27,0.,0.])
 static func cheek(a:float,sg:float,y:float,t:float)->Vector3:
 	var p:=nose(a,sg,y)
 	var width:=lerpf(1.13,Legacy.IV_W,clampf((y-1.03)/.53,0.,1.)) if y<Legacy.IV_LOW else Legacy.IV_W if y<=Legacy.IV_HIGH else c(y,[Legacy.IV_HIGH,4.30,4.48,4.56,4.58],[1.74,1.68,1.42,.92,0.])
@@ -99,8 +99,8 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,a:float):
 				patch(b,a,y0,y1,minf(sg*cap0,sg*seal0),maxf(sg*cap0,sg*seal0),minf(sg*cap1,sg*seal1),maxf(sg*cap1,sg*seal1),hood,.007)
 				patch(b,a,y0,y1,minf(sg*seal0,sg*g0),maxf(sg*seal0,sg*g0),minf(sg*seal1,sg*g1),maxf(sg*seal1,sg*g1),seal,.004)
 				if y0>=1.52:
-					var rr0:=minf(.97,g0+.012);var rr1:=minf(.97,g1+.012)
-					patch(ins,a,y0,y1,minf(sg*.96,sg*rr0),maxf(sg*.96,sg*rr0),minf(sg*.96,sg*rr1),maxf(sg*.96,sg*rr1),Color("#b9c3c4") if y0>2.65 else Color("#435059"),-.085)
+					var rr0:=minf(1.,g0+.008);var rr1:=minf(1.,g1+.008)
+					patch(ins,a,y0,y1,minf(sg,sg*rr0),maxf(sg,sg*rr0),minf(sg,sg*rr1),maxf(sg,sg*rr1),Color("#b9c3c4") if y0>2.65 else Color("#435059"),-.085)
 		if g0>.0001 or g1>.0001:patch(g,a,y0,y1,-g0,g0,-g1,g1,Color(.10,.17,.22,.79),-.012)
 		elif y0>=1.52 and w0<.0001 and w1<.0001:patch(ins,a,y0,y1,-.94,.94,-.94,.94,Color("#aeb6ba"),-.085)
 		# Body cheeks retain the actual cab side opening, now with tapered
@@ -157,14 +157,15 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,a:float):
 		b.cylinder(point(a,t0,y0,.015),point(a,t1,y1,.015),.007,Color("#151d22"),7)
 	# The real high lamp is a small rounded transverse module. Fictional
 	# passenger destination panel remains generic display, not control UI.
-	for layer in [[4.13,4.32,.32,.25,.024,Color("#17222a")],[4.18,4.28,.26,.23,.034,Color("#879ca4")]]:
+	# Both modules are on the opaque upper brow above the pane's real
+	# edge. Never put black panels floating in the driver's actual view.
+	for layer in [[4.405,4.492,.31,.23,.024,Color("#17222a")],[4.424,4.476,.26,.21,.034,Color("#879ca4")]]:
 		patch(b,a,layer[0],layer[1],-layer[2],layer[2],-layer[3],layer[3],layer[5],layer[4])
-	patch(em,a,4.20,4.264,-.22,.22,-.195,.195,Color("#e6f4f0"),.042)
-	patch(b,a,3.92,4.025,-.40,.40,-.38,.38,Color("#172129"),.009)
-	# Real visual raised generic text panel pixels with no real carrier text.
+	patch(em,a,4.436,4.468,-.22,.22,-.185,.185,Color("#e6f4f0"),.042)
+	patch(b,a,4.305,4.385,-.40,.40,-.38,.38,Color("#172129"),.009)
 	for k in range(13):
 		var t0:float=-.30+.047*k
-		if k%3!=2:patch(em,a,3.965,3.988,t0,t0+.027,t0,t0+.027,Color("#d7e9d8"),.021)
+		if k%3!=2:patch(em,a,4.330,4.356,t0,t0+.027,t0,t0+.027,Color("#d7e9d8"),.021)
 	# Curved closed lower skirt, not a rectangular black shelf.
 	var rings:Array=[]
 	for dims in [[.56,.69,.91,.095],[.85,.94,.88,.155],[1.25,1.13,.91,.175],[1.82,1.27,1.05,.125]]:

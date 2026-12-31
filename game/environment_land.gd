@@ -731,7 +731,7 @@ func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array,flank:bool=f
 			if (not station_flank_clear(q) if flank else not station_landscape_clear(q,.85)) or reserved(q,.7) or not river_hit(q).is_empty() or qp[0]<(12.5 if flank else 24.) or (map_id==5 and road_reserve(qp,5.4)):return false
 			var hh:=ground_at(q);hi=maxf(hi,hh);lo=minf(lo,hh)
 	return hi-lo<1.6
-func link_garden(roads:PackedFloat32Array,paths:Array,from:Vector3,outward:Vector3,occupied:Array,refs:Array)->bool:
+func link_garden(roads:PackedFloat32Array,paths:Array,from:Vector3,outward:Vector3,occupied:Array,refs:Array,min_distance:float=2.8)->bool:
 	# Extend the actual garden path in its long axis to an existing
 	# public sidewalk. Never lay a strip through a lot or over the lane.
 	var axis:=0 if absf(outward.x)>.7 else 1
@@ -744,7 +744,7 @@ func link_garden(roads:PackedFloat32Array,paths:Array,from:Vector3,outward:Vecto
 	var hw:=street_half(road_center);var edge:=hw+(2.35 if hw>4.5 else 1.65)
 	var end:=road_center-outward*edge
 	var distance:=Vector2(end.x-from.x,end.z-from.z).length()
-	if distance<2.8 or distance>24.:return false
+	if distance<min_distance or distance>24. or (end-from).dot(outward)<0.:return false
 	var across:=Vector3(-outward.z,0,outward.x);var steps:=ceili(distance/.9)
 	for j in range(steps+1):
 		var center:=from.lerp(end,j/float(steps))
@@ -1028,6 +1028,75 @@ func vertical_courtyard(groups:Dictionary,roads:PackedFloat32Array,field:PackedF
 		var bench:=p+rot*Vector3(sg*6.9,0,2.32);bench.y=ground_at(bench);inst(groups,"streetprop_2",bench,Vector3.ONE,rot.get_euler().y)
 		var lamp:=p+rot*Vector3(sg*5.8,0,-.75);lamp.y=ground_at(lamp);inst(groups,"detail_city_lamp",lamp,Vector3.ONE,rot.get_euler().y)
 	return true
+# Odintsovo public neighborhood photographic inspiration: dense hedges,
+# irregular layered green islands, real connected promenade and furniture.
+# This is an invented, compressed civilian park, not a copied site plan.
+func urban8_green(groups:Dictionary,roads:PackedFloat32Array,field:PackedFloat32Array,paths:Array,p:Vector3,occupied:Array,refs:Array,rng:RandomNumberGenerator,seed:int)->bool:
+	var rot:=Basis(Vector3.UP,PI*.5 if seed%2 else 0.);var along:=rot*Vector3.RIGHT
+	var from:=p+rot*Vector3(10.3,0,0);from.y=ground_at(from)+.115
+	var other:=p-rot*Vector3(10.3,0,0);other.y=ground_at(other)+.115
+	if not link_garden(roads,paths,from,along,occupied,refs) and not link_garden(roads,paths,other,-along,occupied,refs):return false
+	var ctrl:Array=[]
+	for pt in [Vector3(-10.3,0,0),Vector3(-8.9,0,0),Vector3(-7.,0,.36),Vector3(-3.85,0,.62),Vector3(0,0,.03),Vector3(3.9,0,-.52),Vector3(7.1,0,-.29),Vector3(8.9,0,0),Vector3(10.3,0,0)]:ctrl.append(p+rot*pt)
+	var main:=civic7_ribbon(roads,ctrl,1.86,Color("#a7a49a"));paths.append({"points":main,"offset":.115,"kind":"urban8_green"})
+	# One larger shaded sitting area off the promenade joins exactly its
+	# physical edge with the existing pavement connection helper.
+	var center:=Vector2(-3.85,3.54);civic7_pad(roads,p,rot,center,Vector2(4.2,3.1),Color("#9b9d91"))
+	var access:=civic7_link_pad(roads,p,rot,main,center.x,1.,center.y-1.55,4.2,1.54)
+	if access.size()>0:paths.append({"points":access,"offset":.115,"kind":"urban8_green_link"})
+	for x in [-4.88,-2.61]:
+		var q:=p+rot*Vector3(x,0,4.58);q.y=ground_at(q)+.115;inst(groups,"detail_city_bench",q,Vector3.ONE,rot.get_euler().y+PI)
+	var lamp:=p+rot*Vector3(center.x+2.35,0,2.38);lamp.y=ground_at(lamp);inst(groups,"detail_city_lamp",lamp,Vector3.ONE,rot.get_euler().y)
+	# Actual living shrub-lined zones on both sides, deliberately varied
+	# height and breadth instead of isolated tiny plants on green carpet.
+	for sg in [-1.,1.]:
+		civic7_bed(groups,roads,field,p,rot,Vector2(4.80*sg,sg*4.85),Vector2(3.40,1.55),seed+int(sg+1.),rng)
+		for k in 19:
+			var x:float=-9.05+k*1.005;var z:float=sg*(2.14+.24*sin(k*1.61+seed))
+			if sg>0. and x>-6.3 and x<-1.30:continue
+			var q:=p+rot*Vector3(x,0,z);q.y=ground_at(q)
+			var spread:=.72+.35*rng.randf();inst(groups,"shrub_%d__urban8hedge"%(k%2),q,Vector3(spread,.60+.21*rng.randf(),spread),rng.randf()*TAU)
+			for j in 2:
+				var u:=q+rot*Vector3(.28*sin(k+j),0,sg*(.39+j*.39));u.y=ground_at(u)+.004
+				inst(groups,"nature_sward_%d__urban8"%((j+k)%3),u,Vector3(.65,.23+.08*rng.randf(),.65),rng.randf()*TAU)
+		for k in 3:
+			var x:float=-8.0+k*7.65+.65*sin(k+seed);var z:float=sg*(5.68+.46*sin(k*3.1+seed))
+			var q:=p+rot*Vector3(x,0,z);q.y=ground_at(q);var scale:=.80+.42*rng.randf()
+			inst(groups,"tree_%d__urban8"%(1+k%3),q,Vector3(scale,scale*1.35,scale*.96),rng.randf()*TAU)
+			for j in 5:
+				var angle:=j*2.399963+k;var u:=q+Vector3(cos(angle)*1.32,0,sin(angle)*1.32);u.y=ground_at(u)+.004
+				inst(groups,"nature_sward_%d__urban8"%(j%3),u,Vector3(.54,.24,.54),angle)
+		var qp:=p+rot*Vector3(sg*8.15,0,sg*3.30);qp.y=ground_at(qp)+.015
+		if absf(qp.distance_to(p))>4.:inst(groups,"streetprop_12",qp,Vector3.ONE,rot.get_euler().y)
+	return true
+# Connected public walkway along a mixed-use building's actual outward
+# frontage. No artificial asphalt cut across an existing drive lane. The
+# strip is fitted to the same terrain and existing sidewalk connector.
+func urban8_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vector3,angle:float,span:float,depth:float,occupied:Array,refs:Array)->bool:
+	var rot:=Basis(Vector3.UP,angle);var outward:=rot*Vector3.BACK;var along:=rot*Vector3.RIGHT
+	var center:=p+outward*(depth*.5+1.62);center.y=ground_at(center)+.115
+	# The last rect reserves this building, including its non-built margin.
+	# Its own public access may occupy that margin; all other lots remain closed.
+	var other_lots:Array=occupied.slice(0,occupied.size()-1)
+	var half:=span*.43
+	for j in 13:
+		for side in [-.84,.84]:
+			var q:Vector3=center+along*lerpf(-half,half,j/12.)+outward*side
+			if nearest(q,refs)[0]<27. or not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty():return false
+			for lot in other_lots:
+				if lot.grow(.10).has_point(Vector2(q.x,q.z)):return false
+	var edge:=center+outward*.87;edge.y=ground_at(edge)+.115
+	var before:=other_lots.size()
+	if not link_garden(roads,paths,edge,outward,other_lots,refs,.20):return false
+	occupied.append_array(other_lots.slice(before))
+	var points:=civic7_ribbon(roads,[center-along*half,center,center+along*half],1.74,Color("#aaa59a"))
+	paths.append({"points":points,"offset":.115,"kind":"urban8_frontage"})
+	for sg in [-1.,1.]:
+		var q:Vector3=center+along*sg*(half*.75)-outward*1.10;q.y=ground_at(q)
+		# Store furniture sits in its own frontage margin, not on walk
+		# or roadway. Skip on a slope/lot obstruction.
+		if ground_at(q+outward*.40)-ground_at(q)<.15 and not reserved(q,.4):inst(groups,"detail_city_bench",q,Vector3.ONE,angle)
+	return true
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
@@ -1036,7 +1105,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	var cuts:Array=[]
 	for cut in trenches:
 		if cut.root.distance_to(c)<SIZE*.84+28.:cuts.append(cut)
-	var tile_lots:Array=[];var civic7_made:=false
+	var tile_lots:Array=[];var civic7_made:=false;var civic8_made:=false
 	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*7339261+key.y*8172301+map_id*1193+41)
 	var points:Array=[];var cols:Array=[];var wet:Array=[];var normals:Array=[]
 	for j in GRID+1:
@@ -1140,6 +1209,12 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						if vertical_courtyard(groups,roads,field,paths,mid,occupied,refs,design_rng,posmod(ix*7+iz*5+key.x+key.y,6)):
 							occupied.append(Rect2(Vector2(mid.x-9.55,mid.z-9.55),Vector2(19.1,19.1)))
 							tile_lots.append_array(occupied);civic7_made=true
+				if not civic8_made and preload("res://material_slice.gd").refinement8() and map_id==17 and city[1]==18 and city[0]<230.:
+					var focus_pick:=nearest(mid,refs)
+					if focus_pick[0]>37. and focus_pick[0]<152. and park_clear(mid,23.5,23.5,occupied,refs):
+						var design_rng:=RandomNumberGenerator.new();design_rng.seed=absi(key.x*134087+key.y*199733+ix*2309+iz*6521+819)
+						if urban8_green(groups,roads,field,paths,mid,occupied,refs,design_rng,posmod(ix*5+iz*7+key.x+key.y,6)):
+							occupied.append(Rect2(Vector2(mid.x-11.75,mid.z-11.75),Vector2(23.5,23.5)));tile_lots.append_array(occupied);civic8_made=true
 				if form==0:xs=[8.7,17.5,26.3,35.1,43.9,52.7];zs=[13.,51.]
 				elif form==1:xs=[12.4,25.9,39.4,52.9];zs=[14.,50.]
 				elif form==4:xs=[9.,23.,37.,51.];zs=[12.5,50.5]
@@ -1165,7 +1240,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var foot:=Vector2(16.2,42.) if rotate_block else Vector2(42.,16.2)
 						var proposed:=Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06)
 						var clear:=true
-						if civic7_made:
+						if civic7_made or civic8_made:
 							for lot in occupied:
 								if proposed.intersects(lot):clear=false;break
 						if not clear:continue
@@ -1185,6 +1260,10 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var qtype:="quarterlow" if nearest(pos,refs)[0]>150. or city[0]>265. else "quarter"
 						inst(groups,"%s_%d_%d"%[qtype,city[1],variant],pos,Vector3.ONE,angle)
 						occupied.append(Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06));tile_lots.append(occupied[-1])
+						if preload("res://material_slice.gd").refinement8() and map_id==17 and city[1] in [18,19] and variant in [1,2]:
+							var before:=occupied.size()
+							if urban8_frontage(groups,roads,paths,pos,angle,39.8,14.2,occupied,refs):
+								tile_lots.append_array(occupied.slice(before));continue
 						# Courtyard approach behind the development, avoiding its
 						# footprint. Two intervening walkways lead to the street.
 						var front:=Basis(Vector3.UP,angle)*Vector3.BACK
@@ -1227,6 +1306,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
 						inst(groups,"%s_%d_%d"%[kind,city[1],v],pos,Vector3.ONE,angle)
 						occupied.append(Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06));tile_lots.append(occupied[-1])
+						if preload("res://material_slice.gd").refinement8() and map_id==17 and city[1] in [18,19] and v in [3,5] and not far_mode:
+							var before:=occupied.size()
+							if urban8_frontage(groups,roads,paths,pos,angle,dim.x,dim.y,occupied,refs):tile_lots.append_array(occupied.slice(before))
 						if high_y-low_y>.42 and not far_mode:
 							var outward:=Basis(Vector3.UP,angle)*Vector3.BACK
 							var p0:=pos+outward*(dim.y*.5+1.65)
@@ -1325,6 +1407,18 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					if not park_clear(p,19.1,19.1,tile_lots,refs):continue
 					if vertical_courtyard(groups,roads,field,paths,p,tile_lots,refs,design_rng,posmod(j*3+i*5+key.x+key.y,6)):
 						tile_lots.append(Rect2(Vector2(p.x-9.55,p.z-9.55),Vector2(19.1,19.1)));designed=true;break
+		if not civic8_made and preload("res://material_slice.gd").refinement8() and map_id==17 and to[1]==18 and near[0]<180.:
+			var design_rng:=RandomNumberGenerator.new();design_rng.seed=absi(key.x*137087+key.y*199733+map_id*733)
+			var designed:=false
+			for j in 9:
+				if designed:break
+				for k in 9:
+					var p:=base+Vector3(15.+k*12.2+design_rng.randf_range(-.65,.65),0,15.+j*12.2+design_rng.randf_range(-.65,.65))
+					var pick:=nearest(p,refs);var t:=town_at(p)
+					if pick[0]<36. or pick[0]>160. or t[0]<45. or t[0]>275. or t[1]!=18:continue
+					if not park_clear(p,23.5,23.5,tile_lots,refs):continue
+					if urban8_green(groups,roads,field,paths,p,tile_lots,refs,design_rng,posmod(j*3+k*5+key.x+key.y,6)):
+						tile_lots.append(Rect2(Vector2(p.x-11.75,p.z-11.75),Vector2(23.5,23.5)));designed=true;break
 		if richer_land and not OS.get_cmdline_user_args().has("--native-legacy-gardens") and near[0]<205.:
 			var park_rng:=RandomNumberGenerator.new();park_rng.seed=absi(key.x*29191+key.y*524287+map_id*1531)
 			var made:=0

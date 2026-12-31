@@ -42,8 +42,8 @@ static func configure(app):
 	sun.directional_shadow_split_3=.47 if refined else .49
 	sun.directional_shadow_blend_splits=true
 	sun.directional_shadow_fade_start=.90
-	sun.shadow_bias=.017 if refined else .045 if legacy else .032
-	sun.shadow_normal_bias=.12 if refined else .34 if legacy else .24
+	sun.shadow_bias=.026 if refined else .045 if legacy else .032
+	sun.shadow_normal_bias=.185 if refined else .34 if legacy else .24
 	sun.light_angular_distance=.68 if refined else .42 if legacy else .50
 	sun.light_color=Color("#fff0dd") if refined else Color("#fff8ef") if natural else Color("#fff2db")
 	sun.light_energy=2.28 if refined else 1.62 if legacy else 1.92 if natural else 2.08

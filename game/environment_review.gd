@@ -109,7 +109,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 				write_buffer(key,b);data.mm.append({"key":"cube","buffer":key})
 			if old:continue
 			var entry:Dictionary=app.yard.audit_scene[id]
-			for region in ["land","field","water","roads","ballast","apron","beds"]:
+			for region in ["land","field","water","roads","ballast","apron","beds","station_ground"]:
 				if entry.scenery[region].is_empty():continue
 				var k:=dump_arrays(name+"_"+region+str(id),entry.scenery[region])
 				data.objects.append({"mesh":k,"x":xf(Transform3D.IDENTITY)})
@@ -263,6 +263,22 @@ func dispatch(scene,nmode:bool):
 			if not app.args.has("--review-vertical-axis-only"):await record("station_hall_eye",st-22.,-9.35,3.12,12.,-9.35,3.22,74.)
 		if not app.args.has("--review-panorama-only") and not app.args.has("--review-vertical-only"):await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		if not app.args.has("--review-vertical-only"):await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
+		if app.args.has("--review-urban8"):
+			await ready_at(st)
+			var chosen:Dictionary={};var best:=INF
+			for group in app.yard.public_walks.values():
+				for row in group:
+					if row.get("kind")!="urban8_green":continue
+					var points:PackedVector3Array=row.points
+					if points.size()<12:continue
+					var d:=points[0].distance_squared_to(Rail.point(st))
+					if d<best:best=d;chosen=row
+			if chosen.is_empty():printerr("No actual promenade path");app.get_tree().quit(17);return
+			var pts:PackedVector3Array=chosen.points
+			var eye:Vector3=pts[3]+Vector3.UP*1.72;var target:Vector3=pts[pts.size()-4]+Vector3.UP*2.35
+			await record_view("urban8_promenade_eye",st,eye,target,68.)
+			var other:Vector3=pts[pts.size()-5]+Vector3.UP*1.72;var back:Vector3=pts[2]+Vector3.UP*2.35
+			await record_view("urban8_promenade_reverse",st,other,back,68.)
 		if app.args.has("--review-driver-forward"):
 			# Ordinary driver's actual camera chain, at the route's actual
 			# initial train. Review only: no coordinate teleport or asset swap.

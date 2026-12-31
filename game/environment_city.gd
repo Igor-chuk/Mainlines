@@ -5,6 +5,7 @@ extends "res://environment_assets.gd"
 const Moscow=preload("res://moscow_places.gd")
 const Arch=preload("res://architecture_kit.gd")
 const Panels=preload("res://moscow_panel_kit.gd")
+const Urban8=preload("res://urban8.gd")
 const Slice=preload("res://material_slice.gd")
 static func style(node:int)->int:
 	if node>=18:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
@@ -210,6 +211,7 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 	# authored full source apertures replace the generic metropolitan stock.
 	var arch_form:=style(node)
 	var suburban:bool=node in [18,25,26,34,35,42,43,44,47]
+	if Slice.refinement8() and node in [18,19] and variant in [3,5]:return Urban8.town(node,variant,envelope(node,variant))
 	if Slice.cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-architecture") and arch_form in [1,2,3,5]:
 		var floors:int=[4,5,4,5,3,4][variant%6] if arch_form==1 else [5,6,5,4,7,5][variant%6]
 		if arch_form==3:floors=[5,14,9,16,12,6][variant%6]
@@ -839,6 +841,7 @@ static func quarter_span(b:Builder,offset:Vector3,w:float,d:float,floors:int,for
 			beveled(b,offset+Vector3(-w*.26,h+.38,d*.28),Vector3(1.7,.45,1.12),.05,Color("#7b8985"))
 			for j in 6:b.block(offset+Vector3(-w*.26+(j-2.5)*.205,h+.62,d*.28),Vector3(.072,.028,.91),Color("#4e605c"))
 static func quarter(node:int,variant:int,low:bool)->ArrayMesh:
+	if Slice.refinement8() and node in [18,19] and variant in [1,2]:return Urban8.quarter(node,variant)
 	var form:=style(node)
 	var key:="quarter_%d_%d_%d"%[form,variant,int(low)]
 	if saved.has(key):return saved[key]

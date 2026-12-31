@@ -464,6 +464,7 @@ func dispatch(a):
 				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0;var connectors:=0;var connectors_clear:=0
 				var civic_paths:=0;var civic_path_checks:=0;var civic_path_bad:=0;var hall_paths:=0;var hall_path_checks:=0;var hall_path_bad:=0
 				var access_paths:=0;var access_samples:=0;var access_bad:=0
+				var urban_paths:=0;var urban_samples:=0;var urban_bad:=0;var urban_green:=0;var urban_front:=0
 				for section in a.yard.public_walks:
 					for row in a.yard.public_walks[section]:
 						var path:PackedVector3Array=row.points
@@ -473,6 +474,14 @@ func dispatch(a):
 								var n:float=row.start+j
 								var ideal:=Rail.pos(row.mark+n,row.lat,1.475);hall_path_checks+=1
 								if path[j].distance_to(ideal)>.001 or absf(preload("res://environment_station.gd").walkway(n,row.lat,-4.1)-1.47)>.001:hall_path_bad+=1
+							continue
+						if row.kind in ["urban8_green","urban8_green_link","urban8_frontage"]:
+							urban_paths+=1;urban_green+=int(row.kind=="urban8_green");urban_front+=int(row.kind=="urban8_frontage")
+							if a.yard.audit_scene.has(section):
+								var pavement:Array=a.yard.audit_scene[section].scenery.roads
+								for j in range(1,path.size()-1,2):
+									urban_samples+=1;var h:=pavement_at(pavement,path[j])
+									if absf(h-path[j].y+.005)>.060 or not a.yard.land.station_landscape_clear(path[j],.85) or not a.yard.land.river_hit(path[j]).is_empty():urban_bad+=1
 							continue
 						if row.kind=="vertical_civic_link":
 							access_paths+=1
@@ -514,6 +523,10 @@ func dispatch(a):
 					ck(hall_paths>0 and hall_path_checks>0 and hall_path_bad==0,"actual interior civilian pedestrian paths stay on original playable deck")
 					modes["vertical_civic_paths"]=civic_paths;modes["vertical_civic_path_samples"]=civic_path_checks;modes["vertical_civic_path_bad"]=civic_path_bad;modes["vertical_hall_paths"]=hall_paths;modes["vertical_hall_path_samples"]=hall_path_checks;modes["vertical_hall_path_bad"]=hall_path_bad
 				ck(plaza_paths>0,"actual planted station forecourt corridor published at physical paving height")
+				if Slice.refinement8():
+					ck(urban_bad==0 and urban_paths>0 and urban_samples>0,"actual new landscaped and mixed-use frontage walks have continuous physical pavement")
+					modes["iv8_green_frontage"]={"paths":urban_paths,"green_proms":urban_green,"store_walks":urban_front,"ray_checks":urban_samples,"bad":urban_bad}
+					if a.args.has("--station-node=18"):ck(urban_green>0 and urban_front>0,"actual Odintsovo connected green public promenades and mixed-use frontage walks")
 			if not OS.get_cmdline_user_args().has("--native-legacy-panels"):
 				ck(panel_families.size()==2 and panel_batches>0 and panel_population>0,"both regional panel housing types resident in actual Moscow gameplay")
 				modes["regional_panel_batches"]=panel_batches;modes["regional_panel_instances"]=panel_population;modes["panel_source_triangles"]=panel_triangles
@@ -585,8 +598,35 @@ func dispatch(a):
 						if not known.has(mesh.get_instance_id()):known[mesh.get_instance_id()]=true;platform_tris+=mesh.surface_get_array_index_len(0)/3
 				ck(platforms.size()==2 and platform_tris>250 and platform_bad==0,"actual platform full and well masonry modules preserve the original substrate/walkway plane")
 				modes["iv8_platforms"]={"types_instances":platforms,"unique_triangles":platform_tris,"bad":platform_bad}
+				var station_ground_tris:=0;var station_ground_bad:=0;var station_ground_samples:=0
+				for section in a.yard.audit_scene:
+					var sr:Array=a.yard.audit_scene[section].scenery.get("station_ground",[])
+					if sr.is_empty():continue
+					var station_v:PackedVector3Array=sr[Mesh.ARRAY_VERTEX];station_ground_tris+=station_v.size()/3
+					for j in range(0,station_v.size(),9):
+							var q:Vector3=station_v[j];var tile:=Vector2i(floori(q.x/Land.SIZE),floori(q.z/Land.SIZE))
+							if not a.yard.land.tile_plan.has(tile):continue
+							var near:Array=a.yard.land.nearest(q,a.yard.land.tile_plan[tile].refs);station_ground_samples+=1
+							if absf(q.y-a.yard.land.ground_at(q)-.019)>.001 or near[0]<2.90:station_ground_bad+=1
+				ck(station_ground_tris>0 and station_ground_samples>0 and station_ground_bad==0,"actual fictional station gravel median touches canonical terrain outside rail bed")
+				modes["iv8_station_ground"]={"triangles":station_ground_tris,"samples":station_ground_samples,"bad":station_ground_bad}
+				var urban_meshes:Dictionary={};var urban_families:Dictionary={};var urban_count:=0;var urban_shop:=0;var urban_tri:=0;var urban_errors:=0
+				for sec in a.yard.cells.values():
+					for n in sec.find_children("*","MultiMeshInstance3D",true,false):
+						var mesh:Mesh=n.multimesh.mesh
+						if not mesh.has_meta("mainlines_urban8"):continue
+						var d:Dictionary=mesh.get_meta("mainlines_urban8");urban_count+=n.multimesh.instance_count;urban_families[d.family]=true;urban_shop+=int(d.shops)*n.multimesh.instance_count
+						if not urban_meshes.has(mesh.get_instance_id()):
+							urban_meshes[mesh.get_instance_id()]=true
+							var tris:=0
+							for surf in mesh.get_surface_count():tris+=mesh.surface_get_array_index_len(surf)/3
+							urban_tri+=tris
+							if d.actual_window_recesses<30 or d.shops<1 or d.visual_height_m<17. or not mesh.has_meta("mainlines_city_lod") or mesh.get_meta("mainlines_city_lod").size()<2 or mesh.get_aabb().size.x>d.plot_dims[0]+.15 or mesh.get_aabb().size.z>d.plot_dims[1]+.15:
+								urban_errors+=1;print("URBAN8_BAD_ASSET ",JSON.stringify(d)," AABB=",mesh.get_aabb()," triangles=",tris," LOD_count=",mesh.get_meta("mainlines_city_lod",[]).size())
+				ck(urban_count>0 and urban_families.size()>=2 and urban_shop>3 and urban_errors==0,"resident varied suburban tower/frontage families use real recessed modules and actual LOD inside reserved parcels")
+				modes["iv8_actual_urban"]={"instances":urban_count,"families":urban_families.keys(),"shopfronts":urban_shop,"unique_mesh_triangles":urban_tri,"bad":urban_errors}
 				var env_meta:Dictionary=a.env.get_meta("mainlines_cinematic_slice")
-				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-.12)<.001 and absf(a.sun.directional_shadow_split_1-.051)<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
+				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-.185)<.001 and absf(a.sun.directional_shadow_split_1-.051)<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")
