@@ -99,6 +99,17 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 		print("MAINLINES_DRAW_BUDGET13 ",JSON.stringify(data))
 		frames.append(data);return
 	if native:
+		if app.args.has("--review-raw-native14") and app.args.has("--review-release-audit14"):
+			# One-frame diagnostic only. All actual wanted cells have
+			# committed; release the duplicate CPU-only review exports
+			# before building software Vulkan draw/shader working sets.
+			# Keep every real scene node, ArrayMesh/MultiMesh and material.
+			var resident:int=app.yard.cells.size();var before:int=OS.get_static_memory_usage();var audits:int=app.yard.audit_scene.size()
+			app.yard.finish();app.yard.audit_mode=false;app.yard.review_mode=false
+			app.yard.audit_scene.clear();app.yard.audit_buffers.clear()
+			app.yard.land.vertex_cache.clear();app.yard.land.micro_cache.clear();app.yard.land.fine_cache.clear();app.yard.land.micro_pick_cache.clear();app.yard.land.soil12_cache.clear()
+			if app.yard.cells.size()!=resident or resident!=app.yard.wanted.size():printerr("Native scene changed during audit-only release");app.get_tree().quit(17);return
+			print("MAINLINES_CAPTURE_RELEASE14 ",JSON.stringify({"resident_cells":resident,"released_cpu_audit_cells":audits,"static_bytes_before":before,"static_bytes_after":OS.get_static_memory_usage(),"unchanged_scene_nodes":true}))
 		var warm_frames:int=6 if app.get_viewport().use_taa else 2
 		for _j in warm_frames:await app.get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -107,7 +118,28 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 			# physical GPU proof when the active renderer is software.
 			print("MAINLINES_NATIVE_RENDER12 ",JSON.stringify({"name":name,"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"engine_static_bytes":OS.get_static_memory_usage(),"objects":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),"primitives":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),"draw_calls":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),"texture_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED),"buffer_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),"reported_video_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)}))
 		var im:Image=app.get_viewport().get_texture().get_image()
-		if not im or im.is_empty() or im.save_png(folder+"/"+name+".png")!=OK:printerr("Framebuffer not available");app.get_tree().quit(17);return
+		if not im or im.is_empty():printerr("Framebuffer not available");app.get_tree().quit(17);return
+		if app.args.has("--review-raw-native14"):
+			# Software llvmpipe can lose the process during PNG compression
+			# after the real framebuffer has been read. Write the actual
+			# native pixel buffer directly; lossless PNG encoding may run
+			# outside the memory-hungry renderer once it has stopped.
+			var original:=im.get_format()
+			if original not in [Image.FORMAT_RGB8,Image.FORMAT_RGBA8]:im.convert(Image.FORMAT_RGBA8)
+			var mode:String="RGB" if im.get_format()==Image.FORMAT_RGB8 else "RGBA"
+			var bytes:=im.get_data()
+			var expected:int=im.get_width()*im.get_height()*(3 if mode=="RGB" else 4)
+			if bytes.size()!=expected:printerr("Unexpected native framebuffer byte count");app.get_tree().quit(17);return
+			var rawmeta:Dictionary={"name":name,"eye":data.eye,"fov":data.fov,"version":app.BLOCK,"source":"actual FreeCager viewport raw pixel readback","width":im.get_width(),"height":im.get_height(),"mode":mode,"original_image_format":original,"bytes":bytes.size(),"file":name+".raw","renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name()}
+			var f:=FileAccess.open(folder+"/"+name+".raw",FileAccess.WRITE)
+			if not f:printerr("Cannot open raw native framebuffer");app.get_tree().quit(17);return
+			f.store_buffer(bytes);f.close()
+			var mf:=FileAccess.open(folder+"/"+name+"-raw.json",FileAccess.WRITE)
+			if not mf:printerr("Cannot open native raw receipt");app.get_tree().quit(17);return
+			mf.store_string(JSON.stringify(rawmeta));mf.close()
+			data["native_raw14"]=rawmeta
+			print("MAINLINES_RAW_FRAME14 ",JSON.stringify(rawmeta))
+		elif im.save_png(folder+"/"+name+".png")!=OK:printerr("Framebuffer not available");app.get_tree().quit(17);return
 	else:
 		var old:=app.yard.get("audit_scene")==null
 		for id in app.yard.cells:
