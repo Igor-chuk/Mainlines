@@ -31,3 +31,6 @@ board('Mainlines-0.5.3-Environment-before-after.jpg','MAINLINES  /  ОКРУЖЕ
     (old,'quality-rural-old','outskirts','0.5.2 · придорожная долина'),(new,'final-land','outskirts','0.5.3 · придорожная долина')])
 board('Mainlines-0.5.3-Regions.jpg','MAINLINES  /  РЕГИОНАЛЬНАЯ ГЕОМЕТРИЯ','Фрагменты настоящих игровых миров: новые окна, крыши, станции, улицы и дворы. География условно сжата.',
     [(new,folder,stem,label) for folder,city in [('final-gdansk','Гданьск'),('final-minsk','Минск'),('final-lviv','Львов')] for stem,label in [('civic',city+' · с уровня глаз'),('panorama',city+' · панорама')]])
+if (new/'final-close'/'render'/'iv_close_3q.png').exists():
+    board('Mainlines-0.5.3-Ivolga-close-D3.jpg','MAINLINES  /  ИВОЛГА 3.0 ВБЛИЗИ','Контроль конкретной серии: ЭГЭ2Тв 3.0 · игровой D3 · художественная аппроксимация габарита.',
+          [(new,'final-close','iv_close_3q','3/4 · маска, линзы, нижняя форма'),(new,'final-close','iv_close_side','Боковой профиль · окна кабины, двери, тележки')])
