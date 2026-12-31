@@ -208,7 +208,7 @@ func dispatch(a):
 							if pick[0]<3.35 or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_landscape_clear(p,.54) or absf(p.y-a.yard.land.ground_at(p)-.004)>.002:verge_bad+=1
 						elif is_flank:
 							flank_checks+=1
-							if pick[0]<16.5 or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_flank_clear(p) or absf(p.y-a.yard.land.ground_at(p))>.002:flank_bad+=1
+							if pick[0]<12.5 or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_flank_clear(p) or not a.yard.land.flank_street_clear(p,a.yard.land.tile_plan[tile].refs) or absf(p.y-a.yard.land.ground_at(p))>.002:flank_bad+=1
 						else:
 							grove_checks+=1
 							if pick[0]<24. or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_landscape_clear(p,.84) or absf(p.y-a.yard.land.ground_at(p))>.002:grove_bad+=1
