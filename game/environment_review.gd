@@ -124,13 +124,17 @@ func dispatch(scene,nmode:bool):
 		if t.kind!=2:printerr("Not an Ivolga service");app.get_tree().quit(4);return
 		var pose:Transform3D=t.body_frames[0].global_transform
 		var a:float=-t.lengths[0]*.5
-		await record_view("iv_nose",Rail.q(100,0)*.001,pose*Vector3(5.2,3.5,a-7.5),pose*Vector3(0,2.7,a+2.6),59.)
-		await record_view("iv_front",Rail.q(100,0)*.001,pose*Vector3(.1,2.75,a-8.0),pose*Vector3(0,2.85,a+1.9),48.)
-		await record_view("iv_formation",Rail.q(100,0)*.001,pose*Vector3(17.,5.8,a-16.),pose*Vector3(0.,2.8,a+31.),48.)
-		await record_view("iv_cab",Rail.q(100,0)*.001,pose*Vector3(-.72,3.77,a+4.95),pose*Vector3(.16,2.85,a+2.85),64.)
-		var salon:Transform3D=t.body_frames[1].global_transform
-		await record_view("iv_salon",Rail.q(100,0)*.001,salon*Vector3(0,3.29,-7.2),salon*Vector3(.03,3.0,7.),69.)
-		await record_view("iv_door",Rail.q(100,0)*.001,salon*Vector3(-3.3,2.8,-7.1),salon*Vector3(-1.72,2.8,-6.10),66.)
+		if app.args.has("--review-ivolga-close"):
+			await record_view("iv_close_3q",Rail.q(100,0)*.001,pose*Vector3(3.55,2.95,a-5.0),pose*Vector3(0,2.6,a+1.6),58.)
+			await record_view("iv_close_side",Rail.q(100,0)*.001,pose*Vector3(9.8,2.70,a+4.0),pose*Vector3(0,2.75,a+5.0),70.)
+		else:
+			await record_view("iv_nose",Rail.q(100,0)*.001,pose*Vector3(5.2,3.5,a-7.5),pose*Vector3(0,2.7,a+2.6),59.)
+			await record_view("iv_front",Rail.q(100,0)*.001,pose*Vector3(.1,2.75,a-8.0),pose*Vector3(0,2.85,a+1.9),48.)
+			await record_view("iv_formation",Rail.q(100,0)*.001,pose*Vector3(17.,5.8,a-16.),pose*Vector3(0.,2.8,a+31.),48.)
+			await record_view("iv_cab",Rail.q(100,0)*.001,pose*Vector3(-.72,3.77,a+4.95),pose*Vector3(.16,2.85,a+2.85),64.)
+			var salon:Transform3D=t.body_frames[1].global_transform
+			await record_view("iv_salon",Rail.q(100,0)*.001,salon*Vector3(0,3.29,-7.2),salon*Vector3(.03,3.0,7.),69.)
+			await record_view("iv_door",Rail.q(100,0)*.001,salon*Vector3(-3.3,2.8,-7.1),salon*Vector3(-1.72,2.8,-6.10),66.)
 	elif app.args.has("--review-moscow"):
 		if not app.args.has("--only-landmark"):
 			await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
@@ -184,6 +188,27 @@ func dispatch(scene,nmode:bool):
 				if d<best:best=d;s=at
 
 		await record("landscape",s,-14.,10.,48.,-45.,4.,67.)
+		if app.args.has("--review-hamlet"):
+			# Find an existing, actually resident authored/procedural rural
+			# lot. This mode only moves the review camera: it cannot spawn,
+			# hide or swap any scene asset.
+			var found:Dictionary={};var best:=INF
+			for test_s in [s,st+760.,st+965.,st+1280.,st+1600.]:
+				await ready_at(test_s)
+				for id2 in app.yard.audit_scene:
+					var env:Dictionary=app.yard.audit_scene[id2]
+					for key in env.scenery.groups:
+						if not String(key).begins_with("house_"):continue
+						var buf:PackedFloat32Array=env.scenery.groups[key]
+						for j in range(0,buf.size(),16):
+							var p:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+							var d:=p.distance_to(Rail.point(test_s))
+							if d<best:best=d;found={"p":p,"s":test_s}
+				if not found.is_empty():break
+			if not found.is_empty():
+				var p:Vector3=found.p;var eye:=p+Vector3(9.4,1.8,11.8);eye.y=app.yard.land.ground_at(eye)+1.8
+				await record_view("hamlet",float(found.s),eye,p+Vector3.UP*2.6,67.)
+
 		if id>=2:await record("outskirts",st+480.,-28.,12.,94.,-125.,11.,65.)
 	if not app.args.has("--review-moscow") and not app.args.has("--review-ivolga") and not app.args.has("--review-city") and not app.args.has("--review-land") and not app.args.has("--review-station") and app.yard.get("land")!=null:
 		await record("underpass",st-63.7,-3.6,-1.58,0.2,11.9,-1.5,73.)
