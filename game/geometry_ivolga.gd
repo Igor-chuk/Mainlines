@@ -374,9 +374,15 @@ static func cab(b:Builder,g:Builder,a:float):
 		for j in 3:b.cylinder(Vector3(x,2.685,z+j*.083),Vector3(x,2.716,z+j*.083),.027,[Color("#44524f"),Color("#cfdfd2"),Color("#819d89")][(i+j)%3],10)
 	for k in [0,1]:
 		var x:=-.38 if k==0 else .88;var z:=a+3.32+.19*x*x;var pivot:=Vector3(x,2.71,z)
-		beveled(b,pivot-Vector3.UP*.021,Vector3(.19,.065,.27),.03,INK)
-		var mark:=b.vertices.size();b.cylinder(pivot,pivot+Vector3(0,.22,-.065),.028,STEEL,12)
-		beveled(b,pivot+Vector3(0,.225,-.065),Vector3(.16,.095,.105),.035,IV_BLACK)
+		beveled(b,pivot-Vector3.UP*.018,Vector3(.24,.065,.34),.035,Color("#5a6870"))
+		beveled(b,pivot+Vector3.UP*.018,Vector3(.14,.032,.25),.025,INK)
+		for sg in [-1.,1.]:
+			b.cylinder(pivot+Vector3(sg*.105,.014,.134),pivot+Vector3(sg*.105,.023,.134),.018,STEEL,10)
+		var mark:=b.vertices.size();b.cylinder(pivot,pivot+Vector3(0,.085,-.045),.039,STEEL,16)
+		# Rounded asymmetric moulded handle, short shaft and curved lever.
+		beveled(b,pivot+Vector3(0,.078,-.027),Vector3(.17,.13,.15),.049,IV_BLACK)
+		beveled(b,pivot+Vector3(-.055,.15,-.076),Vector3(.26,.12,.17),.058,IV_BLACK)
+		for j in 5:b.block(pivot+Vector3(-.13+j*.036,.215,-.075),Vector3(.016,.006,.10),Color("#4c555b"))
 		split_control(b,mark,pivot,"iv_power" if k==0 else "iv_brake")
 	# Molded dashboard lower shell, footwell and compartment trim; panels
 	# are shaped by the same curvature as the console, not suspended slabs.

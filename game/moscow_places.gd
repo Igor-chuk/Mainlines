@@ -656,7 +656,14 @@ static func residential(node:int,variant:int,low:bool,dim:Vector2)->ArrayMesh:
 				# Continuous, broad side return surfaces around the whole bay stack.
 				for lr in [-1.,1.]:
 					tmp.quad(Vector3(x+lr*w0,0,z),Vector3(x+lr*w1,0,front),Vector3(x+lr*w1,h,front),Vector3(x+lr*w0,h,z),blockcol)
-				for f in floors:
+				if low:
+					tmp.quad(Vector3(x-w1,0,front),Vector3(x+w1,0,front),Vector3(x+w1,h,front),Vector3(x-w1,h,front),blockcol)
+					for f in floors:
+						var y0:=f*3.+.84;var y1:=f*3.+2.34
+						var half:=minf(w1*.82,.81) if not protrude else w1*.87
+						tmp.quad(Vector3(x-half,y0,front+.004),Vector3(x+half,y0,front+.004),Vector3(x+half,y1,front+.004),Vector3(x-half,y1,front+.004),PANE.lightened(.025*((f+j)%4)))
+						tmp.quad(Vector3(x-.035,y0,front+.009),Vector3(x+.035,y0,front+.009),Vector3(x+.035,y1,front+.009),Vector3(x-.035,y1,front+.009),trim)
+				for f in (0 if low else floors):
 					var f0:=f*3.;var bottom:=f0+.83;var top:=f0+2.34
 					if f==0 and j%2==1:bottom=.10;top=2.40
 					var opening:=minf(w1*.82,.81) if not protrude else w1*.87

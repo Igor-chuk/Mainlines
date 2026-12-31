@@ -87,6 +87,7 @@ func boot():
 	for landmark in land.landmarks:
 		City.landmark(landmark.node,landmark.variant,false);City.landmark(landmark.node,landmark.variant,true)
 	for i in 12:City.street_prop(i)
+	for i in 4:City.infill(i,false);City.infill(i,true)
 	City.bay_bridge()
 	for i in 2:City.sailboat(i)
 	thread.start(_worker)
@@ -169,8 +170,8 @@ func pump():
 			if not entry.scenery[key].is_empty():jobs.append({"kind":"surface","key":key})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
-			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_")
-			for low in (2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
+			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_")
+			for low in (3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		_install_job(installing.node,installing.entry,installing.jobs[installing.index])
@@ -249,7 +250,7 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 			result[k]=buf
 			continue
 		for i in range(0,buf.size(),16):
-			var side:=96. if k in ["stone","paver","tactile","sleeper"] or k.begins_with("tree_") else 256.
+			var side:=64. if k in ["stone","paver","tactile","grass"] else 96. if k=="sleeper" or k.begins_with("tree_") or k.begins_with("treemid_") else 256.
 			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
 			var key:String=k+"__%d_%d"%[x,z]
 			if not result.has(key):result[key]=PackedFloat32Array()
@@ -707,17 +708,21 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
+	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
 	if is_lod:
-		var radius:=85. if rawkey.begins_with("car_") else 125. if rawkey.begins_with("tree_") else 185. if rawkey.begins_with("town_") else 230. if rawkey.begins_with("landmark_") else 210.
-		if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=28.
-		else:n.visibility_range_end=radius;n.visibility_range_end_margin=28.
+		if rawkey.begins_with("tree_"):
+			if low>=1:n.visibility_range_begin=95. if low==1 else 185.;n.visibility_range_begin_margin=18.
+			if low<=1:n.visibility_range_end=95. if low==0 else 185.;n.visibility_range_end_margin=18.
+		else:
+			var radius:=80. if rawkey.begins_with("car_") else 175. if rawkey.begins_with("treemid_") else 145. if rawkey.begins_with("town_") else 220. if rawkey.begins_with("landmark_") else 180.
+			if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=22.
+			else:n.visibility_range_end=radius;n.visibility_range_end_margin=22.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	if model_key in ["grass","stone","paver","tactile"]:
-		n.visibility_range_end=140. if model_key=="grass" else 95. if model_key=="stone" else 100.;n.visibility_range_end_margin=20.
+		n.visibility_range_end=105. if model_key=="grass" else 75. if model_key=="stone" else 62.;n.visibility_range_end_margin=14.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	installing.instance_total+=mm.instance_count

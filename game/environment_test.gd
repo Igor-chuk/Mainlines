@@ -36,7 +36,7 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 	# corresponding MultiMesh nodes, not a separately generated scene.
 	var center:=Rail.point(st-20.)
 	var types:Dictionary={};var landmark_count:=0;var town_count:=0;var bad_lots:=0;var nearby_landmarks:=0;var woodland:=0;var bridge:=0
-	var max_top:=0.;var present_faces:=0;var group_count:=0;var tiles:=0
+	var max_top:=0.;var present_faces:=0;var range_faces:=0;var group_count:=0;var tiles:=0
 	var eye:=Rail.pos(st-45.,0.4,4.)
 	for id in a.yard.cells:
 		var sec:Node=a.yard.cells[id]
@@ -46,22 +46,29 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 		var groups:Dictionary=entry.scenery.groups
 		for rawkey in groups:
 			var field:String=rawkey.get_slice("__",0)
-			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_") or field.begins_with("car_")
+			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_") or field.begins_with("car_") or field.begins_with("treemid_") or field.begins_with("infill_")
 			var mi:=sec.get_node_or_null(NodePath(rawkey+("_0" if lod else "")))
 			if not mi or not mi.multimesh.mesh:continue
 			var buf:PackedFloat32Array=groups[rawkey]
 			var lo:=Vector3.INF;var hi:=-Vector3.INF
 			for j in range(0,buf.size(),16):
 				var q:=Vector3(buf[j+3],buf[j+7],buf[j+11]);lo=lo.min(q);hi=hi.max(q)
-			if lod and ((lo+hi)*.5).distance_to(eye)>mi.visibility_range_end:
+			var dist:=((lo+hi)*.5).distance_to(eye)
+			if lod and dist>mi.visibility_range_end:
 				var low:=sec.get_node_or_null(NodePath(rawkey+"_1"))
 				if low:mi=low
+			if field.begins_with("tree_") and mi.visibility_range_end>0. and dist>mi.visibility_range_end:
+				var far:=sec.get_node_or_null(NodePath(rawkey+"_2"))
+				if far:mi=far
+			# Track visible range separately from all-resident upper bound;
+			# geometry objects do not retire at a hidden camera-only point.
 			group_count+=1
 			var mesh:Mesh=mi.multimesh.mesh
 			if mesh is ArrayMesh:
 				var arrlen:int=mesh.surface_get_array_index_len(0)
 				if arrlen<=0:arrlen=mesh.surface_get_array_len(0)
 				present_faces+=arrlen/3*mi.multimesh.instance_count
+				if mi.visibility_range_end<=0. or dist<=mi.visibility_range_end+mi.visibility_range_end_margin:range_faces+=arrlen/3*mi.multimesh.instance_count
 			if field.begins_with("landmark_"):
 				var model_node:=field.get_slice("_",1).to_int()
 				if model_node==node:
@@ -83,7 +90,7 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 					if land.nearest(pos,refs)[0]<29. or not land.river_hit(pos).is_empty():bad_lots+=1
 			elif field.begins_with("tree_") or field.begins_with("forest_") or field.begins_with("treemid_"):woodland+=buf.size()/16
 			elif field=="baybridge":bridge+=buf.size()/16
-	return {"node":node,"town_instances":town_count,"styles":types.keys(),"landmark_instances":landmark_count,"visible_district_landmarks":nearby_landmarks,"max_landmark_top_m":max_top,"bad_city_lots":bad_lots,"woodland_instances":woodland,"scenic_bridge_instances":bridge,"submitted_instance_triangle_upper_bound_no_frustum":present_faces,"instance_mesh_batches":group_count,"resident_tiles":tiles}
+	return {"node":node,"town_instances":town_count,"styles":types.keys(),"landmark_instances":landmark_count,"visible_district_landmarks":nearby_landmarks,"max_landmark_top_m":max_top,"bad_city_lots":bad_lots,"woodland_instances":woodland,"scenic_bridge_instances":bridge,"submitted_instance_triangle_upper_bound_no_frustum":present_faces,"range_selected_triangle_upper_bound_no_frustum":range_faces,"instance_mesh_batches":group_count,"resident_tiles":tiles}
 func dispatch(scene):
 	a=scene
 	for i in 12:await a.get_tree().process_frame

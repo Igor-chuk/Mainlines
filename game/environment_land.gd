@@ -341,6 +341,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	var cuts:Array=[]
 	for cut in trenches:
 		if cut.root.distance_to(c)<SIZE*.84+28.:cuts.append(cut)
+	var tile_lots:Array=[]
 	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*7339261+key.y*8172301+map_id*1193+41)
 	var points:Array=[];var cols:Array=[];var wet:Array=[];var normals:Array=[]
 	for j in GRID+1:
@@ -471,7 +472,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var kind:="townlow" if far_mode else "town"
 						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
 						inst(groups,"%s_%d_%d"%[kind,city[1],v],pos,Vector3.ONE,angle)
-						occupied.append(Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06))
+						occupied.append(Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06));tile_lots.append(occupied[-1])
 						if high_y-low_y>.42 and not far_mode:
 							var outward:=Basis(Vector3.UP,angle)*Vector3.BACK
 							var p0:=pos+outward*(dim.y*.5+1.65)
@@ -500,7 +501,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						pp.y=ground_at(pp)
 						var typ:=10 if form==3 and int(j.x+j.z)%3==0 else 9 if form in [2,3,5] else 11 if form==4 else 10
 						inst(groups,"streetprop_%d"%typ,pp,Vector3.ONE,0.)
-						occupied.append(Rect2(Vector2(pp.x-6.7,pp.z-5.8),Vector2(13.4,11.6)))
+						occupied.append(Rect2(Vector2(pp.x-6.7,pp.z-5.8),Vector2(13.4,11.6)));tile_lots.append(occupied[-1])
 						if typ==9:
 							for k in [-1.,1.]:
 								var car_p:Vector3=pp+Vector3(k*2.55,.17,2.65)
@@ -522,6 +523,39 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var pp:=cp+Vector3(sg*11.,0,2.)
 						if free_plot(pp,3.5,2.0,occupied,refs,27.):
 							pp.y=ground_at(pp);inst(groups,"streetprop_2",pp,Vector3.ONE,0.)
+
+		# Rail-side urban infill where large residential footprints cannot
+		# fit. Flat land is now a composed transition of paving, shops,
+		# trees and parking, rather than a 40m strip of green void.
+		for ix in 8:
+			for iz in 8:
+				var p:=base+Vector3(8.+ix*16.,0.,8.+iz*16.)
+				var rail:=nearest(p,refs);var t:=town_at(p)
+				if rail[0]<38. or rail[0]>106. or t[0]<61. or t[0]>urban_radius(t[1]) or reserved(p,8.):continue
+				var xx:=fposmod(p.x,64.);var zz:=fposmod(p.z,64.);var st:=street_half(p)
+				# plot clear of road/sidewalk and neighboring parcel footprints.
+				if minf(minf(xx,64.-xx),minf(zz,64.-zz))<st+6.6:continue
+				if not free_plot(p,13.8,11.6,tile_lots,refs,31.):continue
+				p.y=ground_at(p)
+				var choice:=posmod(ix*7+iz*3+key.x+key.y,5)
+				if choice in [0,1]:
+					inst(groups,"infill_%d"%t[2],p,Vector3.ONE,0. if iz%2==0 else PI)
+				elif choice==2:
+					inst(groups,"streetprop_9",p,Vector3.ONE,0.)
+					for sx in [-1.,1.]:
+						var q:=p+Vector3(sx*2.50,.17,2.68)
+						inst(groups,"car_%d"%rng.randi_range(0,3),q,Vector3.ONE,0.)
+				else:
+					# Small public park on an otherwise unusable wedge lot.
+					for j in 3:
+						var q:=p+Vector3(-4.+j*4.,0.,-2.6);q.y=ground_at(q)
+						inst(groups,"tree_%d"%(1+j%2),q,Vector3.ONE*rng.randf_range(.85,1.15),rng.randf()*TAU)
+					for j in 5:
+						var q:=p+Vector3(-4.4+j*2.2,0.,2.85);q.y=ground_at(q)
+						inst(groups,"shrub_%d"%(j%2),q,Vector3.ONE*.85,float(j))
+					inst(groups,"streetprop_2",p+Vector3(0,0,1.2),Vector3.ONE,0.)
+					walk_strip(roads,p+Vector3(-5.3,0,.65),p+Vector3(5.3,0,.65),1.6,Color("#b7b2a1"))
+				tile_lots.append(Rect2(Vector2(p.x-6.9,p.z-5.8),Vector2(13.8,11.6)))
 
 	else:
 		# Hamlets are small clusters of house + enclosed cultivated garden,
@@ -546,7 +580,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	# Deterministic green mass; make coherent forest edges using a canopy
 	# lattice and independent saplings. Trees never enter paved streets.
 	if not urban:
-		var dens_step:=4.9 if forest>.50 else 7.7
+		var dens_step:=5.55 if forest>.50 else 8.3
 		var grid_n:=ceili(SIZE/dens_step)
 		for j in grid_n:
 			for i in grid_n:

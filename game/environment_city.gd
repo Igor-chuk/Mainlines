@@ -648,6 +648,34 @@ static func sailboat(variant:int)->ArrayMesh:
 		b.tri(Vector3(.04,7.72,-.10),Vector3(.08,1.26,-3.3),Vector3(.04,1.26,-.10),Color("#e2ddc7"))
 		b.tri(Vector3(.05,6.70,.03),Vector3(.06,1.23,3.15),Vector3(.05,1.23,.03),Color("#d5d4c2"))
 	var m:=b.finalize(key);saved[key]=m;return m
+static func infill(region:int,low:bool=false)->ArrayMesh:
+	# Human-scaled commercial blocks in otherwise empty public-space lots.
+	# Each region uses different roof/facade features and recessed shopfronts.
+	var key:="infill_%d_%d"%[region,int(low)]
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	var wall:Color=[Color("#a76b53"),Color("#c8c0a9"),Color("#cdc0a0"),Color("#c7c7b9")][region]
+	var trim:=Color("#d6d5c6")
+	var form:int=[0,2,1,3][region]
+	var w:=10.2;var l:=7.4;var h:=6.78
+	b.block(Vector3(0,-.14,0),Vector3(w+.20,.42,l+.20),Color("#8e9186"))
+	facade(b,w,l,2,form,region,wall,trim,low)
+	if region in [0,2]:roof(b,0,0,h,w,l,2.4,Color("#8d6152"),region==2,not low)
+	else:
+		b.block(Vector3(0,h+.14,0),Vector3(w+.26,.31,l+.26),Color("#91968c"))
+		for sg in [-1.,1.]:b.block(Vector3(0,h+.49,sg*l*.5),Vector3(w,.51,.22),trim)
+	# Curved shop-entry canopy, geometric awning and actual step at ground.
+	for sg in [-1.,1.]:
+		for i in 12:
+			var a:float=PI*i/12.;var q:float=PI*(i+1)/12.
+			var p:=Vector3(-2.30+4.60*i/12.,2.85+.22*sin(a),sg*(l*.5+.07))
+			var v:=Vector3(-2.30+4.60*(i+1)/12.,2.85+.22*sin(q),sg*(l*.5+.07))
+			b.quad(p,v,v+Vector3(0,-.29,sg*.86),p+Vector3(0,-.29,sg*.86),Color("#657f7c") if region==3 else Color("#876752"))
+		b.block(Vector3(0,.17,sg*(l*.5+.38)),Vector3(3.12,.28,.74),trim.darkened(.17))
+	if not low:
+		for sg in [-1.,1.]:
+			pipe(b,[Vector3(sg*w*.47,h-.11,l*.5),Vector3(sg*w*.46,h-.34,l*.5+.16),Vector3(sg*w*.46,.26,l*.5+.16)],[.045,.04,.039],Color("#687771"),8)
+	var m:=b.finalize(key);saved[key]=m;return m
 static func city_mesh(key:String)->Mesh:
 	var a:=key.split("_")
 	match a[0]:
@@ -657,4 +685,5 @@ static func city_mesh(key:String)->Mesh:
 		"streetprop":return street_prop(a[1].to_int())
 		"baybridge":return bay_bridge()
 		"sailboat":return sailboat(a[1].to_int())
+		"infill":return infill(a[1].to_int(),a.size()>2 and a[2].to_int()!=0)
 	return null

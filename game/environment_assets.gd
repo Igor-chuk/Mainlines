@@ -37,21 +37,32 @@ static func pipe(b:Builder,pts:Array,radii:Array,c:Color,n:int=8):
 		if i>0:
 			for j in n:b.quad(rings[i-1][j],rings[i-1][(j+1)%n],row[(j+1)%n],row[j],c.lightened(.045*sin(j*3.13)))
 static func frond(b:Builder,a:Vector3,t:Vector3,w:float,c:Color,detail:bool,seed:float):
-	# A curved tapered, serrated needle-bearing branch profile on three planes.
+	# A volumetric tapered branch-spray, not the previous large flat
+	# triangular sheets. Cross profiles describe dense overlapping needle
+	# shoots; tiny irregular ribs preserve the silhouette at eye level.
 	var dir:=(t-a).normalized();var side:=dir.cross(Vector3.UP).normalized()
 	if side.length()<.1:side=Vector3.RIGHT
 	var top:=side.cross(dir).normalized()
-	var count:=3 if detail else 2
-	for j in count:
-		var f0:=j/float(count);var f1:=(j+1)/float(count)
-		var p:=a.lerp(t,f0)+top*sin(f0*PI)*w*.16;var q:=a.lerp(t,f1)+top*sin(f1*PI)*w*.16
-		var r0:=w*pow(sin(PI*f0),.65)*(.62 if j%2==0 else 1.);var r1:=w*pow(maxf(0.,sin(PI*f1)),.65)*(.62 if (j+1)%2==0 else 1.)
-		for lr in [-1.,1.]:
-			var p0:Vector3=p+side*lr*r0-top*r0*.32;var q0:Vector3=q+side*lr*r1-top*r1*.32
-			b.quad(p,p0,q0,q,c.lightened(.07*sin(seed+j*1.3+lr)))
-			if detail and j==1:
-				var p1:Vector3=p+top*r0*.43+side*lr*r0*.29;var q1:Vector3=q+top*r1*.43+side*lr*r1*.29
-				b.quad(p,p1,q1,q,c.lightened(.09*sin(seed+j*2.7)))
+	var sections:Array=[Vector2(0.,.10),Vector2(.31,.88),Vector2(.69,1.),Vector2(1.,.04)] if detail else [Vector2(0.,.10),Vector2(.48,1.),Vector2(1.,.035)]
+	var n:=6 if detail else 4;var prev:Array=[]
+	for j in sections.size():
+		var v:Vector2=sections[j];var p:=a.lerp(t,v.x)+top*sin(v.x*PI)*w*.15
+		var row:Array=[]
+		for k in n:
+			var ag:=TAU*k/n;var f:=1.+.13*sin(k*3.47+seed+j*4.4)
+			var q:=p+side*cos(ag)*w*v.y*f+top*sin(ag)*w*v.y*.42*f
+			row.append(q)
+		if j>0:
+			for k in n:
+				var col:=c.lightened(.045*sin(seed+j*1.3+k*3.11))
+				b.quad(prev[k],prev[(k+1)%n],row[(k+1)%n],row[k],col)
+		prev=row
+	if detail:
+		for j in 3:
+			var u:float=(j+.75)/4.;var q:=a.lerp(t,u);var size:=w*(1.-u)*.5
+			for lr in [-1.,1.]:
+				var p:Vector3=q+side*lr*size;var tip:Vector3=q+side*lr*size*2.7+dir*w*.35
+				b.tri(p+top*w*.11,tip,p-top*w*.10,c.lightened(.045*sin(j*3.2+seed)))
 static func foliage(b:Builder,p:Vector3,extent:Vector3,kind:int,seed:float,detail:bool,col:Color):
 	# Small sprays of individual surfaces with curved central vein, randomized
 	# directions, visible gaps. Not billboard sheets or giant solid crowns.
@@ -63,7 +74,7 @@ static func foliage(b:Builder,p:Vector3,extent:Vector3,kind:int,seed:float,detai
 		var q:=p+off;var d:=(off+Vector3(.1,.24,.1)).normalized();var side:=d.cross(Vector3.UP).normalized()
 		if side.length()<.2:side=Vector3.RIGHT
 		var up:=side.cross(d).normalized()
-		var w:=.16+.11*absf(sin(i*2.77+seed));var length:=.24+.19*absf(cos(i*3.46+seed))
+		var w:=.075+.065*absf(sin(i*2.77+seed));var length:=.14+.09*absf(cos(i*3.46+seed))
 		var tail:=q-d*length*.62;var tip:=q+d*length
 		var mid:=q+up*.07;var cc:=col.lightened(.075*sin(i*5.11+seed))
 		b.tri(tail,q+side*w,mid,cc);b.tri(q+side*w,tip,mid,cc)
@@ -99,22 +110,22 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 		var col:=Color("#3e6249") if kind==0 else Color("#647d4d")
 		var tiers:=6 if low else 9
 		for j in tiers:
-			var f:float=j/float(tiers);var y:=1.01+5.22*f
+			var f:float=j/float(tiers);var y:=.90+5.37*f
 			if kind==3:y+=.20
 			var width:=lerpf(1.72,.19,pow(f,.83))*(.91+.14*sin(j*2.7+kind))
-			var branches:=4 if low else 6
+			var branches:=4 if low else 5
 			for i in branches:
 				var ag:=TAU*i/branches+j*1.47;var dir:=Vector3(cos(ag),0,sin(ag));var side:=Vector3(-dir.z,0,dir.x)
 				var scale_:float=.75+.31*absf(sin(i*3.8+j*4.4))
 				var p:=Vector3(0,y,0);var q:=p+dir*width*.43*scale_-Vector3.UP*(.20+.13*sin(i));var t:=p+dir*width*scale_-Vector3.UP*(.31+.22*sin(j*2.9+i))
 				if not low:pipe(b,[p,q,t],[.048*(1.-f),.021*(1.-f)+.005,.004],bark,5)
 				var cc:=col.lightened(.045*sin(i*3.4+j)+f*.055)
-				frond(b,p+dir*.14,q.lerp(t,.86),width*.24,cc,not low,j+i)
-				for k in (2 if low else 3):
-					var u:=q.lerp(t,(k+.1)/float(3 if not low else 2));var m:=1.-k/float(3 if not low else 2)
+				frond(b,p+dir*.04,t,width*.44,cc,not low,j+i)
+				for k in (1 if low else 2):
+					var u:=p.lerp(t,(k+.9)/float(3 if not low else 2));var m:=1.-k/float(3 if not low else 2)
 					for lr in [-1.,1.]:
 						var end:Vector3=u+dir*width*.27+side*lr*width*(.36*m+.065)+Vector3.UP*(.13*width-.15)
-						frond(b,u,end,width*(.115*m+.045),cc.lightened(.04*sin(k+lr)),not low,i+k)
+						frond(b,u,end,width*(.205*m+.061),cc.lightened(.04*sin(k+lr)),not low,i+k)
 		frond(b,Vector3(0,h-.68,0),Vector3(.04,h+.12,0),.17,col,!low,2.)
 	else:
 		var col:=Color("#728d55") if kind==1 else Color("#4c7147")
@@ -131,7 +142,7 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 				if not low:pipe(b,[from,from.lerp(tip,.5),tip],[.019,.011,.003],bark,5)
 				var ex:=Vector3(.77,.71,.67)*(1.12 if kind==2 else .91)
 				# Small interior leaf mass, surrounded by separated outer sprays.
-				canopy_lobe(b,tip,ex*.92,j*9+k,col.darkened(.045),true)
+				canopy_lobe(b,tip,ex*.92,j*9+k,col.darkened(.045),low)
 				# More compact interior crown mass, in separate branch tips,
 				# not one inflated sphere: silhouettes remain irregular.
 				canopy_lobe(b,tip+Vector3.UP*.30-v*.24,ex*.62,j*9+k+5,col.lightened(.025),true)
@@ -173,9 +184,17 @@ static func shrub(kind:int)->ArrayMesh:
 	var key:="shrub"+str(kind)
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
-	for i in 4:
-		var t:=TAU*i/4.;var p:=Vector3(cos(t)*.32,.48+sin(i)*.08,sin(t)*.32)
-		canopy_lobe(b,p,Vector3(.46,.51,.47),i,Color("#647b4f").lightened(.05*kind),true)
+	var col:=Color("#627f53") if kind==0 else Color("#829357")
+	for j in 5:
+		var ag:=TAU*j/5.+kind*.4;var d:=Vector3(cos(ag),0,sin(ag))
+		var p:=d*(.32+.09*sin(j*2.9))+Vector3.UP*(.40+.21*cos(j*3.4))
+		pipe(b,[d*.09,d*.18+Vector3.UP*.25,p],[.023,.014,.006],Color("#75664c"),5)
+		canopy_lobe(b,p,Vector3(.36+.05*sin(j),.35+.10*cos(j*3.1),.31+.07*cos(j)),j,col.lightened(.055*sin(j)),true)
+		for k in 5:
+			var u:=p+Vector3(cos(k*2.4)*.33,.16*sin(k),sin(k*2.4)*.33)
+			var side:=Vector3(-sin(k*2.4),0,cos(k*2.4))
+			var tip:=u+Vector3(cos(k*2.4)*.11,.07,sin(k*2.4)*.11)
+			b.tri(u-side*.065,u+side*.065,tip,col.lightened(.10*sin(k)))
 	var m:=b.finalize(key);saved[key]=m;return m
 static func tuft()->ArrayMesh:
 	var key:="tuft"
@@ -474,7 +493,7 @@ static func car_body(b:Builder,variant:int,c:Color,low:bool=false):
 	var belt:=[.76,.86,.91,.94,.96,.96,.95,.94,.88,.80]
 	var front_z:=-long*.91
 	var side_x:float=.90
-	var sections:=22 if low else 64
+	var sections:=16 if low else 64
 	for j in sections:
 		var t0:=-1.+2.*j/float(sections);var t1:=-1.+2.*(j+1)/float(sections)
 		var p:Array=[];var q:Array=[]
@@ -555,9 +574,9 @@ static func rock()->ArrayMesh:
 static func mesh_for(key:String)->Mesh:
 	var a:=key.split("_")
 	match a[0]:
-		"tree":return tree(a[1].to_int(),a[2].to_int()!=0)
+		"tree":return forest_tree(a[1].to_int()) if a[2].to_int()==2 else tree(a[1].to_int(),a[2].to_int()!=0)
 		"forest":return forest_tree(a[1].to_int())
-		"treemid":return tree(a[1].to_int(),true)
+		"treemid":return forest_tree(a[1].to_int()) if a.size()>2 and a[2].to_int()==1 else tree(a[1].to_int(),true)
 		"house":return building(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0,a[4].to_int()!=0)
 		"shrub":return shrub(a[1].to_int())
 		"grass":return tuft()

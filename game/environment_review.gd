@@ -62,7 +62,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 			for rawkey in entry.scenery.groups:
 				var p:PackedFloat32Array=entry.scenery.groups[rawkey]
 				var asset:Mesh=null
-				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_")
+				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_")
 				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if has_lod else "")))
 				if node:
 					# Same near/far geometry nodes as play. In the native
@@ -76,6 +76,9 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 						if distance>node.visibility_range_end:
 							var low_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_1"))
 							if low_node:node=low_node
+						if rawkey.begins_with("tree_") and node.visibility_range_end>0. and distance>node.visibility_range_end:
+							var far_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_2"))
+							if far_node:node=far_node
 					if not has_lod and node.visibility_range_end>0.:
 						var lo:=Vector3.INF;var hi:=Vector3(-INF,-INF,-INF)
 						for j in range(0,p.size(),16):
@@ -148,7 +151,7 @@ func dispatch(scene,nmode:bool):
 		elif requested in [38,48]:eye=origin+dir*(radius+155.)+right*35.+Vector3.UP*18.
 		await record_view("landmark",st,eye,target,94. if requested==21 else 90.)
 		if requested in [9,22] and app.args.has("--review-square"):
-			await record_view("square_eye",st,origin+dir*61.+right*(-23.)+Vector3.UP*1.82,origin+dir*14.+Vector3.UP*6.2,78.)
+			await record_view("square_eye",st,origin+dir*61.+right*(-10.)+Vector3.UP*1.82,origin+dir*15.+right*(-8.)+Vector3.UP*6.2,78.)
 			await record_view("square_oblique",st,origin+dir*56.+right*41.+Vector3.UP*22.,origin+dir*20.+Vector3.UP*5.0,67.)
 		if requested==21:
 			for bay in app.yard.land.coasts:
