@@ -170,6 +170,17 @@ func road_reserve(pick:Array,margin:float=7.8)->bool:
 		return absf(float(pick[4])-signf(float(pick[6]))*road_offset(float(pick[5])))<margin
 	return pick[0]>29. and pick[0]<(61. if margin==6.6 else 62.)
 func nearest(p:Vector3,refs:Array)->Array:
+	# Keep the accepted default fast path byte-for-byte in its result
+	# shape and calculation; only the opt-in geometry experiment asks
+	# for independent road offsets.
+	if not richer_land:
+		var old_best:=1.e20;var old_h:=-3.;var old_loc:=-1;var old_id:=-1
+		for r in refs:
+			var q:Vector3=r[0];var tangent:Vector3=r[1];var v:Vector3=p-q;v.y=0.
+			var along:=clampf(v.dot(tangent),-18.,18.)
+			var d:=v-tangent*along;var dd:=d.length_squared()
+			if dd<old_best:old_best=dd;old_h=q.y;old_loc=r[2];old_id=r[3]
+		return [sqrt(old_best),old_h,old_loc,old_id]
 	var best:=1.e20;var h:=-3.;var loc:=-1;var id:=-1;var road_d:=1.e20;var road_s:=0.;var road_side:=0.
 	var best_ref:Array=[];var best_along:=0.;var best_v:=Vector3.ZERO
 	for r in refs:
