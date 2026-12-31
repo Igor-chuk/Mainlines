@@ -681,6 +681,10 @@ func finish_record():
 	var sectors:=record_sectors
 	record_frames=PackedInt64Array();record_sectors=PackedInt32Array()
 	var summary={"route_id":Rail.q(231),"route_name":route_name,"route_blocks":Rail.q(17),"gauge_mm":Rail.q(237),"sandbox":Rail.q(240),"focus_not_resident_frames":center_miss,"version":BLOCK,"display":DisplayServer.get_name(),"driver":RenderingServer.get_current_rendering_driver_name(),"adapter":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().get_visible_rect().size),"window_px":str(DisplayServer.window_get_size()),"samples":record_pos,"overflow":overflow,"kernel_ticks":Rail.q(20),"world_m":Rail.q(114,current)*.001,"sectors":visit.size(),"visible_commits":yard.loaded_count,"max_commit_us":yard.longest_commit_us,"max_worker_us":yard.longest_build_us,"peak_requests":yard.peak_queue,"peak_ready":yard.peak_ready}
+	summary["renderer"]=RenderingServer.get_current_rendering_method()
+	summary["render_scale_3d"]=get_viewport().scaling_3d_scale
+	summary["lighting_study"]=preload("res://material_slice.gd").light12()
+	summary["balanced_study"]=preload("res://material_slice.gd").balanced12()
 	var base:=ProjectSettings.globalize_path("user://benchmarks/run-"+str(int(Time.get_unix_time_from_system()))+"-"+str(Time.get_ticks_msec()))
 	var err:=profile_thread.start(_write_profile.bind(base,summary,frames,sectors,record_pos))
 	if err!=OK:printerr("Profile writer failed: ",err);panel.notice("Не открылся поток записи профиля")

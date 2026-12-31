@@ -16,6 +16,12 @@ render_args=()
 if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
   if [[ "$map" != 17 && "$map" != 5 ]];then echo "Графическая проба доступна на D1 и маршруте 5.";exit 2;fi
   render_args+=(--rendering-method forward_plus);args+=(--tsw3-cinematic-slice)
+  if [[ "${MAINLINES_BENCH_ATMOSPHERE:-0}" == 1 ]];then
+    args+=(--tsw3-lighting-study)
+    if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
+  fi
+elif [[ "${MAINLINES_BENCH_ATMOSPHERE:-0}" == 1 ]];then
+  echo 'Атмосферный бенчмарк требует графическую пробу.' >&2;exit 2
 fi
 bash "$root/mainlines.sh" "${render_args[@]}" --fullscreen --resolution 2560x1440 -- --benchmark "--minutes=$minutes" "${args[@]}" 2>&1 | tee "$log"
 report="$(sed -n 's/^MAINLINES_PROFILE .* file=//p' "$log" | tail -1)"
