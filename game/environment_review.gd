@@ -73,7 +73,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 			for rawkey in entry.scenery.groups:
 				var p:PackedFloat32Array=entry.scenery.groups[rawkey]
 				var asset:Mesh=null
-				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.get_slice("__",0)=="streetprop_1"
+				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
 				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if has_lod else "")))
 				if node:
 					# Same near/far geometry nodes as play. In the native
@@ -141,13 +141,14 @@ func dispatch(scene,nmode:bool):
 			await record_view("iv_close_3q",Rail.q(100,0)*.001,pose*Vector3(3.55,2.95,a-5.0),pose*Vector3(0,2.6,a+1.6),58.)
 			await record_view("iv_close_side",Rail.q(100,0)*.001,pose*Vector3(9.8,2.70,a+4.0),pose*Vector3(0,2.75,a+5.0),70.)
 		else:
-			await record_view("iv_nose",Rail.q(100,0)*.001,pose*Vector3(5.2,3.5,a-7.5),pose*Vector3(0,2.7,a+2.6),59.)
-			await record_view("iv_front",Rail.q(100,0)*.001,pose*Vector3(.1,2.75,a-8.0),pose*Vector3(0,2.85,a+1.9),48.)
-			await record_view("iv_formation",Rail.q(100,0)*.001,pose*Vector3(17.,5.8,a-16.),pose*Vector3(0.,2.8,a+31.),48.)
+			if not app.args.has("--review-interior-only"):
+				await record_view("iv_nose",Rail.q(100,0)*.001,pose*Vector3(5.2,3.5,a-7.5),pose*Vector3(0,2.7,a+2.6),59.)
+				await record_view("iv_front",Rail.q(100,0)*.001,pose*Vector3(.1,2.75,a-8.0),pose*Vector3(0,2.85,a+1.9),48.)
+				await record_view("iv_formation",Rail.q(100,0)*.001,pose*Vector3(17.,5.8,a-16.),pose*Vector3(0.,2.8,a+31.),48.)
 			await record_view("iv_cab",Rail.q(100,0)*.001,pose*Vector3(-.72,3.77,a+4.95),pose*Vector3(.16,2.85,a+2.85),64.)
 			var salon:Transform3D=t.body_frames[1].global_transform
 			await record_view("iv_salon",Rail.q(100,0)*.001,salon*Vector3(0,3.29,-7.2),salon*Vector3(.03,3.0,7.),69.)
-			await record_view("iv_door",Rail.q(100,0)*.001,salon*Vector3(-3.3,2.8,-7.1),salon*Vector3(-1.72,2.8,-6.10),66.)
+			if not app.args.has("--review-interior-only"):await record_view("iv_door",Rail.q(100,0)*.001,salon*Vector3(-3.3,2.8,-7.1),salon*Vector3(-1.72,2.8,-6.10),66.)
 	elif app.args.has("--review-moscow"):
 		if not app.args.has("--only-landmark"):
 			await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
@@ -201,6 +202,7 @@ func dispatch(scene,nmode:bool):
 				if d<best:best=d;s=at
 
 		await record("landscape",s,-14.,10.,48.,-45.,4.,67.)
+		if app.args.has("--review-rail-ground"):await record("rail_ground",s,4.,1.9,22.,-.6,1.0,68.)
 		if app.args.has("--review-hamlet"):
 			# Find an existing, actually resident authored/procedural rural
 			# lot. This mode only moves the review camera: it cannot spawn,

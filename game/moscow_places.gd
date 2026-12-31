@@ -312,22 +312,13 @@ static func tverskaya_square(b:Builder,low:bool):
 		for sg in [-1.,1.]:
 			var pp:=Vector3(-10.+j*7.9,.30,-47.1+sg*9.15)
 			if absf(j)==0:continue
-			var tree_mesh:=tree(1,true)
-			var ar:=tree_mesh.surface_get_arrays(0);var vv:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var nn:PackedVector3Array=ar[Mesh.ARRAY_NORMAL];var cc:PackedColorArray=ar[Mesh.ARRAY_COLOR];var ii:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
-			var basis:=Basis(Vector3.UP,float(j)*1.7+sg)
-			for k in ii:
-				b.vertices.append(pp+basis*vv[k]*.81);b.normals.append(basis*nn[k]);b.colors.append(cc[k])
-			if not low:
-				for dx in [-.73,.73]:
-					b.block(pp+Vector3(dx,.26,-sg*.95),Vector3(.085,.52,.12),SLATE)
-				for k in 4:b.block(pp+Vector3(0,.55,-sg*(.88+k*.12)),Vector3(1.77,.071,.11),Color("#927657"))
+			# Actual tree, bench and bin are streamed independently with
+			# textured source meshes. Baking their alpha into vertex colors
+			# used to turn foliage into solid unrecognizable polygons.
+
 	# Public low-floor tram is an original stylized object on outer loop.
 	tram_visual(b,Vector3(-12.,.255,-32.72),PI*.5,low)
 	if not low:
-		for j in range(-floori(108./10.),floori(108./10.)):
-			var x:=j*5.0
-			if j%4!=3:taxi(b,x+sin(j*3.1)*.52,-25.1+.44*cos(j),Color("#d8b640") if j%4==0 else Color("#b2b9b9") if j%3==0 else Color("#697e87"))
-			if j%3==1:taxi(b,x+2.35,-28.9,Color("#9a9e9c"))
 		for x in [-43.,-26.,8.,27.,45.]:
 			var p:=Vector3(x,.16,-20.)
 			pipe(b,[p,p+Vector3.UP*.48,p+Vector3.UP*4.75],[.17,.10,.063],SLATE,12)

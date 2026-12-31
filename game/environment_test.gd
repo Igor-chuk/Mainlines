@@ -35,7 +35,7 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 	# Inspect the actual resident scene's submitted buffers and
 	# corresponding MultiMesh nodes, not a separately generated scene.
 	var center:=Rail.point(st-20.)
-	var types:Dictionary={};var landmark_count:=0;var town_count:=0;var bad_lots:=0;var nearby_landmarks:=0;var woodland:=0;var bridge:=0
+	var types:Dictionary={};var landmark_count:=0;var town_count:=0;var bad_lots:=0;var nearby_landmarks:=0;var woodland:=0;var bridge:=0;var quarter_count:=0;var quarter_bad:=0
 	var max_top:=0.;var present_faces:=0;var range_faces:=0;var group_count:=0;var tiles:=0
 	var eye:=Rail.pos(st-45.,0.4,4.)
 	for id in a.yard.cells:
@@ -46,7 +46,7 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 		var groups:Dictionary=entry.scenery.groups
 		for rawkey in groups:
 			var field:String=rawkey.get_slice("__",0)
-			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_") or field.begins_with("car_") or field.begins_with("treemid_") or field.begins_with("infill_")
+			var lod:bool=field.begins_with("tree_") or field.begins_with("house_") or field.begins_with("town_") or field.begins_with("landmark_") or field.begins_with("car_") or field.begins_with("treemid_") or field.begins_with("infill_") or field.begins_with("quarter_") or field=="streetprop_1"
 			var mi:=sec.get_node_or_null(NodePath(rawkey+("_0" if lod else "")))
 			if not mi or not mi.multimesh.mesh:continue
 			var buf:PackedFloat32Array=groups[rawkey]
@@ -68,7 +68,7 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 				var arrlen:int=mesh.surface_get_array_index_len(0)
 				if arrlen<=0:arrlen=mesh.surface_get_array_len(0)
 				present_faces+=arrlen/3*mi.multimesh.instance_count
-				if mi.visibility_range_end<=0. or dist<=mi.visibility_range_end+mi.visibility_range_end_margin:range_faces+=arrlen/3*mi.multimesh.instance_count
+				if (mi.visibility_range_end<=0. or dist<=mi.visibility_range_end+mi.visibility_range_end_margin) and (mi.visibility_range_begin<=0. or dist>=mi.visibility_range_begin-mi.visibility_range_begin_margin):range_faces+=arrlen/3*mi.multimesh.instance_count
 			if field.begins_with("landmark_"):
 				var model_node:=field.get_slice("_",1).to_int()
 				if model_node==node:
@@ -78,19 +78,27 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 					for j in range(0,buf.size(),16):
 						var pos:=Vector3(buf[j+3],buf[j+7],buf[j+11])
 						if pos.distance_to(center)<680.:nearby_landmarks+=1
-			elif field.begins_with("town_") or field.begins_with("townlow_"):
+			elif field.begins_with("town_") or field.begins_with("townlow_") or field.begins_with("quarter_"):
 				var model_node:=field.get_slice("_",1).to_int()
 				if model_node==node:
 					types[City.style(model_node)]=true
 					town_count+=buf.size()/16
+				if field.begins_with("quarter_"):quarter_count+=buf.size()/16
 				for j in range(0,buf.size(),16):
 					var pos:=Vector3(buf[j+3],buf[j+7],buf[j+11])
 					var key:=Vector2i(floori(pos.x/L.SIZE),floori(pos.z/L.SIZE))
 					var refs:Array=land.tile_plan.get(key,{}).get("refs",[])
 					if land.nearest(pos,refs)[0]<29. or not land.river_hit(pos).is_empty():bad_lots+=1
+					if field.begins_with("quarter_"):
+						var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
+						for sx in [-1.,1.]:
+							for sz in [-1.,1.]:
+								var q:=pos+basis*Vector3(sx*21.,0,sz*8.1)
+								var k:=Vector2i(floori(q.x/L.SIZE),floori(q.z/L.SIZE));var ref2:Array=land.tile_plan.get(k,{}).get("refs",[])
+								if land.nearest(q,ref2)[0]<28.5 or not land.river_hit(q).is_empty():quarter_bad+=1
 			elif field.begins_with("tree_") or field.begins_with("forest_") or field.begins_with("treemid_"):woodland+=buf.size()/16
 			elif field=="baybridge":bridge+=buf.size()/16
-	return {"node":node,"town_instances":town_count,"styles":types.keys(),"landmark_instances":landmark_count,"visible_district_landmarks":nearby_landmarks,"max_landmark_top_m":max_top,"bad_city_lots":bad_lots,"woodland_instances":woodland,"scenic_bridge_instances":bridge,"submitted_instance_triangle_upper_bound_no_frustum":present_faces,"range_selected_triangle_upper_bound_no_frustum":range_faces,"instance_mesh_batches":group_count,"resident_tiles":tiles}
+	return {"node":node,"town_instances":town_count,"quarter_instances":quarter_count,"quarter_invalid_corners":quarter_bad,"styles":types.keys(),"landmark_instances":landmark_count,"visible_district_landmarks":nearby_landmarks,"max_landmark_top_m":max_top,"bad_city_lots":bad_lots,"woodland_instances":woodland,"scenic_bridge_instances":bridge,"submitted_instance_triangle_upper_bound_no_frustum":present_faces,"range_selected_triangle_upper_bound_no_frustum":range_faces,"instance_mesh_batches":group_count,"resident_tiles":tiles}
 func dispatch(scene):
 	a=scene
 	for i in 12:await a.get_tree().process_frame
@@ -166,7 +174,7 @@ func dispatch(scene):
 		var city_id:=Rail.q(235,i) if Rail.q(231)>0 else 17
 		var report:=geometry_report(land,s,city_id)
 		reports.append(report)
-		ok(report.town_instances>0 and report.bad_city_lots==0,"actual city lots resident and clear of invented rail or water "+str(i))
+		ok(report.town_instances>0 and report.bad_city_lots==0 and report.quarter_invalid_corners==0,"actual city lots resident and clear of invented rail or water "+str(i))
 		if Rail.q(231)>0:
 			# Distinct source silhouettes: Kursky is intentionally a broad, low building (15.8 m), not a 20 m clock tower.
 			var minimum:float=15.4 if city_id==32 else 6.0 if city_id>=18 and city_id not in [21,22,23,31,33,38,48] else 18.

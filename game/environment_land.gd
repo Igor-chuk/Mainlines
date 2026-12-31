@@ -271,7 +271,7 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 	var pick:=nearest(p,refs);var t:=town_at(p);var distance:float=pick[0]
 	var urban:bool=t[0]<urban_radius(t[1])
 	var noise:=.58*sin(p.x*.57+.42*sin(p.z*.21))+.30*cos(p.z*.72-p.x*.21)+.12*sin(p.x*.94+p.z*.53)
-	var amp:=.035 if urban else .29 if t[1] in [12,14,15,16] else .19
+	var amp:=0. if urban else (.29 if t[1] in [12,14,15,16] else .19)*(1.-smoothstep(100.,180.,distance))
 	var shoulder:=smoothstep(4.5,9.5,distance)
 	var river:=river_hit(p)
 	if not river.is_empty():amp*=smoothstep(.85,5.5,float(river.edge))
@@ -290,6 +290,10 @@ func ground_at(p:Vector3)->float:
 	return h1*w1+h2*w2+h3*w3+3.*minf(w1,minf(w2,w3))*micro_delta(ix,iz,1)
 func relief_triangle(out:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color,na:Vector3,nb:Vector3,nc:Vector3,ix:int,iz:int,half:int,cuts:Array):
 	var m:=(a+b+c)/3.;var delta:=micro_delta(ix,iz,half);m.y+=delta
+	if absf(delta)<.00001:
+		if cuts.is_empty():tri(out,a,b,c,ca,cb,cc,[na,nb,nc])
+		else:triangle_land(out,a,b,c,ca,cb,cc,cuts)
+		return
 	var average:=ca.lerp(cb,.5).lerp(cc,1./3.)
 	var shade:=average.darkened(.032+absf(delta)*.09) if delta<0. else average.lightened(.025+delta*.075)
 	var nm:=(na+nb+nc).normalized()
@@ -404,6 +408,81 @@ func walk_strip(roads:PackedFloat32Array,p:Vector3,q:Vector3,width:float,col:Col
 			var low0:=aa;var low1:=bb;low0.y=ground_at(low0)-.02;low1.y=ground_at(low1)-.02
 			paved_quad(roads,aa,bb,low0,low1,cl.darkened(.13))
 
+# Paved rectangle in the civic lot with consistent ground geometry. The
+# public-square composition is invented, not a reconstruction of actual
+# train infrastructure. Cuts and planting beds keep surfaces discontinuous.
+func lot_paving(roads:PackedFloat32Array,origin:Vector3,rot:Basis,center:Vector2,dim:Vector2,h:float,col:Color,rad:float):
+	var nx:=maxi(1,ceili(dim.x/1.5));var nz:=maxi(1,ceili(dim.y/1.5))
+	for iz in nz:
+		for ix in nx:
+			var u:=center-dim*.5+Vector2(ix*dim.x/nx,iz*dim.y/nz)
+			if (u+Vector2(dim.x/nx,dim.y/nz)*.5).length()>rad-1.6:continue
+			var a:=origin+rot*Vector3(u.x,0,u.y);var b:=a+rot*Vector3(dim.x/nx,0,0);var c:=a+rot*Vector3(0,0,dim.y/nz);var d:=b+rot*Vector3(0,0,dim.y/nz)
+			a.y=ground_at(a)+h;b.y=ground_at(b)+h;c.y=ground_at(c)+h;d.y=ground_at(d)+h
+			var shade:=col.lightened(.025*sin(ix*2.7+iz*.86))
+			paved_quad(roads,a,b,c,d,shade)
+func square_paving(groups:Dictionary,roads:PackedFloat32Array,p:Vector3,angle:float,rad:float):
+	var rot:=Basis(Vector3.UP,angle);var stone:=Color("#b7b4a9");var asphalt:=Color("#696b68")
+	# Rear forecourt and flank access with green islands, not a 120 m
+	# empty lawn. Terrain-conforming surfaces around a flattened landmark.
+	lot_paving(roads,p,rot,Vector2(0,16.3),Vector2(106,5.6),.14,stone,rad)
+	lot_paving(roads,p,rot,Vector2(0,27.1),Vector2(106,9.0),.13,asphalt,rad)
+	lot_paving(roads,p,rot,Vector2(0,35.8),Vector2(80,4.0),.18,stone,rad)
+	for x in [-50.,50.]:
+		lot_paving(roads,p,rot,Vector2(x,5.),Vector2(5.4,27.),.15,stone,rad)
+	for x in [-30.,-10.,10.,30.]:
+		lot_paving(roads,p,rot,Vector2(x,44.),Vector2(15.,10.),.14,stone,rad)
+		var q:=p+rot*Vector3(x,0,44.);q.y=ground_at(q)
+		inst(groups,"streetprop_9",q,Vector3.ONE,angle)
+		for j in [-1.,1.]:
+			var car:=q+rot*Vector3(j*2.55,0,2.6);car.y=ground_at(car)+.17
+			inst(groups,"car_%d"%posmod(int(x+j),4),car,Vector3.ONE,angle)
+	for x in range(-45,46,9):
+		var q:=p+rot*Vector3(x,0,36.4);q.y=ground_at(q)+.19
+		inst(groups,"tree_%d"%(1+posmod(x,2)),q,Vector3.ONE*(.97+.19*sin(x)),angle+x)
+		inst(groups,"streetprop_13",q,Vector3.ONE,angle)
+		var bench:=p+rot*Vector3(x+2.6,0,35.8);bench.y=ground_at(bench)+.18
+		inst(groups,"streetprop_2",bench,Vector3.ONE,angle)
+		var bin:=bench+rot*Vector3(1.38,0,0);bin.y=ground_at(bin)+.18
+		inst(groups,"streetprop_12",bin,Vector3.ONE,angle)
+	for x in [-43.,-27.,-10.,13.,30.,43.]:
+		var q:=p+rot*Vector3(x,0,21.5);q.y=ground_at(q)+.14
+		inst(groups,"detail_city_lamp",q,Vector3.ONE,angle)
+	# Source vegetation and furniture at the actual front plaza. Old
+	# landmark-baked trees had no texture alpha; these keep their source mesh.
+	for j in range(-2,3):
+		if j==0:continue
+		for sg in [-1.,1.]:
+			var q:=p+rot*Vector3(-10.+j*7.9,0,-47.1+sg*9.15)
+			q.y=p.y+.30
+			inst(groups,"tree_1",q,Vector3.ONE*(.95+.12*sin(j*3.1)),angle+j*1.7)
+			inst(groups,"streetprop_13",q,Vector3.ONE,angle)
+			var bench:=q+rot*Vector3(0,-.08,-sg*1.15)
+			inst(groups,"streetprop_2",bench,Vector3.ONE,angle+(PI if sg<0 else 0.))
+			var bin:=bench+rot*Vector3(1.48,0,0)
+			inst(groups,"streetprop_12",bin,Vector3.ONE,angle)
+	for x in [-38.,-19.,12.,32.]:
+		var q:=p+rot*Vector3(x,.16,-19.)
+		inst(groups,"streetprop_14",q,Vector3.ONE,angle)
+	for x in [-32.,25.]:
+		var q:=p+rot*Vector3(x,.16,-21.)
+		inst(groups,"streetprop_16",q,Vector3.ONE,angle)
+	for j in range(-8,9):
+		var x:=j*5.45
+		if j%4!=3:
+			var q:=p+rot*Vector3(x,.154,-25.1+.32*sin(j))
+			inst(groups,"car_%d"%posmod(j,4),q,Vector3.ONE,angle+PI*.5)
+		if j%3==1:
+			var q:=p+rot*Vector3(x+2.3,.154,-28.9)
+			inst(groups,"car_%d"%posmod(j+1,4),q,Vector3.ONE,angle-PI*.5)
+	# Connect the invented civic boundary to the nearest regular street:
+	# align frontage path outside the lot, stop before any actual track/water.
+	for sg in [-1.,1.]:
+		var a:=p+rot*Vector3(sg*50.,0,16.)
+		var b:=p+rot*Vector3(sg*62.,0,16.)
+		var k:=Vector2i(floori(b.x/SIZE),floori(b.z/SIZE))
+		if nearest(b,tile_plan.get(k,{}).get("refs",[]))[0]>=30. and river_hit(b).is_empty():
+			walk_strip(roads,a,b,3.8,stone)
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
@@ -464,8 +543,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					var sidewalk:=2.35 if wp>4.5 else 1.65
 					var crossroad:=e%16<=ceili(wp/4.) or e%16>=16-ceili(wp/4.)
 					var road:=Color("#656861");var walkcol:=Color("#bdb9ac") if to[1] in [1,2,6,8,14] else Color("#b4b1a6")
-					for sub in 2:
-						var u:=p.lerp(q,sub*.5);var v:=p.lerp(q,(sub+1)*.5)
+					var detail_steps:=2 if minf(p0[0],q0[0])<170. else 1
+					for sub in detail_steps:
+						var u:=p.lerp(q,sub/float(detail_steps));var v:=p.lerp(q,(sub+1)/float(detail_steps))
 						road_section(roads,u,v,axis,street_half(u),street_half(v),walkcol)
 					if e%4==0 and not crossroad:
 						var a:=p;var b:=p+dir*minf(p.distance_to(q),2.8)
@@ -484,6 +564,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 							var pos:Vector3=p+across*side*(wp+sidewalk*.75)
 							pos.y=ground_at(pos)+.276
 							inst(groups,"detail_city_lamp" if to[1] in [1,2,3,5,6,8,14,17] else "streetprop_0",pos,Vector3.ONE,PI*.5 if axis==1 else 0.)
+							if e%14==3 and minf(p0[0],q0[0])<120.:
+								var drain:Vector3=p+across*side*(wp-.19);drain.y=ground_at(drain)+.13
+								inst(groups,"streetprop_15",drain,Vector3.ONE,PI*.5 if axis==1 else 0.)
 					if e%9==4 and not crossroad and rng.randf()<.82:
 						var pcar:=p+dir*1.50+across*(wp-1.10)*(1. if axis==1 else -1.);pcar.y=ground_at(pcar)+.152
 						if wp>5. and rng.randf()<.22:inst(groups,"streetprop_1",pcar,Vector3.ONE,PI*.5 if axis else 0.)
@@ -517,12 +600,49 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						best_dist=dist
 						rotate_block=absf(ref[1].z)>absf(ref[1].x)
 				if (ix+iz)%3==2:rotate_block=not rotate_block
+				# Perimeter/courtyard complexes, rather than a uniform four-tower tile.
+				# Preserve Hanseatic narrow parcels and Siberian timber as their
+				# own types. The district class changes with the actual town.
+				if form in [1,2,3,5] and (ix+iz+key.x*3+key.y)%3!=0 and city[0]<330.:
+					for z in [18.5,45.5]:
+						var pos:=origin+(Vector3(z,0,32.) if rotate_block else Vector3(32.,0,z))
+						var foot:=Vector2(16.2,42.) if rotate_block else Vector2(42.,16.2)
+						var clear:=true;var h0:=ground_at(pos);var high:=h0;var low:=h0
+						for a in [-1.,1.]:
+							for b in [-1.,1.]:
+								var pp:=pos+Vector3(a*foot.x*.50,0,b*foot.y*.50)
+								if reserved(pp,2.) or not river_hit(pp).is_empty() or nearest(pp,refs)[0]<29. or town_at(pp)[0]<49.:clear=false
+								var hh:=ground_at(pp);high=maxf(high,hh);low=minf(low,hh)
+						if not clear or high-low>3.1 or reserved(pos,foot.length()*.50):continue
+						pos.y=high+.04
+						if high-low>.31:
+							var base_p:=pos;base_p.y=low-.19
+							inst(groups,"streetprop_7",base_p,Vector3(foot.x-.08,high-low+.21,foot.y-.25),0.)
+						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
+						var variant:int=posmod(ix*5+iz*3+key.x+key.y+int(z),3)
+						inst(groups,"quarter_%d_%d"%[city[1],variant],pos,Vector3.ONE,angle)
+						occupied.append(Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06));tile_lots.append(occupied[-1])
+						# Courtyard approach behind the development, avoiding its
+						# footprint. Two intervening walkways lead to the street.
+						var front:=Basis(Vector3.UP,angle)*Vector3.BACK
+						var cross:=Basis(Vector3.UP,angle)*Vector3.RIGHT
+						for side in [-1.,1.]:
+							var q:Vector3=pos+front*9.3+cross*side*15.
+							q.y=ground_at(q)+.12
+							inst(groups,"streetprop_2",q,Vector3.ONE,angle)
+							var a0:Vector3=q+front*.65;var a1:Vector3=a0+front*2.0
+							walk_strip(roads,a0,a1,1.65,Color("#b2ad9e"))
 				for z in zs:
 					for x in xs:
 						var pos:=origin+(Vector3(z,0,x) if rotate_block else Vector3(x,0,z));var near_=nearest(pos,refs);var town:=town_at(pos)
 						var v:=rng.randi_range(0,5)
 						var dim:=City.envelope(city[1],v)
 						var foot:=Vector2(dim.y,dim.x) if rotate_block else dim
+						var parcel:=Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06)
+						var clash:=false
+						for lot in occupied:
+							if lot.intersects(parcel):clash=true;break
+						if clash:continue
 						if near_[0]<29.+maxf(dim.y,dim.x)*.47 or town[0]<46. or not river_hit(pos).is_empty() or reserved(pos,dim.length()*.54):continue
 						# Street lots near water or steep hills may sit on a
 						# deep foundation, but never span both sides of a bay.
@@ -829,6 +949,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		var p:Vector3=item.p;p.y=ground_at(p)
 		inst(groups,"landmark_%d_%d"%[item.node,item.variant],p,Vector3.ONE,item.rot)
 		var rad:float=item.radius
+		if item.node in [9,22] and item.variant==0:square_paving(groups,roads,p,item.rot,rad)
 		var grid:=0 if item.node==9 or item.node>=18 else ceili(rad/3.)
 		for x in range(-grid,grid):
 			for z in range(-grid,grid):

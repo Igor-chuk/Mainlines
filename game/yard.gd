@@ -86,9 +86,11 @@ func boot():
 		seen[city.node]=true
 		for v in 6:
 			City.town_house(city.node,v,false);City.town_house(city.node,v,true)
+		for v in 3:
+			City.quarter(city.node,v,false);City.quarter(city.node,v,true)
 	for landmark in land.landmarks:
 		City.landmark(landmark.node,landmark.variant,false);City.landmark(landmark.node,landmark.variant,true)
-	for i in 12:City.street_prop(i)
+	for i in 17:City.street_prop(i)
 	City.street_prop(1,true)
 	for i in 4:City.infill(i,false);City.infill(i,true)
 	City.bay_bridge()
@@ -173,7 +175,7 @@ func pump():
 			if not entry.scenery[key].is_empty():jobs.append({"kind":"surface","key":key})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
-			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.get_slice("__",0)=="streetprop_1"
+			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
 			for low in (3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
@@ -251,7 +253,7 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 	for k in groups:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
-		var lod:=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
+		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
 		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_")
 		var side:=32. if k=="stone_dense" else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
@@ -743,7 +745,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
+	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter_") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
@@ -753,7 +755,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			if low>=1:n.visibility_range_begin=95. if low==1 else 185.;n.visibility_range_begin_margin=18.
 			if low<=1:n.visibility_range_end=95. if low==0 else 185.;n.visibility_range_end_margin=18.
 		else:
-			var radius:=75. if rawkey.get_slice("__",0)=="streetprop_1" else 80. if rawkey.begins_with("car_") else 175. if rawkey.begins_with("treemid_") else 145. if rawkey.begins_with("town_") else 220. if rawkey.begins_with("landmark_") else 180.
+			var radius:=75. if rawkey.get_slice("__",0)=="streetprop_1" else 80. if rawkey.begins_with("car_") else 175. if rawkey.begins_with("treemid_") else 118. if rawkey.begins_with("quarter_") or rawkey.begins_with("town_") else 220. if rawkey.begins_with("landmark_") else 180.
 			if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=22.
 			else:n.visibility_range_end=radius;n.visibility_range_end_margin=22.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF

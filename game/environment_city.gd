@@ -153,7 +153,7 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 					var pane_col:=Color("#77634e") if is_entry else Color("#41545a").lightened(.025*((i+level)%4))
 					if (commercial and form in [0,1,2,5]) or form==0 and level==floors-1:
 						arched_reveal(b0,xx,z,1.,lo,hi,win,col,trim,pane_col,form,false)
-					else:face_window(b0,xx,(lo+hi)*.5,z,1,win,hi-lo,trim,pane_col,form,false)
+					else:face_window(b0,xx,(lo+hi)*.5,z,1,win,hi-lo,trim,pane_col,form,level>3)
 					if commercial:
 						b0.block(Vector3(xx,y+.045,z+.28),Vector3(win+.32,.10,.53),trim.darkened(.16))
 						if is_entry:
@@ -528,6 +528,40 @@ static func street_prop(typ:int,low:bool=false)->ArrayMesh:
 				beam(b,Vector3(x,.34,.53),Vector3(x,.79,-.08),.063,dark)
 				beam(b,Vector3(x,.79,-.08),Vector3(x,.34,-.53),.063,dark)
 				b.block(Vector3(x,.78,.02),Vector3(.20,.045,.30),Color("#4e4941"))
+		12: # cylindrical public litter bin, open mouth and metal slats
+			b.cylinder(Vector3(0,.028,0),Vector3(0,.11,0),.21,dark,20)
+			b.cylinder(Vector3(0,.10,0),Vector3(0,.64,0),.195,Color("#4e5e5a"),20,.175)
+			b.cylinder(Vector3(0,.63,0),Vector3(0,.676,0),.22,Color("#90968f"),24,.165)
+			b.cylinder(Vector3(0,.095,0),Vector3(0,.105,0),.175,Color("#34423b"),20)
+			for i in 20:
+				var a:=TAU*i/20.;var p:=Vector3(cos(a)*.194,0,sin(a)*.194)
+				b.cylinder(p+Vector3.UP*.13,p+Vector3.UP*.61,.011,Color("#a3a8a0"),6)
+		13: # tree well with actual sloped kerb and concentric steel grate
+			for i in 32:
+				var a:=TAU*i/32.;var q:=TAU*(i+1)/32.
+				var u:=Vector3(cos(a),0,sin(a));var v:=Vector3(cos(q),0,sin(q))
+				b.quad(u*.36+Vector3.UP*.022,u*.70+Vector3.UP*.025,v*.70+Vector3.UP*.025,v*.36+Vector3.UP*.022,Color("#6b716c"))
+				b.quad(u*.68+Vector3.UP*.034,u*.75+Vector3.UP*.012,v*.75+Vector3.UP*.012,v*.68+Vector3.UP*.034,stone)
+				for k in 3:
+					var r:=.40+k*.103
+					beam(b,u*r+Vector3.UP*.035,v*r+Vector3.UP*.035,.015,Color("#a3a5a0"))
+				if i%2==0:beam(b,u*.39+Vector3.UP*.04,u*.68+Vector3.UP*.04,.015,Color("#3e504b"))
+		14: # public poster/pedestrian wayfinding column, base and bevel
+			beveled(b,Vector3(0,.13,0),Vector3(.66,.27,.54),.055,stone)
+			beveled(b,Vector3(0,1.10,0),Vector3(.48,1.84,.32),.065,dark)
+			for side in [-1.,1.]:
+				beveled(b,Vector3(0,1.12,side*.164),Vector3(.386,1.48,.041),.026,Color("#e2ddcb"))
+				for k in 5:b.block(Vector3(-.12,1.63-k*.15,side*.189),Vector3(.10,.061,.012),Color("#536e7c"))
+				for k in 3:b.block(Vector3(.076,1.59-k*.21,side*.19),Vector3(.14,.071,.013),Color("#a9a48e"))
+			beveled(b,Vector3(0,2.035,0),Vector3(.55,.14,.41),.055,Color("#66736b"))
+		15: # drainage inlet, individual recessed slots and surrounding lip
+			beveled(b,Vector3(0,.013,0),Vector3(.44,.033,.31),.019,Color("#626761"))
+			b.block(Vector3(0,.030,0),Vector3(.37,.008,.24),Color("#303c36"))
+			for i in range(-4,5):b.block(Vector3(i*.043,.040,0),Vector3(.021,.015,.25),Color("#79807a"))
+		16: # U-shaped public bike stand, open tube geometry
+			for x in [-.63,0.,.63]:
+				pipe(b,[Vector3(x,.015,-.36),Vector3(x,.66,-.36),Vector3(x,.79,-.23),Vector3(x,.79,.23),Vector3(x,.66,.36),Vector3(x,.015,.36)],[.035,.035,.035,.035,.035,.035],Color("#a7ada9"),10)
+				for z in [-.36,.36]:b.cylinder(Vector3(x,0,z),Vector3(x,.023,z),.075,Color("#7f8882"),12)
 		9: # actual parking court, curbs and stamped parking spaces; 13 x 9 m
 			b.block(Vector3(0,.08,0),Vector3(13.0,.16,9.),Color("#696e69"))
 			for sg in [-1.,1.]:
@@ -697,10 +731,114 @@ static func infill(region:int,low:bool=false)->ArrayMesh:
 		for sg in [-1.,1.]:
 			pipe(b,[Vector3(sg*w*.47,h-.11,l*.5),Vector3(sg*w*.46,h-.34,l*.5+.16),Vector3(sg*w*.46,.26,l*.5+.16)],[.045,.04,.039],Color("#687771"),8)
 	var m:=b.finalize(key);saved[key]=m;return m
+# Mid-rise continuous blocks assembled from three distinct wings and a
+# shared recessed entrance arcade. This is a true authored building class:
+# no width-scaled version of a detached high-rise.
+static func quarter_span(b:Builder,offset:Vector3,w:float,d:float,floors:int,form:int,variant:int,wall:Color,low:bool):
+	var trim:=Color("#d4c8b3") if form in [1,2,5] else Color("#c4c6bf")
+	var h:=floors*3.06+.48
+	b.block(offset+Vector3(0,-.87,0),Vector3(w+.06,2.50,d+.06),Color("#8c8981"))
+	for face in 4:
+		var rot:=Basis(Vector3.UP,face*PI*.5)
+		var tmp:=Builder.new()
+		var ww:=w if face%2==0 else d;var dd:=d if face%2==0 else w
+		var z:=dd*.5;var cells:=maxi(2,roundi(ww/3.15));var step:=ww/cells
+		for f in floors:
+			var yy:=f*3.06+.48;var lo:=yy+.76;var hi:=yy+2.42
+			var entry:bool=f==0 and face%2==0
+			if entry:lo=yy+.05;hi=yy+2.48
+			var color_:=wall.lightened(.018*sin(f*.81))
+			# Window apertures have four separate reveal walls, plus inset
+			# glazing; upper-storey meshes avoid redundant hidden back faces.
+			tmp.quad(Vector3(-ww*.5,yy,z),Vector3(ww*.5,yy,z),Vector3(ww*.5,lo,z),Vector3(-ww*.5,lo,z),color_)
+			tmp.quad(Vector3(-ww*.5,hi,z),Vector3(ww*.5,hi,z),Vector3(ww*.5,yy+3.06,z),Vector3(-ww*.5,yy+3.06,z),color_)
+			var opening:=step*(.34 if entry else .28 if form==3 else .25)
+			for j in cells:
+				var x:float=-ww*.5+(j+.50)*step
+				var sz:=z
+				for sign_ in [-1.,1.]:
+					tmp.quad(Vector3(x+sign_*step*.5,lo,sz),Vector3(x+sign_*opening,lo,sz),Vector3(x+sign_*opening,hi,sz),Vector3(x+sign_*step*.5,hi,sz),color_)
+					tmp.quad(Vector3(x+sign_*opening,lo,sz),Vector3(x+sign_*opening*.96,lo+.045,sz-.24),Vector3(x+sign_*opening*.96,hi-.04,sz-.24),Vector3(x+sign_*opening,hi,sz),trim.darkened(.11))
+				tmp.quad(Vector3(x-opening,lo,sz),Vector3(x+opening,lo,sz),Vector3(x+opening*.96,lo+.04,sz-.24),Vector3(x-opening*.96,lo+.04,sz-.24),trim)
+				tmp.quad(Vector3(x-opening,hi,sz),Vector3(x+opening,hi,sz),Vector3(x+opening*.96,hi-.04,sz-.24),Vector3(x-opening*.96,hi-.04,sz-.24),trim.darkened(.23))
+				var imported:=false
+				if not low and f<3:
+					imported=Detail.append_module(tmp,"frame_entry" if entry else "frame_apt" if form==3 else "frame_industrial",Vector3(x,(lo+hi)*.5,sz-.075),Vector3(opening*1.92,hi-lo-.07,.82))
+				if not imported:
+					var pane:=Color("#53676f").lightened(.025*((f+j)%4))
+					tmp.quad(Vector3(x-opening*.96,lo+.04,sz-.22),Vector3(x+opening*.96,lo+.04,sz-.22),Vector3(x+opening*.96,hi-.04,sz-.22),Vector3(x-opening*.96,hi-.04,sz-.22),pane)
+					tmp.quad(Vector3(x-.032,lo+.04,sz-.196),Vector3(x+.032,lo+.04,sz-.196),Vector3(x+.032,hi-.04,sz-.196),Vector3(x-.032,hi-.04,sz-.196),trim)
+				if not low:
+					tmp.block(Vector3(x,lo-.05,sz+.045),Vector3(opening*2.+.16,.11,.31),trim)
+				if not low and entry and (j+variant)%3==1:
+					# Physical vestibule threshold, canopy, door handles.
+					beveled(tmp,Vector3(x,.26,sz+.43),Vector3(opening*2.+.48,.46,.88),.035,trim.darkened(.19))
+					beveled(tmp,Vector3(x,2.96,sz+.30),Vector3(opening*2.+.45,.16,.78),.05,Color("#586968"))
+					for side in [-1.,1.]:
+						beam(tmp,Vector3(x+side*opening*.78,2.47,sz+.08),Vector3(x+side*opening*.78,2.91,sz+.61),.043,trim.darkened(.23))
+						tmp.block(Vector3(x+side*.11,1.56,sz-.066),Vector3(.055,.25,.085),STEEL)
+				if entry and j%3==0:
+					# Commercial frontage fascia is a section, not a random sign.
+					tmp.block(Vector3(x,2.94,sz+.045),Vector3(opening*2.15,.22,.11),Color("#526a67"))
+					for k in 6:tmp.block(Vector3(x+(k-2.5)*.11,2.94,sz+.11),Vector3(.058,.096,.014),Color("#d6d3bc"))
+				if f>0 and face%2==0 and (j+variant)%3==1 and form in [2,3,5]:
+					var floor:=lo-.16
+					tmp.block(Vector3(x,floor,sz+.43),Vector3(opening*2.+.51,.18,.89),trim)
+					if not low and f<5:
+						for k in 9:tmp.block(Vector3(x+(k-4)*opening*.28,floor+.49,sz+.85),Vector3(.036,.83,.045),Color("#535c59"))
+						tmp.block(Vector3(x,floor+.93,sz+.85),Vector3(opening*2.24,.058,.095),trim.darkened(.13))
+						for side in [-1.,1.]:tmp.block(Vector3(x+side*opening*1.10,floor+.50,sz+.42),Vector3(.08,.75,.80),trim.darkened(.08))
+					else:tmp.block(Vector3(x,floor+.50,sz+.83),Vector3(opening*2.12,.72,.07),trim.darkened(.12))
+				if not low and f>1 and f<6 and (j+f+variant)%7==0:
+					beveled(tmp,Vector3(x+opening*.91,lo+.14,sz+.13),Vector3(.46,.31,.23),.022,Color("#a8aaa4"))
+					for k in 5:tmp.block(Vector3(x+opening*.91,lo+.036+k*.044,sz+.25),Vector3(.37,.017,.016),Color("#75837f"))
+			if f==0 or form!=3 and f==floors-1:
+				moulding(tmp,-ww*.5,ww*.5,yy+2.90,z,1.,[Vector2(0,0),Vector2(.025,.08),Vector2(.11,.12),Vector2(.16,.04),Vector2(.20,0)],trim)
+		if not low:
+			for x in [-ww*.47,ww*.47]:
+				pipe(tmp,[Vector3(x,h+.20,z+.15),Vector3(x,h-.16,z+.18),Vector3(x,.46,z+.17),Vector3(x,.24,z+.32)],[.056,.055,.046,.048],Color("#687771"),8)
+		for j in tmp.vertices.size():
+			b.vertices.append(offset+rot*tmp.vertices[j]);b.normals.append(rot*tmp.normals[j]);b.colors.append(tmp.colors[j])
+	if form in [1,2,5]:
+		roof(b,offset.x,offset.z,h+offset.y,w+.18,d+.18,minf(w,d)*.22,Color("#697874") if variant%2 else Color("#8e6e5c"),true,not low)
+		if not low:
+			for i in [-1.,1.]:
+				var p:=offset+Vector3(w*.24*i,h+.80,d*.14)
+				b.block(p,Vector3(.68,1.62,.76),wall.darkened(.16));b.block(p+Vector3.UP*.82,Vector3(.84,.12,.92),trim)
+	else:
+		b.block(offset+Vector3(0,h+.16,0),Vector3(w+.18,.32,d+.18),Color("#7f8680"))
+		for side in [-1.,1.]:
+			b.block(offset+Vector3(0,h+.50,side*d*.50),Vector3(w+.14,.51,.23),trim)
+			b.block(offset+Vector3(side*w*.50,h+.50,0),Vector3(.23,.51,d),trim)
+		b.block(offset+Vector3(w*.18,h+.76,-d*.20),Vector3(w*.29,1.27,d*.32),wall.darkened(.08))
+		if not low:
+			beveled(b,offset+Vector3(-w*.26,h+.38,d*.28),Vector3(1.7,.45,1.12),.05,Color("#7b8985"))
+			for j in 6:b.block(offset+Vector3(-w*.26+(j-2.5)*.205,h+.62,d*.28),Vector3(.072,.028,.91),Color("#4e605c"))
+static func quarter(node:int,variant:int,low:bool)->ArrayMesh:
+	var form:=style(node)
+	var key:="quarter_%d_%d_%d"%[form,variant,int(low)]
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	var palettes:=[["#c9b9a1","#b2ac98","#c5c7ba"],["#cec0a3","#a99782","#c9b8a8"],["#ccba95","#c4b8a3","#b6b09b"],["#b9b6aa","#bd886b","#d3c8b5"],["#827b65","#807764","#c5ab8e"],["#ab8a6e","#a3b2a7","#c7b9a1"]]
+	var widths:=[12.3,15.2,12.3] if variant%3==0 else [16.,10.4,13.4] if variant%3==1 else [11.4,17.4,11.]
+	var depths:=[12.1,13.5,11.8] if variant%2==0 else [12.4,11.5,13.1]
+	var heights:=[5,7,5] if form==3 and variant%2==0 else [8,4,6] if form==3 else [3,5,4] if form==2 else [3,4,3] if form==1 else [4,5,3]
+	var start:=-19.90
+	for j in 3:
+		var ww:float=widths[j];var dd:float=depths[j];var x:=start+ww*.5
+		var z:=.42 if j==1 else -.25 if variant%2==1 else 0.
+		quarter_span(b,Vector3(x,0,z),ww-.075,dd,heights[j],form,variant+j,Color(palettes[form][(j+variant)%3]),low)
+		start+=ww
+	# Lower roof / enclosed stair spine makes the three volumes an actual
+	# linked development, with a continuous sheltered entrance rhythm.
+	b.block(Vector3(0,.25,0),Vector3(39.85,.40,12.3),Color("#99978c"))
+	var m:=b.finalize(key);saved[key]=m;return m
+
 static func city_mesh(key:String)->Mesh:
 	var a:=key.split("_")
 	match a[0]:
 		"town":return town_house(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
+		"quarter":return quarter(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
 		"townlow":return town_house(a[1].to_int(),a[2].to_int(),true)
 		"landmark":return landmark(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
 		"streetprop":return street_prop(a[1].to_int(),a.size()>2 and a[2].to_int()!=0)
