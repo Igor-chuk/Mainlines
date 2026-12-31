@@ -272,16 +272,24 @@ static func ballast_dense()->ArrayMesh:
 	var key:="stone_dense"
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
-	# Dense interlocking angular ballast at real grain scale. Every
-	# individual stone is a closed irregular faceted solid, not a billboard.
-	for j in 7:
-		for i in 10:
-			var id:=i+j*10
-			var x:=-.425+(i+.50)*.085+.018*sin(id*4.77)
-			var z:=-.286+(j+.50)*.082+.017*cos(id*3.13)
-			var p:=Vector3(x,.002,z)
-			var rx:=.035+.016*absf(sin(id*2.5));var rz:=.034+.016*absf(cos(id*4.11))
-			var h:=.023+.023*absf(sin(id*3.91))
+	# One irregular full-width granular patch covers TWO sleeper bays,
+	# including the graded shoulders. Real stone size remains unchanged:
+	# no stretching 8 cm stones into strips or repeating isolated rows.
+	var heights:=[Vector2(0.,.108),Vector2(1.38,.112),Vector2(1.60,.075),Vector2(2.08,-.035),Vector2(2.60,-.15),Vector2(3.05,-.28)]
+	for j in 15:
+		for i in 65:
+			var id:=i+j*65
+			var x:=-2.83+(i+.50)*5.66/65.+.032*sin(id*4.77)
+			var z:=-.638+(j+.50)*1.276/15.+.026*cos(id*3.13)
+			if absf(x)<1.34 and absf(absf(z)-.32)<.13:continue
+			if sin(id*8.371+cos(j*3.1))<.32:continue
+			var y:=.108
+			for k in range(heights.size()-1):
+				if absf(x)<=heights[k+1].x:
+					y=lerpf(heights[k].y,heights[k+1].y,(absf(x)-heights[k].x)/maxf(.001,heights[k+1].x-heights[k].x));break
+			var p:=Vector3(x,y-.009,z)
+			var rx:=.033+.021*absf(sin(id*2.5));var rz:=.033+.019*absf(cos(id*4.11))
+			var h:=.023+.026*absf(sin(id*3.91))
 			var c:=Color("#887c6c").lerp(Color("#525251"),.25+.24*sin(id*2.11)).lightened(.10*cos(id*4.1))
 			var bottom:Array=[];var top:Array=[]
 			for k in 5:

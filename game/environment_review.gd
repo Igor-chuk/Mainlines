@@ -7,6 +7,7 @@ var folder:String
 var native:=false
 var files:Dictionary={}
 var frames:Array=[]
+var slice_materials:Dictionary={}
 static func run(scene,frames_mode:bool):
 	var r=load("res://environment_review.gd").new();await r.dispatch(scene,frames_mode)
 func xf(t:Transform3D)->Array:
@@ -23,9 +24,12 @@ func dump_arrays(key:String,ar:Array)->String:
 	f.store_32(v.size());f.store_32(idx.size())
 	f.store_buffer(v.to_byte_array());f.store_buffer(n.to_byte_array());f.store_buffer(c.to_byte_array());f.store_buffer(idx.to_byte_array());f.close()
 	files[key]=true;return key
+func note_material(key:String,m:Material):
+	if m and m.has_meta("mainlines_material_slice"):slice_materials[key]=m.get_meta("mainlines_material_slice")
 func dumpmesh(m:Mesh)->String:
 	var key:=str(m.get_instance_id())
 	var result:=dump_arrays(key,Geo.review_arrays.get(m.get_instance_id(),[]))
+	if not result.is_empty():note_material(result,m.surface_get_material(0))
 	if not result.is_empty() and Detail.atlases.has(m.get_instance_id()) and not FileAccess.file_exists(folder+"/"+key+".uv"):
 		var ar:Array=Geo.review_arrays[m.get_instance_id()]
 		var uv:PackedVector2Array=ar[Mesh.ARRAY_TEX_UV]
@@ -36,6 +40,30 @@ func dumpmesh(m:Mesh)->String:
 		if Detail.opaque_atlases.has(m.get_instance_id()):
 			var mark:=FileAccess.open(folder+"/"+key+".opaque",FileAccess.WRITE);mark.store_string("1");mark.close()
 	return result
+# Direct CPU skin evaluation for actual resident animated citizens.
+# The same rigid bone weights and actual current skeleton poses as the
+# runtime are used. No replacement/staged mannequin.
+func dump_person(key:String,n:MeshInstance3D)->String:
+	var source:Array=n.mesh.surface_get_arrays(0)
+	var v:PackedVector3Array=source[Mesh.ARRAY_VERTEX];var norm:PackedVector3Array=source[Mesh.ARRAY_NORMAL]
+	var bone:PackedInt32Array=source[Mesh.ARRAY_BONES];var weights:PackedFloat32Array=source[Mesh.ARRAY_WEIGHTS]
+	var sk:Skeleton3D=n.get_node_or_null(n.skeleton)
+	if not sk or not n.skin:return ""
+	var mats:Array=[]
+	for i in n.skin.get_bind_count():
+		var b:int=n.skin.get_bind_bone(i)
+		mats.append(sk.get_bone_global_pose(b)*n.skin.get_bind_pose(i))
+	var vv:=PackedVector3Array();var nn:=PackedVector3Array();vv.resize(v.size());nn.resize(v.size())
+	for i in v.size():
+		var pt:=Vector3.ZERO;var no:=Vector3.ZERO
+		for j in 4:
+			var w:float=weights[i*4+j]
+			if w<=0.:continue
+			var t:Transform3D=mats[bone[i*4+j]]
+			pt+=(t*v[i])*w;no+=(t.basis*norm[i])*w
+		vv[i]=pt;nn[i]=no.normalized()
+	var out:Array=source.duplicate();out[Mesh.ARRAY_VERTEX]=vv;out[Mesh.ARRAY_NORMAL]=nn
+	return dump_arrays(key,out)
 func write_buffer(key:String,data:PackedFloat32Array):
 	var f:=FileAccess.open(folder+"/"+key+".mm",FileAccess.WRITE);f.store_buffer(data.to_byte_array());f.close()
 func ready_at(s:float):
@@ -51,6 +79,7 @@ func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:floa
 func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 	await ready_at(s)
 	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=fov;app.panel.hide()
+	app.civic_people.update(1.,app)
 	var data:Dictionary={"name":name,"eye":xf(app.cam.global_transform),"fov":fov,"objects":[],"mm":[]}
 	if native:
 		for _j in 2:await app.get_tree().process_frame
@@ -70,6 +99,8 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 				if entry.scenery[region].is_empty():continue
 				var k:=dump_arrays(name+"_"+region+str(id),entry.scenery[region])
 				data.objects.append({"mesh":k,"x":xf(Transform3D.IDENTITY)})
+				var surf:Node=app.yard.cells[id].get_node_or_null(NodePath(region.capitalize()))
+				if surf and surf.mesh:note_material(k,surf.mesh.surface_get_material(0))
 			for rawkey in entry.scenery.groups:
 				var p:PackedFloat32Array=entry.scenery.groups[rawkey]
 				var asset:Mesh=null
@@ -116,6 +147,25 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 					if node.visibility_range_begin>0. or not node.mesh:continue
 					var k:=dumpmesh(node.mesh)
 					if not k.is_empty():data.objects.append({"mesh":k,"x":xf(node.global_transform)})
+		# Include actual, visible and animated civic actors in the exported
+		# scene. This records the live pool, not a camera-only population.
+		for h in app.civic_people.actors:
+			if not h.visible or h.global_position.distance_to(eye)>100.:continue
+			var n:MeshInstance3D=h.shape
+			var k:=dump_person(name+"_person_"+str(h.name),n)
+			if not k.is_empty():data.objects.append({"mesh":k,"x":xf(n.global_transform)})
+	if preload("res://material_slice.gd").active():
+		# Export actual scene parameters, never an illustration composed
+		# away from the game. CPU translation is explicitly not native.
+		var sun:DirectionalLight3D=app.sun
+		var sky:ProceduralSkyMaterial=app.env.sky.sky_material
+		data["slice_light"]={"sun_transform":xf(sun.global_transform),"energy":sun.light_energy,"color":[sun.light_color.r,sun.light_color.g,sun.light_color.b],"ambient":app.env.ambient_light_energy,"sky_top":[sky.sky_top_color.r,sky.sky_top_color.g,sky.sky_top_color.b],"sky_horizon":[sky.sky_horizon_color.r,sky.sky_horizon_color.g,sky.sky_horizon_color.b],"fog":app.env.fog_density,"lamps":[]}
+		for train in app.fleet:
+			for car in train.cars:
+				for lamp in car.find_children("Slice*Lamp*","OmniLight3D",true,false):
+					if lamp.global_position.distance_to(eye)>90.:continue
+					var p:Vector3=lamp.global_position
+					data.slice_light.lamps.append({"position":[p.x,p.y,p.z],"energy":lamp.light_energy,"range":lamp.omni_range,"color":[lamp.light_color.r,lamp.light_color.g,lamp.light_color.b]})
 	frames.append(data)
 func dispatch(scene,nmode:bool):
 	app=scene;native=nmode
@@ -167,10 +217,10 @@ func dispatch(scene,nmode:bool):
 		var target:=origin+Vector3.UP*(11.5 if requested not in [21,38,48] else 92.)
 		if requested==21:eye=origin+dir*(radius*.89)+right*5.+Vector3.UP*9.
 		elif requested in [38,48]:eye=origin+dir*(radius+155.)+right*35.+Vector3.UP*18.
-		await record_view("landmark",st,eye,target,94. if requested==21 else 90.)
+		if not app.args.has("--review-square-only"):await record_view("landmark",st,eye,target,94. if requested==21 else 90.)
 		if requested in [9,22] and app.args.has("--review-square"):
 			await record_view("square_eye",st,origin+dir*61.+right*(-10.)+Vector3.UP*1.82,origin+dir*15.+right*(-8.)+Vector3.UP*6.2,78.)
-			await record_view("square_oblique",st,origin+dir*56.+right*41.+Vector3.UP*22.,origin+dir*20.+Vector3.UP*5.0,67.)
+			if not app.args.has("--review-square-only"):await record_view("square_oblique",st,origin+dir*56.+right*41.+Vector3.UP*22.,origin+dir*20.+Vector3.UP*5.0,67.)
 		if requested==21:
 			for bay in app.yard.land.coasts:
 				if bay.node!=21:continue
@@ -201,7 +251,7 @@ func dispatch(scene,nmode:bool):
 				var d:=Rail.point(at).distance_to(Rail.point(st))
 				if d<best:best=d;s=at
 
-		await record("landscape",s,-14.,10.,48.,-45.,4.,67.)
+		if not app.args.has("--review-rail-ground-only"):await record("landscape",s,-14.,10.,48.,-45.,4.,67.)
 		if app.args.has("--review-rail-ground"):await record("rail_ground",s,4.,1.9,22.,-.6,1.0,68.)
 		if app.args.has("--review-hamlet"):
 			# Find an existing, actually resident authored/procedural rural
@@ -224,10 +274,10 @@ func dispatch(scene,nmode:bool):
 				var p:Vector3=found.p;var eye:=p+Vector3(9.4,1.8,11.8);eye.y=app.yard.land.ground_at(eye)+1.8
 				await record_view("hamlet",float(found.s),eye,p+Vector3.UP*2.6,67.)
 
-		if id>=2:await record("outskirts",st+480.,-28.,12.,94.,-125.,11.,65.)
+		if id>=2 and not app.args.has("--review-rail-ground-only"):await record("outskirts",st+480.,-28.,12.,94.,-125.,11.,65.)
 	if not app.args.has("--review-moscow") and not app.args.has("--review-ivolga") and not app.args.has("--review-city") and not app.args.has("--review-land") and not app.args.has("--review-station") and app.yard.get("land")!=null:
 		await record("underpass",st-63.7,-3.6,-1.58,0.2,11.9,-1.5,73.)
 		await record("overpass",st-94.,-3.1,10.58,.4,12.,10.1,69.)
 	var out:=FileAccess.open(folder+"/frames.json",FileAccess.WRITE)
-	out.store_string(JSON.stringify({"version":app.BLOCK,"source":"actual FreeCager viewport" if native else "exact resident mesh and transforms; CPU diagnostic","route_id":id,"station":app.NAMES[k],"frames":frames}));out.close()
+	out.store_string(JSON.stringify({"version":app.BLOCK,"source":"actual FreeCager viewport" if native else "exact resident mesh and transforms; CPU diagnostic","route_id":id,"station":app.NAMES[k],"frames":frames,"slice_materials":slice_materials}));out.close()
 	print("MAINLINES_ENVIRONMENT_REVIEW ",folder," rows=",frames.size()," native=",native);app.get_tree().quit()

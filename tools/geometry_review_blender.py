@@ -34,7 +34,107 @@ def load(k):
  idx=take('<i4',ni).reshape(-1,3) if ni else np.arange(nv,dtype='i4').reshape(-1,3)
  assert p==len(b),(k,p,len(b))
  return v,n,c,idx
+slice_modes=data.get('slice_materials',{})
+slice_cache={}
+assets_dir=Path(__file__).resolve().parents[1]/'game'/'assets'/'material_slice'
+def translated_material(desc):
+ # Exact texture sets & scalar mode from the real, opt-in game material.
+ # The renderer translation (tangent UV on source polygons + Cycles BSDF)
+ # is not pixel-identical FreeCager Vulkan output. Normal and ARM maps
+ # are genuine source maps, not an image overlay.
+ mode=desc['mode']
+ if mode in slice_cache:return slice_cache[mode]
+ m=bpy.data.materials.new('FreeCager slice translated mode %d'%mode);m.use_nodes=True
+ N=m.node_tree.nodes;L=m.node_tree.links;N.clear()
+ out=N.new('ShaderNodeOutputMaterial');sh=N.new('ShaderNodeBsdfPrincipled');L.new(sh.outputs['BSDF'],out.inputs['Surface'])
+ v=N.new('ShaderNodeVertexColor');v.layer_name='Color'
+ raw=N.new('ShaderNodeVertexColor');raw.layer_name='RawColor'
+ obj=N.new('ShaderNodeObjectInfo')
+ def mix(a,b,f,blend='MIX'):
+  n=N.new('ShaderNodeMixRGB');n.blend_type=blend
+  setin(n.inputs[0],f);setin(n.inputs[1],a);setin(n.inputs[2],b);return n.outputs[0]
+ def setin(inp,x):
+  if isinstance(x,bpy.types.NodeSocket):L.new(x,inp)
+  else:inp.default_value=x
+ def mathn(op,a,b=None):
+  node=N.new('ShaderNodeMath');node.operation=op;setin(node.inputs[0],a)
+  if b is not None:setin(node.inputs[1],b)
+  return node.outputs[0]
+ def sep(x):
+  n=N.new('ShaderNodeSeparateColor');L.new(x,n.inputs[0]);return list(n.outputs)[:3]
+ def scalar_mix(a,b,f):return mathn('ADD',mathn('MULTIPLY',a,mathn('SUBTRACT',1.,f)),mathn('MULTIPLY',b,f))
+ def compare(a,b):return mathn('GREATER_THAN',a,b)
+ base=mix(v.outputs['Color'],obj.outputs['Color'],1.,'MULTIPLY')
+ rawcol=mix(raw.outputs['Color'],obj.outputs['Color'],1.,'MULTIPLY')
+ r,g,b=sep(rawcol);lum=mathn('ADD',mathn('ADD',mathn('MULTIPLY',r,.299),mathn('MULTIPLY',g,.587)),mathn('MULTIPLY',b,.114))
+ sat=mathn('SUBTRACT',mathn('MAXIMUM',r,mathn('MAXIMUM',g,b)),mathn('MINIMUM',r,mathn('MINIMUM',g,b)))
+ if mode==6:
+  setin(sh.inputs['Base Color'],base);sh.inputs['Roughness'].default_value=desc['roughness'];sh.inputs['Metallic'].default_value=desc['metallic'];sh.inputs['Coat Weight'].default_value=desc['clearcoat'];sh.inputs['Coat Roughness'].default_value=.18
+  tr=N.new('ShaderNodeBsdfTransparent');tr.inputs['Color'].default_value=(.94,.97,.99,1.)
+  mx=N.new('ShaderNodeMixShader');L.new(v.outputs['Alpha'],mx.inputs[0]);L.new(tr.outputs[0],mx.inputs[1]);L.new(sh.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],out.inputs[0]);slice_cache[mode]=m;return m
+ if mode in (4,5):
+  setin(sh.inputs['Base Color'],base)
+  if mode==4:
+   paint=mathn('MAXIMUM',compare(lum,.60),compare(sat,.26))
+   setin(sh.inputs['Roughness'],scalar_mix(.54,.30,paint));setin(sh.inputs['Coat Weight'],scalar_mix(.08,.64,paint))
+   metal=mathn('MULTIPLY',mathn('SUBTRACT',1.,compare(sat,.10)),mathn('MULTIPLY',compare(lum,.29),mathn('SUBTRACT',1.,compare(lum,.57))))
+   setin(sh.inputs['Metallic'],scalar_mix(.03,.58,metal))
+  else:
+   glass=mathn('MULTIPLY',mathn('SUBTRACT',1.,compare(lum,.28)),compare(g,mathn('MULTIPLY',r,1.12)))
+   setin(sh.inputs['Roughness'],scalar_mix(.80,.36,glass));setin(sh.inputs['Coat Weight'],mathn('MULTIPLY',glass,.22))
+  sh.inputs['Coat Roughness'].default_value=.22
+  slice_cache[mode]=m;return m
+ uv=N.new('ShaderNodeUVMap');uv.uv_map='SliceUV'
+ def sample(k,scale,strength):
+  mult=N.new('ShaderNodeVectorMath');mult.operation='SCALE';L.new(uv.outputs[0],mult.inputs[0]);mult.inputs[3].default_value=scale
+  maps=[]
+  for t in ('albedo','normal','arm'):
+   n=N.new('ShaderNodeTexImage');n.image=bpy.data.images.load(str(assets_dir/(k+'_'+t+'.webp')),check_existing=True)
+   if t!='albedo':n.image.colorspace_settings.name='Non-Color'
+   n.extension='REPEAT';n.interpolation='Linear';L.new(mult.outputs[0],n.inputs[0]);maps.append(n.outputs['Color'])
+  norm=N.new('ShaderNodeNormalMap');norm.uv_map='SliceUV';norm.inputs['Strength'].default_value=strength;L.new(maps[1],norm.inputs['Color'])
+  ao,rough,metal=sep(maps[2])
+  # AO is a real supplied channel. Cycles already traces indirect
+  # occlusion, so use a conservative scalar modulation instead of
+  # replacing it with fake shadows.
+  ao=scalar_mix(1.,ao,.30)
+  al=mix(maps[0],ao,1.,'MULTIPLY')
+  return al,rough,norm.outputs[0]
+ A,Ar,An=sample(desc['textures'][0],desc['scales'][0],.34 if mode==0 else .63 if mode==1 else .46 if mode==2 else .24)
+ # Preserve original terrain/architectural color variation by normalized
+ # palette multiplication. Scalar weight is the actual game mode.
+ rb,gb,bb=sep(base)
+ b_lum=mathn('ADD',mathn('ADD',mathn('MULTIPLY',rb,.299),mathn('MULTIPLY',gb,.587)),mathn('MULTIPLY',bb,.114))
+ den=mathn('MAXIMUM',b_lum,.10)
+ tint=N.new('ShaderNodeCombineColor')
+ for i,val in enumerate((rb,gb,bb)):
+  cl=mathn('MINIMUM',mathn('MAXIMUM',mathn('DIVIDE',val,den),.55),1.35);setin(tint.inputs[i],cl)
+ def tinted(t):return mix(t,tint.outputs[0],1.,'MULTIPLY')
+ def layer(color,rough,norm,fac):
+  return mix(base,tinted(color),fac),scalar_mix(.90,rough,fac),norm
+ if mode<2:
+  al,rr,nn=layer(A,Ar,An,.77 if mode==0 else .83)
+ elif mode==2:
+  B,Br,Bn=sample(desc['textures'][1],desc['scales'][1],.40)
+  paved=compare(lum,.58);mark=compare(lum,.81)
+  aa,ra,na=layer(A,Ar,An,.90);ab,rb,nb=layer(B,Br,Bn,.77)
+  al=mix(mix(aa,ab,paved),base,mark);rr=scalar_mix(scalar_mix(ra,rb,paved),.77,mark);nn=mix(na,nb,paved)
+ else:
+  B,Br,Bn=sample(desc['textures'][1],desc['scales'][1],.39);C,Cr,Cn=sample(desc['textures'][2],desc['scales'][2],.31)
+  geom=N.new('ShaderNodeNewGeometry');xyz=N.new('ShaderNodeSeparateXYZ');L.new(geom.outputs['Normal'],xyz.inputs[0]);up=compare(xyz.outputs['Z'],.72)
+  tc=N.new('ShaderNodeTexCoord');local=N.new('ShaderNodeSeparateXYZ');L.new(tc.outputs['Object'],local.inputs[0])
+  floor=mathn('MULTIPLY',up,mathn('SUBTRACT',1.,compare(local.outputs['Z'],.45)))
+  lawn=compare(g,mathn('MULTIPLY',r,1.12));wall=mathn('MULTIPLY',mathn('SUBTRACT',1.,compare(mathn('ABSOLUTE',xyz.outputs['Z']),.75)),mathn('MULTIPLY',compare(lum,.42),mathn('SUBTRACT',1.,compare(lum,.91))))
+  glass=mathn('MULTIPLY',mathn('SUBTRACT',1.,compare(lum,.43)),compare(b,mathn('MULTIPLY',r,1.1)))
+  aa,ra,na=layer(A,Ar,An,.43);ab,rb,nb=layer(B,Br,Bn,.71);ac,rc,nc=layer(C,Cr,Cn,.77)
+  al=mix(mix(base,aa,wall),mix(ab,ac,lawn),floor);rr=scalar_mix(scalar_mix(scalar_mix(.76,.22,glass),ra,wall),scalar_mix(rb,rc,lawn),floor)
+  nn=mix(mix(geom.outputs['Normal'],na,wall),mix(nb,nc,lawn),floor)
+  setin(sh.inputs['Metallic'],mathn('MULTIPLY',glass,.12));setin(sh.inputs['Coat Weight'],mathn('MULTIPLY',glass,.22))
+ setin(sh.inputs['Base Color'],al);setin(sh.inputs['Roughness'],rr);setin(sh.inputs['Normal'],nn);sh.inputs['Specular IOR Level'].default_value=.48
+ slice_cache[mode]=m;return m
+
 def material(key,has_alpha,atlas,opaque=False):
+ if key in slice_modes:return translated_material(slice_modes[key])
  m=bpy.data.materials.new('Geometry '+key);m.use_nodes=True;m.diffuse_color=(.5,.5,.5,1.)
  N=m.node_tree.nodes;L=m.node_tree.links;N.clear()
  out=N.new('ShaderNodeOutputMaterial');shader=N.new('ShaderNodeBsdfPrincipled')
@@ -83,6 +183,18 @@ def mesh_for(k,cache):
  m.update(calc_edges=True);m.normals_split_custom_set_from_vertices(nn.tolist())
  color=m.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT');cl=c.copy();cl[:,:3]=srgb(np.clip(cl[:,:3],0,1));color.data.foreach_set('color',np.ascontiguousarray(cl).ravel())
  atlas=None
+ if k in slice_modes:
+  raw=m.color_attributes.new(name='RawColor',type='FLOAT_COLOR',domain='POINT');raw.data.foreach_set('color',np.ascontiguousarray(c).ravel())
+  if slice_modes[k]['mode']<4:
+   # Same metric axes as the game's triplanar sampler. Cycles uses a
+   # dominant-axis tangent basis rather than the game's smooth blend.
+   tri_normal=nn[idx].mean(axis=1);axis=np.argmax(np.abs(tri_normal),axis=1)
+   P=v[idx];uv=np.zeros((len(idx),3,2),'f4')
+   for j,coord in enumerate(((2,1),(0,2),(0,1))):
+    mask=axis==([0,2,1][j])
+    uv[mask,:,0]=P[mask,:,coord[0]]
+    uv[mask,:,1]=P[mask,:,coord[1]]*(-1 if j!=1 else 1)
+   layer=m.uv_layers.new(name='SliceUV');layer.data.foreach_set('uv',np.ascontiguousarray(uv.reshape(-1,2)).ravel())
  if (src/(k+'.uv')).exists():
   uv=np.fromfile(src/(k+'.uv'),'f4').reshape(-1,2);uv[:,1]=1-uv[:,1];layer=m.uv_layers.new(name='UVMap');layer.data.foreach_set('uv',np.ascontiguousarray(uv[idx.ravel()]).ravel());atlas=k+'.png'
  m.materials.append(material(k,bool(np.min(c[:,3])<.97),atlas,(src/(k+".opaque")).exists()))
@@ -95,7 +207,7 @@ def make_obj(name,mesh,T,color=(1,1,1,1)):
  return o
 def run(f):
  bpy.ops.wm.read_factory_settings(use_empty=True);cache={}
- sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=40;sc.cycles.use_denoising=False
+ sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=40;sc.cycles.use_denoising=False;slice_cache.clear()
  sc.cycles.max_bounces=6;sc.cycles.transparent_max_bounces=48
  sc.render.resolution_x=W;sc.render.resolution_y=H;sc.render.resolution_percentage=100
  sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
@@ -106,6 +218,23 @@ def run(f):
  # Neutral key light is for geometry inspection, absent from shipping renderer.
  sun=bpy.data.lights.new('Neutral sun','SUN');sun.energy=2.0;sun.angle=.025;so=bpy.data.objects.new('Neutral sun',sun);sc.collection.objects.link(so)
  so.rotation_euler=Vector((.64,-.42,-.75)).to_track_quat('-Z','Y').to_euler()
+ sl=f.get('slice_light')
+ if sl:
+  sky=np.array(sl['sky_top'])*.60+np.array(sl['sky_horizon'])*.40
+  # Visible procedural sky is not dimmed by ambient-light energy.
+  tc=world.new('ShaderNodeTexCoord');sep=world.new('ShaderNodeSeparateXYZ');link.new(tc.outputs['Normal'],sep.inputs[0])
+  gr=world.new('ShaderNodeValToRGB');gr.color_ramp.elements[0].position=.0;gr.color_ramp.elements[0].color=(*srgb(np.array(sl['sky_horizon'])),1)
+  gr.color_ramp.elements[1].position=1.;gr.color_ramp.elements[1].color=(*srgb(np.array(sl['sky_top'])),1)
+  link.new(sep.outputs['Z'],gr.inputs[0]);link.new(gr.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=sl['ambient']*1.65
+  visible=world.new('ShaderNodeBackground');link.new(gr.outputs['Color'],visible.inputs['Color']);visible.inputs['Strength'].default_value=1.0
+  lp=world.new('ShaderNodeLightPath');mx=world.new('ShaderNodeMixShader');link.new(lp.outputs['Is Camera Ray'],mx.inputs[0]);link.new(bg.outputs[0],mx.inputs[1]);link.new(visible.outputs[0],mx.inputs[2]);link.new(mx.outputs[0],world.get('World Output').inputs[0])
+  sun.energy=sl['energy']*1.1;sun.color=tuple(srgb(np.array(sl['color'])))
+  V=np.asarray(sl['sun_transform'],'f4').reshape(4,3);T=np.vstack([np.c_[V[:3].T,V[3]],[[0,0,0,1]]])
+  so.matrix_world=A4@Matrix(T.tolist())
+  for lamp in sl['lamps']:
+   ld=bpy.data.lights.new('Actual in-car light','POINT');ld.energy=lamp['energy']*75;ld.shadow_soft_size=.19;ld.color=tuple(srgb(np.array(lamp['color'])))
+   ob=bpy.data.objects.new('Actual in-car light',ld);sc.collection.objects.link(ob);ob.location=A@Vector(lamp['position'])
+
  cam=bpy.data.cameras.new('Exact review FOV');cam.type='PERSP';cam.sensor_fit='VERTICAL';cam.angle_y=math.radians(f['fov']);cam.clip_start=.055;cam.clip_end=1600
  co=bpy.data.objects.new('Exact camera',cam);sc.collection.objects.link(co)
  view=np.asarray(f['eye'],'f4').reshape(4,3);T=np.vstack([np.c_[view[:3].T,view[3]],[[0,0,0,1]]])
@@ -113,7 +242,7 @@ def run(f):
  # Limited neutral diagnostic fill for closed interior views: the actual
  # game interior lighting will be a later stage. Same camera-relative
  # position/energy used in both before-and-after views.
- if f['name'] in ('iv_cab','iv_salon'):
+ if f['name'] in ('iv_cab','iv_salon') and not sl:
   light=bpy.data.lights.new('Neutral interior review fill','AREA');light.energy=125.;light.shape='DISK';light.size=1.2
   ob=bpy.data.objects.new('Neutral interior review fill',light);sc.collection.objects.link(ob)
   ob.matrix_world=co.matrix_world.copy();ob.location+=co.matrix_world.to_quaternion()@Vector((0,.24,.35))

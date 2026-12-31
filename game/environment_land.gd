@@ -267,15 +267,18 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 	if micro_cache.has(key):return micro_cache[key]
 	var p:=Vector3((ix+(1./3. if half==0 else 2./3.))*8.,0.,(iz+(1./3. if half==0 else 2./3.))*8.)
 	var tile:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
+	var t:=town_at(p)
+	if t[0]<urban_radius(t[1]) or t[0]<47. or reserved(p,2.):
+		micro_cache[key]=0.;return 0.
 	var refs:Array=tile_plan.get(tile,{}).get("refs",[])
-	var pick:=nearest(p,refs);var t:=town_at(p);var distance:float=pick[0]
-	var urban:bool=t[0]<urban_radius(t[1])
+	var pick:=nearest(p,refs);var distance:float=pick[0]
+	if distance>=180.:
+		micro_cache[key]=0.;return 0.
 	var noise:=.58*sin(p.x*.57+.42*sin(p.z*.21))+.30*cos(p.z*.72-p.x*.21)+.12*sin(p.x*.94+p.z*.53)
-	var amp:=0. if urban else (.29 if t[1] in [12,14,15,16] else .19)*(1.-smoothstep(100.,180.,distance))
+	var amp:=(.29 if t[1] in [12,14,15,16] else .19)*(1.-smoothstep(100.,180.,distance))
 	var shoulder:=smoothstep(4.5,9.5,distance)
 	var river:=river_hit(p)
 	if not river.is_empty():amp*=smoothstep(.85,5.5,float(river.edge))
-	if reserved(p,2.) or t[0]<47.:amp=0.
 	var h:float=noise*amp*shoulder
 	micro_cache[key]=h;return h
 func ground_at(p:Vector3)->float:
@@ -374,20 +377,28 @@ func road_point(p:Vector3,across:Vector3,ofs:float,h:float)->Vector3:
 	var r:=p+across*ofs;r.y=ground_at(r)+h;return r
 func paved_quad(out:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:Color):
 	tri(out,a,b,c,col,col,col);tri(out,b,d,c,col,col,col)
-func road_section(roads:PackedFloat32Array,p:Vector3,q:Vector3,axis:int,wp:float,wq:float,walkcol:Color):
+func road_section(roads:PackedFloat32Array,p:Vector3,q:Vector3,axis:int,wp:float,wq:float,walkcol:Color,detail:bool):
 	var across:=Vector3.RIGHT if axis==0 else Vector3.BACK
 	var road:=Color("#676a67");var gutter:=Color("#83837a");var curb:=Color("#a3a39b")
 	var rp:=road_ramp(p,axis);var rq:=road_ramp(q,axis)
 	var sp:=2.35 if wp>4.5 else 1.65;var sq:=2.35 if wq>4.5 else 1.65
 	var v0:=[Vector2(-wp-sp, .13+.14*rp),Vector2(-wp-.18,.13+.14*rp),Vector2(-wp,.13+.13*rp),Vector2(-wp,.13),Vector2(-wp+.22,.13),Vector2(-wp*.53,.13+.032*rp),Vector2(0,.13+.065*rp),Vector2(wp*.53,.13+.032*rp),Vector2(wp-.22,.13),Vector2(wp,.13),Vector2(wp,.13+.13*rp),Vector2(wp+.18,.13+.14*rp),Vector2(wp+sp,.13+.14*rp)]
 	var v1:=[Vector2(-wq-sq,.13+.14*rq),Vector2(-wq-.18,.13+.14*rq),Vector2(-wq,.13+.13*rq),Vector2(-wq,.13),Vector2(-wq+.22,.13),Vector2(-wq*.53,.13+.032*rq),Vector2(0,.13+.065*rq),Vector2(wq*.53,.13+.032*rq),Vector2(wq-.22,.13),Vector2(wq,.13),Vector2(wq,.13+.13*rq),Vector2(wq+.18,.13+.14*rq),Vector2(wq+sq,.13+.14*rq)]
+	if not detail:
+		# Far street strips retain curbs and the crown, but omit the
+		# 18 cm gutter wedges and intermediary shoulders.
+		var keep:=[0,2,3,6,9,10,12]
+		var aa:Array=[];var bb:Array=[]
+		for k in keep:aa.append(v0[k]);bb.append(v1[k])
+		v0=aa;v1=bb
 	var a:Array=[];var b:Array=[]
 	for i in v0.size():
 		a.append(road_point(p,across,v0[i].x,v0[i].y));b.append(road_point(q,across,v1[i].x,v1[i].y))
 	for i in range(a.size()-1):
 		var col:=walkcol if i in [0,11] else curb if i in [1,2,9,10] else gutter if i in [3,8] else road
-		col=road.lerp(col,maxf(rp,rq)) if i in [0,1,2,9,10,11] else col
-		if i in [2,9] and rp+rq<.001:continue
+		if not detail:col=walkcol if i in [0,5] else curb if i in [1,4] else road
+		if (detail and i in [0,1,2,9,10,11]) or (not detail and i in [0,1,4,5]):col=road.lerp(col,maxf(rp,rq))
+		if ((detail and i in [2,9]) or (not detail and i in [1,4])) and rp+rq<.001:continue
 		paved_quad(roads,a[i],a[i+1],b[i],b[i+1],col)
 	# Vertically close the outer sidewalk lips to the actual ground.
 	for i in [0,a.size()-1]:
@@ -543,10 +554,11 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					var sidewalk:=2.35 if wp>4.5 else 1.65
 					var crossroad:=e%16<=ceili(wp/4.) or e%16>=16-ceili(wp/4.)
 					var road:=Color("#656861");var walkcol:=Color("#bdb9ac") if to[1] in [1,2,6,8,14] else Color("#b4b1a6")
-					var detail_steps:=2 if minf(p0[0],q0[0])<170. else 1
+					var detail_road:bool=minf(p0[0],q0[0])<113.
+					var detail_steps:=2 if detail_road else 1
 					for sub in detail_steps:
 						var u:=p.lerp(q,sub/float(detail_steps));var v:=p.lerp(q,(sub+1)/float(detail_steps))
-						road_section(roads,u,v,axis,street_half(u),street_half(v),walkcol)
+						road_section(roads,u,v,axis,street_half(u),street_half(v),walkcol,detail_road)
 					if e%4==0 and not crossroad:
 						var a:=p;var b:=p+dir*minf(p.distance_to(q),2.8)
 						a.y=ground_at(a)+.132+.065*road_ramp(a,axis)+.007;b.y=ground_at(b)+.132+.065*road_ramp(b,axis)+.007
@@ -620,7 +632,8 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 							inst(groups,"streetprop_7",base_p,Vector3(foot.x-.08,high-low+.21,foot.y-.25),0.)
 						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
 						var variant:int=posmod(ix*5+iz*3+key.x+key.y+int(z),3)
-						inst(groups,"quarter_%d_%d"%[city[1],variant],pos,Vector3.ONE,angle)
+						var qtype:="quarterlow" if nearest(pos,refs)[0]>150. or city[0]>265. else "quarter"
+						inst(groups,"%s_%d_%d"%[qtype,city[1],variant],pos,Vector3.ONE,angle)
 						occupied.append(Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06));tile_lots.append(occupied[-1])
 						# Courtyard approach behind the development, avoiding its
 						# footprint. Two intervening walkways lead to the street.

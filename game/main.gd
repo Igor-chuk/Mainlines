@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.4-tsw3-iter1"
+const BLOCK="0.5.5-tsw3-iter2"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -16,6 +16,7 @@ var workshop=preload("res://route_workshop.gd").new()
 var atlas=preload("res://atlas_desk.gd").new()
 var route_map=preload("res://route_map.gd").new()
 var crowd=preload("res://platform_crowd.gd").new()
+var civic_people=preload("res://civic_people.gd").new()
 var link=preload("res://room.gd").new()
 var avatar=preload("res://human_motion.gd").new()
 var gait:=0.
@@ -116,6 +117,7 @@ func _ready():
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
 	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);atlas.setup(self);workshop.setup(self);route_map.setup(self)
 	add_child(crowd);crowd.setup()
+	add_child(civic_people);civic_people.setup(self)
 	add_child(avatar);avatar.setup(3);avatar.name="LocalAvatar";avatar.hide()
 	yard.center(Rail.q(100,0)*.001)
 	_set_weather(0)
@@ -134,6 +136,8 @@ func _ready():
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
 	if args.has("--mcd-test") or args.has("--mcd-place-test"):
 		var module=preload("res://mcd_test.gd");module.run.call_deferred(self);return
+	if args.has("--material-slice-test"):
+		var module=preload("res://material_slice_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-test"):
 		var module=preload("res://environment_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-review") or args.has("--environment-frames"):
@@ -172,6 +176,14 @@ func _world():
 	var w:=WorldEnvironment.new();w.environment=env;add_child(w)
 	sun=DirectionalLight3D.new();add_child(sun);sun.rotation_degrees=Vector3(-39,-28,0);sun.shadow_enabled=true;sun.light_energy=1.27;sun.light_color=Color("#ffe6b7")
 	sun.directional_shadow_max_distance=180
+	if preload("res://material_slice.gd").active():
+		# Controlled physically shaded comparison only; mobile supports
+		# basic cascaded shadows, no claims about GI/volumetric/A770.
+		env.ambient_light_energy=.68
+		env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+		sun.directional_shadow_max_distance=220
+		sun.light_energy=1.75;sun.light_color=Color("#fff0d9")
+
 	var ground:=MeshInstance3D.new()
 	var gm:=BoxMesh.new();gm.size=Vector3(135000,1.,135000) if Rail.q(231)>=2 else Vector3(7200,1.0,7200)
 	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
@@ -225,9 +237,14 @@ func _refresh_weather(smooth:bool=true):
 	env.ambient_light_energy=lerpf(.18,.82,day)
 	sun.light_energy=lerpf(1.27,.64,blended_cloud)*day
 	sun.light_color=Color("#ffe6b7").lerp(Color("#d4dfe8"),blended_cloud)
+	if preload("res://material_slice.gd").active():
+		env.ambient_light_energy=lerpf(.18,.68,day)
+		sun.light_energy=lerpf(1.75,.73,blended_cloud)*day
+		sun.light_color=Color("#fff0d9").lerp(Color("#d4dfe8"),blended_cloud)
 	var elev:float=roundf(maxf(5.,sin((minute-360.)/720.*PI)*46.)*2.)*.5
 	var az:float=roundf(-45.+minute*.13)
 	sun.rotation_degrees=Vector3(-elev,az,0.) if live else Vector3(-39,-28,0)
+	if preload("res://material_slice.gd").active() and not live:sun.rotation_degrees=Vector3(-43.,118.,0.)
 	# Sky radiance maps must not be dirtied at the UI tick rate.
 	var qday:=roundi(day*16.);var qcloud:=roundi(blended_cloud*6.);var sky_code:=qday*16+qcloud
 	if sky_code!=prior_sky_code:
@@ -554,6 +571,7 @@ func _process(delta):
 		yard.center(_focus())
 		visit[yard.focus]=true
 	yard.pump()
+	civic_people.update(delta,self)
 	if loading_start and not paused_local and yard.cells.has(yard.focus) and yard.cells.has(posmod(yard.focus-1,Rail.q(17))) and yard.cells.has(posmod(yard.focus+1,Rail.q(17))):
 		loading_start=false;panel.loading.hide();last_us=0
 	if started and not loading_start and not paused_local and not yard.cells.has(yard.focus):center_miss+=1

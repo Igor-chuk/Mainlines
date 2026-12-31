@@ -52,6 +52,17 @@ func _initialize():
 		var g:=hit(t.glass,Vector3(0,y,a-5.),Vector3.BACK)
 		var b:=hit(t.mesh,Vector3(0,y,a-5.),Vector3.BACK)
 		ck(g.d<b.d,"real panoramic glass aperture y="+str(y))
+	# Camera-to-glazing lines use actual inner liner triangles. The
+	# widened rim must not overlap a central panoramic portion.
+	var view_clear:=0
+	for x in [-.95,-.60,-.20,.20,.60,.95]:
+		for y in [3.23,3.54,3.84]:
+			var o:=Vector3(x,y,a-5.)
+			var g:=hit(t.glass,o,Vector3.BACK)
+			var b:=hit(t.mesh,o,Vector3.BACK)
+			if g.d<b.d:view_clear+=1
+	ck(view_clear>=16,"broad transparent windscreen coverage")
+	metrics["panorama_coverage"]=view_clear
 	for sg in [-1.,1.]:
 		var p:=G.IV.cheek(a,sg,3.39,.62)
 		var g:=hit(t.glass,p+Vector3(sg*4.,0,0),Vector3(-sg,0,0))
@@ -75,6 +86,14 @@ func _initialize():
 		valid(Assets.car(i),"car_%d"%i);valid(Assets.car(i,true),"car_low_%d"%i);ck(count(Assets.car(i,true))<count(Assets.car(i)),"car lower LOD retains detailed silhouette")
 	for i in [0,1,2,3,6,7,8,9]:valid(Station.station_mesh(i),"station_"+str(i))
 	for i in [0,1,2,3,4,5]:valid(Moscow.residential(9,i,false,City.envelope(9,i)),"moscow_residential_"+str(i))
+	for city in [1,4,9,14,16,22]:
+		for v in 3:
+			var qh:=City.quarter(city,v,false);var ql:=City.quarter(city,v,true)
+			valid(qh,"quarter_%d_%d_high"%[city,v]);valid(ql,"quarter_%d_%d_low"%[city,v])
+			var bounds:=qh.get_aabb()
+			ck(bounds.size.x<42.1 and bounds.size.z<16.25 and bounds.size.y>8. and count(ql)<count(qh),"quarter metric envelope and actual LOD "+str(city)+"_"+str(v))
+	for i in range(12,17):valid(City.street_prop(i),"human_scale_streetprop_"+str(i))
+	valid(Assets.mesh_for("stone_dense"),"sculpted_ballast_stones")
 	valid(Moscow.landmark(22,0,false),"tverskaya_square")
 	for m in [[Assets.ballast(),"ballast"],[Assets.tuft(),"grass"],[Assets.paving_patch(),"paver"],[Assets.tactile(),"tactile"],[Assets.sleeper(),"sleeper"]]:valid(m[0],m[1])
 	ck(count(Assets.paving_patch())<=500 and count(Assets.tactile())<=500,"finite budget for platform detail")

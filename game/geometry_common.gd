@@ -100,7 +100,8 @@ class Builder:
 		var compact:Array=st.commit_to_arrays()
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,compact)
 		var owner=load('res://geometry.gd')
-		m.surface_set_material(0,owner.material(glass))
+		var slice=load("res://material_slice.gd")
+		m.surface_set_material(0,slice.for_mesh(key,glass,owner.material(glass)))
 		if OS.get_cmdline_user_args().has("--motion-review") or OS.get_cmdline_user_args().has("--environment-review"):owner.review_arrays[m.get_instance_id()]=compact
 		if owner.audit:
 			var index:PackedInt32Array=compact[Mesh.ARRAY_INDEX]

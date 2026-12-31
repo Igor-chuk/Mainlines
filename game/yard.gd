@@ -86,8 +86,9 @@ func boot():
 		seen[city.node]=true
 		for v in 6:
 			City.town_house(city.node,v,false);City.town_house(city.node,v,true)
-		for v in 3:
-			City.quarter(city.node,v,false);City.quarter(city.node,v,true)
+		if City.style(city.node) in [1,2,3,5]:
+			for v in 3:
+				City.quarter(city.node,v,false);City.quarter(city.node,v,true)
 	for landmark in land.landmarks:
 		City.landmark(landmark.node,landmark.variant,false);City.landmark(landmark.node,landmark.variant,true)
 	for i in 17:City.street_prop(i)
@@ -172,7 +173,7 @@ func pump():
 		ins.hide();add_child(ins)
 		var jobs:Array=[]
 		for key in ["land","water","roads","ballast"]:
-			if not entry.scenery[key].is_empty():jobs.append({"kind":"surface","key":key})
+			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
 			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
@@ -192,6 +193,7 @@ func pump():
 	longest_build_us=maxi(longest_build_us,int(entry.us))
 	committed_tiles+=int(entry.scenery.tiles);stage_instances[id]=installing.instance_total
 	peak_instances=maxi(peak_instances,stage_instances.values().reduce(func(x,y):return x+y,0))
+	entry.scenery.erase("chunks")
 	if audit_mode or review_mode:audit_scene[id]=entry
 	if timings.size()<120000:timings.append_array(PackedFloat32Array([float(entry.us),float(installing.peak_slice)]))
 	installing.clear()
@@ -239,6 +241,8 @@ func _worker():
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
 		scenery.groups=partition_groups(scenery.groups)
+		scenery.chunks={}
+		for key in ["land","water","roads","ballast"]:scenery.chunks[key]=split_surface(scenery[key])
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -248,6 +252,23 @@ func _worker():
 # World-sized MultiMesh instances waste GPU work when one distant crown or
 # façade makes the entire batch visible. Use deterministic <=256m cells.
 # A small group is left alone to avoid gratuitous submission overhead.
+# Bound individual mesh uploads; one massive surface previously exceeded
+# the per-frame 2.1ms publication budget before the next timer check.
+# Triangle order and all attributes are preserved verbatim. Each small
+# actual draw also has a tighter AABB. The full audit array remains exact.
+static func split_surface(ar:Array)->Array:
+	if ar.is_empty():return []
+	var count:int=ar[Mesh.ARRAY_VERTEX].size()
+	const CAP:=12288
+	if count<=CAP:return [ar]
+	var result:Array=[]
+	for i in range(0,count,CAP):
+		var end:=mini(i+CAP,count)
+		var a:Array=[];a.resize(Mesh.ARRAY_MAX)
+		for index in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR]:
+			a[index]=ar[index].slice(i,end)
+		result.append(a)
+	return result
 static func partition_groups(groups:Dictionary)->Dictionary:
 	var result:Dictionary={}
 	for k in groups:
@@ -364,11 +385,27 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				kbuf.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,p.y,b.x.z,b.y.z,b.z.z,p.z,hue.r/.60,hue.g/.60,hue.b/.60,1.]))
 				current_groups["sleeper"]=kbuf
 			else:box(a,p+b*Vector3(0,.125,0),Vector3(2.63,.15,.25),yaw,hue,-cant)
-			# Three genuine 3D granular strips between and outside the
-			# rails. Limit close stones by spatial batch and distance LOD.
-			for x in [-1.34,0.,1.34]:
-				var hp:=.065 if absf(x)>1. else .104
-				Land.inst(current_groups,"stone_dense",p+b*Vector3(x,hp,.28),Vector3.ONE,-yaw+(j%2)*PI)
+			# One full-width graded solid-stone patch per two sleepers.
+			# It follows actual rail cant and longitudinal basis, and
+			# preserves distinct shoulder slopes instead of three bands.
+			if j%2==0:
+				var wet:=land.river_hit(p)
+				if wet.is_empty() or wet.edge>1.0:
+					var centre:=p+b*Vector3(0,0,.32)
+					var stonebuf:PackedFloat32Array=current_groups.get("stone_dense",PackedFloat32Array())
+					stonebuf.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,centre.x,b.x.y,b.y.y,b.z.y,centre.y,b.x.z,b.y.z,b.z.z,centre.z,1.,1.,1.,1.]))
+					current_groups["stone_dense"]=stonebuf
+				# Close verge layer outside the ballast, anchored to the
+				# same terrain used by the walker. No grass enters the track.
+				if j%4==0 and (wet.is_empty() or wet.edge>3.):
+					for sg in [-1.,1.]:
+						var xp:float=sg*(3.52+1.66*absf(sin(at*.73+sg)))
+						var pp:=p+b*Vector3(xp,0,.11)
+						var tp:=land.town_at(pp)
+						if tp[0]<49.:continue
+						pp.y=land.ground_at(pp)+.008
+						Land.inst(current_groups,"grass_patch",pp,Vector3.ONE*(.53+.42*absf(sin(at*.9))),-yaw+sin(at*4.2)*PI)
+
 			if j%2==0:
 				Land.inst(current_groups,"stone",p+b*Vector3(0.,.075,.28),Vector3(.90,.72,.90),-yaw+(j%4)*PI*.5)
 			for sign_ in [-1,1]:
@@ -736,16 +773,18 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var scenery:Dictionary=entry.scenery
 	if job.kind=="surface":
-		var key:String=job.key;var ar:Array=scenery[key]
+		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
-		var node:=MeshInstance3D.new();node.name=key.capitalize();node.mesh=m;parent.add_child(node)
+		if key in ["land","roads","ballast"] and preload("res://material_slice.gd").active():
+			m.surface_set_material(0,preload("res://material_slice.gd").material(0 if key=="land" else 1 if key=="ballast" else 2))
+		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m;parent.add_child(node)
 		if key=="water":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return
 	var rawkey:String=job.rawkey;var low:int=job.low;var is_lod:bool=job.lod
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter_") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
+	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf

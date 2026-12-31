@@ -78,18 +78,18 @@ func geometry_report(land,st:float,node:int)->Dictionary:
 					for j in range(0,buf.size(),16):
 						var pos:=Vector3(buf[j+3],buf[j+7],buf[j+11])
 						if pos.distance_to(center)<680.:nearby_landmarks+=1
-			elif field.begins_with("town_") or field.begins_with("townlow_") or field.begins_with("quarter_"):
+			elif field.begins_with("town_") or field.begins_with("townlow_") or field.begins_with("quarter_") or field.begins_with("quarterlow_"):
 				var model_node:=field.get_slice("_",1).to_int()
 				if model_node==node:
 					types[City.style(model_node)]=true
 					town_count+=buf.size()/16
-				if field.begins_with("quarter_"):quarter_count+=buf.size()/16
+				if field.begins_with("quarter"):quarter_count+=buf.size()/16
 				for j in range(0,buf.size(),16):
 					var pos:=Vector3(buf[j+3],buf[j+7],buf[j+11])
 					var key:=Vector2i(floori(pos.x/L.SIZE),floori(pos.z/L.SIZE))
 					var refs:Array=land.tile_plan.get(key,{}).get("refs",[])
 					if land.nearest(pos,refs)[0]<29. or not land.river_hit(pos).is_empty():bad_lots+=1
-					if field.begins_with("quarter_"):
+					if field.begins_with("quarter"):
 						var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
 						for sx in [-1.,1.]:
 							for sz in [-1.,1.]:

@@ -839,6 +839,7 @@ static func city_mesh(key:String)->Mesh:
 	match a[0]:
 		"town":return town_house(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
 		"quarter":return quarter(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
+		"quarterlow":return quarter(a[1].to_int(),a[2].to_int(),true)
 		"townlow":return town_house(a[1].to_int(),a[2].to_int(),true)
 		"landmark":return landmark(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0)
 		"streetprop":return street_prop(a[1].to_int(),a.size()>2 and a[2].to_int()!=0)

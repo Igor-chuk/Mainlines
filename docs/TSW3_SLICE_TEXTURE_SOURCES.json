@@ -1,0 +1,242 @@
+[
+  {
+    "asset": "ground",
+    "id": "leafy_grass",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+    "license": "CC0",
+    "file": "ground_albedo.webp",
+    "source_md5": "0dbc071e91d6905edfcfbe8eb785a1ab",
+    "source_sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+    "sha256": "a5ef24a1ba65b30fd18769f757a2acd17d3eb9a4f275613ba7ba93ccb7d306f8",
+    "size": 374648,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "conversion": "1K RGB; WEBP lossless normal/ARM, quality84 albedo"
+  },
+  {
+    "asset": "ground",
+    "id": "leafy_grass",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leafy_grass/leafy_grass_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "ground_normal.webp",
+    "source_md5": "a98f306f4dafb1e956d562b78503e174",
+    "source_sha256": "7cba8d8a3cbd14663fd974b73ecebcbb42e0cc258d912867e9dd67a5582ca4d9",
+    "sha256": "0dfe74fb61e18ab2b11da1ee278bb8c4ef6b486de8e6d44ecb587de34bc66c12",
+    "size": 569844,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "ground",
+    "id": "leafy_grass",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_arm_1k.jpg",
+    "license": "CC0",
+    "file": "ground_arm.webp",
+    "source_md5": "44fb4e40ef0f3425a7d1a14bc328e4d8",
+    "source_sha256": "95432451cb2693794459fe7ea339ea9ffdb5959c40373740f80a4aa1703f089d",
+    "sha256": "b623ea3806d28007e42247cbe77fb216cf79e4d2fc43327b50c7d409c84ccb89",
+    "size": 421690,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "ballast",
+    "id": "gravel_floor_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_floor_02/gravel_floor_02_diff_1k.jpg",
+    "license": "CC0",
+    "file": "ballast_albedo.webp",
+    "source_md5": "9e420814367b8ee7a25bcfea10ff4b08",
+    "source_sha256": "ac9874264762a9e8d337e684259d51dac41a012933f0d8013033fee7076383f3",
+    "sha256": "93d7197c4fa8c75858a3b86aebb0988a030c7d1dd4c0176ff5e76761c5515ae0",
+    "size": 445828,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "conversion": "1K RGB; WEBP lossless normal/ARM, quality84 albedo"
+  },
+  {
+    "asset": "ballast",
+    "id": "gravel_floor_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravel_floor_02/gravel_floor_02_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "ballast_normal.webp",
+    "source_md5": "4492b4c93c241d44ffb23277147a9aaf",
+    "source_sha256": "314288fafaedafe7ddf53c6789e35539c8ab347cd7dc3d1355cbbd38eb062ae8",
+    "sha256": "250f2ec3f7736fbd02e38971fe8b6a7bad25c4059fff05b83b7cba7afefccf33",
+    "size": 596538,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "ballast",
+    "id": "gravel_floor_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_floor_02/gravel_floor_02_arm_1k.jpg",
+    "license": "CC0",
+    "file": "ballast_arm.webp",
+    "source_md5": "985dce4fb099a723dc083286d2ed757a",
+    "source_sha256": "53101410122574a22e3982748bec9edfbd0ba1608b9bff16de76f46fe80a17a9",
+    "sha256": "a7da5fa1da7154a04e3bd5c1bb4c21936d639745f07f275bbccbc4c186a1ff2a",
+    "size": 460000,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "road",
+    "id": "asphalt_03",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_diff_1k.jpg",
+    "license": "CC0",
+    "file": "road_albedo.webp",
+    "source_md5": "1dba74b167b3d8460717776b22ca42c5",
+    "source_sha256": "95ad02e2631c41cf9fdd6a37596cf75adb4fb8a8b6880567cc78ed1c41dc5681",
+    "sha256": "e1433a4891e4ad376251eec5a2f765a45f53a0a3a6b7c4c578ebcc81adb50305",
+    "size": 187278,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "conversion": "1K RGB; WEBP lossless normal/ARM, quality84 albedo"
+  },
+  {
+    "asset": "road",
+    "id": "asphalt_03",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_03/asphalt_03_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "road_normal.webp",
+    "source_md5": "110dfef5e7c3a0b684e7385363e596c6",
+    "source_sha256": "202fe9cbd59582cf9d89b06fc0482cf57d1b51bf00ef165e9905faf3640907a2",
+    "sha256": "cf0bec5c97c70b3b7ddb1791c79493775649a970f329ef36cc2df86d0d176cc9",
+    "size": 322554,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "road",
+    "id": "asphalt_03",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_arm_1k.jpg",
+    "license": "CC0",
+    "file": "road_arm.webp",
+    "source_md5": "e77204c8d988d17553bd2d77b936541c",
+    "source_sha256": "36e898a43fd828e71f5bc08fa0f86dc2c7338194c87eb6a2b30d7216318b9f31",
+    "sha256": "a6526999804a6b9b6a9280566d0109d96c85525a720b3911c9ceb39525902506",
+    "size": 399778,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "pavers",
+    "id": "concrete_pavement_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_diff_1k.jpg",
+    "license": "CC0",
+    "file": "pavers_albedo.webp",
+    "source_md5": "bdee8d4deebb78609414453a5fb299e2",
+    "source_sha256": "e129ee6b59b6ed7f65b4c4c5ba9eb583d13d040ec26bef5d5d4e0080fe342e7a",
+    "sha256": "09226dd2f6a90c34f040702640f3a340ed0812779886af805ec6125426c6e340",
+    "size": 318426,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "conversion": "1K RGB; WEBP lossless normal/ARM, quality84 albedo"
+  },
+  {
+    "asset": "pavers",
+    "id": "concrete_pavement_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_pavement_02/concrete_pavement_02_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "pavers_normal.webp",
+    "source_md5": "28b05fe4f86a335c5fc84dfd49b5601c",
+    "source_sha256": "7105764f8150d34c65aece0b55e82286ded1e4b6019a012262fdd3539d4456c1",
+    "sha256": "7edabc7bf126d6e74e8e993c96fe28573e4e63dca9399c97a29aa3c6cc552287",
+    "size": 422500,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "pavers",
+    "id": "concrete_pavement_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_arm_1k.jpg",
+    "license": "CC0",
+    "file": "pavers_arm.webp",
+    "source_md5": "0aa6febd7b811c980d13374142f0030c",
+    "source_sha256": "544908f84d1ba795a5a7cc843dbf9b35a91d7e24e8c4127a41ae4bdebc06ca80",
+    "sha256": "ca9211c3c3cdea160feb1e4142a0a3737542da37d71879b0afc58b33b83aa180",
+    "size": 277582,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "wall",
+    "id": "beige_wall_002",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_002/beige_wall_002_diff_1k.jpg",
+    "license": "CC0",
+    "file": "wall_albedo.webp",
+    "source_md5": "67237dad18f795a43fb8a82d1b3aa227",
+    "source_sha256": "03d91dba9aa743c19effefa0d21ba76709d4a899662495dea84762fcf452e8b9",
+    "sha256": "104d783b4c8c4ecdff5343bc757ee0a74235db3be89ad3d9ca27b10fa3274fc5",
+    "size": 16452,
+    "dimensions": [
+      1024,
+      256
+    ],
+    "conversion": "1K RGB; WEBP lossless normal/ARM, quality84 albedo"
+  },
+  {
+    "asset": "wall",
+    "id": "beige_wall_002",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/beige_wall_002/beige_wall_002_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "wall_normal.webp",
+    "source_md5": "d4a3c2588b42271003200a4279909351",
+    "source_sha256": "35b1474a3a6ded1b3b480947d4f54effdb62b05a6eb89389a302f1e1bfe107e2",
+    "sha256": "22f4a7e780d2fcffb0f6efd418a58424eca53cf28c624625e8a9590b3260f6e4",
+    "size": 102270,
+    "dimensions": [
+      512,
+      128
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  },
+  {
+    "asset": "wall",
+    "id": "beige_wall_002",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_002/beige_wall_002_arm_1k.jpg",
+    "license": "CC0",
+    "file": "wall_arm.webp",
+    "source_md5": "bd2f6015b85864d8f6359ec6d26cbec5",
+    "source_sha256": "6594a533ba265805c6ad64088e77f86b2fd25dd28a3aa7fc46fd9ce4c31bdeff",
+    "sha256": "31546b3bb7bafa442dca179d50d65ba681acf1482dfb5f1187e4c5b4be1fbf29",
+    "size": 75764,
+    "dimensions": [
+      512,
+      128
+    ],
+    "conversion": "1K source reduced to 512 max RGB; WebP lossless; normal vectors renormalized"
+  }
+]
