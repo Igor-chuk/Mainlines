@@ -56,7 +56,9 @@ func build_mesh(style:int)->ArrayMesh:
 			bones.append_array(PackedInt32Array([j,0,0,0]));weights.append_array(PackedFloat32Array([1.,0.,0.,0.]))
 	var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
 	ar[Mesh.ARRAY_VERTEX]=b.vertices;ar[Mesh.ARRAY_NORMAL]=b.normals;ar[Mesh.ARRAY_COLOR]=b.colors;ar[Mesh.ARRAY_BONES]=bones;ar[Mesh.ARRAY_WEIGHTS]=weights
-	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Geom.material());return m
+	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Geom.material())
+	if OS.get_cmdline_user_args().has("--motion-review"):Geom.review_arrays[m.get_instance_id()]=ar
+	return m
 func joint(i:int,angle:float):sk.set_bone_pose_rotation(i,Quaternion(Vector3.RIGHT,angle))
 func set_pose(mode:String,phase:float,action:float=0.):
 	state=mode

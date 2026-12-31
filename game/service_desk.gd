@@ -226,6 +226,7 @@ func load_world()->bool:
 		if typeof(x) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(x)) or absf(float(x))>100000:return false
 	if (typeof(p.ticket[0])!=TYPE_INT or p.ticket[0]< -1 or p.ticket[0]>=Rail.q(234)) or (typeof(p.ticket[1])!=TYPE_INT or p.ticket[1]< -1 or p.ticket[1]>=Rail.q(234)) or typeof(p.ticket[2])!=TYPE_BOOL:return false
 	if not Rail.unpack_world(p.world):return false
+	app.crowd.clear_motion();app.player_motion=0.;app.gait=0.
 	if Rail.q(224)>=0:Rail.q(225,-1)
 	scenario=p.scenario;ticket_from=p.ticket[0];ticket_to=p.ticket[1];ticket_done=p.ticket[2];app.current=p.current;app.platform=p.platform;app.role=p.role
 	app.walk_s=p.pos[0];app.walk_l=p.pos[1];app.inside=p.pos[2];app.inside_l=p.pos[3];app.yaw_look=p.pos[4];app.pitch_look=p.pos[5];app.orbit=p.pos[6];app.zoom=p.pos[7];app.outside=p.outside

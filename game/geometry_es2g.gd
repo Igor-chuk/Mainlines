@@ -523,7 +523,7 @@ static func es2g_draw_screen(b:Builder,a:float,idx:int,x:float,w:float,hh:float)
 			var ang:float=PI*(1.17-1.34*j/32.)
 			es2g_screen_line(b,a,Vector2(cx+rr*cos(ang),cy+rr*sin(ang)),Vector2(cx+rr*1.10*cos(ang),cy+rr*1.10*sin(ang)),.0030 if j%4 else .005,light)
 			if j%8==0:es2g_ui_text(b,a,cx+rr*1.32*cos(ang),cy+rr*1.24*sin(ang)-.008,str(j*5),.0040,light)
-		es2g_ui_text(b,a,cx,cy-.005,"0",.0130,Color("#d0e7dc"))
+		saved["es_speed_anchor"]=[a,cx,cy,rr]
 		es2g_ui_text(b,a,cx,cy-.054,"км/ч",.0040,Color("#c1ccc4"))
 		for j in 3:
 			var h:float=Y+H*.50+j*.044

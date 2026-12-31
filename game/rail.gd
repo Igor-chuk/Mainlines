@@ -58,23 +58,23 @@ static var net_old:=PackedFloat64Array()
 static var net_new:=PackedFloat64Array()
 static var net_old_motion:Array=[]
 static var net_new_motion:Array=[]
-static func motion(i:int,alpha:float)->Vector2:
+static func motion(i:int,alpha:float)->PackedFloat64Array:
 	# Network uses the very same pair of samples as the chassis, including at a loop seam.
 	if net_active and net_old_motion.size()==3 and net_new_motion.size()==3:
 		var t:=clampf(float(Time.get_ticks_msec()-net_ms)/net_interval,0.,1.)
-		return (net_old_motion[i] as Vector2).lerp(net_new_motion[i],t)
+		return PackedFloat64Array([lerpf(net_old_motion[i][0],net_new_motion[i][0],t),lerpf(net_old_motion[i][1],net_new_motion[i][1],t)])
 	var loop:=q(14)*.001
 	var ds:=fposmod((q(100,i)-q(101,i))*.001,loop)
 	var moving:=q(159,i)>0
 	var fraction:=float(q(160,i))-(1.-alpha)*((1. if q(105,i) else -1.) if moving else 0.)
-	return Vector2(q(114,i)*.001-ds*(1.-alpha),clampf(fraction/54.,0.,1.))
+	return PackedFloat64Array([q(114,i)*.001-ds*(1.-alpha),clampf(fraction/54.,0.,1.)])
 static var net_ms:=0
 static var net_interval:=100.
 static func net_sample():
 	var t:=Time.get_ticks_msec();var sample:=PackedFloat64Array()
 	for i in 3:sample.append(q(100,i)*.001)
 	var movement:Array=[]
-	for i in 3:movement.append(Vector2(q(114,i)*.001,q(160,i)/54.))
+	for i in 3:movement.append(PackedFloat64Array([q(114,i)*.001,q(160,i)/54.]))
 	net_old_motion=net_new_motion.duplicate() if net_active else movement.duplicate()
 	net_new_motion=movement
 	net_old=net_new.duplicate() if net_active else sample.duplicate()

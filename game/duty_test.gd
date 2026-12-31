@@ -69,6 +69,13 @@ func dispatch(scene):
 		a.link.send_control(3,8)
 		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"receive moving guest + AI")
 		ck(a.link.received>=10 and Rail.net_active,"interpolated authoritative snapshots")
+		var guest_stock=a.fleet[1];var ai_stock=a.fleet[2]
+		guest_stock.update(1.);ai_stock.update(1.)
+		ck(guest_stock.last_motion>0. and ai_stock.last_motion>0. and guest_stock.last_motion<=Rail.q(114,1)*.001+.001,"guest and AI wheelsets on authoritative interpolated odometers")
+		var desk_ok:=false
+		for c in guest_stock.controls:
+			if c.key=="te_power":desk_ok=absf(c.node.quaternion.dot(Quaternion(Vector3.RIGHT,-.53)))>.99999
+		ck(desk_ok and guest_stock.last_speed==roundi(Rail.q(102,1)*.0036),"guest locomotive desk follows host notch and real speed")
 		if a.args.has("--room-live-conditions"):
 			ck(await check_until(func():return Rail.q(22)==2 and Rail.q(273)==3 and Rail.q(257)>10,6000),"client receives evolving authoritative snow, not a local toggle")
 		ck(not a.desk.save_world(),"client cannot overwrite host world")

@@ -558,9 +558,9 @@ static func te25_speed_unit(b:Builder):
 		te25_line(b,dial,Vector2(sin(a),cos(a))*.095,Vector2(sin(a),cos(a))*(.095-h),.00145,light,.004)
 	te25_roundtext(b,dial,.067,-2.36,2.36,["0","20","40","60","80","100","120"],.010,.005,light)
 	te25_rect(b,dial,0,-.013,.061,.041,.002,Color("#43575a"))
-	te25_label_center(b,dial,"0",0,-.022,.031,Color("#d7e7d4"),.005)
+	saved["te_speed_anchor"]=dial
 	te25_rect(b,dial,0,-.049,.059,.014,.002,Color("#354b50"));te25_label_center(b,dial,"КМ/Ч",0,-.054,.008,light,.004)
-	te25_line(b,dial,Vector2(-.017,.009),Vector2(-.066,-.055),.0025,Color("#cbd8d4"),.004)
+
 	te25_label_center(b,bd,"БЛОК ИНДИКАЦИИ",-.016,.129,.012,light,.009)
 	te25_type(b,bd,"СЕКЦИЯ 1",-.206,.153,.008,Color("#b9c9c6"),.009)
 	te25_type(b,bd,"12:00",.148,.137,.011,light,.009)

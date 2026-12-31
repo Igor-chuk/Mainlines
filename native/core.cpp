@@ -294,6 +294,8 @@ int64_t q(int64_t op,int64_t a){
  if(op==216)return sim.start_minute;
  if(op==217)return sim.stops;
  if(op==218)return (a>=0&&a<N)?std::accumulate(sim.riders[a],sim.riders[a]+active_stops,0):-1;
+ // Read-only, already-serialized authoritative passengers for presentation.
+ if(op==274){auto id=a>>8, dst=a&255;return id>=0&&id<N&&dst<active_stops?sim.riders[id][dst]:-1;}
  if(op==219)return (a>=0&&a<active_stops)?std::accumulate(sim.queued[a],sim.queued[a]+active_stops,0):-1;
  if(op==220)return sim.finished;
  if(op==221)return sim.generated;

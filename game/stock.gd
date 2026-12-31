@@ -7,6 +7,12 @@ var controls:Array[Dictionary]=[]
 var drawbars:Array[MeshInstance3D]=[]
 var seats:Array[Node3D]=[]
 var driver:Node3D
+var readouts:Array[MeshInstance3D]=[]
+var last_speed:=-1
+var last_motion:=-2.
+var pitch:=0.
+var previous_pitch:=0.
+var pitch_tick:=-1
 var last_posture:=-100
 var last_riders:=-1
 var cars:Array[Node3D]=[]
@@ -48,6 +54,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
 		if (kind==0 and (j==0 or j==n-1)) or (kind==1 and j<2):
+			var readout:=node_mesh(shell,Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
 			var keys:Array=["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
 			for key in keys:
 				var entry:Dictionary=Geo.saved[key]
@@ -99,7 +106,9 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				for dir in [-1.,1.]:
 					var door:=Node3D.new();door.scale.x=lr;door.position=Vector3(lr*1.666,2.81,float(zz)+dir*.369);shell.add_child(door)
 					node_mesh(door,leaf.mesh);node_mesh(door,leaf.glass)
-					doors.append({"obj":door,"base":door.position.z,"dir":dir,"local_lr":lr,"lr":-lr if reversed else lr,"index":index,"travel":0.})
+					var block:=AnimatableBody3D.new();block.sync_to_physics=false;block.collision_layer=512;block.collision_mask=0;shell.add_child(block)
+					var solid:=CollisionShape3D.new();var extent:=BoxShape3D.new();extent.size=Vector3(.138,2.07,.72);solid.shape=extent;block.add_child(solid);block.position=door.position
+					doors.append({"collider":block,"obj":door,"base":door.position.z,"dir":dir,"local_lr":lr,"lr":-lr if reversed else lr,"index":index,"travel":0.})
 		audits.append({"mesh":design.mesh,"glass":design.glass,"kind":kind,"j":j,"reversed":reversed,"len":len,"back":back})
 		if j>0:
 			var bar:=CylinderMesh.new();bar.top_radius=.085;bar.bottom_radius=.085;bar.radial_segments=10;bar.rings=0;bar.height=1.
@@ -110,13 +119,21 @@ func update(alpha:float):
 	if not Rail.q(241,train_id):return
 	var head:=Rail.lead_s(train_id,alpha)
 	var side:=bool(Rail.q(110,train_id))
+	var tick:=Rail.q(20)
+	if tick!=pitch_tick:
+		var desired:=clampf(Rail.q(129,train_id)*.000001*.006,-.012,.009)
+		var frames:=tick-pitch_tick
+		previous_pitch=pitch
+		pitch=desired if frames>90 or frames<0 or pitch_tick<0 else lerpf(pitch,desired,1.-exp(-frames/16.))
+		if frames>90 or frames<0:previous_pitch=pitch
+		pitch_tick=tick
 	for j in cars.size():
 		var s:float=head-backs[j]
 		var first:Vector3=Rail.point(s-bogie_centers[j]+spans[j],side)
 		var last:Vector3=Rail.point(s-bogie_centers[j]-spans[j],side)
 		var chord:Basis=Basis.looking_at((first-last).normalized(),Vector3.UP)
 		cars[j].transform=Transform3D(chord*Basis(Vector3.BACK,-Rail.cant(s,side)),(first+last)*.5+chord*Vector3(0,0,-bogie_centers[j]))
-		var roll:=Basis(Vector3.BACK,-Rail.body_tilt(train_id,j,alpha))
+		var roll:=Basis(Vector3.BACK,-Rail.body_tilt(train_id,j,alpha))*Basis(Vector3.RIGHT,lerpf(previous_pitch,pitch,alpha))
 		var pivot:=Vector3(0,1.1,0)
 		body_frames[j].transform=Transform3D(roll,pivot-roll*pivot)
 	for b in bogies:
@@ -124,7 +141,9 @@ func update(alpha:float):
 		b.frame.transform=Transform3D(Rail.rail_basis(s,side).scaled_local(Vector3(float(Rail.q(237))/1520.0,1.,1.)),Rail.point(s,side))
 	var move:=Rail.motion(train_id,alpha)
 	# -Z is forward: top of a rolling wheel must move forward too.
-	for w in wheels:w.node.rotation.x=-fposmod(move.x/float(w.r),TAU)
+	if move[0]!=last_motion:
+		for w in wheels:w.node.rotation.x=-fposmod(move[0]/float(w.r),TAU)
+		last_motion=move[0]
 	for j in drawbars.size():
 		var a:Vector3=body_frames[j].global_transform*Vector3(0,1.405,lengths[j]*.5-.40)
 		var b:Vector3=body_frames[j+1].global_transform*Vector3(0,1.405,-lengths[j+1]*.5+.40)
@@ -141,6 +160,10 @@ func update(alpha:float):
 			"te_brake":ang=1.02*brake
 			"te_needle2":ang=-lerpf(-2.36,1.42,applied)-.49
 		c.node.quaternion=Quaternion(c.axis,ang)
+	var speed:=roundi(Rail.q(102,train_id)*.0036)
+	if speed!=last_speed:
+		for m in readouts:m.mesh=Geo.speed_face(kind==0,speed)
+		last_speed=speed
 	var n:=Rail.q(103,train_id)
 	if driver and n!=last_posture:
 		driver.set_pose("drive",0.,notch);last_posture=n
@@ -152,18 +175,27 @@ func update(alpha:float):
 		for j in seats.size():seats[j].visible=j<riders
 		last_riders=riders
 	var mask:=Rail.q(156,train_id)
-	if mask==0 and Rail.q(159,train_id)>0:mask=Rail.q(158,train_id)
+	if mask==0 and (Rail.q(159,train_id)>0 or (Rail.net_active and move[1]>0.)):mask=Rail.q(158,train_id)
 	var platform:=Rail.q(155,train_id)
 	for d in doors:
 		var enabled:bool=bool(mask&(1<<int(d.index))) and d.lr==(1. if side and platform==Rail.q(243) else -1.)
-		var t:float=move.y if enabled else 0.
+		var t:float=move[1] if enabled else 0.
 		d.travel=t
 		# Plug then slide, inverse on closure; partial reversals preserve the path.
 		var plug:=smoothstep(0.,.20,t);var slide:=smoothstep(.10,1.,t)
 		d.obj.position.x=float(d.local_lr)*(1.666+.119*plug)
 		d.obj.position.z=d.base+d.dir*.73*slide
+		if d.collider.position!=d.obj.position:d.collider.position=d.obj.position
 func door_is_open(index:int)->bool:
+	if index<0 or index>=10:return false
 	return Rail.q(102,train_id)<=80 and Rail.q(160,train_id)==54 and Rail.q(159,train_id)==0 and bool(Rail.q(156,train_id)&(1<<index))
+func passage(index:int,along:float)->bool:
+	# Player shoulder radius .19 m; clearance is the opening between inner edges.
+	if not door_is_open(index):return false
+	var reach:=0.
+	for d in doors:
+		if int(d.index)==index:reach=maxf(reach,absf(float(d.obj.position.z)-float(d.base)))
+	return absf(along-Rail.q(33,index)*.001)<=maxf(0.,reach+.009-.19)
 func door_world(index:int,side:float)->Vector3:
 	var pos:=Vector3.ZERO;var n:=0
 	for d in doors:

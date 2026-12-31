@@ -16,6 +16,9 @@ var atlas=preload("res://atlas_desk.gd").new()
 var route_map=preload("res://route_map.gd").new()
 var crowd=preload("res://platform_crowd.gd").new()
 var link=preload("res://room.gd").new()
+var avatar=preload("res://human_motion.gd").new()
+var gait:=0.
+var player_motion:=0.
 var cam:Camera3D
 var env:Environment
 var sun:DirectionalLight3D
@@ -110,6 +113,7 @@ func _ready():
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
 	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);atlas.setup(self);workshop.setup(self);route_map.setup(self)
 	add_child(crowd);crowd.setup()
+	add_child(avatar);avatar.setup(3);avatar.name="LocalAvatar";avatar.hide()
 	yard.center(Rail.q(100,0)*.001)
 	_set_weather(0)
 	_menu_view()
@@ -118,6 +122,10 @@ func _ready():
 		var transfer:Dictionary=get_tree().get_meta("rail_transfer");get_tree().remove_meta("rail_transfer")
 		call_deferred("_arrive_transfer",transfer)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--motion-review") or args.has("--motion-frames"):
+		var module=preload("res://motion_review.gd");module.run.call_deferred(self,args.has("--motion-frames"));return
+	if args.has("--motion-test"):
+		var module=preload("res://motion_test.gd");module.run.call_deferred(self);return
 	if args.has("--live-test"):
 		var module=preload("res://live_test.gd");module.run.call_deferred(self);return
 	if args.has("--workshop-test") or args.has("--workshop-reopen"):
@@ -257,6 +265,7 @@ func sync_consist():
 		var old=fleet[i]
 		for c in old.cars:c.queue_free()
 		for b in old.bogies:b.frame.queue_free()
+		for c in old.drawbars:c.queue_free()
 		var t=Stock.new();t.build(self,i,yard.voxel);fleet[i]=t;t.update(1.)
 func start_role(mode:String,plan:Dictionary={}):
 	if link.mode!="solo":panel.notice("Заверши сетевую комнату перед сменой сценария");return
@@ -268,6 +277,7 @@ func start_role(mode:String,plan:Dictionary={}):
 		use_plan.conditions=3
 	if not desk.check(use_plan):panel.notice("Неверное расписание. Текущий рейс сохранён.");return
 	if recording:finish_record()
+	crowd.clear_motion();avatar.hide();player_motion=0.;gait=0.
 	automated_time=0.;elapsed_us=0;last_us=0
 	Rail.q(0)
 	if not desk.apply(use_plan):return
@@ -338,7 +348,7 @@ func _key(k:int):
 	if k==KEY_F4 and link.mode!="client":_set_weather((Rail.q(22)+1)%3);panel.notice(WEATHER[Rail.q(22)])
 	if k==KEY_F8:toggle_record()
 	if k==KEY_F12:capture_frame()
-	if k==KEY_V and role!="platform":
+	if k==KEY_V:
 		outside=not outside;yaw_look=0.;pitch_look=0.
 	if k==KEY_E:_access()
 	if k==KEY_F and link.mode!="client":_seat()
@@ -403,7 +413,7 @@ func _access():
 			if along>Rail.q(122,i)*.001:continue
 			for idx in 10:
 				var door:=float(Rail.q(33,idx))*.001
-				if fleet[i].door_is_open(idx) and absf(along-door)<2.3:
+				if fleet[i].passage(idx,along):
 					current=i;role="passenger";desk.begin_ticket(platform);inside=door;inside_l=side*.45;outside=false;yaw_look=0.;panel.notice("Ты в салоне");return
 		panel.notice("Подойди к открытой двери стоящей электрички")
 	elif role=="passenger":
@@ -413,7 +423,7 @@ func _access():
 		var ok:bool=Rail.q(107,current)==1 and inside<=8.
 		if Rail.q(107,current)==0:
 			for idx in 10:
-				if fleet[current].door_is_open(idx) and absf(inside-float(Rail.q(33,idx))*.001)<2.3:ok=true
+				if fleet[current].passage(idx,inside):ok=true
 		if not ok:panel.notice("Подойди к двери вагона");return
 		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
 		role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
@@ -424,6 +434,7 @@ func _physics_process(dt):
 		return
 	if link.mode!="client":Rail.q(1,1)
 	if role=="platform" or role=="passenger":
+		var was:=Vector2(walk_s,walk_l) if role=="platform" else Vector2(inside,inside_l)
 		var f:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
 		var r:=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 		var speed_m:float=3.1 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.8
@@ -442,6 +453,8 @@ func _physics_process(dt):
 			if Rail.q(107,current)==1:inside=clampf(inside-fw,1.7,3.5)
 			else:inside=clampf(inside-fw,2.5,Rail.q(122,current)*.001-3.0)
 			inside_l=clampf(inside_l+lat,-.34,.08)
+		var reached:=Vector2(walk_s,walk_l) if role=="platform" else Vector2(inside,inside_l)
+		player_motion=reached.distance_to(was);gait+=player_motion*TAU/1.26*(-1. if f<0. else 1.)
 # Collision bounds for the original blocking platform, doorway and waiting hall in track space.
 func _walkable(s:float,x:float,mark:float,mid:float)->bool:
 	var longitudinal:=s-mark
@@ -472,6 +485,19 @@ func _update_cam(alpha:float):
 	var y:=2.99
 	var lateral:=.41
 	var b:=Rail.basis_at(s,side)
+	avatar.visible=outside and role in ["passenger","platform"]
+	if avatar.visible:
+		var orient:=Basis(Vector3.UP,yaw_look)
+		if role=="platform":avatar.global_transform=Transform3D(Rail.basis_at(walk_s)*orient,Rail.pos(walk_s,walk_l,1.47))
+		else:
+			var t=fleet[current];var j:int=t.car_at(inside)
+			avatar.global_transform=t.body_frames[j].global_transform*Transform3D(orient,Vector3(inside_l,1.762,inside-t.backs[j]))
+		avatar.set_pose("walk" if player_motion>.001 else "idle",gait)
+	if role=="platform" and outside:
+		var target:Vector3=avatar.global_position+Vector3.UP*1.04
+		var ang:=Rail.yaw(walk_s)+orbit;var d:=clampf(zoom*.25,1.6,4.8)
+		cam.global_position=target+Vector3(cos(ang)*d,d*(.32+pitch_look*.35)+.6,sin(ang)*d)
+		cam.look_at(target,Vector3.UP);return
 	if role=="platform":
 		s=walk_s;side=false;lateral=walk_l;y=3.08;b=Rail.basis_at(s)
 	elif outside:
@@ -642,6 +668,8 @@ func _dump_geometry():
 	var folder:=ProjectSettings.globalize_path("user://geometry-audit")
 	DirAccess.make_dir_recursive_absolute(folder)
 	var stats:Dictionary={}
+	# Legacy orthographic tools still expect the unsplit rest truck.
+	Geom.bogie(true);Geom.bogie(false);Geom.bogie(false,true)
 	for key in Geom.raw:
 		var data:PackedFloat32Array=Geom.raw[key]
 		var out:=FileAccess.open(folder+"/"+key+".raw",FileAccess.WRITE)
@@ -671,6 +699,6 @@ func _dump_geometry():
 		var data:PackedFloat32Array=yard.audit_buffers[id]
 		var out:=FileAccess.open(folder+"/sector_"+str(id)+".raw",FileAccess.WRITE)
 		out.store_buffer(data.to_byte_array());out.close();station.append({"id":id,"instances":data.size()/16})
-	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","geometry_version":"0.2.4","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"indexed":Geom.indexed_metrics,"door_outboard_x":true,"trains":trains,"station":station},"\t"));f.close()
+	var f:=FileAccess.open(folder+"/manifest.json",FileAccess.WRITE);f.store_string(JSON.stringify({"format":"float32 xyzrgba triples","geometry_version":"0.4.0","notes":"exact mesh constructor arrays, NOT framebuffer","models":stats,"indexed":Geom.indexed_metrics,"door_outboard_x":true,"trains":trains,"station":station},"\t"));f.close()
 	print("GEOMETRY_AUDIT ",folder," ",JSON.stringify(stats))
 	get_tree().quit()
