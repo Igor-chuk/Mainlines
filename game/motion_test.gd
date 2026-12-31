@@ -12,10 +12,21 @@ func ok(v:bool,n:String):
 func pump(frames:int):
 	for _j in frames:await a.get_tree().physics_frame
 func settle():
-	for _j in 2500:
-		if not a.loading_start:return
+	# Headless --fixed-fps can run thousands of process frames before
+	# the independent real-time terrain worker finishes one cell.
+	# Bound the real wall wait, retain the original frame diagnostic,
+	# and require the actual three committed centre cells before play.
+	var start:=Time.get_ticks_msec()
+	var frames:=0
+	while a.loading_start and Time.get_ticks_msec()-start<12000:
 		await a.get_tree().process_frame
-	ok(false,"streaming centre")
+		frames+=1
+	var f:int=a.yard.focus
+	var cells_ready:bool=a.yard.cells.has(f) and a.yard.cells.has(posmod(f-1,Rail.q(17))) and a.yard.cells.has(posmod(f+1,Rail.q(17)))
+	var wait_log: Array=receipt.get("streaming_settle",[])
+	wait_log.append({"role":a.role,"wall_ms":Time.get_ticks_msec()-start,"process_frames":frames,"above_old_2500_frame_budget":frames>=2500,"actual_three_cells_ready":cells_ready,"loading_start":a.loading_start})
+	receipt.streaming_settle=wait_log
+	if a.loading_start or not cells_ready:ok(false,"streaming centre (three actual committed cells, bounded 12s wall wait)")
 func key(k:int):a._key(k)
 func step(n:int=1):
 	Rail.q(1,n)
