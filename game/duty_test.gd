@@ -41,9 +41,15 @@ func dispatch(scene):
 			ck(Rail.q(231)==0 and a.desk.load_world() and a.role=="passenger","return to original saved training trip")
 			end("SWITCH",{})
 	elif a.args.has("--room-host-test"):
-		a.start_role("electric" if not Rail.q(107,0) else "freight")
+		var mode:String="electric" if not Rail.q(107,0) else "freight"
+		var live:bool=a.args.has("--room-live-conditions")
+		if live:
+			var p:Dictionary=a.desk.default_plan();p.train=mode;p.conditions=3;p.weather=1;a.start_role(mode,p)
+		else:a.start_role(mode)
 		ck(a.link.host_game(port,true,PIN)==PIN,"private ENet listener");print("ROOM_READY");var ok:=await check_until(func():return a.link.accepted_commands>2,35000)
-		ck(ok,"host accepts independent guest input");ck(Rail.q(21)==0 and Rail.q(224)==1 and Rail.q(106,2)==1,"host / guest / third AI distinct")
+		ck(ok,"host accepts independent guest input")
+		if live:a._set_weather(2);ck(Rail.q(22)==2 and Rail.q(273)==3,"host changes weather without clearing live surface")
+		ck(Rail.q(21)==0 and Rail.q(224)==1 and Rail.q(106,2)==1,"host / guest / third AI distinct")
 		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"guest and AI moved in host world")
 		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2)
 		ck(await check_until(func():return a.link.trusted==0,25000),"guest left")
@@ -63,6 +69,8 @@ func dispatch(scene):
 		a.link.send_control(3,8)
 		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"receive moving guest + AI")
 		ck(a.link.received>=10 and Rail.net_active,"interpolated authoritative snapshots")
+		if a.args.has("--room-live-conditions"):
+			ck(await check_until(func():return Rail.q(22)==2 and Rail.q(273)==3 and Rail.q(257)>10,6000),"client receives evolving authoritative snow, not a local toggle")
 		ck(not a.desk.save_world(),"client cannot overwrite host world")
 		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2);var n:int=a.link.received
 		a.link.leave(false);end("ROOM_CLIENT",{"guest_mm":dist,"ai_mm":ai,"snapshots":n})

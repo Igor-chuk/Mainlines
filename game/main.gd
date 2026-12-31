@@ -7,7 +7,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.3.2-route-workshop"
+const BLOCK="0.3.3-live-service"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -59,6 +59,12 @@ var frame_counter:=0
 var report_saved:=""
 var ui_from:=""
 var weather_index:=-1
+var last_incident_count:=0
+var last_cargo_phase:=0
+var weather_blend:=0.
+var blended_cloud:=0.
+var blend_initialized:=false
+var prior_sky_code:=-1
 var loading_start:=false
 var center_miss:=0
 var screenshot_busy:=false
@@ -112,6 +118,8 @@ func _ready():
 		var transfer:Dictionary=get_tree().get_meta("rail_transfer");get_tree().remove_meta("rail_transfer")
 		call_deferred("_arrive_transfer",transfer)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--live-test"):
+		var module=preload("res://live_test.gd");module.run.call_deferred(self);return
 	if args.has("--workshop-test") or args.has("--workshop-reopen"):
 		var module=preload("res://workshop_test.gd");module.run.call_deferred(self);return
 	if args.has("--atlas-test") or args.has("--transfer-test"):
@@ -190,12 +198,30 @@ func _refresh_lights():
 		var c:=0 if Rail.q(28,base)>=0 else 1 if Rail.q(28,next)>=0 else 2
 		if sig.last!=c:sig.lamp.material_override=sign_mats[c];sig.last=c
 func _set_weather(n:int):
-	Rail.q(6,n)
-	var fog:float=[.00044,.00185,.0028][n]
-	env.fog_density=fog
-	env.fog_light_color=[Color("#b7c7c4"),Color("#849398"),Color("#d1d9d8")][n]
-	sun.light_energy=[1.27,.64,.82][n]
-	sun.light_color=[Color("#ffe6b7"),Color("#c9d6db"),Color("#eef4fa")][n]
+	Rail.q(6,n);_refresh_weather(false)
+func _refresh_weather(smooth:bool=true):
+	var n:int=Rail.q(22);var target_cloud:float=[0.,.85,1.][n]
+	var target_fog:float=[.00044,.00185,.0028][n]
+	var w:float=.15 if smooth and blend_initialized else 1.
+	weather_blend=lerpf(weather_blend,target_fog,w);blended_cloud=lerpf(blended_cloud,target_cloud,w);blend_initialized=true
+	var live:=bool(Rail.q(273)&1);var minute:float=fmod(float(Rail.q(216))+float(Rail.q(20))/3600.,1440.)
+	var day:=clampf(sin((minute-360.)/720.*PI)*3.2,.045,1.) if live else 1.
+	var dusk:=Color("#213044").lerp(Color("#b7c7c4"),day)
+	env.fog_density=weather_blend
+	env.fog_light_color=dusk.lerp(Color("#849398"),blended_cloud*.43*day)
+	env.ambient_light_energy=lerpf(.18,.82,day)
+	sun.light_energy=lerpf(1.27,.64,blended_cloud)*day
+	sun.light_color=Color("#ffe6b7").lerp(Color("#d4dfe8"),blended_cloud)
+	var elev:float=roundf(maxf(5.,sin((minute-360.)/720.*PI)*46.)*2.)*.5
+	var az:float=roundf(-45.+minute*.13)
+	sun.rotation_degrees=Vector3(-elev,az,0.) if live else Vector3(-39,-28,0)
+	# Sky radiance maps must not be dirtied at the UI tick rate.
+	var qday:=roundi(day*16.);var qcloud:=roundi(blended_cloud*6.);var sky_code:=qday*16+qcloud
+	if sky_code!=prior_sky_code:
+		prior_sky_code=sky_code
+		var sky:=env.sky.sky_material as ProceduralSkyMaterial
+		sky.sky_top_color=Color("#152335").lerp(Color("#567b96").lerp(Color("#8c9ca2"),qcloud/6.*.75),qday/16.)
+		sky.sky_horizon_color=Color("#28354a").lerp(Color("#d2ceba"),qday/16.)
 	weather_index=n
 func _menu_view():
 	var s:float=Rail.q(100,current)*.001
@@ -238,11 +264,16 @@ func start_role(mode:String,plan:Dictionary={}):
 		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
 	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
 	use_plan.train=mode
+	if plan.is_empty() and not test_mode and not simtest and not bench_mode and not args.has("--stage3-test") and not args.has("--atlas-test") and not args.has("--transfer-test") and not args.has("--switch-test") and not args.has("--room-host-test") and not args.has("--vehicle-frames") and not args.has("--vehicle-poses"):
+		use_plan.conditions=3
 	if not desk.check(use_plan):panel.notice("Неверное расписание. Текущий рейс сохранён.");return
 	if recording:finish_record()
 	automated_time=0.;elapsed_us=0;last_us=0
 	Rail.q(0)
 	if not desk.apply(use_plan):return
+	last_incident_count=0;last_cargo_phase=0
+	if mode=="freight" and bool(use_plan.get("cargo_job",false)):
+		Rail.q(260,(1 if Rail.q(107,0)==0 else 0)|((int(use_plan.get("destination",-1))+1)<<8))
 	sync_consist()
 	_set_weather(Rail.q(22))
 	current=1 if mode=="freight" and Rail.q(107,0)==0 else 0
@@ -301,6 +332,9 @@ func _key(k:int):
 		else:pause_game()
 		return
 	if paused_local:return
+	if k==KEY_H and role=="driver":
+		if link.mode=="client":panel.notice("Грузовую работу запускает хозяин своего состава");return
+		panel.notice("Грузовые работы начаты" if Rail.q(262,current) else "Нужно остановиться у указанного пункта или выбрать грузовую работу в F2");return
 	if k==KEY_F4 and link.mode!="client":_set_weather((Rail.q(22)+1)%3);panel.notice(WEATHER[Rail.q(22)])
 	if k==KEY_F8:toggle_record()
 	if k==KEY_F12:capture_frame()
@@ -482,6 +516,14 @@ func _process(delta):
 		loading_start=false;panel.loading.hide();last_us=0
 	if started and not loading_start and not paused_local and not yard.cells.has(yard.focus):center_miss+=1
 	if now>=next_hud:
+		_refresh_weather()
+		if Rail.q(270)!=last_incident_count:
+			last_incident_count=Rail.q(270)
+			if Rail.q(258):panel.notice("Диспетчер: состав %d · %s"%[Rail.q(259)+1,"временное снижение тяги" if Rail.q(258)==1 else "дополнительная стоянка"])
+		if Rail.q(263)!=last_cargo_phase:
+			last_cargo_phase=Rail.q(263)
+			if last_cargo_phase==2:panel.notice("Погрузка завершена. Доставь груз.")
+			if last_cargo_phase==3:panel.notice("Груз доставлен и разгружен.")
 		_refresh_lights()
 		_ui(0.10)
 		next_hud=now+100000
@@ -515,9 +557,18 @@ func _ui(dt):
 		text=["","Автоматическое торможение; тяга отключена","Y подтвердить после полной остановки","D установить тормоз до 5/7","A полностью отпустить ручку тормоза","Тяга вернётся только после освобождения пути","Столкновение: новый рейс через Esc"][safety]
 	if role=="passenger" and desk.ticket_to>=0:
 		text+="\nБилет: "+NAMES[desk.ticket_from]+" → "+NAMES[desk.ticket_to]+(" · пройден" if desk.ticket_done else "")
+	if Rail.q(258) and Rail.q(259)==current and role=="driver":
+		line+="  •  "+("Снижение тяги" if Rail.q(258)==1 else "Диспетчерская задержка")
 	if role!="menu":line+=" · "+("ждут %d"%Rail.q(219,platform) if role=="platform" else "в салоне %d"%Rail.q(218,current) if Rail.q(107,current)==0 else "масса %.0f т"%(Rail.q(154,current)*.001))
+	if Rail.q(263) and Rail.q(261)==current and role=="driver":
+		var job:int=Rail.q(263);var cargo:String="Погрузить здесь [H]" if job==1 else ("Доставить: "+NAMES[Rail.q(265)]+" [H по прибытии]") if job==2 else "Доставка выполнена"
+		if Rail.q(266):cargo="Обработка груза %d%%  ·  состав стоит"%int(Rail.q(267)/10)
+		text+="\n"+cargo
+	if not bool(desk.scenario.get("hints",true)) and safety==0 and not Rail.q(157,current):
+		if Rail.q(261)!=current or not Rail.q(263):text=""
+		else:text=text.get_slice("\n",text.get_slice_count("\n")-1)
 	var secs:=int(Rail.q(20)/60)+Rail.q(216)*60
-	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)],"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"Нет допуска" if not Rail.q(241,current) else "2ТЭ25КМ" if Rail.q(107,current) else "ЭС2Г","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
+	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)]+(" · сцепление %d%%"%int(Rail.q(255)/10) if Rail.q(273)&1 else ""),"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"Нет допуска" if not Rail.q(241,current) else "2ТЭ25КМ" if Rail.q(107,current) else "ЭС2Г","aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
 func toggle_record():
 	if recording:finish_record();return
 	if profile_thread.is_started():panel.notice("Завершается предыдущая запись");return

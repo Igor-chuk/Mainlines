@@ -75,7 +75,14 @@ struct Train{double s=0,prev=0,v=0,prev_v=0,mass=0,len=0,acc=0,pressure=0,odo=0;
 struct Sim{std::array<Train,N> tr{};int64_t tick=0;int driver=-1,weather=0,route=0,refused=0,emergency=0,conflicts=0;int owner[2*MAX_BLOCKS]{};int collisions=0;
  int stops=7,dwell_seconds=5,start_minute=462,demand=1,freight_load=100,freight_wagons=5,guest=-1;
  int queued[MAX_ST][MAX_ST]{},riders[N][MAX_ST]{},finished=0,generated=0,boarded=0;
- uint32_t seed=417;};
+ uint32_t seed=417;
+ bool live_weather=false,events=false,hold_used=false,handling=false;
+ uint32_t world_random=417;
+ double wet=0.,snow=0.;
+ int weather_changes=0,event_count=0,incident=0,incident_train=-1;
+ int64_t weather_next=0,event_next=0,incident_until=0;
+ int job_train=-1,job_phase=0,job_origin=-1,job_dest=-1,job_elapsed=0,job_duration=0,job_transfers=0;
+ };
 Sim sim;
 int wagons(){return sim.freight_wagons;}
 double consist_mass(int n,int load){return 288000.+n*(8400.+566.*load);}
@@ -164,7 +171,8 @@ void reset(){sim=Sim{};sim.stops=(1<<active_stops)-1;seed_demand();for(int i=0;i
 
 bool stopped(const Train&t){return t.v<.08;}
 bool switch_available(){for(auto&t:sim.tr){double d=gap(t.s,SPLIT);if(d<90)return false;double aft=gap(SPLIT,t.s);if(aft<t.len+6)return false;}return true;}
-double adhesive(){return sim.weather==2?.59:sim.weather==1?.76:1.;}
+#include "living_world.h"
+double adhesive(){return surface_adhesion();}
 void contacts(){
  // Swept longitudinal coupler contact using old and proposed positions. At impact,
  // a perfectly inelastic game contact conserves momentum; both trains brake.
@@ -189,24 +197,24 @@ void contacts(){
  }
 }
 void step(){
- sim.tick++;occupy();
+ sim.tick++;live_tick();occupy();
  for(int i=0;i<N;i++){
  auto&t=sim.tr[i];if(!enabled_train(i))continue;if(t.door_motion>0){t.door_motion--;t.door_position+=t.doors?1:-1;}t.prev=t.s;t.prev_v=t.v;double old=t.s, dst=gap(t.s,stations[t.target]);double red=red_distance(i);
- if(t.atstop){if(t.dwell>0)t.dwell--;if(t.ai&&t.dwell==0){close_doors(t);t.atstop=false;}else if(t.dwell==0&&!t.doors&&t.traction>0){t.atstop=false;}}
+ if(t.atstop&&!transfer_active(i)){if(t.dwell>0)t.dwell--;if(t.ai&&t.dwell==0){close_doors(t);t.atstop=false;}else if(t.dwell==0&&!t.doors&&t.traction>0){t.atstop=false;}}
  if(t.safety!=NORMAL||t.manual_emergency)t.traction=0;
  if(t.ai&&t.safety==NORMAL&&!t.manual_emergency){
  double stop=std::min(t.scheduled?dst:INF,red-2.);
  double bnom=(t.kind?.24:.42)*adhesive();
  // Feedforward braking plus bounded velocity error; asymptotic low-speed approach.
  double desired=std::min(limit(t)*.87,std::min(std::sqrt(std::max(0.,2*bnom*(stop-.42))),std::max(0.,(stop-.4)*.52)));
- if(t.atstop||t.doors||t.door_motion>0)desired=0.;
+ if(t.atstop||t.doors||t.door_motion>0||transfer_active(i))desired=0.;
  if(desired<.16){t.brake=6;t.traction=0;}
  else if(t.v>desired-.05){t.traction=0;
  double feed=(desired<limit(t)*.87-.05)?bnom:0;
  t.brake=int(clamp(std::round(7.*(feed+.85*(t.v-desired))/((t.kind?.76:1.08)*adhesive())),0,7));}
  else{t.brake=0;double resistance=davis_acc(t.kind,t.v)+curve_acc(train_curvature(t))+9.81*train_grade(t);
  double requested=t.mass*std::max(0.,resistance+(desired-t.v)*.62);
- int notch=1;while(notch<8 && rated_force(t.kind,notch,t.v)<requested)++notch;
+ int notch=1;while(notch<8 && rated_force(t.kind,notch,t.v)*incident_force(i)<requested)++notch;
  t.traction=notch;}
  }
  bool permitted=t.safety==WAIT_CLEAR&&!current_has_other(i)&&red_distance(i)>4.&&clearance(i)>40.;
@@ -216,9 +224,9 @@ void step(){
  double p=emergency?1.:(permitted?0.:t.brake/7.);
  double tau=p>t.pressure?(emergency?(t.kind?.55:.23):(t.kind?1.9:.48)):(t.kind?2.4:.73);
  t.pressure+=(p-t.pressure)*(1-std::exp(-H/tau));
- const double requested=(t.doors||t.door_motion>0||t.atstop||t.brake>0||t.safety!=NORMAL||t.manual_emergency)?0.:rated_force(t.kind,t.traction,t.v);
+ const double requested=(t.doors||t.door_motion>0||t.atstop||t.brake>0||t.safety!=NORMAL||t.manual_emergency||transfer_active(i))?0.:rated_force(t.kind,t.traction,t.v)*incident_force(i);
  t.motor+=(requested-t.motor)*(1-std::exp(-H/(requested<t.motor?.25:(t.kind?1.25:.43))));
- if(t.doors||t.door_motion>0||t.safety!=NORMAL||t.manual_emergency)t.motor=0.;
+ if(t.doors||t.door_motion>0||t.safety!=NORMAL||t.manual_emergency||transfer_active(i))t.motor=0.;
  double design_mass=t.kind?613000.:260200.;
  // A partial load compensation preserves the mass dependence of braking force.
  // Nominal decel is bounded by the game wheel/rail adhesion law in every weather state.
@@ -228,7 +236,7 @@ void step(){
  t.acc=(t.motor-brk-drag)/t.mass;
  if(t.v<.01&&t.motor<100&&t.brake>0)t.acc=std::min(0.,t.acc);
  double v=std::max(0.,t.v+t.acc*H);
- if((t.doors||t.door_motion>0||t.atstop)&&stopped(t))v=0;double ds=(v+t.v)*.5*H;
+ if((t.doors||t.door_motion>0||t.atstop||transfer_active(i))&&stopped(t))v=0;double ds=(v+t.v)*.5*H;
  // A missed red is a game event, then brakes build normally. No velocity/position snap.
  if(t.safety==NORMAL&&red<INF&&ds>red&&t.v>.08){
    t.safety=TRIPPED;t.trip_odo=t.odo+red;t.trip_speed=t.v;t.traction=0;t.brake=0;t.motor=0;sim.emergency++;
@@ -243,7 +251,7 @@ void step(){
  }
  if(blk(old)<side_b&&blk(t.s)==side_b)t.side=t.ai?(i==1):sim.route!=0;
  if(t.safety==NORMAL&&t.scheduled&&!t.atstop&&t.v<.04&&st_here(t)==t.target){
- int arrived=t.target;t.served++;t.last_grade=arrived;t.target=next_stop(arrived,t.kind);t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+60*sim.dwell_seconds,t.due+60*sim.dwell_seconds);t.dwell=int(t.depart-sim.tick);t.due=t.due+60*sim.dwell_seconds+leg_ticks(t,arrived,t.target);if(!t.kind&&t.ai)open_doors(t);t.traction=0;t.brake=5;t.v=0;
+ int arrived=t.target;t.served++;t.last_grade=arrived;t.target=next_stop(arrived,t.kind);t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+60*sim.dwell_seconds,t.due+60*sim.dwell_seconds);t.depart+=delay_arrival(i);t.dwell=int(t.depart-sim.tick);t.due=t.due+60*sim.dwell_seconds+leg_ticks(t,arrived,t.target);if(!t.kind&&t.ai)open_doors(t);t.traction=0;t.brake=5;t.v=0;
  }else if(t.scheduled&&!t.atstop&&dst<=ds&&st_here(t)!=-1&&v>=.16){
  // Let a human stop up to 7 m beyond the marker. Mark a missed stop only after leaving its tolerance.
  }
@@ -256,6 +264,7 @@ void step(){
 #include "state_wire.h"
 int64_t q(int64_t op,int64_t a){
  if(op>=250&&op<=253)return workshop_op(op,a);
+ if(op>=254&&op<=273)return living_op(op,a);
  if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>=BASE_MAP+USER_ROUTES||(id>=BASE_MAP&&!customs[id-BASE_MAP].used))return 0;configure_world(id,adapt);reset();return 1;}
  if(op==234)return active_stops;if(op==235)return a>=0&&a<active_stops?station_nodes[a]:-1;
  if(op==236)return atlas_region;if(op==237)return atlas_gauge;if(op==238)return atlas_power;
@@ -323,7 +332,7 @@ int64_t q(int64_t op,int64_t a){
  case 2:{if(a < -1 || a>=N||(a>=0&&(!enabled_train(a)||a==sim.guest)))return 0;if(a==sim.driver)return 1;if(sim.driver>=0&&(!stopped(sim.tr[sim.driver])||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency))return 0;if(a>=0&&(!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL))return 0;
  if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=true;old.target=old.atstop?next_stop(old.last_grade,old.kind):nearest_next(old.s,old.kind);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
  sim.driver=int(a);if(a>=0){auto&t=sim.tr[a];t.ai=false;t.traction=0;t.brake=5;}return 1;}
- case 3:if(sim.driver<0||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
+ case 3:if(sim.driver<0||transfer_active(sim.driver)||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
  case 4:{
  if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];
  if(t.safety==AWAIT_SET){if(a>=5)t.safety=AWAIT_RELEASE;}
@@ -337,7 +346,7 @@ int64_t q(int64_t op,int64_t a){
  case 5:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.kind||!stopped(t)||t.safety!=NORMAL)return 0;
  if(t.doors){close_doors(t);t.dwell=0;return 1;}return open_doors(t);}
  case 36:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.safety!=NORMAL)return 0;t.manual_emergency=true;t.brake=7;t.traction=0;t.motor=0;return 1;}
- case 6:sim.weather=int(clamp(a,0,2));return 1;
+ case 6:set_weather_game(int(clamp(a,0,2)),sim.tick==0);return 1;
  case 7:if(!switch_available()){sim.refused++;return 0;}sim.route=int(a!=0);return 1;
  case 8:if(sim.driver<0)return 0;sim.tr[sim.driver].scheduled=(a!=0);if(!a)sim.tr[sim.driver].dwell=0;return 1;
  case 20:return sim.tick; case 21:return sim.driver;case 22:return sim.weather;case 23:return sim.route;case 24:return sim.conflicts;case 25:return sim.emergency;case 26:return sim.refused;

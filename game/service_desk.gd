@@ -31,18 +31,24 @@ func check(p:Dictionary)->bool:
 	for k in DEFAULT:
 		if not p.has(k):return false
 	for k in p:
-		if not DEFAULT.has(k) and k not in ["freight_schedule","destination"]:return false
-	if p.has("freight_schedule") and typeof(p.freight_schedule)!=TYPE_BOOL:return false
+		if not DEFAULT.has(k) and k not in ["freight_schedule","destination","conditions","cargo_job","hints"]:return false
+	for k in ["freight_schedule","cargo_job","hints"]:
+		if p.has(k) and typeof(p[k])!=TYPE_BOOL:return false
+	if p.has("conditions"):
+		if typeof(p.conditions) not in [TYPE_INT,TYPE_FLOAT] or p.conditions!=floor(p.conditions) or p.conditions<0 or p.conditions>3:return false
+	if bool(p.get("cargo_job",false)) and (p.train!="freight" or p.wagons==0):return false
 	if typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
 	for k in ["version","seed","stops","dwell","start","load","demand","weather","wagons"]:
 		if typeof(p[k]) not in [TYPE_INT,TYPE_FLOAT] or float(p[k])!=floor(float(p[k])):return false
 	if p.has("destination"):
 		var dst=p.destination
-		if typeof(dst) not in [TYPE_INT,TYPE_FLOAT] or float(dst)!=floor(float(dst)) or dst<0 or dst>=Rail.q(234) or p.train!="ride" or not (int(p.stops)&(1<<int(dst))):return false
+		if typeof(dst) not in [TYPE_INT,TYPE_FLOAT] or float(dst)!=floor(float(dst)) or dst<0 or dst>=Rail.q(234) or (p.train!="ride" and not (p.train=="freight" and bool(p.get("cargo_job",false)))):return false
+		if p.train=="ride" and not (int(p.stops)&(1<<int(dst))):return false
+		if p.train=="freight" and int(dst)==Rail.q(242,0 if Rail.q(107,0)==1 else 1):return false
 	return p.version==1 and p.wagons>=0 and p.wagons<=9 and 40.0+14.6*p.wagons<=174. and p.seed>=1 and p.seed<=2147483647 and int(p.stops)>=3 and int(p.stops)<(1<<Rail.q(234)) and (int(p.stops)&(int(p.stops)-1))!=0 and p.dwell>=5 and p.dwell<=90 and p.start>=0 and p.start<1440 and p.load>=10 and p.load<=100 and p.demand>=0 and p.demand<=2 and p.weather>=0 and p.weather<=2
 func apply(p:Dictionary)->bool:
 	if not check(p) or Rail.q(20)!=0:return false
-	for pair in [[215,p.seed],[210,p.demand],[211,p.stops],[212,p.dwell],[213,p.start],[227,p.wagons],[214,p.load],[6,p.weather]]:
+	for pair in [[215,p.seed],[210,p.demand],[211,p.stops],[212,p.dwell],[213,p.start],[227,p.wagons],[214,p.load],[254,p.get("conditions",0)],[6,p.weather]]:
 		if not Rail.q(int(pair[0]),int(pair[1])):return false
 	scenario=p.duplicate(true);ticket_from=-1;ticket_to=-1;ticket_done=false
 	return true
@@ -86,14 +92,17 @@ func setup(a):
 	for i in ns:
 		var arrow:String=("→ " if i<ns/2 else "← ") if Rail.q(231)>=2 else ""
 		dest_labels.append(arrow+app.NAMES[i]);dest_ids.append(i)
-	pick(grid,"destination","Пассажир: выйти на станции",dest_labels,dest_ids)
+	pick(grid,"destination","Назначение билета / груза",dest_labels,dest_ids)
 	number(grid,"dwell","Стоянка по расписанию, с",5,90)
 	number(grid,"start","Начало суток, минуты от 00:00",0,1439)
 	number(grid,"wagons","Хопперы за двумя секциями",0,9)
 	number(grid,"load","Загрузка вагонов, %",10,100)
 	pick(grid,"freight_schedule","Грузовой рейс",["Свободный","Работа по расписанию"],[false,true])
 	pick(grid,"demand","Пассажиропоток",["Без пассажиров","Обычный","Час пик"],[0,1,2])
-	pick(grid,"weather","Погода",["Ясно","Дождь","Снег"],[0,1,2])
+	pick(grid,"weather","Начальная погода",["Ясно","Дождь","Снег"],[0,1,2])
+	pick(grid,"conditions","Условия рейса",["Постоянные","Живая погода","Рабочие ситуации","Погода + ситуации"],[0,1,2,3])
+	pick(grid,"cargo_job","Грузовая работа",["Без погрузки","Погрузка и доставка"],[false,true])
+	pick(grid,"hints","Подсказки управления",["Показать","Скрыть"],[true,false])
 	number(grid,"seed","Зерно сценария",1,2147483647)
 	summary=add_label(body,"",16)
 	for k in ctrl:
@@ -150,14 +159,17 @@ func collect()->Dictionary:
 		p.stops=0
 		for i in station_boxes.size():
 			if station_boxes[i].button_pressed:p.stops|=1<<i
-	if p.train!="ride" or p.destination<0:p.erase("destination")
+	if (p.train!="ride" and not (p.train=="freight" and bool(p.cargo_job))) or p.destination<0:p.erase("destination")
+	if p.train!="freight" or not bool(p.cargo_job):p.erase("cargo_job")
+	if not p.conditions:p.erase("conditions")
+	if p.hints:p.erase("hints")
 	if not bool(p.get("freight_schedule",false)):p.erase("freight_schedule")
 	return p
 func populate(p:Dictionary):
 	for k in ctrl:
 		var b=ctrl[k]
 		if b is OptionButton:
-			var idx:int=b.get_meta("values").find(p.get(k,-1 if k=="destination" else false))
+			var idx:int=b.get_meta("values").find(p.get(k,-1 if k=="destination" else true if k=="hints" else 0 if k=="conditions" else false))
 			if k=="stops":
 				if idx<0:idx=b.item_count-1
 				set_checks(int(p.stops));stop_grid.visible=int(b.get_meta("values")[idx])==-1
@@ -187,6 +199,8 @@ func import_plan()->Dictionary:
 	if typeof(p)!=TYPE_DICTIONARY or not check(p):return {}
 	for k in DEFAULT:
 		if typeof(DEFAULT[k])==TYPE_INT:p[k]=int(p[k])
+	for k in ["destination","conditions"]:
+		if p.has(k):p[k]=int(p[k])
 	return p
 func save_world()->bool:
 	if not app.started or app.link.mode=="client":return false
@@ -215,4 +229,4 @@ func load_world()->bool:
 	if Rail.q(224)>=0:Rail.q(225,-1)
 	scenario=p.scenario;ticket_from=p.ticket[0];ticket_to=p.ticket[1];ticket_done=p.ticket[2];app.current=p.current;app.platform=p.platform;app.role=p.role
 	app.walk_s=p.pos[0];app.walk_l=p.pos[1];app.inside=p.pos[2];app.inside_l=p.pos[3];app.yaw_look=p.pos[4];app.pitch_look=p.pos[5];app.orbit=p.pos[6];app.zoom=p.pos[7];app.outside=p.outside
-	app.started=true;app.loading_start=true;app._set_weather(Rail.q(22));app.sync_consist();app.yard.center(app._focus());app.resume_game();return true
+	app.started=true;app.loading_start=true;app._refresh_weather(false);app.sync_consist();app.yard.center(app._focus());app.resume_game();return true

@@ -1,6 +1,6 @@
 extends Node
 const Rail=preload("res://rail.gd")
-const VERSION=2
+const VERSION=3
 const PORT=27943
 var app
 var mode:="solo"
@@ -85,7 +85,7 @@ func frame(n:int,bytes:PackedByteArray):
 	var packed:=bytes.decompress(Rail.q(200)*4,FileAccess.COMPRESSION_FASTLZ)
 	if Rail.unpack_world(packed):
 		seq=n;received+=1;host_tick=Rail.q(20);Rail.net_sample()
-		if app.weather_index!=Rail.q(22):app._set_weather(Rail.q(22))
+		if app.weather_index!=Rail.q(22):app._refresh_weather(false)
 func request_seat(train:int):
 	if mode=="client" and not client_first:seat.rpc_id(1,train)
 @rpc("any_peer","call_remote","reliable",0)

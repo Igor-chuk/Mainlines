@@ -12,13 +12,14 @@ grep 'MAINLINES_SWITCH' "$base/switch.log"
 timeout 70 ./mainlines.sh --headless --fixed-fps 60 -- --moscow-route --stage3-test > "$base/city.log" 2>&1
 grep 'MAINLINES_DUTY' "$base/city.log"
 port=$((21000+$$%18000))
-XDG_DATA_HOME="$base/host" timeout 110 ./mainlines.sh --headless -- --room-host-test --port="$port" >"$base/host.log" 2>&1 &
+room_flags=();if [[ "${LIVE_ROOM:-0}" == 1 ]];then room_flags+=(--room-live-conditions);fi
+XDG_DATA_HOME="$base/host" timeout 110 ./mainlines.sh --headless -- --room-host-test --port="$port" "${room_flags[@]}" >"$base/host.log" 2>&1 &
 host=$!
 trap 'kill "$host" 2>/dev/null || true' EXIT
 for i in {1..120}; do grep -q '^ROOM_READY' "$base/host.log" && break;sleep .25;done
 grep -q '^ROOM_READY' "$base/host.log"
 XDG_DATA_HOME="$base/denied" timeout 30 ./mainlines.sh --headless -- --room-denied-test --port="$port" >"$base/denied.log" 2>&1
-XDG_DATA_HOME="$base/client" timeout 65 ./mainlines.sh --headless -- --room-client-test --port="$port" >"$base/client.log" 2>&1
+XDG_DATA_HOME="$base/client" timeout 65 ./mainlines.sh --headless -- --room-client-test --port="$port" "${room_flags[@]}" >"$base/client.log" 2>&1
 wait "$host";trap - EXIT
 grep 'MAINLINES_ROOM_' "$base"/{host,denied,client}.log
 ! grep -HE '(SCRIPT ERROR:|FAIL_STAGE3 )' "$base"/{duty,city,switch,host,denied,client}.log
