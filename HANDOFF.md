@@ -1,3 +1,6 @@
+## 0.3.1 · сетевой атлас четырёх стран
+См. [маршруты, тестовые поездки и ограничения](docs/ATLAS_NETWORK.md). Две принятые модели сохранены. Для проверки: bash tools/qa_atlas.sh и bash tools/qa_service.sh; полный/компактный ZIP отличает только поставка неизменённого движка.
+
 # Текущая передача: этап 3 / Mainlines 0.3.0
 Запустить `bash Играть.sh` или `bash Москва.sh`. F2 диспетчерская, F3 карта, F5/F9 сохранение. [Детали и ограничения](docs/STAGE3_DUTIES.md). Проверки: `bash tools/qa_service.sh`, `bash tools/qa.sh`, `bash mainlines.sh --headless --fixed-fps 60 -- --moscow-route --stage3-test`. Историческая точка 0.2.4 ниже; переход к этапу 3 разрешён владельцем.
 

@@ -175,7 +175,7 @@ func _signage():
 	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
 		for off in [-58.,2.]:
-			var label:=Label3D.new();label.text=NAMES[k].to_upper();label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.05);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
+			var label:=Label3D.new();label.text=NAMES[k].to_upper()+("  /  "+str(atlas.tag(Rail.q(231))).get_slice(" / ",0).to_upper() if Rail.q(231)>=2 else "");label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.05);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
 func _refresh_lights():
 	for sig in signals:
 		var k:int=sig.index

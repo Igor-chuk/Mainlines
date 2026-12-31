@@ -5,6 +5,7 @@ from pathlib import Path
 parser=argparse.ArgumentParser()
 parser.add_argument('--engine',type=Path,required=True)
 parser.add_argument('--rev',required=True)
+parser.add_argument('--reuse-runtime',action='store_true',help='Compact upgrade; use same verified runtime next to this installation.')
 parser.add_argument('--evidence',type=Path)
 parser.add_argument('--output',type=Path,required=True)
 args=parser.parse_args()
@@ -24,7 +25,7 @@ for name in ['game','native','docs','tools','tests']:
    entries[f.relative_to(root).as_posix()]=f
 if args.evidence:
  for f in args.evidence.glob('*.png'):entries['review/'+f.name]=f
-entries['runtime/freecager-editor']=engine
+if not args.reuse_runtime:entries['runtime/freecager-editor']=engine
 for name in ['AUTHORS.md','COPYRIGHT.txt','LICENSE.txt','README.txt','SHA256SUMS.txt']:
  f=engine.parent/name
  if not f.is_file():raise SystemExit('Missing accompanying notice: '+name)
@@ -33,9 +34,10 @@ entries['Москва.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1
 entries['Играть.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh "$@"\n'
 entries['Снять_модели.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --vehicle-frames\n'
 entries['Проверить_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./benchmark.sh "$@"\n'
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.3.0-service-desk','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-mechanics','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'stage 3 increment: playable 4.434 km training and 8.808 km Moscow express, 3 stops each; consist and schedule editor, passenger duties, exact saves, host and one guest with AI'},indent=2)+'\n').encode()
+entries['Атлас.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --atlas=5 "$@"\n'
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.3.1-network-atlas','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-mechanics','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'stage 3 increment: training + Moscow pilot + 7 selectable playable geographic corridor abstractions, 18 cities in 4 countries, train compatibility and platform transfer. Two stock types only.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.3.0/'
+folder='Mainlines-0.3.1/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

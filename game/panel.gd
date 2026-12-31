@@ -116,8 +116,8 @@ func setup(owner):
 	choices=stack(mv,7)
 	var b=btn(choices,"01   ЭС2Г   /   рейс по расписанию",func():app.start_role("electric"),true)
 	b.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)!=0
-	btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"))
-	btn(choices,"03   Пассажир   /   электричка под ИИ",func():app.start_role("ride"))
+	var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1)
+	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.q(107,0) else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,1)
 	btn(choices,"04   На платформу   /   пешком",func():app.start_role("walk"))
 	btn(choices,"05   Служба движения   /   F2",func():app.desk.show())
 	btn(choices,"06   Атлас четырёх стран   /   F10",func():app.atlas.show())
@@ -149,14 +149,14 @@ func set_menu(on:bool):
 	title_label.text="Mainlines" if not app.started else "Пауза"
 	if app.started:
 		var b:=choices.get_child(0) as Button
-		b.text="Вернуться в поездку   ·   Esc"
+		b.text="Вернуться в поездку   ·   Esc";b.disabled=false
 		if not b.has_meta("resume"):
 			for c in b.pressed.get_connections():b.pressed.disconnect(c.callable)
 			b.pressed.connect(func():app.resume_game())
 			b.set_meta("resume",true)
 		if choices.get_node_or_null("AgainElectric")==null:
 			var reset=btn(choices,"Сначала   /   электричка",func():app.start_role("electric"))
-			reset.name="AgainElectric"
+			reset.name="AgainElectric";reset.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)!=0
 			choices.move_child(reset,1)
 func notice(t:String):
 	toast.text=t

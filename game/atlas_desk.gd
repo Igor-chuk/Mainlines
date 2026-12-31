@@ -6,6 +6,7 @@ var panel:Window
 var picker:ItemList
 var sandbox:CheckBox
 var desc:Label
+var diagram
 var status:Label
 var current_town:=-1
 func read_data():
@@ -31,7 +32,8 @@ func setup(a):
 	var scroll:=ScrollContainer.new();margin.add_child(scroll)
 	var box:=VBoxContainer.new();box.size_flags_horizontal=Control.SIZE_EXPAND_FILL;box.add_theme_constant_override("separation",7);scroll.add_child(box)
 	var h:=Label.new();h.text="MAINLINES   /   АТЛАС ЛИНИЙ";h.add_theme_font_size_override("font_size",22);box.add_child(h)
-	picker=ItemList.new();picker.custom_minimum_size.y=246;box.add_child(picker)
+	diagram=preload("res://atlas_diagram.gd").new();diagram.controller=self;box.add_child(diagram)
+	picker=ItemList.new();picker.custom_minimum_size.y=185;box.add_child(picker)
 	for id in data.lines.size()+2:picker.add_item(title(id))
 	picker.item_selected.connect(func(_i):refresh())
 	sandbox=CheckBox.new();sandbox.text="Свободный режим: условный допуск под колею и питание маршрута";sandbox.toggled.connect(func(_b):refresh());box.add_child(sandbox)
@@ -53,6 +55,7 @@ func hide():
 	if app.started and not app.paused_local and DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 func selection()->int:return int(picker.get_selected_items()[0]) if not picker.get_selected_items().is_empty() else 0
 func refresh():
+	if diagram:diagram.queue_redraw()
 	if not desc:return
 	var id:=selection()
 	sandbox.disabled=id<2

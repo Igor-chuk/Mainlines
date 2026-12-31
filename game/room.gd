@@ -75,7 +75,7 @@ func hello(ver:int,token:String,map_id:int):
 func welcome(p:Dictionary,bytes:PackedByteArray,n:int):
 	if mode!="client" or not client_first or not app.desk.check(p) or not Rail.unpack_world(bytes):return
 	client_first=false;seq=n;received+=1;host_tick=Rail.q(20)
-	app.desk.scenario=p;app.sync_consist();app.current=0;app.platform=0;app.role="passenger";app.inside=9.03;app.inside_l=0.;app.outside=false;app.started=true;app.loading_start=true
+	app.desk.scenario=p;app.sync_consist();app.current=0;app.platform=0;app.role="passenger";app.inside=2.8 if Rail.q(107,0) else 9.03;app.inside_l=0.;app.outside=false;app.started=true;app.loading_start=true
 	if not Rail.q(107,0):app.desk.begin_ticket(0)
 	app.desk.hide();app.yard.center(app._focus());app.resume_game();app.panel.notice("В комнате. F6: кабина свободного состава, F7: пассажир")
 	Rail.net_sample()

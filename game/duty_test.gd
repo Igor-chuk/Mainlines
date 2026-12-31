@@ -41,7 +41,7 @@ func dispatch(scene):
 			ck(Rail.q(231)==0 and a.desk.load_world() and a.role=="passenger","return to original saved training trip")
 			end("SWITCH",{})
 	elif a.args.has("--room-host-test"):
-		a.start_role("electric")
+		a.start_role("electric" if not Rail.q(107,0) else "freight")
 		ck(a.link.host_game(port,true,PIN)==PIN,"private ENet listener");print("ROOM_READY");var ok:=await check_until(func():return a.link.accepted_commands>2,35000)
 		ck(ok,"host accepts independent guest input");ck(Rail.q(21)==0 and Rail.q(224)==1 and Rail.q(106,2)==1,"host / guest / third AI distinct")
 		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>500,35000),"guest and AI moved in host world")
