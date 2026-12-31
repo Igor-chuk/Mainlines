@@ -51,6 +51,8 @@ func refresh():
 			var p:Node3D=riders[slot][i];p.visible=st>=0 and i<counts[st]
 			if changed and st>=0:
 				var s:=Rail.q(15,st)*.001-12.-float((i*37+st*13)%115);var lateral:=-3.6-float((i*7)%13)*.045
+				var slot_s:=s-Rail.q(15,st)*.001
+				if (slot_s>=-124. and slot_s<=-92.7) or (slot_s>=-85. and slot_s<=-61.9):lateral=-2.74-float(i%2)*.12
 				p.transform=Transform3D(Basis(Vector3.UP,-Rail.yaw(s)+PI*.5+sin(float(i*9))*.23),Rail.pos(s,lateral,1.48))
 				p.scale*=.91+float((i*7)%16)*.012
 	var tick:=Rail.q(20)
@@ -84,7 +86,9 @@ func begin_path(tid:int,st:int,board:bool,focus:Vector3):
 	# midpoint for the threshold; local floor/edge anchors are metres.
 	var sill:=centre-basis.y*1.04
 	var inner:=sill-basis.x*side*.98
-	var outer:=sill+basis.x*side*(1.68+.12*(phase_bias%3))-basis.y*.27+basis.z*(.33 if phase_bias%2 else -.33)
+	var slot_s:=s-Rail.q(15,st)*.001
+	var apron:float=.93 if ((slot_s>=-124. and slot_s<=-92.7) or (slot_s>=-85. and slot_s<=-61.9)) else (1.68+.12*(phase_bias%3))
+	var outer:=sill+basis.x*side*apron-basis.y*.27+basis.z*(.33 if phase_bias%2 else -.33)
 	slot.merge({"active":true,"train":tid,"door":door,"from":outer if board else inner,"to":inner if board else outer,"sill":sill,"t0":Rail.q(20),"span":99+phase_bias%13,"board":board},true)
 	slot.node.show();place(slot,0.);paths_started+=1
 func place(x:Dictionary,t:float):

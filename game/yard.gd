@@ -1,6 +1,23 @@
 extends Node3D
 # Worker prepares one complete immutable buffer at a time; only main owns rendering objects.
 const Rail=preload("res://rail.gd")
+const Assets=preload("res://environment_assets.gd")
+const Land=preload("res://environment_land.gd")
+const Station=preload("res://environment_station.gd")
+var land=Land.new()
+var audit_scene:Dictionary={}
+var review_mode:=false
+var committed_tiles:=0
+var peak_instances:=0
+var peak_triangles:=0
+var station_count:=0
+var regular_road_segments:=0
+var bridge_segments:=0
+var mesh_cache:Dictionary={}
+var timings:PackedFloat32Array=[]
+var stage_instances:Dictionary={}
+var current_groups:Dictionary={}
+
 var N:=32
 const RADIUS=5
 const MAX_PENDING=2*RADIUS+1
@@ -37,6 +54,8 @@ var audit_buffers:Dictionary={}
 func boot():
 	N=Rail.q(17);map_id=Rail.q(231);gauge_m=Rail.q(237)*.001;side_start=Rail.q(232);side_end=Rail.q(233);city_layout=Rail.q(231)==1
 	unit=Rail.q(14)*.001/N
+	land.setup()
+	review_mode=OS.get_cmdline_user_args().has("--environment-review")
 	voxel=BoxMesh.new()
 	voxel.size=Vector3.ONE
 	var mat:=StandardMaterial3D.new()
@@ -44,6 +63,17 @@ func boot():
 	mat.vertex_color_is_srgb=true
 	mat.roughness=.91
 	voxel.material=mat
+	# Warm every shared procedural model before starting a live trip. Streaming
+	# never tessellates a roof or a tree in the draw loop.
+	for region in 4:
+		for variant in 3:
+			for urban in [false,true]:
+				for low in [false,true]:Assets.building(region,variant,urban,low)
+	for kind in 4:
+		Assets.tree(kind);Assets.tree(kind,true);Assets.car(kind)
+	for i in 2:Assets.shrub(i)
+	Assets.tuft();Assets.ballast()
+	for i in 6:Station.station_mesh(i)
 	thread.start(_worker)
 
 func finish():
@@ -77,6 +107,8 @@ func center(s:float):
 		if not wanted.has(k):
 			cells[k].queue_free()
 			cells.erase(k)
+			stage_instances.erase(k)
+			audit_scene.erase(k)
 	mtx.lock()
 	pending.clear()
 	for j in range(ready_data.size()-1,-1,-1):
@@ -118,9 +150,12 @@ func pump():
 		ins.name="Section_%02d"%id
 		add_child(ins)
 		cells[id]=ins
+		_install_land(ins,entry)
 		loaded_count+=1
 		longest_build_us=maxi(longest_build_us,int(entry.us))
-		longest_commit_us=maxi(longest_commit_us,Time.get_ticks_usec()-timer)
+		var spent:=Time.get_ticks_usec()-timer
+		longest_commit_us=maxi(longest_commit_us,spent)
+		timings.append_array(PackedFloat32Array([float(entry.us),float(spent)]))
 
 func _worker():
 	while true:
@@ -148,9 +183,14 @@ func _worker():
 				if parsed is Dictionary:d=parsed
 
 		var ok:bool=d.get("id",-1)==id
+		current_groups={}
 		var data:=_build(id,d)
+		var scenery:Dictionary=land.generate(id)
+		for key in current_groups:
+			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
+			scenery.groups[key].append_array(current_groups[key])
 		mtx.lock()
-		ready_data.append({"id":id,"buffer":data,"us":Time.get_ticks_usec()-t,"ok":ok})
+		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
 		building=-1
 		mtx.unlock()
@@ -176,185 +216,290 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	var tie_c:=Color("#49413c")
 	var shoulder:=Color("#938778")
 	var end:float=s0+u
-	var bridge:=map_id>=2 and Rail.q(247,id)==1
 	var rail_half:=.76 if map_id<2 else (gauge_m+.074)*.5
-	for j in 17:
-		var s:float=s0+u*j/17.
-		var e:float=s0+u*(j+1)/17.
-		var p:Vector3=Rail.point(s)
-		var pn:Vector3=Rail.point(e)
-		# Raised grade joins the base ground; station structures are never suspended above plain.
-		var fill_h:=maxf(.22,((p.y+pn.y)*.5)-.28+3.1)
-		if not bridge:stripe(a,p-Vector3.UP*(.28+fill_h*.5),pn-Vector3.UP*(.28+fill_h*.5),9.2,fill_h,Color("#8d9070"))
-		else:
-			stripe(a,p-Vector3.UP*.43,pn-Vector3.UP*.43,5.3,.57,Color("#737e78"))
-			for lr in [-1,1]:
-				stripe(a,Rail.pos(s,lr*2.52,.40),Rail.pos(e,lr*2.52,.40),.24,1.12,Color("#637f78"))
-				if j%4==0:box(a,Rail.pos(s,lr*1.6,-fill_h*.5),Vector3(1.1,fill_h,1.8),Rail.yaw(s),Color("#8b8b7b"))
-			if j==8:box(a,Rail.pos(s,0,-1.30-Rail.point(s).y),Vector3(165.,.16,u*.64),Rail.yaw(s),Color("#709697"))
-		stripe(a,p-Vector3.UP*.15,pn-Vector3.UP*.15,5.2,.24,shoulder)
-		stripe(a,p+Vector3.UP*.01,pn+Vector3.UP*.01,3.8,.22,base_c)
+	var segment_count:=ceili(u/3.7)
+	for j in segment_count:
+		var s:float=s0+u*j/segment_count;var e:float=s0+u*(j+1)/segment_count
+		var m:=.5*(s+e);var basis:=Rail.rail_basis(m)
+		var p:=Rail.point(s);var pn:=Rail.point(e)
+		var bridge:Dictionary=land.river_hit((p+pn)*.5)
+		var is_bridge:bool=not bridge.is_empty() and bridge.edge<3.0
 		for lane in (2 if id>=side_start and id<side_end else 1):
+			var side:=bool(lane)
+			var centre:=Rail.point(m,side)
+			if lane==1 and centre.distance_to(Rail.point(m))<3.05:
+				# Same game alignment at merge: no duplicate sleeper layer.
+				# Divergent rail silhouette is drawn below once separated.
+				for off in [-rail_half,rail_half]:
+					stripe(a,Rail.track_pos(s,off,.325,true),Rail.track_pos(e,off,.325,true),.074,.050,rail_c)
+				continue
+			if is_bridge:
+				stripe(a,Rail.pos(s,0,-.52,side),Rail.pos(e,0,-.52,side),5.0,.73,Color("#707a77"))
+				for lr in [-1,1]:
+					stripe(a,Rail.pos(s,lr*2.35,.47,side),Rail.pos(e,lr*2.35,.47,side),.12,.08,Color("#56696a"))
+					if j%2==0:box(a,Rail.pos(m,lr*2.35,.05,side),Vector3(.09,.92,.11),Rail.yaw(m,side),Color("#657677"))
+				if j%5==0:
+					var height:float=maxf(3.,centre.y-bridge.water+1.6)
+					box(a,centre-Vector3.UP*(height*.5+.53),Vector3(3.2,height,1.3),Rail.yaw(m,side),Color("#aaa99d"))
+			else:
+				# Sloping shoulders, not a miles-high rectangular embankment.
+				stripe(a,Rail.pos(s,0,-.38,side),Rail.pos(e,0,-.38,side),5.8,.51,Color("#8d9070"))
+			for lr in [-1,1]:
+				var p0:=Rail.track_pos(s,lr*1.89,-.055,side);var p1:=Rail.track_pos(e,lr*1.89,-.055,side)
+				stripe(a,p0,p1,1.05,.26,shoulder)
+			stripe(a,Rail.track_pos(s,0,.01,side),Rail.track_pos(e,0,.01,side),3.12,.24,base_c)
 			for off in [-rail_half,rail_half]:
-				# Rail head, slender web, broad foot and fastening clips.
 				for profile in [[.325,.074,.050,rail_c],[.257,.038,.115,Color("#687578")],[.196,.132,.029,Color("#575b59")]]:
-					stripe(a,Rail.track_pos(s,off,profile[0],bool(lane)),Rail.track_pos(e,off,profile[0],bool(lane)),profile[1],profile[2],profile[3])
-			if lane==1:
-				stripe(a,Rail.pos(s,0,.01,true),Rail.pos(e,0,.01,true),3.7,.22,base_c)
-			for k in 13:
-				var at:float=lerpf(s,e,(k+.5)/13.)
-				box(a,Rail.track_pos(at,0,.125,bool(lane)),Vector3(2.63,.15,.255),Rail.yaw(at,bool(lane)),Color("#858784") if id%4!=3 else tie_c,-Rail.cant(at,bool(lane)))
-				for sign in [-1,1]:
-					box(a,Rail.track_pos(at,sign*rail_half,.202,bool(lane)),Vector3(.23,.044,.19),Rail.yaw(at,bool(lane)),Color("#505a5a"),-Rail.cant(at,bool(lane)))
+					stripe(a,Rail.track_pos(s,off,profile[0],side),Rail.track_pos(e,off,profile[0],side),profile[1],profile[2],profile[3])
+				if j%6==0:
+					box(a,Rail.track_pos(m,off+signf(off)*.037,.255,side),Vector3(.067,.10,.46),Rail.yaw(m,side),Color("#5a5953"))
+	# Consistent sleeper spacing and fasteners independent of simulation sector length.
+	var step_count:=ceili(u/.64)
+	for j in step_count:
+		var at:=s0+(j+.50)*u/step_count
+		for lane in (2 if id>=side_start and id<side_end else 1):
+			var side:=bool(lane)
+			var p:=Rail.point(at,side)
+			if side and p.distance_to(Rail.point(at))<2.8:continue
+			var b:=Rail.rail_basis(at,side);var yaw:=Rail.yaw(at,side);var cant:=Rail.cant(at,side)
+			var hue:=Color("#918f84").darkened(.10*(j%3)/3.) if id%4!=3 else tie_c
+			box(a,p+b*Vector3(0,.125,0),Vector3(2.63,.15,.25),yaw,hue,-cant)
+			for sign_ in [-1,1]:
+				box(a,p+b*Vector3(sign_*rail_half,.202,0),Vector3(.22,.044,.18),yaw,Color("#505a5a"),-cant)
+				if j%2==0 and sign_==1:Land.inst(current_groups,"stone",p+b*Vector3(1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
+				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.040,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
+	# Fictional wayside roads connect rural outskirts with the urban street
+	# grid; hard grade transitions use the same land function as the earth.
+	var road_count:=ceili(u/8.)
+	for j in road_count:
+		var s:=s0+u*j/road_count;var e:=s0+u*(j+1)/road_count
+		var m:=.5*(s+e);var cp:=Rail.point(m)
+		var town:=land.town_at(cp);var density:float=town[0]
+		for sign_ in ([-1] if map_id>=2 else [-1,1]):
+			var x:float=sign_*(43.+7.*sin(s*.012))
+			var x2:float=sign_*(43.+7.*sin(e*.012))
+			var p:=Rail.pos(s,x,0.);var q:=Rail.pos(e,x2,0.)
+			# Tile grid remains the main road network inside towns.
+			if density<245.:continue
+			p.y=land.ground_at(p)+.095;q.y=land.ground_at(q)+.095
+			var river:=land.river_hit((p+q)*.5)
+			if not river.is_empty() and river.edge<8.:
+				p.y=maxf(p.y,river.water+1.68);q.y=maxf(q.y,river.water+1.68)
+				for sg in [-1,1]:
+					stripe(a,p+Vector3.UP*.66+Rail.basis_at(m).x*sg*3.1,q+Vector3.UP*.66+Rail.basis_at(m).x*sg*3.1,.10,.10,Color("#697675"))
+			stripe(a,p,q,6.35,.105,Color("#75746b"))
+			if j%2==0:
+				var p0:=p.lerp(q,.25)+Vector3.UP*.062;var p1:=p.lerp(q,.7)+Vector3.UP*.062
+				stripe(a,p0,p1,.105,.012,Color("#d5cba7"))
+			for dx in [-3.35,3.35]:
+				var p0:Vector3=p+Rail.basis_at(s).x*dx;var p1:Vector3=q+Rail.basis_at(e).x*dx
+				stripe(a,p0,p1,.40,.095,Color("#999683"))
+			if j%5==1 and sin(m*.015)>0.:
+				var at:=p.lerp(q,.5)+Rail.basis_at(m).x*1.6
+				Land.inst(current_groups,"car_%d"%posmod(id+j,4),at+Vector3.UP*.061,Vector3.ONE,-Rail.yaw(m))
+			if j%3==0:
+				var pos:Vector3=p+Rail.basis_at(s).x*sign_*4.1
+				box(a,pos+Vector3.UP*.34,Vector3(.095,.68,.095),Rail.yaw(s),Color("#c1bba8"))
 	# Platform, building, train motion and sector subdivisions use the same metre coordinate.
 	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
 		if mark>=s0 and mark<end:
 			var ang:float=Rail.yaw(mark)
-			for lat in ([-4.1,12.1] if k==Rail.q(243) else [-4.1]):
-				var sg:=signf(lat)
-				var stone:=Color("#b7b2a1")
-				var floor_color:=Color("#d0cfc5")
-				# Continuous platform with a retained face, actual paving modules and tactile edge.
-				for n in range(-146,30,4):
-					var a0:float=mark+n;var a1:float=a0+4.
-					var p0:Vector3=Rail.pos(a0,lat,.69);var p1:Vector3=Rail.pos(a1,lat,.69)
-					stripe(a,p0,p1,4.35,1.42,stone)
-					for d in [-1.46,0.,1.46]:
-						stripe(a,Rail.pos(a0+.012,lat+d,1.413),Rail.pos(a1-.012,lat+d,1.413),1.445,.074,floor_color if (n+int(d*3))%12!=0 else Color("#bcbbb1"))
-					stripe(a,Rail.pos(a0,lat-sg*1.98,1.46),Rail.pos(a1,lat-sg*1.98,1.46),.25,.04,Color("#f0e2ac"))
-					stripe(a,Rail.pos(a0,lat-sg*1.52,1.465),Rail.pos(a1,lat-sg*1.52,1.465),.13,.034,Color("#d8ad4c"))
-				# Open steel pitched canopy; individual purlins/rafters and thin edge drainage.
-				for n in range(-132,20,8):
-					var s0a:float=mark+n
-					for d in [-1.50,1.50]:
-						box(a,Rail.pos(s0a,lat+d,2.95),Vector3(.135,3.0,.135),ang,Color("#3c585a"))
-						box(a,Rail.pos(s0a,lat+d,1.52),Vector3(.30,.14,.30),ang,stone)
-						stripe(a,Rail.pos(s0a,lat+d,4.36),Rail.pos(s0a,lat,4.97),.13,.15,Color("#465d60"))
-					for d in [-1.8,-1.2,-.6,0.,.6,1.2,1.8]:
-						stripe(a,Rail.pos(s0a,lat+d,4.91-absf(d)*.30),Rail.pos(s0a+8,lat+d,4.91-absf(d)*.30),.11,.10,Color("#546e6e"))
-					if n%16==0:
-						box(a,Rail.pos(s0a+3,lat+sg*1.18,1.92),Vector3(.54,.13,2.4),ang,Color("#765e48"))
-						box(a,Rail.pos(s0a+3,lat+sg*1.44,2.18),Vector3(.08,.38,2.4),ang,Color("#765e48"))
-						for d in [-.85,.85]:box(a,Rail.pos(s0a+3+d,lat+sg*1.18,1.66),Vector3(.11,.40,.12),ang,Color("#405254"))
-				for n in range(-136,24,8):
-					for lr in [-1,1]:
-						var ridge:Vector3=Rail.pos(mark+n+4,lat,4.99)
-						var edge:Vector3=Rail.pos(mark+n+4,lat+lr*2.35,4.28)
-						box(a,(ridge+edge)*.5,Vector3(2.48,.13,7.99),ang,Color("#81928e"),-lr*.293)
-				for sg2 in [-1,1]:
-					stripe(a,Rail.pos(mark-136,lat+sg2*2.35,4.25),Rail.pos(mark+23,lat+sg2*2.35,4.25),.095,.13,Color("#465e62"))
-				var hall:float=lat+sg*5.25
-				var wall:=Color("#bd9d7c")
-				box(a,Rail.pos(mark-22,hall,.71),Vector3(6.26,1.49,36.4),ang,stone)
-				box(a,Rail.pos(mark-22,hall+sg*3.,3.02),Vector3(.24,3.21,36),ang,wall)
-				for ds in [-39.88,-4.12]:
-					box(a,Rail.pos(mark+ds,hall,3.02),Vector3(6.0,3.21,.24),ang,wall)
-				# Large recessed glazed bays with actual frames and open doorway.
-				for ds in [-32.2,-11.8]:
-					box(a,Rail.pos(mark+ds,hall-sg*2.99,1.83),Vector3(.22,.80,15.6),ang,wall)
-					box(a,Rail.pos(mark+ds,hall-sg*2.99,4.24),Vector3(.22,.78,15.6),ang,wall)
-				for ds in [-39.7,-35.,-30.,-25.,-19.,-14.,-9.,-4.3]:
-					box(a,Rail.pos(mark+ds,hall-sg*2.99,2.98),Vector3(.25,2.04,.22),ang,Color("#536467"))
-				for ds in [-37.35,-32.5,-27.5,-16.5,-11.5,-6.65]:
-					box(a,Rail.pos(mark+ds,hall-sg*2.99,2.98),Vector3(.20,.11,4.4),ang,Color("#536467"))
-				for lr in [-1,1]:
-					var roof_mid:Vector3=Rail.pos(mark-22,hall+lr*1.67,4.86)
-					box(a,roof_mid,Vector3(3.57,.23,37.45),ang,Color("#606e70"),-lr*.23)
-				stripe(a,Rail.pos(mark-40.8,hall,5.25),Rail.pos(mark-3.2,hall,5.25),.16,.16,Color("#40565a"))
-				for n in range(-140,25,7):
-					box(a,Rail.pos(mark+n,lat+sg*2.12,2.0),Vector3(.07,.96,.08),ang,Color("#425659"))
-					if n<-45 or n>0:
-						stripe(a,Rail.pos(mark+n,lat+sg*2.12,2.46),Rail.pos(mark+n+7,lat+sg*2.12,2.46),.067,.07,Color("#425659"))
-				for n in [-130,-97,-64,-31,2,24]:
-					box(a,Rail.pos(mark+n,lat+sg*1.86,3.55),Vector3(.094,4.15,.095),ang,Color("#45575a"))
-					box(a,Rail.pos(mark+n,lat+sg*1.54,5.59),Vector3(.70,.12,.19),ang,Color("#e4e6d5"))
-	for j in (0 if map_id>=2 and Rail.q(248,id)==0 else 3):
-		var s:float=s0+(j+.1)*u/3.
-		var ang:float=Rail.yaw(s)
-		var l:float=14 if id>=side_start and id<side_end else 4.8
-		box(a,Rail.pos(s,l,3.8),Vector3(.20,8.0,.25),ang,Color("#687578"))
-		box(a,Rail.pos(s,l*.5,7.22),Vector3(l+.8,.16,.17),ang,Color("#697579"))
-		stripe(a,Rail.pos(s,0,6.6),Rail.pos(s+u/3.,0,6.6),.055,.055,Color("#424c4d"))
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=int(descriptor.get("seed",id*193+7))
-	var kind:String=descriptor.get("land","field")
-	if map_id>=2:
-		_atlas_scenery(a,id,s0,u,int(descriptor.town),rng)
-
-	if city_layout:
-		var ratio:float=float(id)/N
-		kind="forest" if ratio>=.25 and ratio<.43 else "yard" if ratio>=.52 and ratio<.69 else "town"
-		# Apartments in urban districts, separate bands from the woodland at the northeast.
-		if kind=="town":
-			for block in 4:
-				var station_s:float=s0+u*(block+.5)/4.
-				var lateral:float=(68.+(id%4)*8.)*(1. if block%2 else -1.)
-				var levels:int=4+(id*3+block)%7;var ht:float=levels*2.9
-				var roof:float=-3.05-Rail.point(station_s).y;var ang:float=Rail.yaw(station_s)
-				box(a,Rail.pos(station_s,lateral,roof+ht*.5),Vector3(15,ht,31),ang,Color("#a69d91"))
-				for floor_id in levels:
-					var z:float=roof+1.6+floor_id*2.9
-					for j in 6:
-						box(a,Rail.pos(station_s+(j-2.5)*4.3,lateral-signf(lateral)*7.52,z),Vector3(.1,1.3,1.8),ang,Color("#657985"))
-				box(a,Rail.pos(station_s,lateral,roof+ht+.22),Vector3(15.6,.44,31.7),ang,Color("#6c7475"))
-	for n in (16 if kind=="forest" else 9):
-		var s:=s0+rng.randf()*u
-		var lat:float=rng.randf_range(24.,85.)*(1 if n%2 else -1)
-		var ht:=rng.randf_range(3.,7.5)
-		var y:float=Rail.point(s).y
-		var ground:float=-3.05-y
-		if kind=="town" or kind=="yard":
-			var w:=rng.randf_range(5.,11.)
-			var depth:=rng.randf_range(7.,20.)
-			var ang:float=Rail.yaw(s)
-			var hue:Color=Color("#a78e75") if n%2 else Color("#bcab91")
-			box(a,Rail.pos(s,lat,ground+ht*.5),Vector3(w,ht,depth),ang,hue)
-			box(a,Rail.pos(s,lat,ground+.23),Vector3(w+.20,.46,depth+.20),ang,Color("#87877d"))
-			var slope:float=.29 if n%3!=0 else .16
-			for lr in [-1,1]:
-				box(a,Rail.pos(s,lat+lr*w*.26,ground+ht+tan(slope)*w*.25),Vector3(w*.58/cos(slope),.20,depth+.74),ang,Color("#566767") if n%3 else Color("#786151"),-lr*slope)
-			stripe(a,Rail.pos(s-depth*.53,lat,ground+ht+tan(slope)*w*.50),Rail.pos(s+depth*.53,lat,ground+ht+tan(slope)*w*.50),.15,.12,Color("#424d4d"))
-			var face:float=lat+signf(-lat)*(w*.5+.02)
-			for row in (2 if ht>5.0 else 1):
-				for j in 3:
-					var z:float=s+depth*(.33*(j-1))
-					var ywin:float=ground+1.95+row*2.35
-					box(a,Rail.pos(z,face,ywin),Vector3(.13,1.22,1.03),ang,Color("#e1d7bc"))
-					box(a,Rail.pos(z,face+signf(-lat)*.077,ywin),Vector3(.038,1.02,.83),ang,Color("#4f6968"))
-					box(a,Rail.pos(z,face+signf(-lat)*.10,ywin),Vector3(.12,.046,.99),ang,Color("#b1c2bd"))
-					box(a,Rail.pos(z,face+signf(-lat)*.10,ywin-.60),Vector3(.24,.09,1.29),ang,Color("#a4a69a"))
-			box(a,Rail.pos(s+depth*.17,face,ground+1.09),Vector3(.15,2.08,1.10),ang,Color("#5f5545"))
-			box(a,Rail.pos(s+depth*.17,face+signf(-lat)*.35,ground+.13),Vector3(.78,.28,1.44),ang,Color("#99988d"))
-			if n%3!=0:box(a,Rail.pos(s-depth*.28,lat+w*.16,ground+ht+1.0),Vector3(.47,1.24,.47),ang,Color("#8c8070"))
-		else:
-			box(a,Rail.pos(s,lat,ground+ht*.35),Vector3(.45,ht*.72,.45),.1,Color("#696051"))
-			box(a,Rail.pos(s,lat,ground+ht*.8),Vector3(2.4,ht*.75,2.7),rng.randf()*pi_value(),Color("#65785e") if n%3 else Color("#879270"))
+			_build_station(a,k,mark,ang)
+	# Fictional power-line appearance. No electrical/operating parameters added.
+	if not (map_id>=2 and Rail.q(248,id)==0):
+		var poles:=maxi(1,ceili(u/33.))
+		for j in poles:
+			var s:=s0+j*u/poles;var e:=s0+(j+1)*u/poles;var ang:=Rail.yaw(s)
+			for lane in (2 if id>=side_start and id<side_end else 1):
+				var side:=bool(lane);var p:=Rail.point(s,side)
+				if side and p.distance_to(Rail.point(s))<3.0:continue
+				var x:=3.2;var offset:=3.20
+				# At stations poles stand outside boarding area, and crossarms clear canopy.
+				for k in Rail.q(234):
+					var d:=s-Rail.q(15,k)*.001
+					if d>=-145. and d<=29.:offset=2.35
+				var pole:=Rail.pos(s,offset,3.8,side)
+				box(a,pole,Vector3(.19,7.60,.23),ang,Color("#637475"))
+				box(a,Rail.pos(s,offset,.10,side),Vector3(.42,.52,.45),ang,Color("#989d99"))
+				stripe(a,Rail.pos(s,.15,6.98,side),Rail.pos(s,offset,7.16,side),.10,.12,Color("#667376"))
+				stripe(a,Rail.pos(s,.12,6.93,side),Rail.pos(s,offset,6.27,side),.075,.075,Color("#687779"))
+				var y:=6.35
+				for z in 8:
+					var u0:=lerpf(s,e,z/8.);var u1:=lerpf(s,e,(z+1)/8.)
+					var f0:=sin(PI*z/8.);var f1:=sin(PI*(z+1)/8.)
+					var loc0:float=.16*(-1. if j%2==0 else 1.)*(1.-2.*z/8.);var loc1:float=.16*(-1. if j%2==0 else 1.)*(1.-2.*(z+1)/8.)
+					stripe(a,Rail.pos(u0,loc0,y,side),Rail.pos(u1,loc1,y,side),.028,.028,Color("#4f5653"))
+					stripe(a,Rail.pos(u0,0,y+.61-.40*f0,side),Rail.pos(u1,0,y+.61-.40*f1,side),.021,.021,Color("#5b605a"))
+					if z%2==1:stripe(a,Rail.pos(u0,loc0,y,side),Rail.pos(u0,0,y+.61-.40*f0,side),.018,.018,Color("#535b59"))
 	return a
 
-static func pi_value()->float:return PI
+func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
+	var typ:=Station.family(Rail.q(235,k),k,map_id)
+	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ]
+	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
+	for lat in [-4.1,12.1]:
+		var sg:=signf(lat)
+		for n in range(-146,30,2):
+			var a0:=mark+n;var a1:=a0+2.
+			var well:=n>=-84 and n<-64
+			if well:
+				for side in [-1.,1.]:
+					stripe(a,Rail.pos(a0,lat+side*1.562,.61),Rail.pos(a1,lat+side*1.562,.61),1.25,1.66,stone)
+					stripe(a,Rail.pos(a0+.012,lat+side*1.562,1.432),Rail.pos(a1-.012,lat+side*1.562,1.432),1.24,.061,paving)
+			else:
+				stripe(a,Rail.pos(a0,lat,.61),Rail.pos(a1,lat,.61),4.35,1.66,stone)
+				for d in [-1.46,0.,1.46]:stripe(a,Rail.pos(a0+.012,lat+d,1.432),Rail.pos(a1-.012,lat+d,1.432),1.445,.061,paving.darkened(.036*((n+int(d*3))%5)))
+			stripe(a,Rail.pos(a0,lat-sg*1.98,1.47),Rail.pos(a1,lat-sg*1.98,1.47),.24,.037,Color("#e9e3cb"))
+			stripe(a,Rail.pos(a0,lat-sg*1.50,1.475),Rail.pos(a1,lat-sg*1.50,1.475),.15,.036,edge)
+			for i in 3:
+				box(a,Rail.pos(a0+.333+i*.666,lat-sg*1.50,1.501),Vector3(.105,.014,.12),ang,edge.lightened(.12))
+		# Distinct canopy profiles: historic riveted ridge, arched steel shed,
+		# flat modern cantilever and regional wooden eaves. Bridge void kept free.
+		for n in range(-136,22,8):
+			if n>=-128 and n<=-88:continue
+			var s:=mark+n
+			var shape:=typ%3
+			for dx in [-1.63,1.63]:
+				box(a,Rail.pos(s,lat+dx,2.95),Vector3(.14,3.0,.14),ang,steel)
+				box(a,Rail.pos(s,lat+dx,1.53),Vector3(.29,.12,.29),ang,stone)
+			for j in 10:
+				var fx:float=-2.30+4.60*j/10.;var gx:float=-2.30+4.60*(j+1)/10.
+				var fy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(fx/2.42,2))) if shape==1 else .27*(1.-absf(fx)/2.30) if shape==2 else .13*fx)
+				var gy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(gx/2.42,2))) if shape==1 else .27*(1.-absf(gx)/2.30) if shape==2 else .13*gx)
+				var d:=Vector3(gx-fx,gy-fy,0.)
+				box(a,Rail.pos(s+3.99,lat+(fx+gx)*.5,(fy+gy)*.5),Vector3(d.length()+.017,.11,7.98),ang,Color("#9a9f91").darkened(.066*(j%2)),atan2(d.y,d.x))
+				stripe(a,Rail.pos(s,lat+fx,fy-.075),Rail.pos(s,lat+gx,gy-.075),.115,.12,steel)
+			for dx in [-1.62,1.62]:
+				stripe(a,Rail.pos(s,lat+dx,3.97),Rail.pos(s,lat,4.62),.095,.095,steel)
+			if n%16==0:
+				for i in 4:box(a,Rail.pos(s+3,lat+sg*(1.17-.15*i),1.96),Vector3(.135,.095,2.23),ang,Color("#927c61"))
+				for i in 5:box(a,Rail.pos(s+3,lat+sg*1.29,2.02+i*.095),Vector3(.07,.08,2.23),ang,Color("#927c61"))
+				for d in [-.84,.84]:box(a,Rail.pos(s+3+d,lat+sg*.93,1.70),Vector3(.11,.44,.15),ang,steel)
+		# Stair treads use the same height function as the camera and avatar.
+		for i in 60:
+			var s:=mark-124.+i*.48
+			var height:=Station.stair_height(s-mark+.24)-1.47+.10
+			box(a,Rail.pos(s+.24,lat,1.47+height*.5-.10),Vector3(1.76,height,.482),ang,stone.darkened(.02*(i%3)))
+			if i%2==0:box(a,Rail.pos(s+.465,lat,1.47+height-.085),Vector3(1.74,.026,.057),ang,edge)
+			if i%4==0:
+				for lr in [-1,1]:
+					var y:=1.47+height-.10
+					box(a,Rail.pos(s,lat+lr*.94,y+.58),Vector3(.075,1.16,.075),ang,steel)
+					stripe(a,Rail.pos(s,lat+lr*.94,y+1.08),Rail.pos(s+1.92,lat+lr*.94,y+1.58),.068,.068,steel)
+		# Lower passage: retaining walls, actual stair noses and a tiled covered
+		# pedestrian tunnel. Cosmetic fictional station geometry, not operations.
+		for i in 40:
+			var n:float=-84.+i*.48;var h:float=1.47-i*.117
+			box(a,Rail.pos(mark+n+.24,lat,h-.18),Vector3(1.76,.36,.484),ang,stone)
+			box(a,Rail.pos(mark+n+.465,lat,h+.008),Vector3(1.75,.026,.057),ang,edge)
+			for side in [-1.,1.]:
+				var top:=1.52
+				box(a,Rail.pos(mark+n+.24,lat+side*.96,(top+h-.32)*.5),Vector3(.14,top-h+.32,.486),ang,stone)
+				if i%4==0:box(a,Rail.pos(mark+n,lat+side*.98,2.03),Vector3(.075,1.10,.075),ang,steel)
+		for lr in [-1.,1.]:
+			stripe(a,Rail.pos(mark-84.,lat+lr*.98,2.51),Rail.pos(mark-65.,lat+lr*.98,2.51),.07,.07,steel)
+			stripe(a,Rail.pos(mark-84.,lat+lr*.84,2.29),Rail.pos(mark-64.8,lat+lr*.84,-2.39),.063,.063,steel)
+		var stair_low:=mark-124.
+		# Bollards and signs are on the outside strip, not in the queue / door aisle.
+		for n in [-141,-84,-65,-41,8,24]:
+			box(a,Rail.pos(mark+n,lat+sg*1.80,3.34),Vector3(.095,3.78,.11),ang,steel)
+			box(a,Rail.pos(mark+n,lat+sg*1.48,5.22),Vector3(.69,.14,.23),ang,Color("#e3dcc7"))
+		for n in [-60,-5,18]:
+			box(a,Rail.pos(mark+n,lat+sg*1.0,1.89),Vector3(.40,.81,.41),ang,steel)
+			box(a,Rail.pos(mark+n,lat+sg*1.0,2.31),Vector3(.43,.080,.43),ang,Color("#575c53"))
+		# Region-dependent shelter as an actual structure, plus schedule panels.
+		for n in [-75.,16.]:
+			box(a,Rail.pos(mark+n,lat+sg*1.58,2.62),Vector3(.10,2.20,.12),ang,steel)
+			box(a,Rail.pos(mark+n,lat+sg*1.58,3.38),Vector3(.18,.72,2.40),ang,Color("#3a4b50"))
+			for i in 4:box(a,Rail.pos(mark+n-.60+i*.40,lat+sg*1.47,3.40),Vector3(.035,.38,.16),ang,Color("#c6ae72"))
+	# Wide bridge deck and railing: no walk surface at level of rails.
+	var s:=mark-93.975
+	box(a,Rail.pos(s,4.,8.75),Vector3(17.92,.44,2.45),ang,stone)
+	for n in [-95.2,-92.75]:
+		for i in 14:
+			var x:float=-4.85+i*17.65/13.
+			box(a,Rail.pos(mark+n,x,9.52),Vector3(.075,1.10,.075),ang,steel)
+			if i<13:stripe(a,Rail.pos(mark+n,x,10.05),Rail.pos(mark+n,x+17.65/13.,10.05),.068,.068,steel)
+	for x in [-5.12,13.12]:
+		for n in [-95.2,-92.75]:
+			box(a,Rail.pos(mark+n,x,4.45),Vector3(.34,8.94,.39),ang,steel)
+	for n in [-95.6,-92.4]:
+		stripe(a,Rail.pos(mark+n,-4.95,11.38),Rail.pos(mark+n,13.,11.38),.10,.12,steel)
+		for i in 12:
+			var px:float=-4.95+i*17.95/12.
+			stripe(a,Rail.pos(mark+n,px,9.0),Rail.pos(mark+n,px+1.48,11.38),.075,.075,steel)
+	box(a,Rail.pos(s,4.,11.48),Vector3(18.25,.14,3.25),ang,Color("#87938e"))
+	# Actual covered lower passage. Track ballast remains above its
+	# roof; only stair wells are clipped from the terrain tile mesh.
+	var nmid:=mark-63.35
+	box(a,Rail.pos(nmid,4.,-3.40),Vector3(17.92,.38,2.90),ang,stone)
+	for i in 12:
+		for j in 3:
+			box(a,Rail.pos(mark-64.78+(j+.50)*.95,-4.88+(i+.50)*1.48,-3.212),Vector3(1.472,.018,.938),ang,paving.darkened(.02*((i+j)%3)))
 
-func _atlas_scenery(a:PackedFloat32Array,id:int,s0:float,u:float,town:int,rng:RandomNumberGenerator):
-	var s:=s0+u*.44;var ang:=Rail.yaw(s);var ground:float=-3.05-Rail.point(s).y
-	# Original broad regional motifs, not surveyed or contemporary infrastructure.
-	if town in [1,8,14,16] and id%5<3:
-		var lake:=Color("#6a8e9b") if town in [14,16] else Color("#7299a0")
-		box(a,Rail.pos(s,112.,ground+1.15),Vector3(145.,.18,u*1.25),ang,lake)
-		for j in 6:
-			var ss:=s0+u*j/6.;box(a,Rail.pos(ss,40.,-2.1-Rail.point(ss).y),Vector3(5.,1.4,u/6.+.15),Rail.yaw(ss),Color("#a8a38b"))
-	elif town in [12,14,15,16] and id%3!=0:
-		for j in 6:
-			var at:=s0+u*j/6.;var ht:=rng.randf_range(12.,28.)
-			for layer in 3:
-				box(a,Rail.pos(at,-85.-layer*9.,-3.05-Rail.point(at).y+ht*(.5+layer*.18)),Vector3(33.-layer*5.,ht*(1.-layer*.22),u/5.),Rail.yaw(at)+.07*layer,Color("#758079") if j%2 else Color("#8d897b"),.13*layer)
-	elif town in [3,4,5,7,10,11,13] and id%4!=0:
-		var straw:=Color("#b1a276") if town in [7,10,11] else Color("#97a17a")
-		for j in 8:
-			box(a,Rail.pos(s,-41.-j*4.,ground+.23),Vector3(3.1,.30,u*.96),ang,straw.darkened(.07*(j%3)))
-	if id%6==0:
-		var c:=Color("#a66f53") if town in [0,1,2,6] else Color("#bca88c") if town in [3,4,5] else Color("#aab1a3")
-		box(a,Rail.pos(s,39.,ground+3.1),Vector3(9.,6.2,20.),ang,c)
-		for lr in [-1,1]:
-			box(a,Rail.pos(s,39.+2.35*lr,ground+7.13),Vector3(5.2,.27,20.7),ang,Color("#7e5346") if town<7 else Color("#66726b"),-.31*lr)
-		for j in 5:
-			box(a,Rail.pos(s+(j-2)*3.3,34.45,ground+3.5),Vector3(.1,2.1,1.65),ang,Color("#5e757a"))
+	box(a,Rail.pos(nmid,4.,-.43),Vector3(17.92,.34,2.90),ang,stone)
+	for n in [-64.85,-61.85]:
+		# Open longitudinal stair portals at both platform ends of tunnel.
+		if n<-63.:
+			for x in [-5.45,4.,13.45]:
+				var width:=13.95 if x==4. else .66
+				box(a,Rail.pos(mark+n,x,-1.92),Vector3(width,2.96,.21),ang,stone)
+		else:box(a,Rail.pos(mark+n,4.,-1.92),Vector3(17.92,2.96,.21),ang,stone)
+	for i in 8:
+		var x:float=-4.5+i*2.35
+		box(a,Rail.pos(nmid,x,-.62),Vector3(1.18,.08,.28),ang,Color("#e6dfc9"))
+	# Region-specific civic hall plus accessible paved plaza, annex and town side.
+	Land.inst(current_groups,"station_"+str(typ),Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
+	if k==Rail.q(243):Land.inst(current_groups,"station_0",Rail.pos(mark-22.,17.35,0.),Vector3.ONE,-ang)
+	box(a,Rail.pos(mark-22.,-23.25,.65),Vector3(9.50,1.64,40.0),ang,stone)
+	box(a,Rail.pos(mark-22.,-15.67,.65),Vector3(7.10,1.64,4.),ang,stone)
+	for d in range(-42,-2,4):
+		stripe(a,Rail.pos(mark+d,-23.25,1.474),Rail.pos(mark+d+4.,-23.25,1.474),9.44,.048,paving.darkened(.04*(d%3)))
+	for i in 12:
+		var x:float=-28.-i*.31;var yy:=1.47-i*.145
+		box(a,Rail.pos(mark-22.,x,(yy-.30)*.5),Vector3(.314,yy+.30,4.),ang,stone)
+	for n in [-34,-9]:
+		box(a,Rail.pos(mark+n,-23.,1.68),Vector3(2.05,.42,3.45),ang,Color("#828b75"))
+		for i in 3:
+			Land.inst(current_groups,"shrub_1",Rail.pos(mark+n-1.08+i*1.08,-23.,1.89),Vector3.ONE*.85,.6*i)
+	for n in [-37,-7]:
+		box(a,Rail.pos(mark+n,-27.1,3.35),Vector3(.12,3.75,.12),ang,steel)
+		box(a,Rail.pos(mark+n,-26.7,5.22),Vector3(.77,.12,.30),ang,Color("#e2ddcc"))
+
+func _install_land(parent:Node3D,entry:Dictionary):
+	var scenery:Dictionary=entry.scenery
+	var id:int=entry.id
+	var instance_total:int=entry.buffer.size()/16;var triangles:=instance_total*12
+	for key in ["land","water","roads"]:
+		var ar:Array=scenery[key]
+		if ar.is_empty():continue
+		var count:int=ar[Mesh.ARRAY_VERTEX].size()
+
+		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
+		var node:=MeshInstance3D.new();node.name=key.capitalize();node.mesh=m;parent.add_child(node)
+		triangles+=count/3
+		if key=="water":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for rawkey in scenery.groups:
+		var buf:PackedFloat32Array=scenery.groups[rawkey]
+		if buf.is_empty():continue
+		var is_lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_")
+		for low in (2 if is_lod else 1):
+			var key:String=rawkey+("_"+str(low) if is_lod else "")
+			var mesh:Mesh=Station.station_mesh(int(key.get_slice("_",1))) if key.begins_with("station_") else Assets.mesh_for(key)
+			if not mesh:failures+=1;continue
+			var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
+			mm.instance_count=buf.size()/16;mm.buffer=buf
+			var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+			if is_lod:
+				if low:n.visibility_range_begin=260.;n.visibility_range_begin_margin=30.
+				else:n.visibility_range_end=260.;n.visibility_range_end_margin=30.
+				n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			if key in ["grass","stone"]:
+				n.visibility_range_end=185. if key=="grass" else 115.;n.visibility_range_end_margin=24.
+				n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			instance_total+=mm.instance_count
+			triangles+=int(mesh.get_surface_count())*mm.instance_count # instance count proxy; accurate mesh metrics below
+	committed_tiles+=int(scenery.tiles);stage_instances[id]=instance_total
+	peak_instances=maxi(peak_instances,stage_instances.values().reduce(func(x,y):return x+y,0))
+	if audit_mode or review_mode:audit_scene[id]=entry
