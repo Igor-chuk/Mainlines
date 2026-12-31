@@ -468,7 +468,7 @@ static func cab(b:Builder,g:Builder,a:float):
 				b.block(Vector3(x+.035,yy,z+.101),Vector3(.20,.022,.018),Color("#36534e"))
 				b.block(Vector3(x-.025+j*.012,yy,z+.116),Vector3(.08+j*.025,.011,.015),Color("#6e9b87"))
 		elif x>0:
-			saved["iv_speed_anchor"]=Vector3(x,2.92,z+(.155 if refined else .105))
+			saved["iv_speed_anchor"]=Vector3(x,2.92,z+(.182 if refined else .105))
 			for j in (0 if refined else 16):
 				var a0:=PI*(.02+j*.96/16.);var a1:=PI*(.02+(j+1)*.96/16.)
 				b.cylinder(Vector3(x+.15*cos(a0),2.87+.10*sin(a0),z+.11),Vector3(x+.15*cos(a1),2.87+.10*sin(a1),z+.11),.004,Color("#86ab9c"),6)

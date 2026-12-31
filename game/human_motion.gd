@@ -100,7 +100,17 @@ func reach_hand(side:int,target:Vector3)->bool:
 	if pole.length_squared()<.2:pole=Vector3.DOWN
 	var elbow:=shoulder+direction*along+pole*transverse
 	var arm_global:=Basis(Quaternion(bind_d.normalized(),(elbow-shoulder).normalized()))
-	var fore_global:=Basis(Quaternion(Vector3.DOWN,(target-elbow).normalized()))
+	var fore_axis:=(target-elbow).normalized()
+	var fore_global:=Basis(Quaternion(Vector3.DOWN,fore_axis))
+	# Rotate around the *existing* forearm axis to make the palm plane
+	# rest naturally downward rather than presenting an upright palm.
+	# This preserves the wrist centre and both solved limb lengths.
+	var palm:=fore_global*(Vector3.RIGHT if side==0 else Vector3.LEFT)
+	palm=(palm-fore_axis*palm.dot(fore_axis)).normalized()
+	var desired:=(Vector3.DOWN-fore_axis*Vector3.DOWN.dot(fore_axis)).normalized()
+	if palm.length_squared()>.4 and desired.length_squared()>.4:
+		var twist:=atan2(fore_axis.dot(palm.cross(desired)),palm.dot(desired))
+		fore_global=Basis(fore_axis,twist)*fore_global
 	var local_arm:=parent_pose.basis.orthonormalized().inverse()*arm_global
 	var local_fore:=arm_global.inverse()*fore_global
 	sk.set_bone_pose_rotation(upper,local_arm.get_rotation_quaternion())

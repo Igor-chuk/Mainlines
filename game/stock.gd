@@ -36,11 +36,11 @@ func pose_driver(notch:float,brake:float):
 	# Reach the moving generic gameplay handle only if anatomically
 	# possible; the lever's physical simulation is unchanged.
 	var restored:=0
-	var a:float=-lengths[0]*.5
+	var a:float=-lengths[0]*.5+.20 # exact IV.build local cabin datum
 	var shell:Node3D=driver.get_parent()
 	for side in 2:
 		var sgn:float=-1. if side==0 else 1.
-		var rest:=Vector3(.67+sgn*.32,2.616,a+4.21)
+		var rest:=Vector3(.67+sgn*.32,2.616,a+4.27)
 		var aim:=rest
 		var active:bool=false
 		if side==1 and brake>.05:
@@ -90,7 +90,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 					var lamp:=OmniLight3D.new();lamp.name="SliceCabLamp";lamp.position=Vector3(0,3.97,-len*.5+4.0)
 					lamp.light_energy=.27 if preload("res://material_slice.gd").cinematic() else .45;lamp.omni_range=3.0;lamp.light_color=Color("#eaf1ea");lamp.shadow_enabled=false;shell.add_child(lamp)
 		if (kind!=1 and (j==0 or j==n-1)) or (kind==1 and j<2):
-			if kind==2 and preload("res://material_slice.gd").cinematic():preload("res://cab_visuals.gd").attach(shell,-len*.5)
+			if kind==2 and preload("res://material_slice.gd").cinematic():preload("res://cab_visuals.gd").attach(shell,-len*.5+.20)
 			var readout:=node_mesh(shell,Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
 			var keys:Array=["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
 			for key in keys:
@@ -100,7 +100,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			if j==0:
 				pilot_pose_refined=kind==2 and preload("res://material_slice.gd").cinematic()
 				driver=Human.new();shell.add_child(driver);driver.setup(5 if pilot_pose_refined else 0);driver.name="Driver"
-				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.67,1.82,-len*.5+(4.32 if pilot_pose_refined else 4.57)) if kind==2 else Vector3(.58,2.095,-6.985)
+				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.67,1.82,-len*.5+(4.52 if pilot_pose_refined else 4.57)) if kind==2 else Vector3(.58,2.095,-6.985)
 				driver.set_pose("drive",0.)
 				if pilot_pose_refined:pose_driver(0.,0.)
 		if kind!=1:

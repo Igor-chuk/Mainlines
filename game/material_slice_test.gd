@@ -130,6 +130,26 @@ func dispatch(a):
 				for n in c.find_children("Display_*","MeshInstance3D",true,false):
 					if n.mesh and n.mesh.material and n.mesh.material.has_meta("mainlines_fictional_display"):screen_count+=1
 			ck(screen_count==8,"eight actual PBR display surfaces on two Ivolga ends")
+			# Check the actual assembled cab surface against each front
+			# display centre from the ordinary native review viewpoint.
+			# Binding an invisible texture is NOT successful visibility.
+			var formation=a.fleet[0];var length:float=formation.lengths[0]
+			var design:Dictionary=preload("res://geometry.gd").IV.build(length,true,false)
+			var interior:ArrayMesh=design.interior
+			var eye:=Vector3(-.72,3.77,-length*.5+4.95)
+			var ar:Array=interior.surface_get_arrays(0)
+			var v:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var ix:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+			var clear_screen_rays:=0
+			for monitor in formation.cars[0].find_children("Display_*","MeshInstance3D",true,false):
+				var target:Vector3=monitor.position
+				var direction:Vector3=(target-eye).normalized()
+				var nearest:=INF
+				for f in range(0,ix.size(),3):
+					var hit=Geometry3D.ray_intersects_triangle(eye,direction,v[ix[f]],v[ix[f+1]],v[ix[f+2]])
+					if hit is Vector3:nearest=minf(nearest,eye.distance_to(hit))
+				if nearest>=eye.distance_to(target)-.004:clear_screen_rays+=1
+			ck(clear_screen_rays==4,"actual cab screen centers unobstructed by console mesh")
+			modes["clear_cab_screen_centers"]=clear_screen_rays
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")

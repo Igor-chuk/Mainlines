@@ -11,7 +11,8 @@ static func monitor(name_:String,size:Vector2)->QuadMesh:
 	var t:=ImageTexture.create_from_image(im)
 	var mat:=StandardMaterial3D.new();mat.albedo_texture=t
 	mat.roughness=.21;mat.metallic=.04;mat.metallic_specular=.55
-	mat.emission_enabled=true;mat.emission_texture=t;mat.emission=Color.WHITE;mat.emission_energy_multiplier=.45
+	mat.emission_enabled=true;mat.emission_texture=t;mat.emission=Color.WHITE
+	mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY;mat.emission_energy_multiplier=.66
 	mat.clearcoat_enabled=true;mat.clearcoat=.32;mat.clearcoat_roughness=.20
 	mat.set_meta("mainlines_fictional_display",name_)
 	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -22,6 +23,7 @@ static func attach(shell:Node3D,a:float):
 		var z:float=a+(2.96 if main else 2.94)+.19*x*x
 		var m:=MeshInstance3D.new();m.name="Display_"+("Formation" if x==-.58 else "Speed" if x==.22 else "Sidebar_L" if x<0 else "Sidebar_R")
 		m.mesh=monitor("formation" if x==-.58 else "speed" if x==.22 else "side",Vector2(.568,.284) if main else Vector2(.275,.222))
-		m.position=Vector3(x,2.91 if main else 2.95,z+(.134 if main else .110))
+		m.position=Vector3(x,2.91 if main else 2.95,z+(.152 if main else .136))
+		m.rotation.x=-.16 if main else -.12
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.visibility_range_end=110.
 		shell.add_child(m)
