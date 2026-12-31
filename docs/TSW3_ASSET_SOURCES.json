@@ -450,5 +450,14 @@
     "url": "https://mint.gg/free-3d-models/download/black-suv.glb?direct=1",
     "bytes": 1918232,
     "sha256": "e24fdf635985fabcd82afd75c2a5e21f001ca081b50ea0276272cdef4865b1dc"
+  },
+  {
+    "source": "city-transit-bus",
+    "file": "city-transit-bus.glb",
+    "license": "CC0-1.0",
+    "source_page": "https://mint.gg/free-3d-models/city-transit-bus",
+    "url": "https://mint.gg/free-3d-models/download/city-transit-bus.glb?direct=1",
+    "bytes": 1769064,
+    "sha256": "2498c2f138bc887eabe8faaaef969f859dd99b82ba788be438095f773dac713f"
   }
 ]

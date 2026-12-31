@@ -67,7 +67,7 @@ def car_models():
   c=sample_image(Image.open(io.BytesIO(raw[off:off+bv['byteLength']])),uv);c=np.c_[c,np.ones(len(v))]
   v,n,c,uv,idx=normalized(name,part(v,n,uv,idx[:,[0,2,1]],c),dimensions[k],'floor')
   for level,limit in [(0,5500),(1,950)]:
-   save(f'car_{k}_{level}',decimate(v,n,c,uv,idx,limit,.035 if level==0 else .10))
+   save(f'car_{k}_{level}',normalized(name,decimate(v,n,c,uv,idx,limit,.035 if level==0 else .10),dimensions[k],'floor'))
 def modules():
  apt='modular_urban_apartments_facade';fact='modular_factory_facade'
  # Source profile with real framing, glazing recess, aluminium/wood/handle geometry.
@@ -82,7 +82,7 @@ def modules():
  for name,k,ids in [('panel_apt',apt,[74,128]),('panel_apt_double',apt,[79,135]),('panel_apt_entry',apt,[68,2]),('panel_factory',fact,[103,22]),('panel_factory_entry',fact,[101,175])]:
   p=source_parts(k,ids,False,420)
   v,n,c,uv,idx=p
-  v=v+np.array([1.5,0,0],'f4') # exact 3 m source cell, local x[-1.5,1.5]
+  lo=v.min(0);hi=v.max(0);sc=np.array([3./(hi[0]-lo[0]),3./(hi[1]-lo[1]),1.]);v=(v-np.array([(lo[0]+hi[0])*.5,lo[1],0]))*sc;n=normal(n/sc) # exact 3 m contiguous panel
   save(name,part(v,n,uv,idx,c))
  # Modern public bench assemble official components by their original transforms.
  p=source_parts('modular_street_seating',[0,1,2,5,6,7,8,9,10],True,180)
@@ -91,5 +91,12 @@ def modules():
  # Historic wrought-iron lamp for civilian station forecourts/historic districts.
  p=normalized('city_lamp',source_parts('street_lamp_01',[0],True,1200),[.71,3.87,.39],'floor')
  save('city_lamp',p)
-car_models();modules()
+def bus_model():
+ name='city-transit-bus';data=(root/(name+'.glb')).read_bytes();ln,tp=struct.unpack_from('<II',data,12);doc=json.loads(data[20:20+ln]);size,typ=struct.unpack_from('<II',data,20+ln);raw=data[28+ln:28+ln+size]
+ p=doc['meshes'][0]['primitives'][0];v,n,uv,idx=primitive(doc,raw,p)
+ tex=doc['materials'][p['material']]['pbrMetallicRoughness']['baseColorTexture']['index'];image=doc['images'][doc['textures'][tex]['source']];bv=doc['bufferViews'][image['bufferView']];off=bv.get('byteOffset',0)
+ c=np.c_[sample_image(Image.open(io.BytesIO(raw[off:off+bv['byteLength']])),uv),np.ones(len(v))]
+ dim=[2.48,2.95,10.4];a=normalized(name,part(v,n,uv,idx[:,[0,2,1]],c),dim,'floor')
+ save('city_bus',normalized(name,decimate(*a,3500,.055),dim,'floor'))
+car_models();modules();bus_model()
 (out/'asset_manifest.json').write_text(json.dumps(manifest,indent=2))

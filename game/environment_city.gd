@@ -479,8 +479,8 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 				b.block(p+Vector3.UP*(h+.19),Vector3(w*.65,.38,w*.62),Color("#9da7a4"))
 	var m:=b.finalize(key);saved[key]=m;return m
 static func street_prop(typ:int)->ArrayMesh:
-	if typ==2:
-		var actual:=Detail.load_mesh("city_bench")
+	if typ in [1,2]:
+		var actual:=Detail.load_mesh("city_bus" if typ==1 else "city_bench")
 		if actual:return actual
 	var key:="streetprop_"+str(typ)
 	if saved.has(key):return saved[key]

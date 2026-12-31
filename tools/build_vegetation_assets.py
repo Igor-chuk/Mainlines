@@ -119,14 +119,19 @@ def wood(v,n,idx,kind,level,seed):
 def save(name,p,atlas=None):
  v,n,c,uv,ids=tuple(np.ascontiguousarray(x,dtype='<f4' if i<4 else '<i4')for i,x in enumerate(p))
  assert v.shape==n.shape and len(v)==len(c)==len(uv) and ids.max()<len(v)
- # FreeCager uses clockwise front faces. Keep every cutout/wood face's
- # winding in the same hemisphere as its supplied normal.
+ # FreeCager uses clockwise front faces. Remove degenerate slivers and
+ # align winding to supplied normals; for the rare near-orthogonal
+ # normal after voxel welding, give that face its own exact flat normal.
+ bad=np.linalg.norm(n,axis=1)<.25;n[bad]=[0,1,0]
  cross=np.cross(v[ids[:,2]]-v[ids[:,0]],v[ids[:,1]]-v[ids[:,0]])
- flip=np.einsum('ij,ij->i',cross,n[ids].sum(axis=1))<0
- a=ids[flip].copy();ids[flip]=a[:,[0,2,1]]
- # Numerical fallback on zero average from merging opposing mesh fragments.
- bad=np.linalg.norm(n,axis=1)<.25
- n[bad]=[0,1,0]
+ keep=np.linalg.norm(cross,axis=1)>1.e-7;ids=ids[keep];cross=cross[keep]
+ avg=n[ids].sum(axis=1);dot=np.einsum('ij,ij->i',cross,avg)
+ flip=dot<0;a=ids[flip].copy();ids[flip]=a[:,[0,2,1]];cross[flip]*=-1
+ weak=np.abs(dot)<.025*np.linalg.norm(cross,axis=1)*np.maximum(np.linalg.norm(avg,axis=1),.01)
+ if np.any(weak):
+  old=ids[weak].copy();norm=normal(cross[weak]);new=np.arange(len(v),len(v)+old.size,dtype='i4').reshape(-1,3)
+  v=np.concatenate([v,v[old.ravel()]]);n=np.concatenate([n,np.repeat(norm,3,axis=0)])
+  c=np.concatenate([c,c[old.ravel()]]);uv=np.concatenate([uv,uv[old.ravel()]]);ids[weak]=new
  b=struct.pack('<4sII',b'ML01',len(v),ids.size)+v.tobytes()+n.tobytes()+c.tobytes()+uv.tobytes()+ids.tobytes()
  f=out/(name+'.mlmesh');f.write_bytes(gzip.compress(b,compresslevel=9,mtime=0))
  manifest[name]={'vertices':len(v),'triangles':len(ids),'aabb':[v.min(axis=0).tolist(),v.max(axis=0).tolist()],'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'atlas':atlas}
@@ -153,10 +158,17 @@ def source_tree(kind):
   r=v[v[:,1]<.3].mean(axis=0);v[:,[0,2]]-=r[[0,2]];points[:,[0,2]]-=r[[0,2]]
  # preserve 3D species silhouette. Canted cards change orientation at each vertex.
  atlasname=f'tree_{kind}_atlas.png';atlas.save(out/atlasname,optimize=True)
+ bounds=None
  for level,(cell,size,ncards) in enumerate([(0.20,0.37,2),(0.31,0.51,2),(0.62,0.94,1)]):
   a=wood(v,n,idx,kind,level,kind*7)
-  b=cards(points,cell,size,kind*311+level,ncards)
-  save(f'tree_{kind}_{level}',merge([a,b]),atlasname)
+  b=cards(points,cell,size,kind*311+level,ncards);part_=merge([a,b])
+  p0,pn,pc,pu,pi=part_
+  lo=p0.min(0);hi=p0.max(0)
+  if bounds is None:bounds=(lo,hi)
+  else:
+   factors=(bounds[1]-bounds[0])/(hi-lo);p0=p0*factors;p0[:,1]+=bounds[0][1]-p0[:,1].min()
+   pn=normal(pn/factors);part_=(p0,pn,pc,pu,pi)
+  save(f'tree_{kind}_{level}',part_,atlasname)
 def original_plant(k,indices,name,scale,atlas,offsets=None):
  d,raw=gltf(k);parts=[]
  for i,id in enumerate(indices):

@@ -49,7 +49,7 @@ static func load_mesh(key:String,atlas:String="")->ArrayMesh:
 	if OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--motion-review"):
 		owner.review_arrays[m.get_instance_id()]=ar
 	meshes[key]=m
-	if key.begins_with("frame_") or key.begins_with("panel_"):raw_arrays[key]=ar
+	if atlas.is_empty():raw_arrays[key]=ar
 	return m
 
 # Exact source module triangles, with independent vertex normals and colors,

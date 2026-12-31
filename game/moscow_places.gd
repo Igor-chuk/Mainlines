@@ -37,8 +37,6 @@ static func facade(b:Builder,x:float,z:float,w:float,d:float,h:float,floors:int,
 	# Front wall consists of individual piers and spandrels; glazing is inside its apertures.
 	var back:=z+d*.5;var front:=z-d*.5
 	b.block(Vector3(x,-.34,z),Vector3(w+.32,.90,d+.32),BASE)
-	b.block(Vector3(x,h*.5,back),Vector3(w,h,.45),wall)
-	for sg in [-1.,1.]:b.block(Vector3(x+sg*(w*.5-.20),h*.5,z),Vector3(.40,h,d),wall)
 	b.block(Vector3(x,h+.12,z),Vector3(w+.62,.25,d+.62),trim)
 	var nr:=maxi(3,roundi(w/3.3));var span:=w/nr;var rise:=h/floors
 	for f in floors:
@@ -55,16 +53,30 @@ static func facade(b:Builder,x:float,z:float,w:float,d:float,h:float,floors:int,
 				b.block(Vector3(xx-span*.5,cy,front-.30),Vector3(.25,rise*.91,.42),trim)
 				b.block(Vector3(xx-span*.5,base+rise*.90,front-.30),Vector3(.46,.20,.53),trim)
 				for k in range(1,4):b.block(Vector3(xx+span*.43,base+rise*k/4.,front-.235),Vector3(.52,.026,.032),wall.darkened(.14))
-	# Street-visible rear and flank fenestration for all viewing directions.
-	for sg in [-1.,1.]:
+	# The previous back-wall box hid both its own windows and its trim:
+	# front of the glass was 0.025 m INSIDE the solid wall. Build actual
+	# rear and flank apertures, independent of the viewing camera.
+	for face in [1,2,3]:
+		var tmp:=Builder.new()
+		var ww:=w if face==2 else d;var dd:=d if face==2 else w
+		var zz:=-dd*.5;var cells:=maxi(2,roundi(ww/3.6));var width:=ww/cells
 		for f in floors:
-			for j in maxi(2,roundi(d/4.0)):
-				var zz:=z-d*.5+(j+.5)*d/maxi(2,roundi(d/4.0));var yy:=rise*(f+.51)
-				b.block(Vector3(x+sg*(w*.5+.05),yy,zz),Vector3(.16,rise*.62,2.1),trim)
-				b.block(Vector3(x+sg*(w*.5+.16),yy,zz),Vector3(.09,rise*.51,1.76),PANE)
-	for f in floors:
-		for j in nr:
-			var xx:=x-w*.5+span*(j+.5);b.block(Vector3(xx,rise*(f+.51),back+.06),Vector3(span*.65,rise*.67,.13),trim);b.block(Vector3(xx,rise*(f+.51),back+.16),Vector3(span*.54,rise*.56,.08),PANE)
+			var bottom:=f*rise;var lo:=bottom+rise*.21;var hi:=bottom+rise*.76
+			var hh:=hi-lo;var win:=width*.57
+			tmp.block(Vector3(0,(lo+bottom)*.5,zz+.19),Vector3(ww,lo-bottom,.38),wall)
+			tmp.block(Vector3(0,(hi+bottom+rise)*.5,zz+.19),Vector3(ww,bottom+rise-hi,.38),wall)
+			for j in cells:
+				var cx:float=-ww*.5+(j+.50)*width
+				for sg in [-1.,1.]:
+					tmp.block(Vector3(cx+sg*(width+win)*.25,(lo+hi)*.5,zz+.19),Vector3((width-win)*.5,hh,.38),wall)
+				bay(tmp,cx,zz-.025,(lo+hi)*.5,win,hh,wall,trim,low,arched and f==0)
+				if not low:
+					tmp.block(Vector3(cx,lo-.12,zz-.075),Vector3(win+.32,.16,.34),trim)
+					tmp.block(Vector3(cx-width*.50,(lo+hi)*.5,zz-.055),Vector3(.15,rise*.89,.21),trim)
+			tmp.block(Vector3(0,bottom+rise-.085,zz-.025),Vector3(ww+.06,.17,.25),trim)
+		var rot:=Basis(Vector3.UP,face*PI*.5)
+		for j in tmp.vertices.size():b.vertices.append(rot*tmp.vertices[j]+Vector3(x,0.,z));b.normals.append(rot*tmp.normals[j]);b.colors.append(tmp.colors[j])
+
 static func dome(b:Builder,x:float,y:float,z:float,rx:float,rz:float,rise:float,col:Color):
 	for j in 18:
 		var t:=PI*.5*j/18.;var u:=PI*.5*(j+1)/18.
@@ -125,12 +137,12 @@ static func main_arch(b:Builder,x:float,z:float,spring:float,r:float,base:float,
 		var yy:=base+(spring+r-base)*j/7.;var ww:=2.*sqrt(maxf(0.,r*r-pow(maxf(0.,yy-spring),2)))
 		b.block(Vector3(x,yy,z-.11),Vector3(ww,.067,.12),Color("#929b9b"))
 static func taxi(b:Builder,x:float,z:float,paint:Color):
-	var car:=Builder.new()
-	car_body(car,1,paint)
-	if paint.r>.72 and paint.g>.55:beveled(car,Vector3(0,1.52,-.12),Vector3(.32,.14,.40),.06,Color("#dfc65a"))
 	var rot:=Basis(Vector3.UP,PI*.5)
-	for i in car.vertices.size():
-		b.vertices.append(rot*car.vertices[i]+Vector3(x,0,z));b.normals.append(rot*car.normals[i]);b.colors.append(car.colors[i])
+	if not Detail.append_module(b,"car_1_0",Vector3(x,.0,z),Vector3.ONE,rot):
+		var car:=Builder.new();car_body(car,1,paint)
+		for i in car.vertices.size():b.vertices.append(rot*car.vertices[i]+Vector3(x,0,z));b.normals.append(rot*car.normals[i]);b.colors.append(car.colors[i])
+	if paint.r>.72 and paint.g>.55:beveled(b,Vector3(x,1.52,z),Vector3(.40,.14,.32),.06,Color("#dfc65a"))
+
 static func plaza(b:Builder,w:float,d:float,low:bool):
 	# Compressed paved public forecourt, taxi loops and planted islands.
 	b.block(Vector3(0,.105,-d*.5-7.5),Vector3(w+.7,.21,15.),Color("#b9b4a9"))
@@ -168,13 +180,10 @@ static func plaza(b:Builder,w:float,d:float,low:bool):
 			b.cylinder(Vector3(xx+2.10,.24,zz),Vector3(xx+2.10,.98,zz),.19,Color("#727b79"),16)
 		for j in range(-floori(w/16.),floori(w/16.)):
 			if j%3!=0:taxi(b,j*8.,-d*.5-18.0,Color("#e3bc45") if j%2==0 else Color("#d0d1cb"))
-		# One blue public city bus waiting at the invented civic curb.
-		var x:float=-w*.28;var z:float=-d*.5-25.0
-		beveled(b,Vector3(x,1.65,z),Vector3(10.2,2.84,2.48),.17,Color("#327cb5"))
-		for j in 6:b.block(Vector3(x-4.1+j*1.65,2.31,z-1.25),Vector3(1.47,.84,.035),PANE)
-		b.block(Vector3(x+5.08,2.27,z),Vector3(.035,.86,2.10),PANE)
-		for lr in [-1.,1.]:
-			for xx in [-3.15,3.10]:b.cylinder(Vector3(x+xx,.56,z+lr*.96),Vector3(x+xx,.56,z+lr*1.29),.46,SLATE,16)
+		# Full licensed low-floor urban bus shape, not an elongated cube.
+		var bx:float=-w*.28;var bz:float=-d*.5-25.0
+		Detail.append_module(b,"city_bus",Vector3(bx,.18,bz),Vector3.ONE,Basis(Vector3.UP,PI*.5))
+
 # Original simplified bronze figure in a long winter coat, modeled from
 # silhouette, not a scan of the public sculpture. Red granite pedestal,
 # stepped apron and landscaped square are equal parts of the composition.
