@@ -66,11 +66,11 @@ func dump_person(key:String,n:MeshInstance3D)->String:
 	return dump_arrays(key,out)
 func write_buffer(key:String,data:PackedFloat32Array):
 	var f:=FileAccess.open(folder+"/"+key+".mm",FileAccess.WRITE);f.store_buffer(data.to_byte_array());f.close()
-func ready_at(s:float):
+func ready_at(s:float)->bool:
 	app.yard.center(s)
 	var deadline:=Time.get_ticks_msec()+60000
 	while Time.get_ticks_msec()<deadline:
-		if app.yard.cells.size()>=app.yard.wanted.size():return
+		if app.yard.cells.size()>=app.yard.wanted.size():return true
 		# A software Vulkan diagnostic frame is extremely expensive.
 		# While the review is paused, finish several still-budgeted real
 		# publication calls before waiting for the next drawing frame.
@@ -78,15 +78,19 @@ func ready_at(s:float):
 		if native:
 			for j in 24:
 				app.yard.pump()
-				if app.yard.cells.size()>=app.yard.wanted.size():return
-		await app.get_tree().process_frame
+				if app.yard.cells.size()>=app.yard.wanted.size():return true
+			# Do not render an incomplete software frame while waiting.
+			# This is a paused capture, not a live game/physics tick.
+			OS.delay_msec(3)
+		else:await app.get_tree().process_frame
 	printerr("Review tiles not all resident: ",app.yard.cells.size(),"/",app.yard.wanted.size())
 	if native:app.get_tree().quit(17)
+	return false
 func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:float,fov:float):
 	var eye:=Rail.pos(s,lateral,up);var target:=Rail.pos(s+ds,dl,dh)
 	await record_view(name,s,eye,target,fov)
 func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
-	await ready_at(s)
+	if not await ready_at(s):return
 	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=fov;app.panel.hide()
 	app.civic_people.update(1.,app)
 	var data:Dictionary={"name":name,"eye":xf(app.cam.global_transform),"fov":fov,"objects":[],"mm":[]}
