@@ -175,6 +175,7 @@ class Facade:
 			imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,st.commit_to_arrays(),[],{},item[1],String(item[2]))
 		imp.generate_lods(22.,44.,[])
 		var m:=imp.get_mesh();var counts:Array=[];var tris:=0
+		if Slice.light12():preload("res://far_lod12.gd").attach(imp,m,key)
 		for n in imp.get_surface_count():
 			tris+=m.surface_get_arrays(n)[Mesh.ARRAY_INDEX].size()/3
 			for j in imp.get_surface_lod_count(n):counts.append(imp.get_surface_lod_indices(n,j).size()/3)

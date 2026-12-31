@@ -277,6 +277,7 @@ class Assembly:
 		importer.generate_lods(22.,44.,[])
 		var m:=importer.get_mesh()
 		if not shop_pair.is_empty():m.set_meta("mainlines_shop_glass9",shop_pair)
+		if preload("res://material_slice.gd").light12():preload("res://far_lod12.gd").attach(importer,m,key)
 		var lods:Array=[]
 		for surf in importer.get_surface_count():
 			for j in importer.get_surface_lod_count(surf):lods.append(importer.get_surface_lod_indices(surf,j).size()/3)

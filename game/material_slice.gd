@@ -28,6 +28,10 @@ static func refinement10()->bool:
 	return refinement9() and not OS.get_cmdline_user_args().has("--native-legacy-iter10")
 static func refinement11()->bool:
 	return refinement10() and not OS.get_cmdline_user_args().has("--native-legacy-iter11")
+# Explicit separate physical-light study. Existing presets and ordinary
+# gameplay remain the exact previous comparison, including the default.
+static func light12()->bool:
+	return refinement11() and OS.get_cmdline_user_args().has("--tsw3-lighting-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter12")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -80,6 +84,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("vertical_finish",vertical())
 		m.set_shader_parameter("organic_ground9",refinement9())
 		m.set_shader_parameter("cab_finish10",refinement10())
+		m.set_shader_parameter("ground_finish12",light12())
 		if mode==5 and refinement9():
 			m.set_shader_parameter("plastic9_albedo",texture("plastic9_albedo"))
 			m.set_shader_parameter("plastic9_normal",texture("plastic9_normal"))

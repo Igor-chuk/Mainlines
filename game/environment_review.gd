@@ -98,6 +98,10 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 		var warm_frames:int=6 if app.get_viewport().use_taa else 2
 		for _j in warm_frames:await app.get_tree().process_frame
 		await RenderingServer.frame_post_draw
+		if app.args.has("--review-memory12"):
+			# Actual engine statistics at the frame being captured, not
+			# physical GPU proof when the active renderer is software.
+			print("MAINLINES_NATIVE_RENDER12 ",JSON.stringify({"name":name,"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"engine_static_bytes":OS.get_static_memory_usage(),"objects":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),"primitives":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),"draw_calls":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),"texture_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED),"buffer_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),"reported_video_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)}))
 		var im:Image=app.get_viewport().get_texture().get_image()
 		if not im or im.is_empty() or im.save_png(folder+"/"+name+".png")!=OK:printerr("Framebuffer not available");app.get_tree().quit(17);return
 	else:

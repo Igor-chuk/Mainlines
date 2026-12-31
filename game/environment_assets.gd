@@ -350,6 +350,7 @@ static func ballast_coarse(variant:int)->ArrayMesh:
 	var key:="stone_coarse_%d"%variant
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var count:=0;var plan_area:=0.
+	var study:=preload("res://material_slice.gd").light12()
 	var heights:=[Vector2(0.,.108),Vector2(1.38,.112),Vector2(1.60,.075),Vector2(2.08,-.035),Vector2(2.60,-.15),Vector2(3.05,-.28)]
 	for j in 17:
 		for i in 72:
@@ -362,8 +363,8 @@ static func ballast_coarse(variant:int)->ArrayMesh:
 			for k in range(heights.size()-1):
 				if absf(x)<=heights[k+1].x:
 					y=lerpf(heights[k].y,heights[k+1].y,(absf(x)-heights[k].x)/maxf(.001,heights[k+1].x-heights[k].x));break
-			var p:=Vector3(x,y-.009,z)
-			var rx:=.034+.023*absf(sin(id*2.519));var rz:=.031+.020*absf(cos(id*4.113));var h:=.026+.031*absf(sin(id*3.91))
+			var p:=Vector3(x,y-(.013 if study else .009),z)
+			var rx:=.034+.023*absf(sin(id*2.519));var rz:=.031+.020*absf(cos(id*4.113));var h:=(.026+.031*absf(sin(id*3.91)))*(.64 if study else 1.)
 			var c:=Color("#65645f").lerp(Color("#494b47"),.4+.22*sin(id*2.11)).lightened(.20*absf(cos(id*4.1)))
 			var bottom:Array=[];var top:Array=[];var sides:=4 if id%3==0 else 5
 			for k in sides:

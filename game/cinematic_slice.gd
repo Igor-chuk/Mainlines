@@ -92,6 +92,60 @@ static func configure(app):
 	# Native visual diagnosis only. Explicit ablations do not change the
 	# regular comparison preset or the default gameplay renderer.
 	var flags:=OS.get_cmdline_user_args()
+	var study:=preload("res://material_slice.gd").light12()
+	if study:
+		var balanced:=high and flags.has("--tsw3-forward-balanced")
+		# Bounded real renderer resources, no hidden camera crop or grading.
+		# Ordinary and previous comparison modes do not touch these values.
+		vp.mesh_lod_threshold=3.0 if balanced else 1.55
+		e.tonemap_exposure=.985
+		e.tonemap_agx_contrast=1.16
+		e.ambient_light_energy=.39
+		e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+		e.fog_density=.00068
+		e.fog_height_density=.0031
+		e.fog_aerial_perspective=.94
+		e.fog_sun_scatter=.54
+		sun.light_energy=2.16
+		sun.light_color=Color("#fff5e9")
+		sun.directional_shadow_max_distance=192.
+		sun.directional_shadow_split_1=.055
+		sun.directional_shadow_split_2=.185
+		sun.directional_shadow_split_3=.455
+		sun.shadow_bias=.017
+		sun.shadow_normal_bias=.095
+		sun.light_angular_distance=.58
+		sun.shadow_blur=1.13
+		sun.shadow_opacity=.985
+		if high:
+			RenderingServer.directional_shadow_atlas_set_size(2048 if balanced else 4096,true)
+			vp.positional_shadow_atlas_size=1024 if balanced else 2048
+			vp.scaling_3d_scale=.80 if balanced else 1.0
+			RenderingServer.environment_set_volumetric_fog_volume_size(44 if balanced else 64,48 if balanced else 64)
+			e.ssao_radius=.76
+			e.ssao_intensity=2.05
+			e.ssao_power=1.40
+			e.ssao_detail=1.18
+			e.ssao_sharpness=.88
+			e.ssao_horizon=.04
+			e.ssao_light_affect=.22
+			e.ssao_ao_channel_affect=.55
+			e.ssil_radius=1.85
+			e.ssil_intensity=.50
+			e.ssr_max_steps=48
+			e.volumetric_fog_density=.00076
+			e.volumetric_fog_length=134.
+			e.volumetric_fog_anisotropy=.61
+			e.volumetric_fog_ambient_inject=.31
+			e.volumetric_fog_temporal_reprojection_amount=.88
+			if flags.has("--tsw3-lighting-gi") and not balanced:
+				e.sdfgi_enabled=true
+				e.sdfgi_use_occlusion=true
+				e.sdfgi_read_sky_light=true
+				e.sdfgi_cascades=4
+				e.sdfgi_min_cell_size=.30
+				e.sdfgi_bounce_feedback=.42
+		e.set_meta("mainlines_light12",{"forward_plus":high,"scale_3d":vp.scaling_3d_scale,"lod_pixel_threshold":vp.mesh_lod_threshold,"contact_normal_bias":sun.shadow_normal_bias,"shadow_distance":sun.directional_shadow_max_distance,"froxel_xy":44 if balanced else 64 if high else 0,"froxel_depth":48 if balanced else 64 if high else 0,"shadow_atlas":2048 if balanced else 4096 if high else 0,"sdfgi":e.sdfgi_enabled})
 	if high and flags.has("--native-ablate-taa"):
 		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
 	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssil_enabled=false
@@ -113,6 +167,12 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 	e.fog_light_color=Color("#1a293a").lerp(Color("#9ebacd").lerp(Color("#95a5a9"),cloud),day)
 	sun.light_energy=lerpf(2.40,.75,cloud)*day if depth9 else lerpf(2.28,.72,cloud)*day if refined else lerpf(1.62,.65,cloud)*day if legacy else lerpf(1.92 if natural else 2.08,.72,cloud)*day
 	sun.light_color=(Color("#fff1e0") if depth9 else Color("#fff0dd") if refined else Color("#fff8ef") if natural else Color("#fff2db")).lerp(Color("#d8e3ed"),cloud)
+	var study:=preload("res://material_slice.gd").light12() and not legacy
+	if study:
+		e.ambient_light_energy=lerpf(.066,lerpf(.39,.52,cloud),day)
+		e.fog_density=lerpf(.00068,.00215,cloud)
+		sun.light_energy=lerpf(2.16,.71,cloud)*day
+		sun.light_color=Color("#fff5e9").lerp(Color("#d8e3ed"),cloud)
 	if not live:
 		sun.rotation_degrees=Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)
 		if photo==null:
@@ -123,6 +183,7 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 				photo=ShaderMaterial.new();photo.shader=sh
 				photo.set_shader_parameter("sky_radiance",ImageTexture.create_from_image(im))
 				photo.set_shader_parameter("refined_atmosphere",depth9)
+				photo.set_shader_parameter("physical_study12",study)
 		if photo:
 			if e.sky.sky_material!=photo:e.sky.sky_material=photo
 			if e.get_meta("last_photo_cloud",-1)!=code:
@@ -132,7 +193,7 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 	else:
 		if e.sky.sky_material!=analytic:e.sky.sky_material=analytic
 		physical=analytic
-	if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00105 if depth9 else .00085 if refined else .00055,.004,cloud)
+	if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00076 if study else .00105 if depth9 else .00085 if refined else .00055,.004,cloud)
 	# Avoid frequent environment-radiance recomputation while driving.
 	if physical and e.get_meta("last_cinematic_sky",-1)!=code:
 		physical.turbidity=lerpf(3.4,11.,cloud)

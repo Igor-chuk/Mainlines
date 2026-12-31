@@ -7,6 +7,7 @@ const Arch=preload("res://architecture_kit.gd")
 const Panels=preload("res://moscow_panel_kit.gd")
 const Urban8=preload("res://urban8.gd")
 const Slice=preload("res://material_slice.gd")
+const Far12=preload("res://far_lod12.gd")
 static func style(node:int)->int:
 	if node>=18:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
 	if node==1:return 0 # Hanseatic
@@ -211,7 +212,7 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 	# authored full source apertures replace the generic metropolitan stock.
 	var arch_form:=style(node)
 	var suburban:bool=node in [18,25,26,34,35,42,43,44,47]
-	if Slice.refinement8() and node in [18,19] and variant in [3,5]:return Urban8.town(node,variant,envelope(node,variant))
+	if Slice.refinement8() and node in [18,19] and variant in [3,5]:return Far12.select(Urban8.town(node,variant,envelope(node,variant)),low)
 	if Slice.cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-architecture") and arch_form in [1,2,3,5]:
 		var floors:int=[4,5,4,5,3,4][variant%6] if arch_form==1 else [5,6,5,4,7,5][variant%6]
 		if arch_form==3:floors=[5,14,9,16,12,6][variant%6]
@@ -224,11 +225,11 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 		if (node==9 or node>=18) and not OS.get_cmdline_user_args().has("--native-legacy-panels") and variant in [1,2,4]:
 			var kind:=0 if variant==2 or (suburban and variant==1) else 1
 			var real_floors:=9 if kind==0 else 14 if variant==1 else 16
-			return Panels.building(kind,variant,envelope(node,variant),real_floors)
+			return Far12.select(Panels.building(kind,variant,envelope(node,variant),real_floors),low)
 		# Two original period stock types remain amongst actual new
 		# courtyard blocks, not one repeated architectural language.
 		if variant!=3 or arch_form!=1:
-			return Arch.town(arch_form,variant,envelope(node,variant),floors,suburban)
+			return Far12.select(Arch.town(arch_form,variant,envelope(node,variant),floors,suburban),low)
 	if node==9 or node>=18:return Moscow.residential(node,variant,low,envelope(node,variant))
 	var key:="town_%d_%d_%d"%[node if node in [3,5,17] else 40+style(node),variant,int(low)]
 	if saved.has(key):return saved[key]
@@ -841,7 +842,7 @@ static func quarter_span(b:Builder,offset:Vector3,w:float,d:float,floors:int,for
 			beveled(b,offset+Vector3(-w*.26,h+.38,d*.28),Vector3(1.7,.45,1.12),.05,Color("#7b8985"))
 			for j in 6:b.block(offset+Vector3(-w*.26+(j-2.5)*.205,h+.62,d*.28),Vector3(.072,.028,.91),Color("#4e605c"))
 static func quarter(node:int,variant:int,low:bool)->ArrayMesh:
-	if Slice.refinement8() and node in [18,19] and variant in [1,2]:return Urban8.quarter(node,variant)
+	if Slice.refinement8() and node in [18,19] and variant in [1,2]:return Far12.select(Urban8.quarter(node,variant),low)
 	var form:=style(node)
 	var key:="quarter_%d_%d_%d"%[form,variant,int(low)]
 	if saved.has(key):return saved[key]
@@ -850,7 +851,7 @@ static func quarter(node:int,variant:int,low:bool)->ArrayMesh:
 	var widths:=[12.3,15.2,12.3] if variant%3==0 else [16.,10.4,13.4] if variant%3==1 else [11.4,17.4,11.]
 	var depths:=[12.1,13.5,11.8] if variant%2==0 else [12.4,11.5,13.1]
 	var heights:=[5,7,5] if form==3 and variant%2==0 else [8,4,6] if form==3 else [3,5,4] if form==2 else [3,4,3] if form==1 else [4,5,3]
-	if Slice.cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-architecture") and form in [1,2,3,5]:return Arch.quarter(form,variant,widths,depths,heights)
+	if Slice.cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-architecture") and form in [1,2,3,5]:return Far12.select(Arch.quarter(form,variant,widths,depths,heights),low)
 	var start:=-19.90
 	for j in 3:
 		var ww:float=widths[j];var dd:float=depths[j];var x:=start+ww*.5

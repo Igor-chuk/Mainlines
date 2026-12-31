@@ -18,9 +18,11 @@ var vertex_cache:Dictionary={}
 var micro_cache:Dictionary={}
 var fine_cache:Dictionary={}
 var micro_pick_cache:Dictionary={}
+var soil12_cache:Dictionary={}
 var fine_land:=false
 var ecological_land:=false
 var corridor11:=false
+var light12:=false
 var map_id:=0
 var count:=0
 var unit:=0.
@@ -35,7 +37,7 @@ func setup():
 	richer_land=preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-land")
 	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
-	map_id=Rail.q(231);corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
+	map_id=Rail.q(231);light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
 		if map_id==1 and t<0:t=9
@@ -373,12 +375,39 @@ func grid_height(ix:int,iz:int)->float:
 # centroid. Edge vertices are unchanged, so there is no adaptive seam and
 # no expensive four-times full terrain sampling. This is a true continuous
 # piecewise-linear surface; ground_at returns precisely that surface.
+# Only open soil in the invented green rail corridor. All corners must
+# clear the authored hardscape and apron, so no road or railway contact,
+# crest, walkable building floor or public entrance changes elevation.
+func soil12_clear(p:Vector3,refs:Array)->bool:
+	var n:=nearest(p,refs);var d:float=n[0]
+	return d>6.2 and d<27. and not reserved(p,2.) and river_hit(p).is_empty() and not road_reserve(n,5.6) and corridor11_soft_station_clear(p) and flank_street_clear(p,refs)
+func soil12_patch(ix:int,iz:int,half:int,refs:Array)->bool:
+	var key:=Vector3i(ix,iz,half)
+	if soil12_cache.has(key):return soil12_cache[key]
+	var o:=Vector3(ix*8.,0.,iz*8.)
+	var points:=[o,o+Vector3.RIGHT*8.,o+Vector3.BACK*8.] if half==0 else [o+Vector3.RIGHT*8.,o+Vector3(8.,0.,8.),o+Vector3.BACK*8.]
+	var center:Vector3=(points[0]+points[1]+points[2])/3.
+	var tile:=Vector2i(floori(center.x/SIZE),floori(center.z/SIZE))
+	var canonical_refs:Array=tile_plan.get(tile,{}).get("refs",refs)
+	var clear:=soil12_clear(center,canonical_refs)
+	if clear:
+		for q in points:
+			if not soil12_clear(q,canonical_refs):clear=false;break
+	soil12_cache[key]=clear;return clear
 func micro_delta(ix:int,iz:int,half:int)->float:
 	var key:=Vector3i(ix,iz,half)
 	if micro_cache.has(key):return micro_cache[key]
 	var p:=Vector3((ix+(1./3. if half==0 else 2./3.))*8.,0.,(iz+(1./3. if half==0 else 2./3.))*8.)
 	var tile:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
 	var t:=town_at(p)
+	if light12 and t[1] in [18,19]:
+		var refs12:Array=tile_plan.get(tile,{}).get("refs",[])
+		var pick12:=nearest(p,refs12);micro_pick_cache[key]=pick12
+		if soil12_patch(ix,iz,half,refs12):
+			var n:=.55*sin(p.x*.44+.72*sin(p.z*.21))+.30*cos(p.z*.53-p.x*.28)+.15*sin(p.x*.94+p.z*.53)
+			var amp:=.15+.12*(.5+.5*cos(p.x*.11+p.z*.087))
+			var delta:=n*amp
+			micro_cache[key]=delta;return delta
 	if t[0]<urban_radius(t[1]) or t[0]<47. or reserved(p,2.):
 		micro_cache[key]=0.;return 0.
 	var refs:Array=tile_plan.get(tile,{}).get("refs",[])
@@ -410,6 +439,13 @@ func fine_deltas(ix:int,iz:int,half:int)->Vector3:
 	var refs:Array=meta.refs;var near_:Array=micro_pick_cache.get(key,[])
 	if near_.is_empty():near_=nearest(center,refs)
 	var t:=town_at(center)
+	if light12 and t[1] in [18,19] and soil12_patch(ix,iz,half,refs):
+		var relief:=Vector3.ZERO
+		for j in 3:
+			var q:Vector3=(corner[j]+corner[(j+1)%3]+center)/3.
+			var n:=.55*sin(q.x*1.12+.6*sin(q.z*.84))+.29*cos(q.z*1.71-q.x*.54)+.16*sin(q.x*.92-q.z*1.31)
+			relief[j]=n*(.095+.065*(.5+.5*cos(q.x*.33+q.z*.19)))
+		fine_cache[key]=relief;return relief
 	if near_[0]<3.4 or near_[0]>91. or t[0]<39. or reserved(center,2.):fine_cache[key]=Vector3.ZERO;return Vector3.ZERO
 	var urban:bool=t[0]<urban_radius(t[1]);var r:=river_hit(center)
 	if not r.is_empty() and r.edge<2.1:fine_cache[key]=Vector3.ZERO;return Vector3.ZERO

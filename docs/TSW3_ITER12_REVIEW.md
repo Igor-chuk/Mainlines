@@ -1,0 +1,28 @@
+# Persistent round 12 – optional lighting and surface study
+Base: 0.5.14, remote dd44570387e34342d5a7153b5c5f4cb7c56666726604fcf33940739e287f1ec8. Existing gameplay and comparison presets are not replaced. New features require `--tsw3-cinematic-slice --tsw3-lighting-study` on the existing supported comparison maps.
+
+## Reference before work
+Viewed the official Train Sim World 3 Birmingham ground-level scenery/track image:
+- https://media-cdn.dovetailgames.com/2022/112022/11/Xcity_routearticle11.jpg
+- https://live.dovetailgames.com/live/train-sim-world/articles/article/tsw3-bustling-birmingham
+- Moscow summer park ground appearance: https://kuntsevo-gazeta.ru/progulka-s-veterkom-gde-v-kunceve-pokatatsja-na-velosipede
+These are visual targets for broad appearance only. No protected reference pixels or real railway plans are included. Our original fictional compressed world is not supposed to match a real alignment.
+
+The substantial deficit in 0.5.14 is flat looking pale ground, weak separation of illuminated/occluded surfaces, insufficient visual soil profile, coarse exposed stones, and still artificial distant surroundings. Building/character models are not yet of TSW3 quality. No new fleet or geographic expansion in this round.
+
+## Actual pre-change memory diagnosis
+Actual CAGE 4.7.2 Forward+ (llvmpipe CPU, 1120×672 framebuffer; same existing track10 camera):
+| Test | peak process RSS/HWM (KiB) | outcome |
+|---|---:|---|
+| 0.5.14 Balanced | 5,297,560 | exit 137, no saved frame |
+| 0.5.14 Balanced, froxel disabled | 5,282,208 | exit 137, no saved frame |
+Baseline min system MemAvailable 1,127,524 KiB. Process grew from approximately 1.8 GiB after READY to ~5.3 GiB during rendering. Consistent with memory pressure, not proof of the precise external kill reason. Removing froxel alone was insufficient.
+Actual townlow and quarterlow requests selected the same complete detailed replacement meshes as near models. Use compact actual importer LOD-index companions with full retained vertex attributes for far-only groups, instead of increasing decorative counts. Keep previous comparison unaffected. Software renderer limits cannot establish Arc A770 performance.
+
+## New actual implementation
+- Separate optional sky-reflection source, closer real cascades with reduced normal bias, atmospheric height scattering, existing licensed measured sky radiance and live weather. Real Forward+ contact SSAO, SSIL/SSR when full mode, retained froxel. Balanced uses bounded shadow atlas, 0.8 internal scale and geometry LOD threshold (not native 1:1 shading). Mobile has actual cascades and analytic fog but no Forward+ effects; previous presets remain available. Full Forward+ may require physical GPU memory. Optional SDFGI is not included in any claim of verified quality.
+- The existing soil mesh gains nested shallow non-overlapping land profiles only in the open invented D1 green belt. Coarse tile edges remain continuous and canonical terrain query uses the exact same piecewise triangles. Avoid apron, hardscape, streets and authored station structures.
+- Existing CC0 diffuse, normal, ARM material sources have a new coherent moisture/soil/lawn/litter mix in metric world coordinates, reducing washed uniformity and retaining optically distinct roughness. Actual gravel geometry is more partially buried, with no change to physical railway controls.
+- Far companion imported mesh compacts unused source vertices and retains actual surface materials, normals, UVs and tangents; otherwise same near models, no billboards pretending to be buildings.
+
+Checkpoint only: parser passed, actual entrypoint and native comparisons underway. No global stage transition, no TSW3 or physical A770 FPS claim.

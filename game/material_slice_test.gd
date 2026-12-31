@@ -727,7 +727,7 @@ func dispatch(a):
 				ck(urban_count>0 and urban_families.size()>=2 and urban_shop>3 and urban_errors==0,"resident varied suburban tower/frontage families use real recessed modules and actual LOD inside reserved parcels")
 				modes["iv8_actual_urban"]={"instances":urban_count,"families":urban_families.keys(),"shopfronts":urban_shop,"unique_mesh_triangles":urban_tri,"bad":urban_errors}
 				var env_meta:Dictionary=a.env.get_meta("mainlines_cinematic_slice")
-				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
+				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.095 if Slice.light12() else .178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.055 if Slice.light12() else .041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
 				if Slice.refinement9():
 					var actual_ground:Dictionary={};var gp_bad:=0;var gp_samples:=0;var glass9:=0;var opaque_windows9:=0;var proxy_glass9:=0;var pane_bad:=0;var lenses9:=0;var lights9:=0;var lighting_bad:=0
 					for section in a.yard.cells:
@@ -776,7 +776,7 @@ func dispatch(a):
 					ck(fine_people==a.civic_people.actors.size() and fine_people>7 and profile_ids.size()>=4 and person_bad==0,"all actual civic people retain source skinned geometry with varied fabric material instances and valid tangents")
 					var plastic:ShaderMaterial=Slice.material(5)
 					ck(plastic.get_shader_parameter("plastic9_normal")!=null and plastic.get_shader_parameter("plastic9_arm")!=null,"actual licensed molded-plastic microtexture and roughness bound to car interior")
-					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-.0027)<.0001 and absf(a.sun.shadow_blur-1.38)<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
+					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-(.0031 if Slice.light12() else .0027))<.0001 and absf(a.sun.shadow_blur-(1.13 if Slice.light12() else 1.38))<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
 					var original_weather:=Rail.q(22)
 					a._set_weather(0);var clear_sun:float=a.sun.light_energy;var clear_fog:float=a.env.fog_density
 					a._set_weather(2);var storm_sun:float=a.sun.light_energy;var storm_fog:float=a.env.fog_density
@@ -862,6 +862,49 @@ func dispatch(a):
 			ck(buildings>0 and families.size()>=2 and lod_bad==0,"actual original low-rise brick/plaster residential corridor meshes in separate physical parcels")
 			ck(railings>0 and rail_bad==0,"actual residential garden railing and physically landscaped entrance yards")
 			modes["iter11"]={"garden_railings":railings,"garden_rail_bad":rail_bad,"actual_instances":kinds,"sampled_roots":roots,"min_ground_root_dist":min_d,"terrain_bad":terrain_bad,"clearance_bad":clearance_bad,"public_walk_bad":walked_bad,"homes":buildings,"families":families.keys(),"unique_tris":mesh_tri,"lod_bad":lod_bad}
+
+		if Slice.light12():
+			var lm:Dictionary=a.env.get_meta("mainlines_light12",{})
+			ck(not lm.is_empty() and absf(a.env.tonemap_exposure-.985)<.001 and a.env.reflected_light_source==Environment.REFLECTION_SOURCE_SKY and absf(a.sun.shadow_bias-.017)<.001 and absf(a.sun.directional_shadow_max_distance-192.)<.001,"actual optional bounded physical lighting profile and sky reflections")
+			ck(Slice.material(0).get_shader_parameter("ground_finish12") and Slice.material(1).get_shader_parameter("ground_finish12"),"actual optional matched physical lawn/soil/gravel normal and ARM material")
+			var seen:Dictionary={};var far_batches:=0;var far_instances:=0;var source_tris:=0;var compact_tris:=0;var src_v:=0;var cmp_v:=0;var bad12:=0
+			for section in a.yard.cells.values():
+				for inst_ in section.find_children("*","MultiMeshInstance3D",true,false):
+					var mesh:Mesh=inst_.multimesh.mesh
+					if not mesh.has_meta("mainlines_far12"):continue
+					var d:Dictionary=mesh.get_meta("mainlines_far12")
+					far_batches+=1;far_instances+=inst_.multimesh.instance_count
+					if seen.has(mesh.get_instance_id()):continue
+					seen[mesh.get_instance_id()]=true
+					var tv:=0;var tt:=0
+					for j in mesh.get_surface_count():
+						var ar:Array=mesh.surface_get_arrays(j);tv+=ar[Mesh.ARRAY_VERTEX].size();tt+=ar[Mesh.ARRAY_INDEX].size()/3
+						for k in ar[Mesh.ARRAY_INDEX]:
+							if k<0 or k>=ar[Mesh.ARRAY_VERTEX].size():bad12+=1
+					if tv!=d.vertices or tt!=d.triangles or mesh.get_surface_count()!=d.surfaces:bad12+=1
+					source_tris+=int(d.source_triangles);compact_tris+=tt;src_v+=int(d.source_vertices);cmp_v+=tv
+			ck(far_batches>0 and far_instances>0 and compact_tris<source_tris*.75 and cmp_v<src_v and bad12==0,"actual far-only building resident meshes use compact source LOD indices and attributes")
+			var zcount:=0;var bad_soil:=0;var dmax:=0.;var local_verts:=0;var visited:Dictionary={}
+			for entry in a.yard.audit_scene.values():
+				if entry.scenery.land.is_empty():continue
+				var verts:PackedVector3Array=entry.scenery.land[Mesh.ARRAY_VERTEX]
+				for j in range(0,verts.size(),3):
+					var q:Vector3=(verts[j]+verts[j+1]+verts[j+2])/3.
+					var ix:=floori(q.x/8.);var iz:=floori(q.z/8.);var half:=0 if fposmod(q.x,8.)+fposmod(q.z,8.)<=8. else 1
+					var key:=Vector3i(ix,iz,half)
+					if visited.has(key):continue
+					visited[key]=true
+					var tile:=Vector2i(floori(q.x/128.),floori(q.z/128.));var refs:Array=a.yard.land.tile_plan.get(tile,{}).get("refs",[])
+					if not a.yard.land.town_at(q)[1] in [18,19] or not a.yard.land.soil12_patch(ix,iz,half,refs):continue
+					var d:float=a.yard.land.micro_delta(ix,iz,half);var fine:Vector3=a.yard.land.fine_deltas(ix,iz,half)
+					if absf(d)<.00001 or fine.length_squared()<1.e-10:bad_soil+=1
+					zcount+=1;dmax=maxf(dmax,absf(d))
+					for k in 3:
+						var p:Vector3=verts[j+k]
+						if absf(p.y-a.yard.land.ground_at(p))>.0025:bad_soil+=1
+						local_verts+=1
+			if Rail.q(231)==17:ck(zcount>10 and dmax>.08 and local_verts>30 and bad_soil==0,"actual shallow urban green-belt nested mesh profiles match physical ground and clear hardscape")
+			modes["iter12"]={"light":lm,"far_lod_batches":far_batches,"far_lod_instances":far_instances,"far_unique_source_triangles":source_tris,"far_unique_compact_triangles":compact_tris,"far_unique_source_vertices":src_v,"far_unique_compact_vertices":cmp_v,"far_index_bad":bad12,"relief_patches":zcount,"relief_max_centroid_m":dmax,"actual_mesh_vertices_checked":local_verts,"soil_bad":bad_soil}
 
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
