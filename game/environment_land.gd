@@ -2,6 +2,7 @@ extends RefCounted
 const Rail=preload("res://rail.gd")
 const Moscow=preload("res://moscow_places.gd")
 const City=preload("res://environment_city.gd")
+const Corridor11=preload("res://corridor11_assets.gd")
 const SIZE:=128.
 const GRID:=16
 var tile_plan:Dictionary={}
@@ -19,6 +20,7 @@ var fine_cache:Dictionary={}
 var micro_pick_cache:Dictionary={}
 var fine_land:=false
 var ecological_land:=false
+var corridor11:=false
 var map_id:=0
 var count:=0
 var unit:=0.
@@ -33,7 +35,7 @@ func setup():
 	richer_land=preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-land")
 	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
-	map_id=Rail.q(231);count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
+	map_id=Rail.q(231);corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
 		if map_id==1 and t<0:t=9
@@ -284,6 +286,15 @@ func hill(p:Vector3,pick:Array)->float:
 		var vv:Vector3=p-st.centre
 		if absf(vv.x)<51. and absf(vv.z)<51. and vv.length()<56.:relief=minf(relief,st.centre.y+.22)
 
+	# A broad, sculpted park/cutting shoulder within this invented suburb.
+	# Every height comes through the canonical shared ground grid; no
+	# second floating terrain shell, and not a modification to Rail.
+	if corridor11 and node in [18,19] and d>9.:
+		var outer:=smoothstep(18.,23.,d)*(1.-smoothstep(29.,41.,d))
+		var wave:=.55+.45*sin(x*.047+z*.035+1.25*sin(z*.016))
+		var bank:=outer*(.42+1.68*wave)
+		if station_landscape_clear(p,1.) and not reserved(p,2.) and not road_reserve(pick,4.7):
+			relief+=bank
 	var river:=river_hit(p,true)
 	if not river.is_empty():
 		var edge_:float=river.edge
@@ -307,6 +318,9 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 			var green:=smoothstep(.28,.74,urban_green_mask(p,node))
 			col=col.lerp(Color("#5d7748"),green*.67*smoothstep(12.,28.,track_dist))
 			col=col.lerp(Color("#a5a18b"),smoothstep(.12,.30,urban_green_mask(p,node))*(1.-green)*.16)
+		if corridor11 and node in [18,19] and station_landscape_clear(p,.20):
+			var grove:=corridor11_mask(p,pick)
+			col=col.lerp(Color("#53684b"),grove*.68)
 		return col
 	var crop:=sin(p.x*.008+p.z*.019)*sin(p.x*.018-p.z*.011)
 	var base:Color=Color("#82965c") if r==0 else Color("#768d58") if r==1 else Color("#a5a36b") if r==2 else Color("#76905e")
@@ -1273,6 +1287,139 @@ func urban8_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Ve
 		# or roadway. Skip on a slope/lot obstruction.
 		if ground_at(q+outward*.40)-ground_at(q)<.15 and not reserved(q,.4):inst(groups,"detail_city_bench",q,Vector3.ONE,angle)
 	return true
+# The corridor is an artistic invented public green belt. Coherent
+# asymmetrical patches are evaluated on every tile, not generated for a camera.
+func corridor11_mask(p:Vector3,pick:Array)->float:
+	var f:=.55+.32*sin(p.x*.048+p.z*.021+1.7*sin(p.z*.036))+.18*cos(p.z*.069-p.x*.035)
+	var d:float=pick[0]
+	return clampf(smoothstep(5.5,12.,d)*(1.-smoothstep(29.,53.,d))*(.34+.87*smoothstep(.22,.74,f)),0.,1.)
+func corridor11_clear(p:Vector3,refs:Array,margin:float,occupied:Array,dmin:float=5.8)->bool:
+	var pick:=nearest(p,refs)
+	if pick[0]<dmin+margin or pick[0]>100. or not station_landscape_clear(p,margin+.9) or reserved(p,margin+.6) or not river_hit(p).is_empty():return false
+	# Both fictional parallel game routes, including the independent
+	# side-lane in the native game. Never alter the gameplay track.
+	var section:int=pick[3]
+	if section>=Rail.q(232) and section<Rail.q(233):
+		var q:=Rail.point(pick[5],true)
+		if Vector2(p.x-q.x,p.z-q.z).length()<dmin+margin+.8:return false
+	if not flank_street_clear(p,refs) or road_reserve(pick,4.4+margin):return false
+	if absf(pick[0]-16.8)<2.05+margin and town_at(p)[0]>100.:return false
+	var xy:=Vector2(p.x,p.z)
+	for rect in occupied:
+		if rect.grow(margin).has_point(xy):return false
+	return true
+
+# Compact historic residential frontage parcels inserted into real free
+# space in the existing town, between tower rows and public green belt.
+# Every selected parcel has an actual connected pavement through the
+# already-authored street network. No intersections with existing lots.
+func corridor11_houses(groups:Dictionary,roads:PackedFloat32Array,paths:Array,base:Vector3,key:Vector2i,occupied:Array,refs:Array):
+	var made:=0
+	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*891813+key.y*12531+989132)
+	for j in 6:
+		for i in 6:
+			if made>=2:return
+			var p:=base+Vector3(14.+20.*i+rng.randf_range(-2.,2.),0.,14.+20.*j+rng.randf_range(-2.,2.))
+			var pick:=nearest(p,refs);var t:=town_at(p)
+			if not t[1] in [18,19] or t[0]>232. or pick[0]<34. or pick[0]>95.:continue
+			var v:=posmod(i*3+j*5+key.x+key.y,3);var w:=Corridor11.width(v);var d:=Corridor11.depth(v)
+			# Face the actual nearest public street instead of all houses running
+			# parallel to the railway. Reserve the doorstep before other infill.
+			var xy:=Vector2(p.x,p.z);var dx:=roundf(p.x/64.)*64.-p.x;var dz:=roundf(p.z/64.)*64.-p.z
+			var forward:=Vector3(signf(dx),0,0) if absf(dx)<absf(dz) else Vector3(0,0,signf(dz))
+			var angle:=atan2(forward.x,forward.z);var rotate:=absf(forward.x)>.5
+			var dim:=Vector2(d,w) if rotate else Vector2(w,d)
+			var footprint:=Rect2(xy-dim*.5-Vector2.ONE*1.25,dim+Vector2.ONE*2.50)
+			var low:=ground_at(p);var high:=low;var ok:=true
+			for r in occupied:
+				if r.intersects(footprint):ok=false;break
+			if not ok:continue
+			for sx in [-1.,0.,1.]:
+				for sz in [-1.,0.,1.]:
+					var q:=p+Vector3(sx*(dim.x*.5+1.0),0,sz*(dim.y*.5+1.0))
+					if not corridor11_clear(q,refs,.35,occupied,24.):ok=false;break
+					var h:=ground_at(q);low=minf(low,h);high=maxf(high,h)
+				if not ok:break
+			if not ok or high-low>1.45:continue
+			# An actual link to an existing sidewalk must work. It checks every
+			# paved sample against other buildings and real programmatic road.
+			var entry:=p+forward*(d*.5+1.15)
+			var trial:Array=occupied.duplicate()
+			if not link_garden(roads,paths,entry,forward,trial,refs,1.3):continue
+			occupied.append(footprint)
+			occupied.append(trial[-1])
+			p.y=high-.018
+			if high-low>.13:
+				var ped:=p;ped.y=low-.12
+				inst(groups,"streetprop_7",ped,Vector3(dim.x-.10,high-low+.14,dim.y-.10),0.)
+			inst(groups,"corridor11_home_%d"%v,p,Vector3.ONE,angle)
+			# The entry apron covers only the foundation-front stair end and
+			# meets the connector (no grass through that approach).
+			var end:=entry
+			walk_strip(roads,entry-forward*.62,end,2.1,Color("#afa998"))
+			var cross:=Basis(Vector3.UP,angle)*Vector3.RIGHT
+			for sx in [-1.,1.]:
+				var q:Vector3=entry+cross*sx*2.25
+				q.y=ground_at(q)
+				inst(groups,"streetprop_2",q,Vector3(.88,1.,.9),angle+PI)
+			made+=1
+
+# Layered park edge: tall trees provide a continuous human-scale
+# silhouette, shrubs/ferns in openings, and wide natural sward patches.
+# Tiles own every position. No random placement into real game roads,
+# stations, lanes, buildings or other public paths.
+func corridor11_green(groups:Dictionary,key:Vector2i,base:Vector3,occupied:Array,refs:Array):
+	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*663197+key.y*91331+110031)
+	var existing:Array=[]
+	for name in groups:
+		if not String(name).begins_with("tree_") and not String(name).begins_with("treemid_"):continue
+		var b:PackedFloat32Array=groups[name]
+		for k in range(0,b.size(),16):
+			var q:=Vector2(b[k+3],b[k+11])
+			if q.x>=base.x-6. and q.x<=base.x+SIZE+6. and q.y>=base.z-6. and q.y<=base.z+SIZE+6.:existing.append(q)
+	for iz in 17:
+		for ix in 17:
+			var p:=base+Vector3((ix+.5)*SIZE/17.+rng.randf_range(-1.6,1.6),0.,(iz+.5)*SIZE/17.+rng.randf_range(-1.6,1.6))
+			var pick:=nearest(p,refs);var d:float=pick[0]
+			if d<10.0 or d>55. or not town_at(p)[1] in [18,19] or corridor11_mask(p,pick)<.33:continue
+			var crowd:=false;var xy:=Vector2(p.x,p.z)
+			for q in existing:
+				if q.distance_squared_to(xy)<31.:crowd=true;break
+			if crowd or not corridor11_clear(p,refs,2.5,occupied,7.9):continue
+			var cover:=corridor11_mask(p,pick)
+			if rng.randf()>cover*.94:continue
+			var kind:=1 if rng.randf()<.53 else 2 if rng.randf()<.81 else 0
+			var height:=1.52+.58*rng.randf()+.40*cover;var breadth:=1.15+.28*rng.randf()+.19*cover
+			p.y=ground_at(p)
+			inst(groups,"tree_%d__corridor11"%kind,p,Vector3(breadth,height,breadth*rng.randf_range(.89,1.12)),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(.01,.08)))
+			existing.append(xy)
+			# True low shrubs and undergrowth on the actual bank, with broad
+			# foliage, without scaled-up distant tree silhouettes.
+			for j in rng.randi_range(1,3):
+				var az:=j*2.399+rng.randf()*.7;var pr:=rng.randf_range(1.7,3.8);var q:=p+Vector3(cos(az)*pr,0,sin(az)*pr)
+				if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or not corridor11_clear(q,refs,.65,occupied,6.1):continue
+				q.y=ground_at(q)
+				var sz:=rng.randf_range(.85,1.42)
+				inst(groups,"shrub_%d__corridor11"%(j%2),q,Vector3(sz,sz,sz),az)
+	# Broken but substantially wider dense leafy meadow and nettle/fern
+	# patches across the foreground, not one thin row of tiny random tufts.
+	for iz in 37:
+		for ix in 37:
+			var p:=base+Vector3((ix+.20+.60*rng.randf())*SIZE/37.,0.,(iz+.20+.60*rng.randf())*SIZE/37.)
+			var pick:=nearest(p,refs);var d:float=pick[0]
+			if d<5.4 or d>36. or not town_at(p)[1] in [18,19]:continue
+			var cover:=corridor11_mask(p,pick);var patch:=.58+.21*sin(p.x*.43+p.z*.15)+.15*cos(p.z*.39-p.x*.19)
+			if rng.randf()>clampf(.23+patch*.47+cover*.30,0.,.97):continue
+			if not corridor11_clear(p,refs,.65,occupied,4.95):continue
+			p.y=ground_at(p)+.009
+			var q:=rng.randf();var scale_:float=rng.randf_range(1.1,1.70)
+			var type_:String="nature_sward_%d"%posmod(ix*11+iz,3)
+			if d>10. and q<.21:type_="nature_nettle_a" if q<.09 else "nature_fern_b"
+			var hy:float=scale_*(.72+.29*cover)
+			inst(groups,type_+"__corridor11",p,Vector3(scale_,hy,scale_),rng.randf()*TAU)
+			if q>.83 and d<23.:
+				inst(groups,"nature_grass_a__corridor11",p+Vector3.UP*.009,Vector3(scale_*1.1,hy*1.40,scale_*1.1),rng.randf()*TAU)
+
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
@@ -1367,6 +1514,10 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var pos:=p+across*(wp+sidewalk*.58);pos.y=ground_at(pos)+.276
 						inst(groups,"streetprop_4",pos,Vector3(.92,.9,.80),PI*.5)
 		if map_id==17 and preload("res://material_slice.gd").refinement8():urban8_streets(roads,street_start)
+		var corridor_lots:Array=[]
+		if corridor11 and to[1] in [18,19] and near[0]<136.:
+			corridor11_houses(groups,roads,paths,base,key,corridor_lots,refs)
+			tile_lots.append_array(corridor_lots)
 		# Street-front parcels, not random detached blocks. For each city
 		# the frontage depth, width and use reflect its silhouette.
 		for ix in 2:
@@ -1376,7 +1527,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var city:=town_at(mid)
 				var form:=City.style(city[1]);var w:=street_half(mid)
 				var xs:Array=[20.,44.];var zs:Array=[18.,46.];var facing:=0.
-				var occupied:Array=[]
+				var occupied:Array=corridor_lots.duplicate()
 				# Deliberate whole-block composition: reserve and physically create
 				# a connected public park before buildings, rather than only
 				# hunting leftover grass rectangles AFTER the geometry is placed.
@@ -1418,7 +1569,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var foot:=Vector2(16.2,42.) if rotate_block else Vector2(42.,16.2)
 						var proposed:=Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06)
 						var clear:=true
-						if civic7_made or civic8_made:
+						if civic7_made or civic8_made or not corridor_lots.is_empty():
 							for lot in occupied:
 								if proposed.intersects(lot):clear=false;break
 						if not clear:continue
@@ -1699,6 +1850,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			p.y=ground_at(p)
 			if j%7==0 and r[0]>22.3:inst(groups,"treemid_%d"%(1+j%2),p,Vector3.ONE*rng.randf_range(.62,1.22),rng.randf()*TAU)
 			else:inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.60,1.25),rng.randf()*TAU)
+	if corridor11 and urban and to[1] in [18,19] and near[0]<119.:corridor11_green(groups,key,base,tile_lots,refs)
 	for j in (26 if urban else 410 if near[0]<150. else 72):
 		var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs)
 		if r[0]<4.7 or r[0]>112. or (richer_land and road_reserve(r,5.4)) or not river_hit(p).is_empty() or urban and to[0]<48.:continue

@@ -62,7 +62,7 @@ vec3 relative_map(vec3 base,vec3 tex,float amount,float mean){
 void fragment(){
 	vec3 c=COLOR.rgb;vec3 base=linear_rgb(c);float l=lum(c);float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
 	vec3 n=normalize(world_n);
-	bool local_coords=slice_mode==4||slice_mode==5;
+	bool local_coords=slice_mode==4||slice_mode==5||slice_mode==22||slice_mode==23;
 	vec3 p=local_coords?object_p:world_p;
 	vec3 nn=local_coords?normalize(object_n):n;
 	vec3 bump=nn;
@@ -229,6 +229,58 @@ void fragment(){
 				coat=.10*(1.-weather);strength=.12;
 				bump=trinormal(normal_a,p,nn,scale_a);ao=mix(1.,substrate.r,.40);
 			}
+		}
+	}else if(slice_mode==22||slice_mode==23){
+		// Different actual surface families carried by the opaque shell
+		// geometry, not a luminance heuristic. The photographed CC0 molded
+		// polymer microtexture supplies a restrained enamel orange peel
+		// approximation. Dirt is derived from the bundled real soil scan.
+		float tag=COLOR.a;
+		float h=slice_mode==23?p.y+2.795:p.y;
+		bool enamel=tag>.91;
+		bool hood=tag>.74&&tag<.90;
+		bool alloy=tag>.56&&tag<.73;
+		bool gasket=tag>.38&&tag<.55;
+		bool roof=tag<.22;
+		float along=p.z;
+		float streak=pow(vnoise(vec2(along*6.2+p.x*.78,h*.37)),3.);
+		float lower=1.-smoothstep(1.63,2.53,h);
+		float grime=clamp(lower*(.20+.40*macro+.39*streak)+.11*streak+.08*smoothstep(3.93,4.64,h),0.,.77);
+		if(slice_mode==23&&object_p.x<0.)grime*=.13;
+		vec3 coatgrain=triple(albedo_a,p,nn,scale_a), dust=triple(albedo_c,p,nn,scale_c);
+		vec3 dusttone=mix(vec3(lum(dust)),dust,.32)*.63;
+		vec3 scan=triple(arm_a,p,nn,scale_a);
+		vec3 dusty=triple(arm_c,p,nn,scale_c);
+		arm=mix(scan,dusty,grime);
+		if(enamel||hood){
+			// Dielectric lacquer on metal/composite substrate; the paint
+			// itself is not a metallic shader. Dust breaks reflections where
+			// deposited and produces corresponding physical roughness.
+			float micro_lum=clamp(lum(coatgrain)/.21019,.93,1.07);
+			vec3 clean=base*(hood?.90:.80)*micro_lum;
+			albedo=mix(clean,dusttone,grime*(hood?.22:.41));
+			metal=.015;rough=clamp((hood?.18:.23)+.09*(scan.g-.5)+.39*grime,.14,.67);
+			coat=(hood?.91:.86)*(1.-.85*grime);coat_rough=.115+.29*grime;
+			strength=.055+.13*grime;
+			bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_c,p,nn,scale_c),grime*.36));
+			ao=mix(1.,dusty.r,.21*grime);
+		}else if(alloy){
+			albedo=mix(base*.70,dusttone,grime*.35);
+			metal=.84*(1.-grime*.55);rough=.25+.42*grime+.12*scan.g;
+			coat=.08*(1.-grime);strength=.045+.095*grime;
+			bump=trinormal(normal_a,p,nn,scale_a);ao=mix(1.,dusty.r,.24*grime);
+		}else if(gasket){
+			albedo=mix(base*.72,dusttone,grime*.22);
+			metal=0.;rough=.71+.20*scan.g;coat=.035;
+			bump=trinormal(normal_b,p,nn,scale_b);strength=.11;ao=mix(1.,scan.r,.35);
+		}else{
+			float soil=roof?.27+.29*grime:.38+.42*grime;
+			if(slice_mode==23)soil*=.21;
+			albedo=mix(base*.73,dusttone,soil);
+			metal=roof?.07:.32*(1.-grime);rough=clamp(.43+.25*scan.g+.32*grime,.43,.98);
+			coat=roof?.24:.08;coat_rough=.26+.14*grime;
+			bump=normalize(mix(trinormal(normal_b,p,nn,scale_b),trinormal(normal_c,p,nn,scale_c),soil*.64));strength=.10+.24*soil;
+			ao=mix(1.,dusty.r,.40*soil);
 		}
 	}else if(slice_mode==5){
 		// Real upholstery/floor textures follow the railcar, not the world.

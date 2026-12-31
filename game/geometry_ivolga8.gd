@@ -6,6 +6,7 @@ extends "res://geometry_common.gd"
 # seat coordinates remain Legacy's unchanged. No operational control design.
 const Legacy=preload("res://geometry_ivolga.gd")
 const Cab10=preload("res://cab_geometry10.gd")
+const Finish11=preload("res://ivolga11_finish.gd")
 const WHITE=Legacy.IV_WHITE
 const RED8=Legacy.IV_RED
 const ORANGE=Legacy.IV_ORANGE
@@ -340,7 +341,12 @@ static func build(len:float,head:bool,panto:bool)->Dictionary:
 	else:Legacy.gangway(b,a,-1.)
 	Legacy.gangway(b,end,1.);sidewall(b,g,ins,a,end,head,doors);Legacy.roof_equipment(b,a,end,panto)
 	var anchors:=Legacy.interior(ins,g,a,end,head,doors);equipment8(b,a,end,head)
+	var finish11:Dictionary={}
+	if preload("res://material_slice.gd").refinement11():
+		finish11=Finish11.decorate(b,a,end,head,doors,Legacy.IV_W)
+		finish11["surface_family_triangles"]=Finish11.encode_shell(b)
 	var mesh:=b.finalize(key);var glass:=g.finalize(key+"_glass",true);var inner:=ins.finalize(key+"_inside")
+	if not finish11.is_empty():mesh.set_meta("mainlines_ivolga11_finish",finish11)
 	if not cab10.is_empty():inner.set_meta("mainlines_ivolga10_cab",cab10)
 	mesh.set_meta("mainlines_ivolga8_shell",{"original_reference":"manufacturer ЭГЭ2Тв 3.0 passenger profile, serial photos; photographic approximation","shape":"C1 differentiated front-face / cheek / crown","window_layout":[1,3,1] if head else [2,5,2],"unchanged_door_axes":doors,"kind":"head" if head else "middle"})
 	var lamps:ArrayMesh=null

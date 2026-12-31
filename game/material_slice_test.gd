@@ -784,6 +784,77 @@ func dispatch(a):
 					a._set_weather(original_weather)
 					modes["iter9"]={"actual_groundcover":actual_ground,"ground_samples":gp_samples,"ground_bad":gp_bad,"transmissive_glass_surfaces":glass9,"far_glass_proxies":proxy_glass9,"reflective_upper_windows":opaque_windows9,"glass_bad":pane_bad,"actual_platform_lens_instances":lenses9,"actual_platform_lights":lights9,"lighting_bad":lighting_bad,"clear_daylight":clear_sun,"storm_daylight":storm_sun,"clear_density":clear_fog,"storm_density":storm_fog,"actual_civic_people":fine_people,"garment_profiles":profile_ids.size(),"person_bad":person_bad}
 
+
+		if Slice.refinement11() and Rail.q(231)==17:
+			var shells:=0;var door_leaves11:=0;var families:Dictionary={};var paint_bad:=0;var panels:=0;var seams:=0;var unique:Dictionary={}
+			for t in a.fleet:
+				if t.kind!=2:continue
+				for car in t.cars:
+					for n in car.find_children("*","MeshInstance3D",true,false):
+						var m:Mesh=n.mesh
+						if not m or m.get_surface_count()==0:continue
+						var mat:Material=m.surface_get_material(0)
+						var mode:int=mat.get_meta("mainlines_material_slice",{}).get("mode",-1)
+						if mode not in [22,23]:continue
+						if mode==22:shells+=1
+						else:door_leaves11+=1
+						if unique.has(m.get_instance_id()):continue
+						unique[m.get_instance_id()]=true
+						if mat.get_shader_parameter("normal_a")==null or mat.get_shader_parameter("arm_a")==null or mat.get_shader_parameter("albedo_c")==null:paint_bad+=1
+						var meta:Dictionary=m.get_meta("mainlines_ivolga11_finish",{})
+						if mode==22:
+							panels+=meta.get("real_panel_covers",0);seams+=meta.get("real_sill_and_eave_segments",0)
+							if not meta.get("visual_only",false) or meta.get("surface_family_triangles",{}).size()<5:paint_bad+=1
+						var ar:Array=m.surface_get_arrays(0);var colors:PackedColorArray=ar[Mesh.ARRAY_COLOR];var inds:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+						for j in range(0,inds.size(),3):
+							var tag:=roundi(colors[inds[j]].a*100.)
+							var k:=str(tag);families[k]=int(families.get(k,0))+1
+							if tag not in [14,30,46,65,84,100]:paint_bad+=1
+			ck(shells>2 and door_leaves11>20 and families.size()==6 and panels>4 and seams>12 and paint_bad==0,"actual independent train shell and moving leaves bind six distinct physical surface families, genuine slim panel edges, scanned normal/ARM/dust")
+			modes["iter11_paint"]={"actual_shells":shells,"moving_leaf_meshes":door_leaves11,"unique_labeled_models":unique.size(),"triangle_families":families,"decorative_panel_covers":panels,"sill_eave_segments":seams,"bad":paint_bad}
+
+		if a.yard.land.corridor11:
+			var kinds:Dictionary={};var families:Dictionary={};var terrain_bad:=0;var clearance_bad:=0;var walked_bad:=0;var roots:=0;var buildings:=0;var lod_bad:=0;var mesh_tri:=0;var known:Dictionary={};var min_d:=INF
+			for sec in a.yard.cells:
+				var entry:Dictionary=a.yard.audit_scene[sec]
+				for n in a.yard.cells[sec].find_children("*","MultiMeshInstance3D",true,false):
+					var name_:String=String(n.name)
+					var is_home:=name_.begins_with("corridor11_home_")
+					if not is_home and not name_.contains("__corridor11"):continue
+					var mm:MultiMesh=n.multimesh
+					var raw:=name_.trim_suffix("_0") if name_.begins_with("tree_") and not entry.scenery.groups.has(name_) else name_
+					var buf:PackedFloat32Array=entry.scenery.groups.get(raw,PackedFloat32Array())
+					if buf.size()!=mm.instance_count*16:clearance_bad+=1;continue
+					var k:=name_.get_slice("__",0)
+					kinds[k]=int(kinds.get(k,0))+mm.instance_count
+					if is_home:
+						var m:Mesh=mm.mesh;var meta:Dictionary=m.get_meta("mainlines_corridor11_house",{})
+						buildings+=mm.instance_count
+						families[str(meta.get("variant",-1))]=true
+						if not known.has(m.get_instance_id()):
+							known[m.get_instance_id()]=true;mesh_tri+=m.surface_get_array_index_len(0)/3
+							if not meta.get("all_recesses",false) or not m.has_meta("mainlines_city_lod"):lod_bad+=1
+					for j in range(0,mm.instance_count,1 if is_home else 3):
+						var z:=j*16;var q:=Vector3(buf[z+3],buf[z+7],buf[z+11]);var tile:=Vector2i(floori(q.x/Land.SIZE),floori(q.z/Land.SIZE))
+						if not a.yard.land.tile_plan.has(tile):clearance_bad+=1;continue
+						var refs:Array=a.yard.land.tile_plan[tile].refs
+						var d:float=a.yard.land.nearest(q,refs)[0]
+						min_d=minf(min_d,d)
+						if is_home:
+							if q.y-a.yard.land.ground_at(q)>1.51 or q.y-a.yard.land.ground_at(q)<-.03:terrain_bad+=1
+							if d<31. or not a.yard.land.station_landscape_clear(q,6.):clearance_bad+=1
+						else:
+							roots+=1
+							var tree:=k.begins_with("tree_");var shrub:=k.begins_with("shrub_");var expected:=0. if tree or shrub else .018 if k=="nature_grass_a" else .009
+							if absf(q.y-a.yard.land.ground_at(q)-expected)>.002:terrain_bad+=1
+							if not a.yard.land.corridor11_clear(q,refs,2.50 if tree else .65,[],7.9 if tree else 6.1 if shrub else 4.95):clearance_bad+=1
+							for path in entry.scenery.get("public_walks",[]):
+								for v in path.points:
+									if Vector2(v.x-q.x,v.z-q.z).length()<(1.75 if tree else .67):walked_bad+=1;break
+			ck(roots>100 and kinds.size()>=7 and terrain_bad==0 and clearance_bad==0 and walked_bad==0,"actual new mixed corridor vegetation rooted on terrain and clear of public routes/game lanes")
+			ck(buildings>0 and families.size()>=2 and lod_bad==0,"actual original low-rise brick/plaster residential corridor meshes in separate physical parcels")
+			modes["iter11"]={"actual_instances":kinds,"sampled_roots":roots,"min_ground_root_dist":min_d,"terrain_bad":terrain_bad,"clearance_bad":clearance_bad,"public_walk_bad":walked_bad,"homes":buildings,"families":families.keys(),"unique_tris":mesh_tri,"lod_bad":lod_bad}
+
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")

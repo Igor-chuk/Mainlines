@@ -26,6 +26,8 @@ static func refinement9()->bool:
 	return refinement8() and not OS.get_cmdline_user_args().has("--native-legacy-iter9")
 static func refinement10()->bool:
 	return refinement9() and not OS.get_cmdline_user_args().has("--native-legacy-iter10")
+static func refinement11()->bool:
+	return refinement10() and not OS.get_cmdline_user_args().has("--native-legacy-iter11")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -52,7 +54,9 @@ static func description(mode:int)->Dictionary:
 			17:[["steel_detail","steel_detail","plaster_detail"],[2.0,3.5,1.0]],
 			18:[["forest_detail","ground","lawn_dense"],[.70,.55,.72]],
 			20:[["concrete_detail","pavers","road"],[.83,.63,.40]],
-			21:[["plastic9","plastic9","plastic9"],[5.0,5.0,5.0]]}
+			21:[["plastic9","plastic9","plastic9"],[5.0,5.0,5.0]],
+			22:[["plastic9","plastic9","ground"],[9.5,2.4,.75]],
+			23:[["plastic9","plastic9","ground"],[9.5,2.4,.75]]}
 		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
@@ -93,7 +97,7 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 			if key.begins_with("iv_8_") and refinement8():
 				if not materials.has(19):
 					var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://ivolga8_glazing.gdshader")
-					var gm:=ShaderMaterial.new();gm.shader=sh;gm.set_meta("mainlines_material_slice",{"mode":6,"refined_glass":true,"symmetric_fresnel_transmission":true});materials[19]=gm
+					var gm:=ShaderMaterial.new();gm.shader=sh;gm.set_shader_parameter("finish11",refinement11());gm.set_meta("mainlines_material_slice",{"mode":6,"refined_glass":true,"symmetric_fresnel_transmission":true});materials[19]=gm
 				return materials[19]
 			if not materials.has(6):
 				var m:=existing.duplicate() as StandardMaterial3D
@@ -102,6 +106,8 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 				m.set_meta("mainlines_material_slice",{"mode":6,"roughness":m.roughness,"metallic":.04,"clearcoat":.32,"vertical_finish":vertical()})
 				materials[6]=m
 			return materials[6]
+		if refinement11() and key in ["iv_8_0_0","iv_8_0_1","iv_8_1_0","iv_8_1_1"]:return material(22)
+		if refinement11() and key=="iv_3_leaf":return material(23)
 		return material(5 if key.ends_with("_inside") or key.contains("speed") or key in ["iv_power","iv_brake"] or key.begins_with("iv_visual_meter") else 4)
 	if cinematic():
 		if key.begins_with("landmark_") or key.begins_with("moscow_"):return material(7)

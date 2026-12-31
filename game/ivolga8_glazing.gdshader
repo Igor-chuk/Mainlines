@@ -5,6 +5,7 @@ render_mode blend_mix, depth_prepass_alpha, cull_disabled, diffuse_burley, specu
 // two-sided material: transmission is not faked by hiding the interior
 // or making only the external side opaque. COLOR.a is an authored region
 // tag: windshield, ordinary windows, small internal partitions.
+uniform bool finish11=false;
 void fragment(){
 	float wind=step(.73,COLOR.a);
 	float internal=1.-step(.25,COLOR.a);
@@ -15,5 +16,6 @@ void fragment(){
 	METALLIC=0.;SPECULAR=.44;
 	ROUGHNESS=mix(.13,.088,wind);CLEARCOAT=.34;CLEARCOAT_ROUGHNESS=.115;
 	float opacity=mix(.39,.64,wind)+fresnel*mix(.24,.25,wind);
+	if(finish11){opacity=mix(.47,.73,wind)+fresnel*mix(.20,.17,wind);}
 	ALPHA=clamp(mix(opacity,.12+fresnel*.14,internal),.08,.89);
 }

@@ -255,6 +255,7 @@ static func leaf()->Dictionary:
 		b.block(Vector3(.015,0,dir*.346),Vector3(.13,2.06,.026),IV_BLACK)
 		b.block(Vector3(.075,-.59,dir*.24),Vector3(.026,.12,.08),Color("#96c4b5"))
 	b.block(Vector3(.015,-1.02,0),Vector3(.13,.045,.69),IV_BLACK)
+	if preload("res://material_slice.gd").refinement11():preload("res://ivolga11_finish.gd").encode_leaf(b)
 	var d:={"mesh":b.finalize(key),"glass":g.finalize(key+"_glass",true)};saved[key]=d;return d
 static func cushion_ring(center:Vector3,w:float,d:float,dir:float,n:int=20)->Array:
 	var pts:Array=[]
