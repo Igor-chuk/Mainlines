@@ -88,9 +88,11 @@ static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
 	var opaque:=preload("res://material_slice.gd").opaque_trees()
 	var key:="single_tree_%d_%d_%d"%[kind,int(medium),int(opaque)]
 	if saved.has(key):return saved[key]
-	var source:=Detail.load_mesh(("tree_opaque_%d_%d" if opaque else "tree_%d_%d")%[kind,int(medium)],"tree_%d_atlas.png"%kind,opaque)
+	var source_key:=("tree_opaque_%d_%d" if opaque else "tree_%d_%d")%[kind,int(medium)]
+	var source:=Detail.load_mesh(source_key,"tree_%d_atlas.png"%kind,opaque)
 	if not source:return tree(kind,medium)
 	var importer:=ImporterMesh.new();var split_meta:Dictionary={}
+	var compact_info:Dictionary={};var verify_source:Array=[];var verify_parts:Array=[]
 	var slice=preload("res://material_slice.gd")
 	if slice.vertical() and not opaque and not OS.get_cmdline_user_args().has("--native-legacy-bark"):
 		# The original CC0-conditioned mesh uses precisely the constant
@@ -108,6 +110,13 @@ static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
 		if not timber.is_empty() and not leaf.is_empty():
 			var leaves:=ar.duplicate();leaves[Mesh.ARRAY_INDEX]=leaf
 			var wood:=ar.duplicate();wood[Mesh.ARRAY_INDEX]=timber
+			if slice.draw13():
+				var compact=preload("res://draw_compact13.gd")
+				var l:Dictionary=compact.surface(ar,leaf);var w:Dictionary=compact.surface(ar,timber)
+				if l.ok and w.ok:
+					leaves=l.arrays;wood=w.arrays
+					compact_info={"kind":kind,"medium":medium,"source_key":source_key,"source_vertices_twice":int(ar[Mesh.ARRAY_VERTEX].size())*2,"compact_vertices":int(l.vertices)+int(w.vertices),"source_attribute_elements":int(l.source_elements)+int(w.source_elements),"compact_attribute_elements":int(l.compact_elements)+int(w.compact_elements),"attribute_mismatches":int(l.attribute_mismatches)+int(w.attribute_mismatches),"leaf_triangles":l.triangles,"wood_triangles":w.triangles}
+					verify_source=ar;verify_parts=[leaf,timber]
 			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,leaves,[],{},source.surface_get_material(0),key+"_leaves")
 			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,wood,[],{},slice.bark_material(kind),key+"_wood")
 			split_meta={"kind":kind,"medium":medium,"triangles_source":ii.size()/3,"triangles_leaf":leaf.size()/3,"triangles_wood":timber.size()/3}
@@ -120,6 +129,17 @@ static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
 		m.set_meta("mainlines_tree_lod",levels)
 		if not split_meta.is_empty():
 			split_meta["bark_lod_levels"]=importer.get_surface_lod_count(1);m.set_meta("mainlines_bark_split",split_meta)
+		if not compact_info.is_empty():
+			var checks:Array=[]
+			for j in verify_parts.size():checks.append(preload("res://draw_compact13.gd").installed(m.surface_get_arrays(j),verify_source,verify_parts[j]))
+			compact_info["installed_checks"]=checks
+			compact_info["actual_source_released"]=false
+			if checks.size()==2 and checks[0].ok and checks[1].ok:
+				# The older redundant source tree was only needed during
+				# this construction. The exact two new surfaces are the
+				# only active high/medium variants in the new profile.
+				compact_info.actual_source_released=Detail.release_replaced_tree(source_key,source)
+			m.set_meta("mainlines_tree_compact13",compact_info)
 		if opaque:m.set_meta("mainlines_opaque_tree_mesh",key)
 		saved[key]=m;return m
 	return source

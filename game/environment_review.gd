@@ -94,6 +94,10 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=fov;app.panel.hide()
 	app.civic_people.update(1.,app)
 	var data:Dictionary={"name":name,"eye":xf(app.cam.global_transform),"fov":fov,"objects":[],"mm":[]}
+	if app.args.has("--draw-budget13") and not native:
+		data["draw_budget13"]=preload("res://draw_budget13.gd").audit(app)
+		print("MAINLINES_DRAW_BUDGET13 ",JSON.stringify(data))
+		frames.append(data);return
 	if native:
 		var warm_frames:int=6 if app.get_viewport().use_taa else 2
 		for _j in warm_frames:await app.get_tree().process_frame

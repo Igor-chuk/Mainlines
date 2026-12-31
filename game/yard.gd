@@ -106,7 +106,9 @@ func boot():
 			for urban in [false,true]:
 				for low in [false,true]:Assets.building(region,variant,urban,low)
 	for kind in 4:
-		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
+		if not preload("res://material_slice.gd").draw13() or OS.get_cmdline_user_args().has("--native-legacy-tree-lod"):
+			Assets.tree(kind);Assets.tree(kind,true)
+		Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	if land.richer_land:
 		for i in 4:Assets.tree_geometric_lod(i);Assets.tree_geometric_lod(i,true)
 		for key in ["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","verge_0","verge_1","verge_2","stone_coarse_0","stone_coarse_1","stone_coarse_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:

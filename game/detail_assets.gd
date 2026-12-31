@@ -62,6 +62,17 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 	if atlas.is_empty():raw_arrays[key]=ar
 	return m
 
+# Only an explicitly replaced source tree whose live near mesh was
+# successfully rebuilt. Retain the shared material and atlas texture.
+# Never touch other cached models or user assets/files.
+static func release_replaced_tree(key:String,expected:ArrayMesh)->bool:
+	if not key.begins_with("tree_") or meshes.get(key)!=expected:return false
+	var id:=expected.get_instance_id()
+	meshes.erase(key);atlases.erase(id);opaque_atlases.erase(id)
+	var owner=load("res://geometry.gd")
+	if owner.review_arrays.has(id):owner.review_arrays.erase(id)
+	return true
+
 # Exact source module triangles, with independent vertex normals and colors,
 # fitted to an existing aperture rather than plastered on a solid wall.
 static func append_module(builder,key:String,at:Vector3,fit:Vector3,rot:Basis=Basis.IDENTITY)->bool:

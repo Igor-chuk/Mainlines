@@ -928,6 +928,30 @@ func dispatch(a):
 							else:far_shadow_off+=1
 				ck(stone_groups>0 and actual_near_stones>0 and bad_budget==0 and absf(a.cam.far-1700.)<.001,"actual Balanced profile preserves replicated stone instances with bounded near geometry and no distant contact shadow casters")
 				modes["balanced12"]={"stone_groups":stone_groups,"stone_instances":actual_near_stones,"bounded_far_shadow_groups":far_shadow_off,"bad":bad_budget,"camera_far_m":a.cam.far}
+			if Slice.draw13() and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod") and not Slice.opaque_trees():
+				var detail=preload("res://detail_assets.gd")
+				var packed_models:Dictionary={};var groups13:=0;var actual_instances13:=0;var bad13:=0;var orig13:=0;var compact13:=0;var orig_elements13:=0;var compact_elements13:=0;var actual_tri13:=0;var max_pos13:=0.;var max_uv13:=0.;var max_norm13:=0.
+				for section in a.yard.cells.values():
+					for inst_ in section.find_children("*","MultiMeshInstance3D",true,false):
+						var mesh:Mesh=inst_.multimesh.mesh
+						if not mesh.has_meta("mainlines_tree_compact13"):continue
+						groups13+=1;actual_instances13+=inst_.multimesh.instance_count
+						if packed_models.has(mesh.get_instance_id()):continue
+						var d:Dictionary=mesh.get_meta("mainlines_tree_compact13")
+						packed_models[mesh.get_instance_id()]=true
+						var actual_vertices:=0;var actual_triangles:=0
+						for surf in mesh.get_surface_count():
+							var ar:Array=mesh.surface_get_arrays(surf)
+							actual_vertices+=ar[Mesh.ARRAY_VERTEX].size();actual_triangles+=ar[Mesh.ARRAY_INDEX].size()/3
+						if actual_vertices!=d.compact_vertices or actual_triangles!=int(d.leaf_triangles)+int(d.wood_triangles) or d.attribute_mismatches!=0 or not d.actual_source_released or detail.meshes.has(d.source_key):bad13+=1
+						for c in d.installed_checks:
+							if not c.ok:bad13+=1
+							max_pos13=maxf(max_pos13,c.position_error);max_uv13=maxf(max_uv13,c.uv_error);max_norm13=maxf(max_norm13,c.normal_error)
+						orig13+=int(d.source_vertices_twice);compact13+=actual_vertices;actual_tri13+=actual_triangles
+						orig_elements13+=int(d.source_attribute_elements);compact_elements13+=int(d.compact_attribute_elements)
+						print("MAINLINES_TREE_COMPACT13 ",JSON.stringify(d))
+				ck(groups13>0 and actual_instances13>100 and packed_models.size()>=4 and compact13<orig13*.75 and compact_elements13<orig_elements13*.75 and bad13==0,"actual resident trees preserve every referenced source triangle/attribute and release unused replaced source mesh cache")
+				modes["draw13_tree_compaction"]={"resident_groups":groups13,"actual_instances":actual_instances13,"unique_models":packed_models.size(),"old_duplicate_vertices":orig13,"actual_compact_vertices":compact13,"old_attribute_elements":orig_elements13,"compact_attribute_elements":compact_elements13,"actual_triangles":actual_tri13,"max_position_error_m":max_pos13,"max_uv_error":max_uv13,"max_normal_error":max_norm13,"bad":bad13}
 			modes["iter12"]={"light":lm,"far_lod_batches":far_batches,"far_lod_instances":far_instances,"far_unique_source_triangles":source_tris,"far_unique_compact_triangles":compact_tris,"far_unique_source_vertices":src_v,"far_unique_compact_vertices":cmp_v,"far_index_bad":bad12,"relief_patches":zcount,"relief_max_centroid_m":dmax,"actual_mesh_vertices_checked":local_verts,"soil_bad":bad_soil}
 
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
