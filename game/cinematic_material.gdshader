@@ -9,6 +9,7 @@ uniform bool natural_toe=true;
 uniform bool ecological_ground=true;
 uniform bool vertical_finish=true;
 uniform bool organic_ground9=false;
+uniform bool cab_finish10=false;
 uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_arm:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -235,7 +236,29 @@ void fragment(){
 		bool seat=COLOR.a>.915&&COLOR.a<.927;
 		bool headrest=COLOR.a>.902&&COLOR.a<.915;
 		bool panel=l<.29&&c.g>c.r*1.12;
-		if(floor_tag){
+		if(cab_finish10 && COLOR.a>.825 && COLOR.a<.90){
+            float tag=COLOR.a;
+            if(tag<.84){
+                // Dielectric protective finish on real brushed appearance.
+                float grain=vnoise(vec2(p.x*185.+p.z*31.,p.y*6.));
+                albedo=base*(.78+.22*grain);metal=.79;rough=.29+.13*grain;coat=.10;strength=.045;
+            }else if(tag<.85){
+                albedo=base*.83;rough=.86;metal=0.;
+                bump=trinormal(plastic9_normal,p,nn,8.0);strength=.11;
+            }else if(tag<.86){
+                vec3 t=triple(plastic9_albedo,p,nn,5.1);vec3 surf=triple(plastic9_arm,p,nn,5.1);
+                albedo=relative_map(base,t,.72,.20937)*1.12;rough=tag>.854?.29+.20*surf.g:.36+.31*surf.g;coat=tag>.854?.32:.12;coat_rough=tag>.854?.16:.25;
+                bump=trinormal(plastic9_normal,p,nn,5.1);strength=.43;
+            }else if(tag<.87){
+                albedo=base*.92;rough=.21;coat=.74;coat_rough=.10;
+            }else if(tag<.885){
+                albedo=base;rough=.25;coat=.28;EMISSION=base*.24;
+            }else{
+                vec3 t=triple(plastic9_albedo,p,nn,3.1);
+                albedo=relative_map(base,t,.35,.20937);rough=.57;coat=.08;
+                bump=trinormal(plastic9_normal,p,nn,3.1);strength=.20;
+            }
+        }else if(floor_tag){
 			vec3 t=triple(albedo_b,p,nn,scale_b);
 			float grain=hash2(floor(p.xz*360.));
 			float fade=1.-smoothstep(.05,.70,max(length(dFdx(p.xz*360.)),length(dFdy(p.xz*360.))));

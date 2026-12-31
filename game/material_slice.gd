@@ -24,6 +24,8 @@ static func refinement8()->bool:
 	return vertical() and not OS.get_cmdline_user_args().has("--native-legacy-iter8")
 static func refinement9()->bool:
 	return refinement8() and not OS.get_cmdline_user_args().has("--native-legacy-iter9")
+static func refinement10()->bool:
+	return refinement9() and not OS.get_cmdline_user_args().has("--native-legacy-iter10")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -72,6 +74,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("ecological_ground",not OS.get_cmdline_user_args().has("--native-legacy-ecotone"))
 		m.set_shader_parameter("vertical_finish",vertical())
 		m.set_shader_parameter("organic_ground9",refinement9())
+		m.set_shader_parameter("cab_finish10",refinement10())
 		if mode==5 and refinement9():
 			m.set_shader_parameter("plastic9_albedo",texture("plastic9_albedo"))
 			m.set_shader_parameter("plastic9_normal",texture("plastic9_normal"))

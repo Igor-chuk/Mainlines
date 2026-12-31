@@ -202,7 +202,7 @@ func dispatch(a):
 			ck(hdr!=null and hdr.get_width()==2048 and hdr.get_height()==1024,"actual full HDR environment radiance bound")
 		else:ck(e.sky.sky_material is PhysicalSkyMaterial,"live analytic sky preserved")
 		ck(a.yard.voxel.material.has_meta("mainlines_material_slice") and a.yard.voxel.material.get_meta("mainlines_material_slice").mode==8,"actual instanced generic rail/metal material")
-		var lod_nodes:=0;var overlap_nodes:=0;var grass_count:=0;var foliage_count:=0;var roof_shells:=0;var roof_proxies:=0;var roof_modes_bad:=0;var seam_batches:=0
+		var lod_nodes:=0;var overlap_nodes:=0;var grass_count:=0;var foliage_count:=0;var roof_shells:=0;var roof_proxies:=0;var roof_modes_bad:=0;var seam_batches:=0;var liner_batches:=0;var liner_bad:=0
 		for sec in a.yard.cells.values():
 			for n in sec.find_children("*","MultiMeshInstance3D",true,false):
 				var mesh:Mesh=n.multimesh.mesh
@@ -215,6 +215,9 @@ func dispatch(a):
 				elif mesh and mesh.has_meta("mainlines_canopy_seams"):
 					seam_batches+=1
 					if n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or n.visibility_range_end>18.1:roof_modes_bad+=1
+				elif mesh and mesh.has_meta("mainlines_platform10") and mesh.get_meta("mainlines_platform10").kind=="folded_soffit":
+					liner_batches+=1
+					if n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or absf(n.visibility_range_end-42.)>.01 or n.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:liner_bad+=1
 				elif String(n.name).begins_with("canopy_"):
 					roof_shells+=1
 					var expected_shadow:=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if OS.get_cmdline_user_args().has("--native-roof-shadow-proxy") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -225,6 +228,10 @@ func dispatch(a):
 		ck(foliage_count>0,"actual CC0 alpha textures and leaf transmission materials on resident foliage")
 		ck(roof_shells==seam_batches and roof_shells>0 and roof_modes_bad==0,"continuous actual roof shells and separate bounded near-distance folds")
 		ck(roof_proxies==roof_shells if OS.get_cmdline_user_args().has("--native-roof-shadow-proxy") else roof_proxies==0,"shadow-only experiment retained only as explicit optical diagnosis")
+		if Slice.refinement10() and Rail.q(231)==17:
+			ck(liner_batches==roof_shells and liner_bad==0,"real soffit corrugation LOD is distinct from continuous canopy and bounded to 42m")
+			modes["actual_folded_soffit_batches"]=liner_batches
+
 		modes["canopy_shadow_proxy_batches"]=roof_proxies;modes["canopy_near_fold_batches"]=seam_batches
 		modes["single_city_lod_batches"]=lod_nodes;modes["real_lawn_instances"]=grass_count;modes["foliage_batches"]=foliage_count
 		# Actual attributed geometry/PBR in live world, not a side asset
@@ -460,6 +467,55 @@ func dispatch(a):
 				if audit.max_penetration_m>max_roof:max_roof=audit.max_penetration_m;worst_roof=audit.worst
 			ck(roof_count>0 and roof_samples>0 and roof_bad==0,"actual station support corners remain below canopy top surfaces")
 			modes["actual_canopy_sections"]=roof_count;modes["actual_support_corners"]=roof_samples;modes["penetrating_support_corners"]=roof_bad;modes["roof_max_penetration_m"]=max_roof;modes["roof_worst_corner"]=worst_roof
+			if Slice.refinement10():
+				var station10:Dictionary={};var problems:=0;var near_hardware:=0;var far_hardware:=0;var basis_samples:=0;var hardware_triangles:Dictionary={};var checked_mesh:Dictionary={}
+				var platform_assets=preload("res://station_assets10.gd")
+				for section in a.yard.cells:
+					var src:Dictionary=a.yard.audit_scene[section].scenery.groups
+					for instance in a.yard.cells[section].find_children("*","MultiMeshInstance3D",true,false):
+						var mm:MultiMesh=instance.multimesh;var mesh:Mesh=mm.mesh
+						if mesh.has_meta("mainlines_platform10"):
+							var meta:Dictionary=mesh.get_meta("mainlines_platform10");var k:String=meta.kind
+							station10[k]=int(station10.get(k,0))+mm.instance_count
+							if not checked_mesh.has(mesh.get_instance_id()):
+								checked_mesh[mesh.get_instance_id()]=true;var box:=mesh.get_aabb()
+								match k:
+									"folded_soffit":
+										var vv:PackedVector3Array=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+										for pt in vv:
+											var clear:=platform_assets.soffit_y(pt.x,meta.shape)-pt.y
+											if clear<.064:problems+=1
+										if meta.continuous_corrugations!=23 or box.size.z>8.0:problems+=1
+									"rolled_support":
+										if box.end.y>platform_assets.soffit_y(meta.side*1.63,meta.shape)-.155 or box.size.x>.32 or box.size.z>.32:problems+=1
+									"passenger_information":
+										if mesh.get_surface_count()!=2 or not mesh.surface_get_material(1).has_meta("mainlines_original_public_poster") or box.size.x>.28 or box.size.z>1.55:problems+=1
+										else:
+											var dat:Array=mesh.surface_get_arrays(1);var vv:PackedVector3Array=dat[Mesh.ARRAY_VERTEX];var uv:PackedVector2Array=dat[Mesh.ARRAY_TEX_UV]
+											for off in [0,4]:
+												if vv[off].x*(vv[off+1].z-vv[off].z)>=0. or uv[off+1].x<=uv[off].x:problems+=1
+									"open_public_bin":
+										if not meta.actual_open_rim or box.size.x>.40 or box.size.z>.40 or box.position.y<1.46:problems+=1
+									"public_seating":
+										if box.size.x>2.05 or box.size.z>.70 or absf(meta.seat_height-.49)>.001:problems+=1
+						if mesh.has_meta("mainlines_track10_hardware"):
+							var meta:Dictionary=mesh.get_meta("mainlines_track10_hardware");var near:bool=meta.near
+							var tris:=mesh.surface_get_array_index_len(0)/3;hardware_triangles["near" if near else "far"]=tris
+							if near:
+								near_hardware+=mm.instance_count
+								if absf(instance.visibility_range_end-44.)>.01 or instance.visibility_range_begin>0.:problems+=1
+								var raw:String=String(instance.name);var buf:PackedFloat32Array=src.get(raw,PackedFloat32Array())
+								if buf.size()!=mm.instance_count*16:problems+=1;continue
+								for i in range(0,mm.instance_count,19):
+									var j:=i*16;var bx:=Vector3(buf[j],buf[j+4],buf[j+8]);var by:=Vector3(buf[j+1],buf[j+5],buf[j+9]);var bz:=Vector3(buf[j+2],buf[j+6],buf[j+10]);basis_samples+=1
+									if absf(absf(Basis(bx,by,bz).determinant())-1.)>.001:problems+=1
+							else:
+								far_hardware+=mm.instance_count
+								if absf(instance.visibility_range_begin-44.)>.01 or instance.visibility_range_end>0.:problems+=1
+							if instance.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or instance.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or mesh.get_aabb().end.y>.30:problems+=1
+				ck(station10.size()==5 and station10.get("folded_soffit",0)==roof_count and station10.get("rolled_support",0)==2*roof_count and problems==0,"actual rolled supports, folded soffits and human-scale two-faced furniture occupy the original station envelope")
+				ck(near_hardware==far_hardware and near_hardware>0 and basis_samples>0 and float(hardware_triangles.get("near",9999))<2300 and float(hardware_triangles.get("far",9999))<120,"actual original visual rail hardware has same game basis and disjoint bounded geometric LOD")
+				modes["station10"]={"actual_instances":station10,"near_hardware_instances":near_hardware,"far_hardware_instances":far_hardware,"actual_retained_buffer_basis_samples":basis_samples,"hardware_triangles":hardware_triangles,"bad":problems}
 			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
 				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0;var connectors:=0;var connectors_clear:=0
 				var civic_paths:=0;var civic_path_checks:=0;var civic_path_bad:=0;var hall_paths:=0;var hall_path_checks:=0;var hall_path_bad:=0
@@ -578,6 +634,38 @@ func dispatch(a):
 					else:print("DRIVER_SCREEN_OCCLUDED ",monitor.name," part=",side," delta=",driver_eye.distance_to(target)-closest)
 			ck(driver_visible==12,"ordinary in-cab driver's twelve screen sample rays clear dial and console geometry")
 			modes["actual_driver_screen_samples_clear"]=driver_visible
+			if Slice.refinement10():
+				var cab10:Dictionary=interior.get_meta("mainlines_ivolga10_cab",{})
+				var aa:float=-length*.5+.20
+				var c:PackedColorArray=ar[Mesh.ARRAY_COLOR];var normals:PackedVector3Array=ar[Mesh.ARRAY_NORMAL]
+				var tags:Dictionary={};var invalid:=0;var cab_triangles:=0
+				for f in range(0,ix.size(),3):
+					var i:int=ix[f];var p:Vector3=v[i];var alpha:float=c[i].a
+					if p.z<aa+2.01 or p.z>aa+5.25:continue
+					if alpha>.825 and alpha<.975:
+						var code:=str(roundi(alpha*1000.));tags[code]=int(tags.get(code,0))+1;cab_triangles+=1
+					if not p.is_finite() or not normals[i].is_finite() or absf(normals[i].length()-1.)>.075:invalid+=1
+				var physical_displays:=0;var cable_clear:=0
+				for monitor in formation.cars[0].find_children("Display_*","MeshInstance3D",true,false):
+					if monitor.mesh.material.get_meta("mainlines_cab10_display",false):physical_displays+=1
+				for y in [3.25,3.54,3.89]:
+					for u in [-.45,0.,.45]:
+						var target:Vector3=preload("res://geometry_ivolga8.gd").point(aa,u,y,-.012)
+						var direction:Vector3=(target-driver_eye).normalized();var closest:=INF
+						for f in range(0,ix.size(),3):
+							var hit=Geometry3D.ray_intersects_triangle(driver_eye,direction,v[ix[f]],v[ix[f+1]],v[ix[f+2]])
+							if hit is Vector3:closest=minf(closest,driver_eye.distance_to(hit))
+						if closest>=driver_eye.distance_to(target)-.005:cable_clear+=1
+				ck(cab10.get("smooth_console_sections",0)==64 and cab10.get("monitor_recesses",0)==4 and cab_triangles>9000 and invalid==0 and tags.size()>=7,"actual independent sculpted cabinet and material-coded surfaces with valid unit normals")
+				ck(physical_displays==4 and cable_clear==9,"actual improved display textures and driver view clear all nine forward windshield rays")
+				var exact_controls:=0;var max_pivot_error:=0.
+				for item in formation.controls:
+					var x:float=-.38 if item.key=="iv_power" else .88
+					var expected:=Vector3(x,2.71,aa+3.32+.19*x*x)
+					var error:float=item.node.position.distance_to(expected);max_pivot_error=maxf(max_pivot_error,error)
+					if error<.00005 and item.node.mesh.get_surface_count()==1:exact_controls+=1
+				ck(exact_controls==4 and formation.readouts.size()==2,"new handles on exact prior fictional animated pivots, two actual live game speed readouts")
+				modes["cab10"]={"actual_tagged_cab_triangles":cab_triangles,"material_tag_triangles":tags,"invalid_normals":invalid,"actual_display_surfaces":physical_displays,"actual_windshield_rays":cable_clear,"unchanged_control_pivots":exact_controls,"max_pivot_error_m":max_pivot_error}
 			if Slice.refinement8():
 				train8_audit(formation,modes,driver_eye)
 				var panels:=0;var faces:=0;var mirrored:=0

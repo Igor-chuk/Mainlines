@@ -6,6 +6,7 @@ const Land=preload("res://environment_land.gd")
 const Civic7=preload("res://vertical_civic.gd")
 const Platform8=preload("res://platform8.gd")
 const Station=preload("res://environment_station.gd")
+const Station10=preload("res://station_assets10.gd")
 const City=preload("res://environment_city.gd")
 var land=Land.new()
 var audit_scene:Dictionary={}
@@ -85,6 +86,14 @@ func boot():
 		# the main thread, violating the short publication budget.
 		for mode in [0,1,2,18,20]:preload("res://material_slice.gd").material(mode)
 		if map_id==17:Station.canopy_lamp9()
+	if preload("res://material_slice.gd").refinement10() and map_id==17:
+		# Warm genuine meshes and physical textures before the live worker.
+		for sh in 3:
+			Station10.liner(sh)
+			for lr in [-1,1]:Station10.column(sh,lr)
+		Station10.board();Station10.bench();Station10.litter_bin()
+		var half:float=(gauge_m+.074)*.5
+		Station10.track_hardware(half,true);Station10.track_hardware(half,false)
 
 	# Warm every shared procedural model before starting a live trip. Streaming
 	# never tessellates a roof or a tree in the draw loop.
@@ -324,8 +333,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("canopy_")
-		var side:=12. if k.begins_with("nature_turf9_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("track10_") or k.begins_with("canopy_")
+		var side:=12. if k.begins_with("nature_turf9_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -513,11 +522,17 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 
 			if j%2==0:
 				Land.inst(current_groups,"stone",p+b*Vector3(0.,.075,.28),Vector3(.90,.72,.90),-yaw+(j%4)*PI*.5)
+			var detail10:bool=map_id==17 and preload("res://material_slice.gd").refinement10()
+			if detail10:
+				var fast:PackedFloat32Array=current_groups.get("track10_fastener",PackedFloat32Array())
+				fast.append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,p.y,b.x.z,b.y.z,b.z.z,p.z,1.,1.,1.,1.]))
+				current_groups["track10_fastener"]=fast
 			for sign_ in [-1,1]:
-				box(a,p+b*Vector3(sign_*rail_half,.202,0),Vector3(.22,.044,.18),yaw,Color("#505a5a"),-cant)
-				# Small visual fastening hardware only; generic fictional profile.
-				for side_ in [-1,1]:
-					box(a,p+b*Vector3(sign_*rail_half+side_*.102,.235,0),Vector3(.054,.045,.089),yaw,Color("#4a4b49"),-cant)
+				if not detail10:
+					box(a,p+b*Vector3(sign_*rail_half,.202,0),Vector3(.22,.044,.18),yaw,Color("#505a5a"),-cant)
+					# Small visual fastening hardware only; generic fictional profile.
+					for side_ in [-1,1]:
+						box(a,p+b*Vector3(sign_*rail_half+side_*.102,.235,0),Vector3(.054,.045,.089),yaw,Color("#4a4b49"),-cant)
 				if j%2==0 and sign_==1:Land.inst(current_groups,"stone",p+b*Vector3(1.7,.035,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.035,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 	# Civilian landscaped fence/footpath along selected urban cuttings.
@@ -707,8 +722,11 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			Land.inst(current_groups,"canopy_%d_%d"%[shape,int(map_id>=17)],Rail.pos(s+3.99,lat,0.),Vector3.ONE,-ang)
 			for dx in [-1.63,1.63]:
 				var top:=Station.canopy_y(dx,shape)-.15
-				box(a,Rail.pos(s,lat+dx,(top+1.49)*.5),Vector3(.14,top-1.49,.14),ang,steel)
-				box(a,Rail.pos(s,lat+dx,1.53),Vector3(.29,.12,.29),ang,stone)
+				if map_id==17 and preload("res://material_slice.gd").refinement10():
+					Land.inst(current_groups,"platform10_column_%d_%d"%[shape,int(signf(dx))],Rail.pos(s,lat+dx,0.),Vector3.ONE,-ang)
+				else:
+					box(a,Rail.pos(s,lat+dx,(top+1.49)*.5),Vector3(.14,top-1.49,.14),ang,steel)
+					box(a,Rail.pos(s,lat+dx,1.53),Vector3(.29,.12,.29),ang,stone)
 			for j in 10:
 				var fx:float=-2.30+4.60*j/10.;var gx:float=-2.30+4.60*(j+1)/10.
 				var fy:=Station.canopy_y(fx,shape);var gy:=Station.canopy_y(gx,shape)
@@ -733,21 +751,27 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				else:box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
 			if n%16==0:
 				# Actual modular public seating model sits on the existing walkable platform.
-				Land.inst(current_groups,"detail_city_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
+				Land.inst(current_groups,"platform10_bench" if map_id==17 and preload("res://material_slice.gd").refinement10() else "detail_city_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
 		# Furnish actual platforms at walking eye level. Posters, screen
 		# boxes, lamps, kiosks and bins remain on the far edge outside
 		# the traversable door / stair aisle.
 		for n in [-137.,-56.,-38.,-12.,10.]:
 			var s:float=mark+n
 			var edge_:float=lat+sg*1.92
-			box(a,Rail.pos(s,edge_,2.48),Vector3(.10,2.05,.095),ang,steel)
-			box(a,Rail.pos(s,edge_-sg*.08,3.03),Vector3(.24,.78,1.45),ang,Color("#50696a"))
-			box(a,Rail.pos(s,edge_-sg*.215,3.05),Vector3(.03,.61,1.24),ang,Color("#c7c7b5"))
-			for j in 5:box(a,Rail.pos(s-.46+j*.23,edge_-sg*.24,3.10),Vector3(.024,.23,.10),ang,Color("#827b67"))
+			if map_id==17 and preload("res://material_slice.gd").refinement10():
+				Land.inst(current_groups,"platform10_board",Rail.pos(s,edge_,0.),Vector3.ONE,-ang)
+			else:
+				box(a,Rail.pos(s,edge_,2.48),Vector3(.10,2.05,.095),ang,steel)
+				box(a,Rail.pos(s,edge_-sg*.08,3.03),Vector3(.24,.78,1.45),ang,Color("#50696a"))
+				box(a,Rail.pos(s,edge_-sg*.215,3.05),Vector3(.03,.61,1.24),ang,Color("#c7c7b5"))
+				for j in 5:box(a,Rail.pos(s-.46+j*.23,edge_-sg*.24,3.10),Vector3(.024,.23,.10),ang,Color("#827b67"))
 		for n in [-47.,-2.,22.]:
 			var ss:float=mark+n
-			box(a,Rail.pos(ss,lat+sg*1.72,1.89),Vector3(.38,.80,.48),ang,steel)
-			box(a,Rail.pos(ss,lat+sg*1.72,2.32),Vector3(.41,.10,.53),ang,Color("#aab0a5"))
+			if map_id==17 and preload("res://material_slice.gd").refinement10():
+				Land.inst(current_groups,"platform10_bin",Rail.pos(ss,lat+sg*1.72,0.),Vector3.ONE,-ang)
+			else:
+				box(a,Rail.pos(ss,lat+sg*1.72,1.89),Vector3(.38,.80,.48),ang,steel)
+				box(a,Rail.pos(ss,lat+sg*1.72,2.32),Vector3(.41,.10,.53),ang,Color("#aab0a5"))
 		# Stair treads use the same height function as the camera and avatar.
 		for i in 60:
 			var s:=mark-124.+i*.48
@@ -1004,11 +1028,22 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if model_key=="track10_fastener":
+		# Near detailed curved mesh / far simple true 3D approximation,
+		# same retained basis and transforms. No simultaneous alpha fades.
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.visibility_range_end=44.
+		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		var fast:=MultiMesh.new();fast.transform_format=MultiMesh.TRANSFORM_3D;fast.use_colors=true
+		fast.mesh=Station10.track_hardware((gauge_m+.074)*.5,false);fast.instance_count=buf.size()/16;fast.buffer=buf
+		var far:=MultiMeshInstance3D.new();far.name=key+"_far_hardware";far.multimesh=fast
+		far.visibility_range_begin=44.;far.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(far)
+		installing.instance_total+=fast.instance_count
 	if mesh.has_meta("mainlines_shop_glass9"):
 		# Same actual architectural aperture triangles in two mutually
 		# exclusive distance LODs. Near is truly transmissive with its
@@ -1058,6 +1093,12 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		var seam:=MultiMeshInstance3D.new();seam.name=key+"_near_folds";seam.multimesh=fine
 		seam.visibility_range_end=18.;seam.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		seam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(seam);installing.instance_total+=fine.instance_count
+		if map_id==17 and preload("res://material_slice.gd").refinement10():
+			var under:=MultiMesh.new();under.transform_format=MultiMesh.TRANSFORM_3D;under.use_colors=true
+			under.mesh=Station10.liner(shape);under.instance_count=buf.size()/16;under.buffer=buf
+			var detail:=MultiMeshInstance3D.new();detail.name=key+"_folded_soffit";detail.multimesh=under;detail.visibility_range_end=42.
+			detail.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;detail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(detail);installing.instance_total+=under.instance_count
 		# Hidden caster retained explicitly, not the full game default.
 		if land.richer_land and OS.get_cmdline_user_args().has("--native-roof-shadow-proxy"):
 			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

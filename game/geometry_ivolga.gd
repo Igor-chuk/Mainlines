@@ -619,7 +619,7 @@ static func speed(kmh:int)->ArrayMesh:
 		var value:=word.substr(i,1).to_int()
 		for j in 7:
 			if patterns[value].substr(j,1)=="1":
-				var c:Vector2=coords[j];b.block(p+Vector3((i-(word.length()-1)*.5)*.084+c.x,c.y,0),Vector3(.046,.008,.009) if j in [0,3,6] else Vector3(.009,.041,.009),Color("#cfeddd"))
+				var c:Vector2=coords[j];b.block(p+Vector3((i-(word.length()-1)*.5)*.084+c.x,c.y,0),Vector3(.046,.008,.009) if j in [0,3,6] else Vector3(.009,.041,.009),(Color(.79,.92,.865,.876) if preload("res://material_slice.gd").refinement10() else Color("#cfeddd")))
 	var m:=b.finalize(key);saved[key]=m;return m
 static func roof_equipment(b:Builder,a:float,end:float,panto:bool):
 	for k in 3:

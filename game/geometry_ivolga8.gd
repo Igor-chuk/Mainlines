@@ -5,6 +5,7 @@ extends "res://geometry_common.gd"
 # gameplay car lengths, wheel centers, attachment points, doors, cab and
 # seat coordinates remain Legacy's unchanged. No operational control design.
 const Legacy=preload("res://geometry_ivolga.gd")
+const Cab10=preload("res://cab_geometry10.gd")
 const WHITE=Legacy.IV_WHITE
 const RED8=Legacy.IV_RED
 const ORANGE=Legacy.IV_ORANGE
@@ -304,17 +305,43 @@ static func equipment8(b:Builder,a:float,end:float,head:bool):
 			for dz in [-.18,.18]:
 				var p:=Vector3(sg*1.10,1.39,z+dz);beveled(b,p,Vector3(.27,.16,.28),.026,Color("#344248"))
 		b.cylinder(Vector3(sg*1.29,1.34,-5.7),Vector3(sg*1.29,1.34,5.7),.044,DARK,14)
+# Physical interior molded gasket/reveal follows the existing analytical
+# photo-fit opening. It is not a painted line on the glass or a new window.
+static func cabin_gasket10(b:Builder,a:float):
+	var contour:Array=[]
+	for sg in [-1.,1.]:
+		for i in range(72):
+			var t:=i/71.;var y:=lerpf(2.715,4.292,t if sg<0. else 1.-t)
+			var width:=glass_width(y)
+			contour.append(point(a,sg*minf(mask(y)-.010,width+.035),y,-.091))
+	contour.append(contour[0])
+	Cab10.tube(b,contour,.0145,Color(.10,.115,.12,.841),12)
+	for sg in [-1.,1.]:
+		var border:Array=[]
+		for side in [-1.,1.]:
+			for i in 43:
+				var u:=i/42.;var y:=lerpf(2.705,3.719,u if side<0. else 1.-u)
+				var bounds:=side_bounds(a,sg,y)
+				var t:=clampf(bounds.x-.009 if side<0. else bounds.y+.009,.166,.997)
+				border.append(cheek(a,sg,y,t)-cheek_normal(a,sg,y,t)*.075)
+		border.append(border[0]);Cab10.tube(b,border,.012,Color(.085,.098,.105,.841),10)
+
 static func build(len:float,head:bool,panto:bool)->Dictionary:
 	var key:="iv_8_%d_%d"%[int(head),int(panto)]
 	if saved.has(key):return saved[key]
 	var a:float=-len*.5+.20;var end:float=len*.5-.20
 	var doors:Array=[-len*.5+10.95,-len*.5+19.65] if head else [-len*.5+5.30,-len*.5+17.50]
-	var b:=Builder.new();var g:=Builder.new();var ins:=Builder.new();var em:=Builder.new()
-	if head:front(b,g,ins,em,a);Legacy.cab(ins,g,a)
+	var b:=Builder.new();var g:=Builder.new();var ins:=Builder.new();var em:=Builder.new();var cab10:Dictionary={}
+	if head:
+		front(b,g,ins,em,a)
+		if preload("res://material_slice.gd").refinement10():
+			cabin_gasket10(ins,a);cab10=Cab10.build(ins,g,a)
+		else:Legacy.cab(ins,g,a)
 	else:Legacy.gangway(b,a,-1.)
 	Legacy.gangway(b,end,1.);sidewall(b,g,ins,a,end,head,doors);Legacy.roof_equipment(b,a,end,panto)
 	var anchors:=Legacy.interior(ins,g,a,end,head,doors);equipment8(b,a,end,head)
 	var mesh:=b.finalize(key);var glass:=g.finalize(key+"_glass",true);var inner:=ins.finalize(key+"_inside")
+	if not cab10.is_empty():inner.set_meta("mainlines_ivolga10_cab",cab10)
 	mesh.set_meta("mainlines_ivolga8_shell",{"original_reference":"manufacturer ЭГЭ2Тв 3.0 passenger profile, serial photos; photographic approximation","shape":"C1 differentiated front-face / cheek / crown","window_layout":[1,3,1] if head else [2,5,2],"unchanged_door_axes":doors,"kind":"head" if head else "middle"})
 	var lamps:ArrayMesh=null
 	if head:

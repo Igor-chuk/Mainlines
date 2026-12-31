@@ -5,16 +5,18 @@ static var surfaces:Dictionary={}
 static func monitor(name_:String,size:Vector2)->QuadMesh:
 	var key:=name_+str(size)
 	if surfaces.has(key):return surfaces[key]
-	var im:=Image.load_from_file("res://assets/cab/"+name_+".webp")
+	var refined:=preload("res://material_slice.gd").refinement10()
+	var im:=Image.load_from_file("res://assets/cab/"+name_+("_10" if refined else "")+".webp")
 	if im.is_empty():return null
 	im.generate_mipmaps()
 	var t:=ImageTexture.create_from_image(im)
 	var mat:=StandardMaterial3D.new();mat.albedo_texture=t
-	mat.roughness=.21;mat.metallic=.04;mat.metallic_specular=.55
+	mat.roughness=.165 if refined else .21;mat.metallic=.025 if refined else .04;mat.metallic_specular=.58 if refined else .55
 	mat.emission_enabled=true;mat.emission_texture=t;mat.emission=Color.WHITE
-	mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY;mat.emission_energy_multiplier=.66
-	mat.clearcoat_enabled=true;mat.clearcoat=.32;mat.clearcoat_roughness=.20
+	mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY;mat.emission_energy_multiplier=.48 if refined else .66
+	mat.clearcoat_enabled=true;mat.clearcoat=.42 if refined else .32;mat.clearcoat_roughness=.15 if refined else .20
 	mat.set_meta("mainlines_fictional_display",name_)
+	mat.set_meta("mainlines_cab10_display",refined)
 	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var m:=QuadMesh.new();m.size=size;m.material=mat;surfaces[key]=m;return m
 static func attach(shell:Node3D,a:float):
