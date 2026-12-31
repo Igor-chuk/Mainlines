@@ -49,9 +49,9 @@ func dispatch(scene):
 		ck(await check_until(func():return a.link.trusted==0,25000),"guest left")
 		ck(Rail.q(106,1)==1 and Rail.q(21)==0,"AI takes back guest train")
 		end("ROOM_HOST",{"guest_mm":dist,"ai_mm":ai,"commands":a.link.accepted_commands,"snapshots":a.link.sent})
-	elif a.args.has("--room-denied-test"):
-		ck(a.link.join_game("127.0.0.1","BADBADBADA",port),"attempt wrong code")
-		ck(await check_until(func():return a.link.mode=="solo",11000),"invalid code rejected")
+	elif a.args.has("--room-denied-test") or a.args.has("--room-wrong-map-test"):
+		ck(a.link.join_game("127.0.0.1",PIN if a.args.has("--room-wrong-map-test") else "BADBADBADA",port),"attempt incompatible handshake")
+		ck(await check_until(func():return a.link.mode=="solo",11000),"invalid invite or incompatible route rejected")
 		ck(a.link.received==0 and not a.started,"zero world snapshots disclosed");end("ROOM_DENIED",{})
 	elif a.args.has("--room-client-test"):
 		ck(a.link.join_game("127.0.0.1",PIN,port),"join client")

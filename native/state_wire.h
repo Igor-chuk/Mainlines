@@ -9,6 +9,9 @@ struct Wire {
  template<typename... T>void all(T&...args){(scalar(args),...);}
  void state(Sim&s){
  auto magic=word(0x4d4c5303),version=word(2),map=word(layout+(adaptation?256:0));if(magic!=0x4d4c5303||version!=2||map!=uint32_t(layout+(adaptation?256:0)))ok=false;
+ // Store full user alignment words in custom saves/network. Even equally long different designs must never accept a snapshot.
+ if(layout>=BASE_MAP){auto&d=customs[layout-BASE_MAP];auto&r=d.route;auto same=[&](int n){if(word(uint32_t(n))!=uint32_t(n))ok=false;};
+ same(r.n);same(r.gauge);same(r.power);same(r.region);for(int i=0;i<r.n;i++){same(r.nodes[i]);if(i){same(r.legs[i-1]);same(d.bends[i-1]);}}}
  all(s.tick,s.driver,s.weather,s.route,s.refused,s.emergency,s.conflicts,s.collisions,s.stops,s.dwell_seconds,s.start_minute,s.demand,s.freight_load,s.freight_wagons,s.guest,s.finished,s.generated,s.boarded,s.seed);
  for(int i=0;i<active_stops;i++)for(int j=0;j<active_stops;j++)scalar(s.queued[i][j]);
  for(auto &row:s.riders)for(int j=0;j<active_stops;j++)scalar(row[j]);

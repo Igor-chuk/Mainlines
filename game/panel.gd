@@ -123,7 +123,7 @@ func setup(owner):
 	btn(choices,"06   Атлас четырёх стран   /   F10",func():app.atlas.show())
 	btn(choices,"Управление   ·   F1",func():set_help(not help_card.visible))
 	btn(choices,"Выйти из игры",func():app.quit_game())
-	mv.add_child(label("F2  /  расписание, редактор, сохранение, комната",14,MUTED))
+	mv.add_child(label("F2 — служба  ·  F10 — атлас  ·  F11 — редактор линий",14,MUTED))
 	b.grab_focus()
 	help_card=box(BG,20);main.add_child(help_card)
 	help_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)

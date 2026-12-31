@@ -255,7 +255,8 @@ void step(){
 }
 #include "state_wire.h"
 int64_t q(int64_t op,int64_t a){
- if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>=CORRIDORS+2)return 0;configure_world(id,adapt);reset();return 1;}
+ if(op>=250&&op<=253)return workshop_op(op,a);
+ if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>=BASE_MAP+USER_ROUTES||(id>=BASE_MAP&&!customs[id-BASE_MAP].used))return 0;configure_world(id,adapt);reset();return 1;}
  if(op==234)return active_stops;if(op==235)return a>=0&&a<active_stops?station_nodes[a]:-1;
  if(op==236)return atlas_region;if(op==237)return atlas_gauge;if(op==238)return atlas_power;
  if(op==239)return compatibility(a!=0);if(op==240)return adaptation;if(op==241)return a>=0&&a<N?enabled_train(a):0;

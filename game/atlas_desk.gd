@@ -41,6 +41,7 @@ func setup(a):
 	var btns:=HBoxContainer.new();box.add_child(btns)
 	app.desk.button(btns,"Открыть участок",go)
 	app.desk.button(btns,"Пересесть здесь",transfer)
+	app.desk.button(btns,"Мастерская / F11",func():app.workshop.show())
 	app.desk.button(btns,"Закрыть",hide)
 	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(status)
 func show():

@@ -43,7 +43,7 @@ func leave(return_lobby:bool=true):
 	Rail.net_active=false
 	if was_guest and return_lobby:app.call_deferred("_guest_lobby")
 func _connected():
-	if mode=="client":hello.rpc_id(1,VERSION,pin,Rail.q(231)+(256 if Rail.q(240) else 0))
+	if mode=="client":hello.rpc_id(1,VERSION,pin,Rail.q(231)+(256 if Rail.q(240) else 0)+(Rail.q(253)<<10))
 func _failed():
 	if mode=="client":
 		leave();app.paused_local=true;app.panel.set_menu(true);app.panel.notice("Связь с комнатой потеряна")
@@ -69,7 +69,7 @@ func send_world(first:bool):
 func hello(ver:int,token:String,map_id:int):
 	if mode!="host":return
 	var id:=multiplayer.get_remote_sender_id()
-	if trusted!=0 or ver!=VERSION or map_id!=(Rail.q(231)+(256 if Rail.q(240) else 0)) or token!=pin:peer.disconnect_peer(id);return
+	if trusted!=0 or ver!=VERSION or map_id!=(Rail.q(231)+(256 if Rail.q(240) else 0)+(Rail.q(253)<<10)) or token!=pin:peer.disconnect_peer(id);return
 	trusted=id;pending.erase(id);send_world(true)
 @rpc("authority","call_remote","reliable",0)
 func welcome(p:Dictionary,bytes:PackedByteArray,n:int):

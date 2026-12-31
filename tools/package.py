@@ -19,7 +19,7 @@ if not args.rev or any(c not in '0123456789abcdef' for c in args.rev) or len(arg
 entries={}
 for f in root.iterdir():
  if f.suffix in ('.md','.sh') and f.is_file():entries[f.name]=f
-for name in ['game','native','docs','tools','tests']:
+for name in ['game','native','docs','tools','tests','examples']:
  for f in (root/name).rglob('*'):
   if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt']:
    entries[f.relative_to(root).as_posix()]=f
@@ -35,9 +35,10 @@ entries['Играть.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1
 entries['Снять_модели.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --vehicle-frames\n'
 entries['Проверить_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./benchmark.sh "$@"\n'
 entries['Атлас.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --atlas=5 "$@"\n'
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.3.1-network-atlas','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-mechanics','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'stage 3 increment: training + Moscow pilot + 7 selectable playable geographic corridor abstractions, 18 cities in 4 countries, train compatibility and platform transfer. Two stock types only.'},indent=2)+'\n').encode()
+entries['Маршрут_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nMAINLINES_BENCH_MAP="${MAINLINES_BENCH_MAP:-5}" exec bash ./benchmark.sh "$@"\n'
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.3.2-route-workshop','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-mechanics','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'stage 3: seven geographic corridors and two pilots; F11 build/drive/export geometric routes, F2 custom service pattern and passenger destination, saved journeys, host and guest plus AI. Two stock types.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.3.1/'
+folder='Mainlines-0.3.2/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

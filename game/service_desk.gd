@@ -14,11 +14,14 @@ var ticket_done:=false
 var panel:Window
 var ctrl:Dictionary={}
 var summary:Label
+var stop_grid:GridContainer
+var station_boxes:Array=[]
 var launch_button:Button
 var status:Label
 var app
 
 func slot_tag()->String:
+	if Rail.q(231)>=9:return "workshop-%d-%d-%d-v1"%[Rail.q(231),Rail.q(240),Rail.q(253)]
 	return "ring-v1" if Rail.q(231)==0 else "moscow-v1" if Rail.q(231)==1 else "atlas-%d-%d-v1"%[Rail.q(231),Rail.q(240)]
 func default_plan()->Dictionary:
 	var p:=DEFAULT.duplicate();p.stops=(1<<Rail.q(234))-1
@@ -27,9 +30,15 @@ func default_plan()->Dictionary:
 func check(p:Dictionary)->bool:
 	for k in DEFAULT:
 		if not p.has(k):return false
-	if (p.size()!=DEFAULT.size() and not (p.size()==DEFAULT.size()+1 and typeof(p.get("freight_schedule"))==TYPE_BOOL)) or typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
+	for k in p:
+		if not DEFAULT.has(k) and k not in ["freight_schedule","destination"]:return false
+	if p.has("freight_schedule") and typeof(p.freight_schedule)!=TYPE_BOOL:return false
+	if typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
 	for k in ["version","seed","stops","dwell","start","load","demand","weather","wagons"]:
 		if typeof(p[k]) not in [TYPE_INT,TYPE_FLOAT] or float(p[k])!=floor(float(p[k])):return false
+	if p.has("destination"):
+		var dst=p.destination
+		if typeof(dst) not in [TYPE_INT,TYPE_FLOAT] or float(dst)!=floor(float(dst)) or dst<0 or dst>=Rail.q(234) or p.train!="ride" or not (int(p.stops)&(1<<int(dst))):return false
 	return p.version==1 and p.wagons>=0 and p.wagons<=9 and 40.0+14.6*p.wagons<=174. and p.seed>=1 and p.seed<=2147483647 and int(p.stops)>=3 and int(p.stops)<(1<<Rail.q(234)) and (int(p.stops)&(int(p.stops)-1))!=0 and p.dwell>=5 and p.dwell<=90 and p.start>=0 and p.start<1440 and p.load>=10 and p.load<=100 and p.demand>=0 and p.demand<=2 and p.weather>=0 and p.weather<=2
 func apply(p:Dictionary)->bool:
 	if not check(p) or Rail.q(20)!=0:return false
@@ -39,6 +48,8 @@ func apply(p:Dictionary)->bool:
 	return true
 func begin_ticket(origin:int):
 	ticket_from=origin;ticket_done=false
+	var chosen:=int(scenario.get("destination",-1))
+	if chosen>=0 and chosen!=origin and chosen<Rail.q(234) and Rail.q(217)&(1<<chosen):ticket_to=chosen;return
 	for off in range(1,Rail.q(234)):
 		var dest:int=(origin+int(off))%Rail.q(234)
 		if Rail.q(217)&(1<<dest):ticket_to=dest;return
@@ -62,6 +73,20 @@ func setup(a):
 			if i%2==0 or i==ns/2-1:express|=(1<<i)|(1<<(ns-1-i))
 		pick(grid,"stops","Остановки электричек",["Все города","Через город","Только конечные"],[all,express,end_mask])
 
+	var pick_stops:OptionButton=ctrl.stops;pick_stops.add_item("Выбрать вручную");var ids:Array=pick_stops.get_meta("values");ids.append(-1);pick_stops.set_meta("values",ids)
+	add_label(body,"Свои остановки: отдельно в прямом и обратном направлениях",14)
+	stop_grid=GridContainer.new();stop_grid.columns=2;body.add_child(stop_grid)
+	for i in ns:
+		var b:=CheckBox.new();b.text=("→ " if i<ns/2 else "← ")+app.NAMES[i] if Rail.q(231)>=2 else app.NAMES[i];stop_grid.add_child(b);station_boxes.append(b)
+		b.toggled.connect(func(_on):preview())
+	pick_stops.item_selected.connect(func(i):
+		var mask:int=pick_stops.get_meta("values")[i];stop_grid.visible=mask==-1
+		if mask>=0:set_checks(mask))
+	var dest_labels:Array=["Ближайшая по расписанию"];var dest_ids:Array=[-1]
+	for i in ns:
+		var arrow:String=("→ " if i<ns/2 else "← ") if Rail.q(231)>=2 else ""
+		dest_labels.append(arrow+app.NAMES[i]);dest_ids.append(i)
+	pick(grid,"destination","Пассажир: выйти на станции",dest_labels,dest_ids)
 	number(grid,"dwell","Стоянка по расписанию, с",5,90)
 	number(grid,"start","Начало суток, минуты от 00:00",0,1439)
 	number(grid,"wagons","Хопперы за двумя секциями",0,9)
@@ -77,8 +102,8 @@ func setup(a):
 	var actions:=HBoxContainer.new();body.add_child(actions)
 	launch_button=button(actions,"Запустить рейс",func():
 		var p:=collect()
-		hide()
-		app.start_role(p.train,p))
+		if not check(p):status.text="Нужны минимум две остановки; станция назначения должна входить в расписание.";return
+		hide();app.start_role(p.train,p))
 	button(actions,"Экспорт JSON",func():
 		status.text="Сценарий: "+ProjectSettings.globalize_path(PLAN) if export_plan(collect()) else "Не удалось записать")
 	button(actions,"Импорт JSON",func():
@@ -115,16 +140,28 @@ func pick(g:Control,key:String,title:String,labels:Array,ids:Array):
 	b.set_meta("values",ids);g.add_child(b);ctrl[key]=b
 func number(g:Control,key:String,title:String,lo:int,hi:int):
 	add_label(g,title,16);var b:=SpinBox.new();b.min_value=lo;b.max_value=hi;b.step=1;g.add_child(b);ctrl[key]=b
+func set_checks(mask:int):
+	for i in station_boxes.size():station_boxes[i].set_pressed_no_signal(bool(mask&(1<<i)))
 func collect()->Dictionary:
 	var p:=DEFAULT.duplicate()
 	for k in ctrl:
 		var b=ctrl[k];p[k]=b.get_meta("values")[b.selected] if b is OptionButton else int(b.value)
+	if p.stops==-1:
+		p.stops=0
+		for i in station_boxes.size():
+			if station_boxes[i].button_pressed:p.stops|=1<<i
+	if p.train!="ride" or p.destination<0:p.erase("destination")
 	if not bool(p.get("freight_schedule",false)):p.erase("freight_schedule")
 	return p
 func populate(p:Dictionary):
 	for k in ctrl:
 		var b=ctrl[k]
-		if b is OptionButton:b.select(b.get_meta("values").find(p.get(k,false)))
+		if b is OptionButton:
+			var idx:int=b.get_meta("values").find(p.get(k,-1 if k=="destination" else false))
+			if k=="stops":
+				if idx<0:idx=b.item_count-1
+				set_checks(int(p.stops));stop_grid.visible=int(b.get_meta("values")[idx])==-1
+			b.select(idx)
 		else:b.value=p[k]
 	preview()
 func preview():

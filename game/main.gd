@@ -7,10 +7,11 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.3.1-network-atlas"
+const BLOCK="0.3.2-route-workshop"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
+var workshop=preload("res://route_workshop.gd").new()
 var atlas=preload("res://atlas_desk.gd").new()
 var route_map=preload("res://route_map.gd").new()
 var crowd=preload("res://platform_crowd.gd").new()
@@ -73,7 +74,7 @@ func _ready():
 			printerr("No native rail class: ",status)
 			get_tree().quit(17)
 			return
-	atlas.read_data()
+	Rail.q(230,0);atlas.read_data();workshop.attach_catalog(atlas)
 	var map_arg:=int(args.has("--moscow-route"))
 	for opt in args:
 		if opt.begins_with("--atlas="):map_arg=clampi(opt.get_slice("=",1).to_int(),0,atlas.data.lines.size()+1)
@@ -101,7 +102,7 @@ func _ready():
 	_signage()
 	cam=Camera3D.new();cam.near=.10;cam.far=3500;cam.fov=65;add_child(cam)
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
-	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);atlas.setup(self);route_map.setup(self)
+	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);atlas.setup(self);workshop.setup(self);route_map.setup(self)
 	add_child(crowd);crowd.setup()
 	yard.center(Rail.q(100,0)*.001)
 	_set_weather(0)
@@ -111,15 +112,18 @@ func _ready():
 		var transfer:Dictionary=get_tree().get_meta("rail_transfer");get_tree().remove_meta("rail_transfer")
 		call_deferred("_arrive_transfer",transfer)
 	print("MAINLINES_READY ",BLOCK," FreeCager=",Engine.get_version_info().string," display=",DisplayServer.get_name()," rendering=",RenderingServer.get_current_rendering_method()," backend=",RenderingServer.get_current_rendering_driver_name()," device=",RenderingServer.get_video_adapter_name()," route_m=",Rail.q(14)*.001)
+	if args.has("--workshop-test") or args.has("--workshop-reopen"):
+		var module=preload("res://workshop_test.gd");module.run.call_deferred(self);return
 	if args.has("--atlas-test") or args.has("--transfer-test"):
 		var module=preload("res://atlas_test.gd");module.run.call_deferred(self);return
-	if args.has("--switch-test") or args.has("--stage3-test") or args.has("--room-host-test") or args.has("--room-client-test") or args.has("--room-denied-test"):
+	if args.has("--switch-test") or args.has("--stage3-test") or args.has("--room-host-test") or args.has("--room-client-test") or args.has("--room-denied-test") or args.has("--room-wrong-map-test"):
 		var module=preload("res://duty_test.gd");module.run.call_deferred(self);return
 	if args.has("--vehicle-frames") or args.has("--vehicle-poses"):
 		var review=preload("res://model_review.gd");review.run.call_deferred(self,args.has("--vehicle-poses"));return
 	if Geom.audit:call_deferred("_dump_geometry")
 	if test_mode:call_deferred("_integration")
 	if simtest or bench_mode:
+		if not Rail.q(241,0):printerr("No compatible stock on selected strict line; explicitly choose --sandbox-stock or another route.");get_tree().quit(4);return
 		start_role("ride")
 		if bench_mode:toggle_record()
 func _world():
@@ -232,11 +236,12 @@ func start_role(mode:String,plan:Dictionary={}):
 	if link.mode!="solo":panel.notice("Заверши сетевую комнату перед сменой сценария");return
 	if (mode=="electric" and (Rail.q(107,0)!=0 or not Rail.q(241,0))) or (mode in ["freight","ride"] and not Rail.q(241,1)):
 		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
+	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
+	use_plan.train=mode
+	if not desk.check(use_plan):panel.notice("Неверное расписание. Текущий рейс сохранён.");return
 	if recording:finish_record()
 	automated_time=0.;elapsed_us=0;last_us=0
 	Rail.q(0)
-	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
-	use_plan.train=mode
 	if not desk.apply(use_plan):return
 	sync_consist()
 	_set_weather(Rail.q(22))
@@ -282,6 +287,7 @@ func quit_game():
 	_drain_profile(true)
 	get_tree().quit()
 func _key(k:int):
+	if k==KEY_F11:workshop.show();return
 	if k==KEY_F10:atlas.show();return
 	if k==KEY_F2:desk.show();return
 	if k==KEY_F3:route_map.show_map();return
@@ -526,7 +532,7 @@ func finish_record():
 	var frames:=record_frames
 	var sectors:=record_sectors
 	record_frames=PackedInt64Array();record_sectors=PackedInt32Array()
-	var summary={"focus_not_resident_frames":center_miss,"version":BLOCK,"display":DisplayServer.get_name(),"driver":RenderingServer.get_current_rendering_driver_name(),"adapter":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().get_visible_rect().size),"window_px":str(DisplayServer.window_get_size()),"samples":record_pos,"overflow":overflow,"kernel_ticks":Rail.q(20),"world_m":Rail.q(114,current)*.001,"sectors":visit.size(),"visible_commits":yard.loaded_count,"max_commit_us":yard.longest_commit_us,"max_worker_us":yard.longest_build_us,"peak_requests":yard.peak_queue,"peak_ready":yard.peak_ready}
+	var summary={"route_id":Rail.q(231),"route_name":route_name,"route_blocks":Rail.q(17),"gauge_mm":Rail.q(237),"sandbox":Rail.q(240),"focus_not_resident_frames":center_miss,"version":BLOCK,"display":DisplayServer.get_name(),"driver":RenderingServer.get_current_rendering_driver_name(),"adapter":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().get_visible_rect().size),"window_px":str(DisplayServer.window_get_size()),"samples":record_pos,"overflow":overflow,"kernel_ticks":Rail.q(20),"world_m":Rail.q(114,current)*.001,"sectors":visit.size(),"visible_commits":yard.loaded_count,"max_commit_us":yard.longest_commit_us,"max_worker_us":yard.longest_build_us,"peak_requests":yard.peak_queue,"peak_ready":yard.peak_ready}
 	var base:=ProjectSettings.globalize_path("user://benchmarks/run-"+str(int(Time.get_unix_time_from_system()))+"-"+str(Time.get_ticks_msec()))
 	var err:=profile_thread.start(_write_profile.bind(base,summary,frames,sectors,record_pos))
 	if err!=OK:printerr("Profile writer failed: ",err);panel.notice("Не открылся поток записи профиля")
@@ -563,7 +569,9 @@ func _exit_tree():
 	_drain_profile(true)
 func _finish_tour():
 	var ok:bool=yard.failures==0 and Rail.q(24)==0 and center_miss==0 and not overflow and Rail.q(116,current)==0
-	if auto_minutes>=20.:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
+	if auto_minutes>=20.:
+		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
+		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1
 	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
 	if recording:finish_record()
 	_drain_profile(true)
