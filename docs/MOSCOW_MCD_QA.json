@@ -1,0 +1,2992 @@
+{
+  "candidate": "0.5.2-moscow-mcd",
+  "runtime": "FreeCager 4.7.2 custom; headless, no native A770/GPU framebuffer result",
+  "source_checkpoint": "a4ac7d87c318bfd47a099e7d07953f140312587e777808d68ddc752c7487a28e",
+  "native_sha256": "6335c7943f362b90e466ee7d57b147250bcd56e6bac67315ee91810a1172d0aa",
+  "native_tests": 43,
+  "native_roundtrips": [
+    [
+      17,
+      18,
+      2131,
+      24989049,
+      1288
+    ],
+    [
+      18,
+      18,
+      2207,
+      26078752,
+      1284
+    ],
+    [
+      19,
+      16,
+      2160,
+      26068303,
+      1151
+    ],
+    [
+      20,
+      22,
+      2667,
+      31409196,
+      1672
+    ]
+  ],
+  "ordinary_entry": {
+    "failed": [],
+    "live_sectors": 11,
+    "passed": 39,
+    "renderer": "headless",
+    "sector_instances": 17169,
+    "workers": 1
+  },
+  "ordinary_tour": {
+    "distance_m": 12933.929,
+    "focus_not_resident_frames": 0,
+    "loaded": 104,
+    "max_commit_ms": 5.94,
+    "max_worker_ms": 578.683,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 61566,
+    "queue_hi": 11,
+    "ready_hi": 1,
+    "scheduled_stops": 8,
+    "sector_errors": 0,
+    "sim_s": 1500.0,
+    "tile_builds": 1002,
+    "visited": 32,
+    "wall_s": 156.012263
+  },
+  "motion": {
+    "checks": 30,
+    "door": {
+      "full_leaf_slide_m": 0.730000019073486,
+      "partial_travel_m": 0.371758937835693,
+      "plug_m": 0.118999966621399
+    },
+    "engine": "4.7.2-stable (custom_build)",
+    "failed": [],
+    "mode": "headless",
+    "passengers": {
+      "boarded_native": 26,
+      "drawn_seats": 10,
+      "visual_crossings_finished": 15,
+      "visual_crossings_started": 15
+    },
+    "running": {
+      "body_roll_deg": 0.140833026043156,
+      "max_drawbar_endpoint_error_m": 0.000122070545330644,
+      "measured_step_m": 0.0539999999999994,
+      "yaw_deg": 1.17169461956677
+    }
+  },
+  "living": {
+    "checks": 18,
+    "deliveries": 1,
+    "distance_m": 7368.0,
+    "engine": "FreeCager headless",
+    "failed": [],
+    "grip_range": [
+      530,
+      851
+    ],
+    "incidents": 4,
+    "mass_empty": 330000,
+    "mass_loaded": 556400,
+    "mass_midload": 403826,
+    "time_s": 899.166666666667,
+    "weather_changes": 4,
+    "weather_types": [
+      2,
+      0,
+      1
+    ]
+  },
+  "mcd_entry": [
+    {
+      "checks": 4,
+      "failures": [],
+      "mode": "headless",
+      "transfer": {
+        "line": 4,
+        "minute": 470,
+        "node": 22,
+        "origin_checks": 19
+      }
+    },
+    {
+      "checks": 19,
+      "failures": [],
+      "mode": "headless",
+      "ride": {
+        "at": "Стрешнево",
+        "distance_m": 1788.983,
+        "doors": 4095,
+        "line": 2,
+        "sim_s": 134.016666666667
+      }
+    },
+    {
+      "checks": 19,
+      "failures": [],
+      "mode": "headless",
+      "ride": {
+        "at": "Химки",
+        "distance_m": 1886.711,
+        "doors": 4095,
+        "line": 3,
+        "sim_s": 138.016666666667
+      }
+    },
+    {
+      "checks": 19,
+      "failures": [],
+      "mode": "headless",
+      "ride": {
+        "at": "Внуково",
+        "distance_m": 1815.816,
+        "doors": 4095,
+        "line": 4,
+        "sim_s": 135.016666666667
+      }
+    }
+  ],
+  "mcd_direct_station": {
+    "checks": 3,
+    "failures": [],
+    "mode": "headless",
+    "place": "Белорусская"
+  },
+  "mcd_room": [
+    {
+      "ai_mm": 10011,
+      "commands": 9,
+      "failed": [],
+      "guest_mm": 211122,
+      "passed": 6,
+      "snapshots": 212
+    },
+    {
+      "ai_mm": 10084,
+      "failed": [],
+      "guest_mm": 211444,
+      "passed": 9,
+      "snapshots": 212
+    }
+  ],
+  "workshop_trip": {
+    "actual_m": 8243.862,
+    "checks": 15,
+    "failed": [],
+    "loaded": 45,
+    "map": 9,
+    "oneway_m": 8244.549,
+    "seconds": 453.0,
+    "town": "Екатеринбург"
+  },
+  "workshop_reload": {
+    "checks": 2,
+    "failed": [],
+    "map": 9,
+    "town": "Екатеринбург"
+  },
+  "workshop_coop": {
+    "HOST": [
+      {
+        "ai_mm": 505,
+        "commands": 8,
+        "failed": [],
+        "guest_mm": 3124,
+        "passed": 6,
+        "snapshots": 100
+      }
+    ],
+    "CLIENT": [
+      {
+        "ai_mm": 537,
+        "failed": [],
+        "guest_mm": 3182,
+        "passed": 9,
+        "snapshots": 100
+      }
+    ],
+    "DENIED": [
+      {
+        "failed": [],
+        "passed": 3
+      },
+      {
+        "failed": [],
+        "passed": 3
+      }
+    ]
+  },
+  "atlas_trips": [
+    {
+      "adapter": 1,
+      "blocks": 92,
+      "checks": 11,
+      "distance_m": 6467.185,
+      "failed": [],
+      "gauge": 1435,
+      "loaded": 36,
+      "map": 2,
+      "max_sample_wait_ms": 1049,
+      "oneway_m": 6467.871,
+      "origin_node": 1,
+      "served": [
+        "Warszawa",
+        "Kraków"
+      ],
+      "sim_s": 446.016666666667,
+      "stock": "ES2G",
+      "stream_sample_misses": 0,
+      "terminal": "Kraków"
+    },
+    {
+      "adapter": 0,
+      "blocks": 87,
+      "checks": 11,
+      "distance_m": 6044.106,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 34,
+      "map": 3,
+      "max_sample_wait_ms": 1020,
+      "oneway_m": 6044.751,
+      "origin_node": 3,
+      "served": [
+        "Мінск",
+        "Віцебск"
+      ],
+      "sim_s": 564.016666666667,
+      "stock": "diesel",
+      "stream_sample_misses": 0,
+      "terminal": "Віцебск"
+    },
+    {
+      "adapter": 0,
+      "blocks": 101,
+      "checks": 11,
+      "distance_m": 7370.703,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 41,
+      "map": 4,
+      "max_sample_wait_ms": 496,
+      "oneway_m": 7371.39,
+      "origin_node": 6,
+      "served": [
+        "Київ",
+        "Одеса"
+      ],
+      "sim_s": 493.016666666667,
+      "stock": "ES2G",
+      "stream_sample_misses": 0,
+      "terminal": "Одеса"
+    },
+    {
+      "adapter": 0,
+      "blocks": 260,
+      "checks": 11,
+      "distance_m": 22444.636,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 120,
+      "map": 5,
+      "max_sample_wait_ms": 872,
+      "oneway_m": 22445.285,
+      "origin_node": 9,
+      "served": [
+        "Нижний Новгород",
+        "Казань",
+        "Екатеринбург",
+        "Новосибирск",
+        "Иркутск",
+        "Хабаровск",
+        "Владивосток"
+      ],
+      "sim_s": 2254.01666666667,
+      "stock": "diesel",
+      "stream_sample_misses": 0,
+      "terminal": "Владивосток"
+    },
+    {
+      "adapter": 1,
+      "blocks": 58,
+      "checks": 11,
+      "distance_m": 3228.957,
+      "failed": [],
+      "gauge": 1435,
+      "loaded": 19,
+      "map": 6,
+      "max_sample_wait_ms": 369,
+      "oneway_m": 3229.643,
+      "origin_node": 0,
+      "served": [
+        "Брэст"
+      ],
+      "sim_s": 183.016666666667,
+      "stock": "ES2G",
+      "stream_sample_misses": 0,
+      "terminal": "Брэст"
+    },
+    {
+      "adapter": 0,
+      "blocks": 94,
+      "checks": 11,
+      "distance_m": 6657.313,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 37,
+      "map": 7,
+      "max_sample_wait_ms": 503,
+      "oneway_m": 6658.002,
+      "origin_node": 6,
+      "served": [
+        "Брэст",
+        "Мінск"
+      ],
+      "sim_s": 450.016666666667,
+      "stock": "ES2G",
+      "stream_sample_misses": 0,
+      "terminal": "Мінск"
+    },
+    {
+      "adapter": 0,
+      "blocks": 94,
+      "checks": 11,
+      "distance_m": 6617.44,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 37,
+      "map": 8,
+      "max_sample_wait_ms": 391,
+      "oneway_m": 6618.082,
+      "origin_node": 4,
+      "served": [
+        "Смоленск",
+        "Москва"
+      ],
+      "sim_s": 582.016666666667,
+      "stock": "diesel",
+      "stream_sample_misses": 0,
+      "terminal": "Москва"
+    },
+    {
+      "adapter": 0,
+      "blocks": 132,
+      "checks": 11,
+      "distance_m": 10261.055,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 56,
+      "map": 17,
+      "max_sample_wait_ms": 626,
+      "oneway_m": 10261.746,
+      "origin_node": 18,
+      "served": [
+        "Кунцевская",
+        "Фили",
+        "Москва-Сити",
+        "Белорусская",
+        "Савёловская",
+        "Петровско-Разумовская",
+        "Окружная",
+        "Лобня"
+      ],
+      "sim_s": 947.016666666667,
+      "stock": "EGE2Tv 3.0",
+      "stream_sample_misses": 0,
+      "terminal": "Лобня"
+    },
+    {
+      "adapter": 0,
+      "blocks": 138,
+      "checks": 11,
+      "distance_m": 10832.888,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 59,
+      "map": 18,
+      "max_sample_wait_ms": 734,
+      "oneway_m": 10833.577,
+      "origin_node": 26,
+      "served": [
+        "Стрешнево",
+        "Дмитровская",
+        "Марьина Роща",
+        "Рижская",
+        "Площадь трёх вокзалов",
+        "Курская",
+        "Царицыно",
+        "Подольск"
+      ],
+      "sim_s": 986.016666666667,
+      "stock": "EGE2Tv 3.0",
+      "stream_sample_misses": 0,
+      "terminal": "Подольск"
+    },
+    {
+      "adapter": 0,
+      "blocks": 138,
+      "checks": 11,
+      "distance_m": 10807.981,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 59,
+      "map": 19,
+      "max_sample_wait_ms": 555,
+      "oneway_m": 10808.671,
+      "origin_node": 35,
+      "served": [
+        "Химки",
+        "Петровско-Разумовская",
+        "Останкино",
+        "Митьково",
+        "Электрозаводская",
+        "Выхино",
+        "Ипподром"
+      ],
+      "sim_s": 947.016666666667,
+      "stock": "EGE2Tv 3.0",
+      "stream_sample_misses": 0,
+      "terminal": "Ипподром"
+    },
+    {
+      "adapter": 0,
+      "blocks": 166,
+      "checks": 11,
+      "distance_m": 13492.607,
+      "failed": [],
+      "gauge": 1520,
+      "loaded": 73,
+      "map": 20,
+      "max_sample_wait_ms": 866,
+      "oneway_m": 13493.295,
+      "origin_node": 43,
+      "served": [
+        "Внуково",
+        "Кутузовская",
+        "Москва-Сити",
+        "Белорусская",
+        "Савёловская",
+        "Марьина Роща",
+        "Площадь трёх вокзалов",
+        "Курская",
+        "Нижегородская",
+        "Железнодорожная"
+      ],
+      "sim_s": 1231.01666666667,
+      "stock": "EGE2Tv 3.0",
+      "stream_sample_misses": 0,
+      "terminal": "Железнодорожная"
+    }
+  ],
+  "atlas_transfer": {
+    "checks": 4,
+    "failed": [],
+    "gauge": 1520,
+    "start_minute": 465,
+    "town": "Брэст"
+  },
+  "environment": [
+    {
+      "checks": 24,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 524,
+          "landmark_instances": 0,
+          "max_landmark_top_m": 0.0,
+          "node": 17,
+          "resident_tiles": 105,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11741256,
+          "town_instances": 440,
+          "visible_district_landmarks": 0,
+          "woodland_instances": 20254
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 501,
+          "landmark_instances": 0,
+          "max_landmark_top_m": 0.0,
+          "node": 17,
+          "resident_tiles": 90,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10536679,
+          "town_instances": 330,
+          "visible_district_landmarks": 0,
+          "woodland_instances": 18149
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 511,
+          "landmark_instances": 0,
+          "max_landmark_top_m": 0.0,
+          "node": 17,
+          "resident_tiles": 92,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11712725,
+          "town_instances": 292,
+          "visible_district_landmarks": 0,
+          "woodland_instances": 20836
+        }
+      ],
+      "failed": [],
+      "families": [
+        0,
+        1,
+        2
+      ],
+      "id": 0,
+      "landmark_plan_count": 0,
+      "loaded_sectors": 29,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.77635683940025e-15,
+      "max_commit_ms": 4.37,
+      "max_worker_ms": 371.511,
+      "mode": "headless",
+      "p95_commit_ms": 4.086,
+      "p95_worker_ms": 306.081,
+      "peak_live_instances_lod_included": 55960,
+      "rivers": 1,
+      "stations": 3,
+      "terrain_border_samples": 1731,
+      "tile_builds": 263,
+      "upper_level_m": 8.97,
+      "world_tiles": 307
+    },
+    {
+      "checks": 27,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 1081,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 27,
+          "resident_tiles": 264,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 20717289,
+          "town_instances": 1205,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 25990
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 1027,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 267.0,
+          "node": 48,
+          "resident_tiles": 251,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 19230291,
+          "town_instances": 1018,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 22778
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 1080,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 49,
+          "resident_tiles": 257,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 18549860,
+          "town_instances": 892,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 28322
+        }
+      ],
+      "failed": [],
+      "families": [
+        6,
+        0
+      ],
+      "id": 1,
+      "landmark_plan_count": 3,
+      "loaded_sectors": 29,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.77635683940025e-15,
+      "max_commit_ms": 15.193,
+      "max_worker_ms": 875.498,
+      "mode": "headless",
+      "p95_commit_ms": 11.8,
+      "p95_worker_ms": 691.657,
+      "peak_live_instances_lod_included": 90789,
+      "rivers": 0,
+      "stations": 3,
+      "terrain_border_samples": 4368,
+      "tile_builds": 694,
+      "upper_level_m": 8.97,
+      "world_tiles": 768
+    },
+    {
+      "checks": 39,
+      "coastal_basins": 1,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 827,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 45.2799987792969,
+          "node": 1,
+          "resident_tiles": 169,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            0
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 16960252,
+          "town_instances": 493,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 33804
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 760,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 0,
+          "resident_tiles": 153,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10452951,
+          "town_instances": 272,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 16595
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 829,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 45.2799987792969,
+          "node": 2,
+          "resident_tiles": 170,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11710005,
+          "town_instances": 459,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 16863
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 812,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 45.2799987792969,
+          "node": 2,
+          "resident_tiles": 166,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11351803,
+          "town_instances": 459,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 19022
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 764,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 0,
+          "resident_tiles": 152,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10311934,
+          "town_instances": 272,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 16841
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 867,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 45.2799987792969,
+          "node": 1,
+          "resident_tiles": 175,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            0
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 16708362,
+          "town_instances": 493,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 33670
+        }
+      ],
+      "failed": [],
+      "families": [
+        1,
+        3
+      ],
+      "id": 2,
+      "landmark_plan_count": 8,
+      "loaded_sectors": 94,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.77635683940025e-15,
+      "max_commit_ms": 7.192,
+      "max_worker_ms": 605.562,
+      "mode": "headless",
+      "p95_commit_ms": 5.305,
+      "p95_worker_ms": 392.955,
+      "peak_live_instances_lod_included": 92145,
+      "rivers": 3,
+      "stations": 6,
+      "terrain_border_samples": 5070,
+      "tile_builds": 870,
+      "upper_level_m": 8.97,
+      "world_tiles": 898
+    },
+    {
+      "checks": 39,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 852,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 3,
+          "resident_tiles": 170,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 15616565,
+          "town_instances": 301,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 35227
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 866,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 43.4700012207031,
+          "node": 4,
+          "resident_tiles": 173,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10901246,
+          "town_instances": 255,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 17488
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 929,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 5,
+          "resident_tiles": 193,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 18580681,
+          "town_instances": 308,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 43679
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 840,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 5,
+          "resident_tiles": 160,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 14953341,
+          "town_instances": 308,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 32555
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 836,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 43.4700012207031,
+          "node": 4,
+          "resident_tiles": 168,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10502528,
+          "town_instances": 255,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 15783
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 858,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 3,
+          "resident_tiles": 173,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 15925824,
+          "town_instances": 301,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 37172
+        }
+      ],
+      "failed": [],
+      "families": [
+        0,
+        9
+      ],
+      "id": 3,
+      "landmark_plan_count": 8,
+      "loaded_sectors": 94,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 8.88178419700125e-16,
+      "max_commit_ms": 6.191,
+      "max_worker_ms": 472.34,
+      "mode": "headless",
+      "p95_commit_ms": 4.38,
+      "p95_worker_ms": 399.563,
+      "peak_live_instances_lod_included": 104938,
+      "rivers": 4,
+      "stations": 6,
+      "terrain_border_samples": 5028,
+      "tile_builds": 914,
+      "upper_level_m": 8.97,
+      "world_tiles": 891
+    },
+    {
+      "checks": 39,
+      "coastal_basins": 1,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 604,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 34.3499984741211,
+          "node": 6,
+          "resident_tiles": 141,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 16944802,
+          "town_instances": 415,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 28661
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 629,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 30.8500003814697,
+          "node": 7,
+          "resident_tiles": 154,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11415123,
+          "town_instances": 300,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 16675
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 598,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2200012207031,
+          "node": 8,
+          "resident_tiles": 160,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10545123,
+          "town_instances": 317,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 15000
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 567,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2200012207031,
+          "node": 8,
+          "resident_tiles": 141,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9559436,
+          "town_instances": 317,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 12389
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 618,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 30.8500003814697,
+          "node": 7,
+          "resident_tiles": 144,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10683242,
+          "town_instances": 300,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 14825
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 635,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 34.3499984741211,
+          "node": 6,
+          "resident_tiles": 153,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 18533759,
+          "town_instances": 415,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 31850
+        }
+      ],
+      "failed": [],
+      "families": [
+        2,
+        5
+      ],
+      "id": 4,
+      "landmark_plan_count": 6,
+      "loaded_sectors": 94,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 3.5527136788005e-15,
+      "max_commit_ms": 5.663,
+      "max_worker_ms": 545.921,
+      "mode": "headless",
+      "p95_commit_ms": 4.537,
+      "p95_worker_ms": 384.521,
+      "peak_live_instances_lod_included": 89752,
+      "rivers": 2,
+      "stations": 6,
+      "terrain_border_samples": 4965,
+      "tile_builds": 789,
+      "upper_level_m": 8.97,
+      "world_tiles": 878
+    },
+    {
+      "checks": 81,
+      "coastal_basins": 4,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 720,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 31.5,
+          "node": 9,
+          "resident_tiles": 141,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8675785,
+          "town_instances": 299,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 14759
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 699,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 32.3300018310547,
+          "node": 10,
+          "resident_tiles": 143,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8461553,
+          "town_instances": 88,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 14395
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 740,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 32.0999984741211,
+          "node": 11,
+          "resident_tiles": 149,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9930724,
+          "town_instances": 158,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 17119
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 742,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 12,
+          "resident_tiles": 137,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 15873815,
+          "town_instances": 269,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 42588
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 790,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 13,
+          "resident_tiles": 152,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9778975,
+          "town_instances": 254,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 15721
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 672,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 32.3300018310547,
+          "node": 14,
+          "resident_tiles": 131,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            4
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13585319,
+          "town_instances": 264,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 33593
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 728,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 30.8500003814697,
+          "node": 15,
+          "resident_tiles": 154,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 15884308,
+          "town_instances": 103,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 48160
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 847,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 24.4799995422363,
+          "node": 16,
+          "resident_tiles": 165,
+          "scenic_bridge_instances": 1,
+          "styles": [
+            5
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 18780677,
+          "town_instances": 157,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 48405
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 841,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 24.4799995422363,
+          "node": 16,
+          "resident_tiles": 166,
+          "scenic_bridge_instances": 1,
+          "styles": [
+            5
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 18089094,
+          "town_instances": 157,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 47555
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 698,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 30.8500003814697,
+          "node": 15,
+          "resident_tiles": 145,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 14936224,
+          "town_instances": 103,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 44929
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 637,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 32.3300018310547,
+          "node": 14,
+          "resident_tiles": 126,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            4
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13267354,
+          "town_instances": 264,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 33096
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 791,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 13,
+          "resident_tiles": 156,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10281639,
+          "town_instances": 254,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 17021
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 717,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 12,
+          "resident_tiles": 135,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 15431501,
+          "town_instances": 269,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 42282
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 738,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 32.0999984741211,
+          "node": 11,
+          "resident_tiles": 145,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10157034,
+          "town_instances": 158,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 18170
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 684,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 32.3300018310547,
+          "node": 10,
+          "resident_tiles": 136,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 7692174,
+          "town_instances": 88,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 11718
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 769,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 31.5,
+          "node": 9,
+          "resident_tiles": 152,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9600171,
+          "town_instances": 299,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 17440
+        }
+      ],
+      "failed": [],
+      "families": [
+        6,
+        4,
+        5,
+        3,
+        7,
+        8
+      ],
+      "id": 5,
+      "landmark_plan_count": 26,
+      "loaded_sectors": 274,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.4210854715202e-14,
+      "max_commit_ms": 29.193,
+      "max_worker_ms": 2064.229,
+      "mode": "headless",
+      "p95_commit_ms": 8.23,
+      "p95_worker_ms": 1078.072,
+      "peak_live_instances_lod_included": 105980,
+      "rivers": 12,
+      "stations": 16,
+      "terrain_border_samples": 12258,
+      "tile_builds": 2219,
+      "upper_level_m": 8.97,
+      "world_tiles": 2164
+    },
+    {
+      "checks": 31,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 782,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 0,
+          "resident_tiles": 161,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10567886,
+          "town_instances": 267,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 16897
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 728,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 3,
+          "resident_tiles": 139,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13396568,
+          "town_instances": 286,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 29277
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 750,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 3,
+          "resident_tiles": 133,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13146063,
+          "town_instances": 286,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 26510
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 795,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 101.380004882812,
+          "node": 0,
+          "resident_tiles": 168,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10140215,
+          "town_instances": 267,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 16380
+        }
+      ],
+      "failed": [],
+      "families": [
+        3,
+        0
+      ],
+      "id": 6,
+      "landmark_plan_count": 6,
+      "loaded_sectors": 58,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 8.88178419700125e-16,
+      "max_commit_ms": 21.263,
+      "max_worker_ms": 733.88,
+      "mode": "headless",
+      "p95_commit_ms": 7.012,
+      "p95_worker_ms": 572.848,
+      "peak_live_instances_lod_included": 95641,
+      "rivers": 2,
+      "stations": 4,
+      "terrain_border_samples": 2970,
+      "tile_builds": 512,
+      "upper_level_m": 8.97,
+      "world_tiles": 528
+    },
+    {
+      "checks": 39,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 647,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 34.3499984741211,
+          "node": 6,
+          "resident_tiles": 148,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 17198653,
+          "town_instances": 407,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 28949
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 813,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 3,
+          "resident_tiles": 148,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 14673509,
+          "town_instances": 308,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 32879
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 861,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 43.4700012207031,
+          "node": 4,
+          "resident_tiles": 178,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10548536,
+          "town_instances": 274,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 17968
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 822,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 43.4700012207031,
+          "node": 4,
+          "resident_tiles": 171,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10388044,
+          "town_instances": 274,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 18032
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 798,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 19.2800006866455,
+          "node": 3,
+          "resident_tiles": 143,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 14149779,
+          "town_instances": 308,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 31614
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 621,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 34.3499984741211,
+          "node": 6,
+          "resident_tiles": 149,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 17962655,
+          "town_instances": 407,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 29961
+        }
+      ],
+      "failed": [],
+      "families": [
+        2,
+        0,
+        9
+      ],
+      "id": 7,
+      "landmark_plan_count": 8,
+      "loaded_sectors": 94,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 3.5527136788005e-15,
+      "max_commit_ms": 4.868,
+      "max_worker_ms": 417.426,
+      "mode": "headless",
+      "p95_commit_ms": 4.158,
+      "p95_worker_ms": 347.84,
+      "peak_live_instances_lod_included": 96877,
+      "rivers": 4,
+      "stations": 6,
+      "terrain_border_samples": 4917,
+      "tile_builds": 816,
+      "upper_level_m": 8.97,
+      "world_tiles": 871
+    },
+    {
+      "checks": 39,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 746,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 43.4700012207031,
+          "node": 4,
+          "resident_tiles": 141,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9837308,
+          "town_instances": 277,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 15378
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 841,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 30.8500003814697,
+          "node": 17,
+          "resident_tiles": 161,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 15406622,
+          "town_instances": 306,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 33952
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 778,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 31.5,
+          "node": 9,
+          "resident_tiles": 148,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8769989,
+          "town_instances": 270,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 15400
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 738,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 31.5,
+          "node": 9,
+          "resident_tiles": 146,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9022439,
+          "town_instances": 270,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 16050
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 826,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 30.8500003814697,
+          "node": 17,
+          "resident_tiles": 156,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            1
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 15204190,
+          "town_instances": 306,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 33547
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 772,
+          "landmark_instances": 4,
+          "max_landmark_top_m": 43.4700012207031,
+          "node": 4,
+          "resident_tiles": 152,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10534622,
+          "town_instances": 277,
+          "visible_district_landmarks": 4,
+          "woodland_instances": 17773
+        }
+      ],
+      "failed": [],
+      "families": [
+        9,
+        4,
+        6
+      ],
+      "id": 8,
+      "landmark_plan_count": 8,
+      "loaded_sectors": 94,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.77635683940025e-15,
+      "max_commit_ms": 5.463,
+      "max_worker_ms": 531.78,
+      "mode": "headless",
+      "p95_commit_ms": 4.226,
+      "p95_worker_ms": 316.169,
+      "peak_live_instances_lod_included": 98487,
+      "rivers": 4,
+      "stations": 6,
+      "terrain_border_samples": 4812,
+      "tile_builds": 802,
+      "upper_level_m": 8.97,
+      "world_tiles": 852
+    },
+    {
+      "checks": 87,
+      "coastal_basins": 1,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 689,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 18,
+          "resident_tiles": 141,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 7465805,
+          "town_instances": 168,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 13863
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 777,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 19,
+          "resident_tiles": 148,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12671001,
+          "town_instances": 731,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 13938
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 828,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 20,
+          "resident_tiles": 150,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12620109,
+          "town_instances": 633,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11438
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 857,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 205.050003051758,
+          "node": 21,
+          "resident_tiles": 156,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12375749,
+          "town_instances": 533,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 13554
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 842,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 31.5,
+          "node": 22,
+          "resident_tiles": 161,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13420347,
+          "town_instances": 641,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 14049
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 783,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 18.5030975341797,
+          "node": 23,
+          "resident_tiles": 129,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11356595,
+          "town_instances": 532,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 8049
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 802,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 37,
+          "resident_tiles": 138,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11449946,
+          "town_instances": 563,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 9971
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 760,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 24,
+          "resident_tiles": 137,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11796990,
+          "town_instances": 691,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10332
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 826,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 25,
+          "resident_tiles": 183,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9496005,
+          "town_instances": 158,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 18971
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 791,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 25,
+          "resident_tiles": 163,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8929624,
+          "town_instances": 158,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 17240
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 780,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 24,
+          "resident_tiles": 132,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12073268,
+          "town_instances": 684,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11485
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 816,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 37,
+          "resident_tiles": 142,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12888269,
+          "town_instances": 562,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11570
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 801,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 18.5030975341797,
+          "node": 23,
+          "resident_tiles": 142,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12433537,
+          "town_instances": 532,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10745
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 860,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 31.5,
+          "node": 22,
+          "resident_tiles": 159,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13211189,
+          "town_instances": 667,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12417
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 858,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 205.050003051758,
+          "node": 21,
+          "resident_tiles": 158,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12922455,
+          "town_instances": 533,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 13788
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 815,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 20,
+          "resident_tiles": 145,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13355504,
+          "town_instances": 634,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12072
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 823,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 19,
+          "resident_tiles": 153,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13235123,
+          "town_instances": 731,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 14464
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 735,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 18,
+          "resident_tiles": 150,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8026199,
+          "town_instances": 168,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 16360
+        }
+      ],
+      "failed": [],
+      "families": [
+        3,
+        0,
+        6
+      ],
+      "id": 17,
+      "landmark_plan_count": 10,
+      "loaded_sectors": 227,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 8.88178419700125e-16,
+      "max_commit_ms": 25.607,
+      "max_worker_ms": 881.07,
+      "mode": "headless",
+      "p95_commit_ms": 8.729,
+      "p95_worker_ms": 627.9,
+      "peak_live_instances_lod_included": 81141,
+      "rivers": 14,
+      "stations": 18,
+      "terrain_border_samples": 6597,
+      "tile_builds": 1893,
+      "upper_level_m": 8.97,
+      "world_tiles": 1167
+    },
+    {
+      "checks": 87,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 780,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 26,
+          "resident_tiles": 175,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8652658,
+          "town_instances": 145,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 18476
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 797,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 27,
+          "resident_tiles": 142,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11498756,
+          "town_instances": 792,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 9457
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 864,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 28,
+          "resident_tiles": 159,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13710514,
+          "town_instances": 685,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 13618
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 874,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 29,
+          "resident_tiles": 168,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 14438497,
+          "town_instances": 572,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11186
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 850,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 30,
+          "resident_tiles": 156,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12291993,
+          "town_instances": 512,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10396
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 898,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 59.1199989318848,
+          "node": 31,
+          "resident_tiles": 172,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 14255649,
+          "town_instances": 482,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12796
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 795,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 17.6383991241455,
+          "node": 32,
+          "resident_tiles": 143,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11800686,
+          "town_instances": 645,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10914
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 650,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 25.7999992370605,
+          "node": 33,
+          "resident_tiles": 124,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 10274368,
+          "town_instances": 756,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 8945
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 790,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 34,
+          "resident_tiles": 170,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8729431,
+          "town_instances": 156,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 17839
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 793,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 34,
+          "resident_tiles": 164,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8467539,
+          "town_instances": 156,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 17006
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 655,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 25.7999992370605,
+          "node": 33,
+          "resident_tiles": 119,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9940417,
+          "town_instances": 756,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 8111
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 826,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 17.6383991241455,
+          "node": 32,
+          "resident_tiles": 148,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12266986,
+          "town_instances": 645,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10318
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 842,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 59.1199989318848,
+          "node": 31,
+          "resident_tiles": 153,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11675288,
+          "town_instances": 482,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10721
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 831,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 30,
+          "resident_tiles": 155,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12126464,
+          "town_instances": 512,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10259
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 816,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 29,
+          "resident_tiles": 147,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12665884,
+          "town_instances": 572,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 9529
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 837,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 28,
+          "resident_tiles": 155,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13544886,
+          "town_instances": 688,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 13734
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 797,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 27,
+          "resident_tiles": 145,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11627793,
+          "town_instances": 792,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11136
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 823,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 26,
+          "resident_tiles": 187,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9498041,
+          "town_instances": 145,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 20831
+        }
+      ],
+      "failed": [],
+      "families": [
+        3,
+        0,
+        6
+      ],
+      "id": 18,
+      "landmark_plan_count": 9,
+      "loaded_sectors": 232,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.77635683940025e-15,
+      "max_commit_ms": 19.79,
+      "max_worker_ms": 876.831,
+      "mode": "headless",
+      "p95_commit_ms": 6.354,
+      "p95_worker_ms": 581.501,
+      "peak_live_instances_lod_included": 80721,
+      "rivers": 15,
+      "stations": 18,
+      "terrain_border_samples": 7062,
+      "tile_builds": 1985,
+      "upper_level_m": 8.97,
+      "world_tiles": 1249
+    },
+    {
+      "checks": 79,
+      "coastal_basins": 0,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 769,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 35,
+          "resident_tiles": 167,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8447192,
+          "town_instances": 141,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 17788
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 882,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 36,
+          "resident_tiles": 168,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13253119,
+          "town_instances": 749,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 16018
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 881,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 37,
+          "resident_tiles": 167,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12253407,
+          "town_instances": 674,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11400
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 806,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 267.0,
+          "node": 38,
+          "resident_tiles": 144,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11680261,
+          "town_instances": 668,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 9967
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 894,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 39,
+          "resident_tiles": 168,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13428490,
+          "town_instances": 628,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 13116
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 849,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 40,
+          "resident_tiles": 165,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12540866,
+          "town_instances": 677,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12910
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 853,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 41,
+          "resident_tiles": 169,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12806232,
+          "town_instances": 768,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 14755
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 774,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 42,
+          "resident_tiles": 161,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9141014,
+          "town_instances": 160,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 19960
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 795,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 42,
+          "resident_tiles": 162,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8875647,
+          "town_instances": 160,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 18814
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 834,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 41,
+          "resident_tiles": 160,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12522571,
+          "town_instances": 768,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 14093
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 820,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 40,
+          "resident_tiles": 156,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12052048,
+          "town_instances": 677,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11478
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 872,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 39,
+          "resident_tiles": 159,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12427538,
+          "town_instances": 627,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12148
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 843,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 267.0,
+          "node": 38,
+          "resident_tiles": 156,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12705052,
+          "town_instances": 679,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12619
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 878,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 37,
+          "resident_tiles": 161,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11856698,
+          "town_instances": 674,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12359
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 835,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 36,
+          "resident_tiles": 161,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12899164,
+          "town_instances": 749,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 15960
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 835,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 35,
+          "resident_tiles": 181,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9388594,
+          "town_instances": 141,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 20270
+        }
+      ],
+      "failed": [],
+      "families": [
+        0,
+        3,
+        6
+      ],
+      "id": 19,
+      "landmark_plan_count": 8,
+      "loaded_sectors": 229,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.77635683940025e-15,
+      "max_commit_ms": 22.036,
+      "max_worker_ms": 1256.912,
+      "mode": "headless",
+      "p95_commit_ms": 9.688,
+      "p95_worker_ms": 852.54,
+      "peak_live_instances_lod_included": 79677,
+      "rivers": 14,
+      "stations": 16,
+      "terrain_border_samples": 7425,
+      "tile_builds": 2094,
+      "upper_level_m": 8.97,
+      "world_tiles": 1314
+    },
+    {
+      "checks": 103,
+      "coastal_basins": 1,
+      "district_reports": [
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 758,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 43,
+          "resident_tiles": 165,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8729936,
+          "town_instances": 146,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 18244
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 812,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 44,
+          "resident_tiles": 170,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8977202,
+          "town_instances": 180,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 17843
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 853,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 45,
+          "resident_tiles": 163,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13277652,
+          "town_instances": 644,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 15514
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 878,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 205.050003051758,
+          "node": 21,
+          "resident_tiles": 164,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11855374,
+          "town_instances": 480,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 13907
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 881,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 31.5,
+          "node": 22,
+          "resident_tiles": 169,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 14077331,
+          "town_instances": 635,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 16244
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 815,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 18.5030975341797,
+          "node": 23,
+          "resident_tiles": 153,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12380751,
+          "town_instances": 557,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10589
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 814,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 29,
+          "resident_tiles": 163,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12922208,
+          "town_instances": 592,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 12949
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 802,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 59.1199989318848,
+          "node": 31,
+          "resident_tiles": 147,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11414294,
+          "town_instances": 652,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 9256
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 818,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 17.6383991241455,
+          "node": 32,
+          "resident_tiles": 154,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12038807,
+          "town_instances": 574,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 9851
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 797,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 46,
+          "resident_tiles": 147,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11751445,
+          "town_instances": 687,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11808
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 755,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 47,
+          "resident_tiles": 167,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8443484,
+          "town_instances": 165,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 16297
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 735,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 47,
+          "resident_tiles": 156,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 7512119,
+          "town_instances": 165,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 14407
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 783,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 46,
+          "resident_tiles": 150,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12155691,
+          "town_instances": 687,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10427
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 831,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 17.6383991241455,
+          "node": 32,
+          "resident_tiles": 155,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11750648,
+          "town_instances": 571,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 9588
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 859,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 59.1199989318848,
+          "node": 31,
+          "resident_tiles": 165,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 13105727,
+          "town_instances": 652,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11301
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 786,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 29,
+          "resident_tiles": 147,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11008592,
+          "town_instances": 592,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 10096
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 792,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 18.5030975341797,
+          "node": 23,
+          "resident_tiles": 144,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12426311,
+          "town_instances": 557,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11742
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 811,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 31.5,
+          "node": 22,
+          "resident_tiles": 142,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 11493748,
+          "town_instances": 635,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 11829
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 865,
+          "landmark_instances": 2,
+          "max_landmark_top_m": 205.050003051758,
+          "node": 21,
+          "resident_tiles": 166,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12080312,
+          "town_instances": 480,
+          "visible_district_landmarks": 2,
+          "woodland_instances": 14928
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 809,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 45,
+          "resident_tiles": 146,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            3
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 12555408,
+          "town_instances": 644,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 13244
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 792,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 44,
+          "resident_tiles": 169,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 8489142,
+          "town_instances": 180,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 17142
+        },
+        {
+          "bad_city_lots": 0,
+          "instance_mesh_batches": 794,
+          "landmark_instances": 1,
+          "max_landmark_top_m": 6.46000003814697,
+          "node": 43,
+          "resident_tiles": 177,
+          "scenic_bridge_instances": 0,
+          "styles": [
+            2
+          ],
+          "submitted_instance_triangle_upper_bound_no_frustum": 9104547,
+          "town_instances": 146,
+          "visible_district_landmarks": 1,
+          "woodland_instances": 20202
+        }
+      ],
+      "failed": [],
+      "families": [
+        0,
+        3,
+        6
+      ],
+      "id": 20,
+      "landmark_plan_count": 12,
+      "loaded_sectors": 289,
+      "lower_level_m": -3.21,
+      "max_border_gap_m": 1.77635683940025e-15,
+      "max_commit_ms": 16.616,
+      "max_worker_ms": 926.814,
+      "mode": "headless",
+      "p95_commit_ms": 6.18,
+      "p95_worker_ms": 621.058,
+      "peak_live_instances_lod_included": 77536,
+      "rivers": 19,
+      "stations": 22,
+      "terrain_border_samples": 8661,
+      "tile_builds": 2563,
+      "upper_level_m": 8.97,
+      "world_tiles": 1530
+    }
+  ],
+  "evidence": [
+    {
+      "file": "Mainlines-0.5.2-Moscow-before-after.jpg",
+      "sha256": "b59db6bc4beff13ce026f5754a5a44e20800d136ead38c6e993751005c90cf4e",
+      "meaning": "CPU diagnostic of exact resident meshes, not a framebuffer"
+    },
+    {
+      "file": "Mainlines-0.5.2-Иволга.jpg",
+      "sha256": "5b7841cb00678c7d545a6cc7772d5abbd6e4578a62bbe032c5eb002d57d50e77",
+      "meaning": "CPU diagnostic of exact resident meshes, not a framebuffer"
+    },
+    {
+      "file": "Mainlines-0.5.2-МЦД-схема.png",
+      "sha256": "e63dd9866c80dfc66e0c503805c8f8ec82396a0623e44ec4f3b8ff290838a66b",
+      "meaning": "fictional playable atlas schema"
+    },
+    {
+      "file": "Mainlines-0.5.2-Москва.jpg",
+      "sha256": "8a862c52c1c46276be9da184a870078cff18b24b96e1a1d9538555e0fcb7391c",
+      "meaning": "CPU diagnostic of exact resident meshes, not a framebuffer"
+    }
+  ],
+  "summary": {
+    "scene_checks": 714,
+    "stations": 130,
+    "world_tiles": 13417,
+    "seam_samples": 75864,
+    "max_seam_gap_m": 1.4210854715202e-14,
+    "bad_city_lots": 0,
+    "peak_cpu_commit_ms": 29.193,
+    "worst_of_per_world_p95_commit_ms": 11.8,
+    "mcd_checks": 83,
+    "mcd_simulated_round_trip_m": 108545.3,
+    "atlas_trip_checks": 121,
+    "mcd_passenger_oneway_m": 45394.531,
+    "mcd_ordinary_test_wait_max_ms": 866,
+    "mcd_ordinary_test_sample_misses": 0
+  }
+}
