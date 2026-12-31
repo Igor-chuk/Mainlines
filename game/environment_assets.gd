@@ -1,4 +1,6 @@
 extends "res://geometry_common.gd"
+# Shared metric meshes.
+const Detail=preload("res://detail_assets.gd")
 # Original shared metric meshes. All color is vertex albedo until the following stage.
 # Individual branches, roof faces, floor/window recesses and arch voussoirs are geometry.
 static func beam(b:Builder,p:Vector3,q:Vector3,w:float,c:Color):
@@ -83,6 +85,8 @@ static func foliage(b:Builder,p:Vector3,extent:Vector3,kind:int,seed:float,detai
 			var q2:=q+d*.16+up*.12
 			b.tri(q2-side*w*.7,q2+d*length*.78,q2+side*w*.7,cc.lightened(.025))
 static func tree(kind:int,low:bool=false)->ArrayMesh:
+	var actual:=Detail.load_mesh("tree_%d_%d"%[kind,int(low)],"tree_%d_atlas.png"%kind)
+	if actual:return actual
 	var key:="tree_%d_%d"%[kind,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
@@ -153,6 +157,8 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 			foliage(b,p,Vector3(.68,.57,.65),kind,j+10.,not low,col)
 	var m:=b.finalize(key);saved[key]=m;return m
 static func forest_tree(kind:int)->ArrayMesh:
+	var actual:=Detail.load_mesh("tree_%d_2"%kind,"tree_%d_atlas.png"%kind)
+	if actual:return actual
 	var key:="forest_"+str(kind)
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
@@ -181,6 +187,8 @@ static func forest_tree(kind:int)->ArrayMesh:
 		canopy_lobe(b,Vector3(.05,5.63,.02),Vector3(.89,1.02,.87),9,col,true)
 	var m:=b.finalize(key);saved[key]=m;return m
 static func shrub(kind:int)->ArrayMesh:
+	var actual:=Detail.load_mesh("shrub"+str(kind),"shrub_atlas.png")
+	if actual:return actual
 	var key:="shrub"+str(kind)
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
@@ -197,6 +205,8 @@ static func shrub(kind:int)->ArrayMesh:
 			b.tri(u-side*.065,u+side*.065,tip,col.lightened(.10*sin(k)))
 	var m:=b.finalize(key);saved[key]=m;return m
 static func tuft()->ArrayMesh:
+	var actual:=Detail.load_mesh("grass","grass_atlas.png")
+	if actual:return actual
 	var key:="tuft"
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()

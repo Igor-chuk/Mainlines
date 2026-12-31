@@ -1,6 +1,7 @@
 extends RefCounted
 const Rail=preload("res://rail.gd")
 const Geo=preload("res://geometry.gd")
+const Detail=preload("res://detail_assets.gd")
 var app
 var folder:String
 var native:=false
@@ -24,7 +25,15 @@ func dump_arrays(key:String,ar:Array)->String:
 	files[key]=true;return key
 func dumpmesh(m:Mesh)->String:
 	var key:=str(m.get_instance_id())
-	return dump_arrays(key,Geo.review_arrays.get(m.get_instance_id(),[]))
+	var result:=dump_arrays(key,Geo.review_arrays.get(m.get_instance_id(),[]))
+	if not result.is_empty() and Detail.atlases.has(m.get_instance_id()) and not FileAccess.file_exists(folder+"/"+key+".uv"):
+		var ar:Array=Geo.review_arrays[m.get_instance_id()]
+		var uv:PackedVector2Array=ar[Mesh.ARRAY_TEX_UV]
+		var f:=FileAccess.open(folder+"/"+key+".uv",FileAccess.WRITE)
+		f.store_buffer(uv.to_byte_array());f.close()
+		var pf:=FileAccess.open(folder+"/"+key+".png",FileAccess.WRITE)
+		pf.store_buffer(FileAccess.get_file_as_bytes(Detail.atlases[m.get_instance_id()]));pf.close()
+	return result
 func write_buffer(key:String,data:PackedFloat32Array):
 	var f:=FileAccess.open(folder+"/"+key+".mm",FileAccess.WRITE);f.store_buffer(data.to_byte_array());f.close()
 func ready_at(s:float):

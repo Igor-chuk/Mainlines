@@ -1,0 +1,51 @@
+extends RefCounted
+# Compact, deterministic CC0 asset library. All source provenance in docs.
+# Loading is performed once at yard boot. No runtime network, editor import,
+# mesh tessellation or image decoding on the streaming worker.
+const ROOT = "res://assets/detail/"
+static var meshes:Dictionary={}
+static var materials:Dictionary={}
+static var atlases:Dictionary={}
+static func load_mesh(key:String,atlas:String="")->ArrayMesh:
+	if meshes.has(key):return meshes[key]
+	var path:=ROOT+key+".mlmesh"
+	if not FileAccess.file_exists(path):
+		push_error("Missing compact CC0 model: "+path);return null
+	var bytes:=FileAccess.get_file_as_bytes(path).decompress_dynamic(64*1024*1024,FileAccess.COMPRESSION_GZIP)
+	if bytes.size()<12 or bytes.slice(0,4).get_string_from_ascii()!="ML01":
+		push_error("Corrupt compact model: "+key);return null
+	var nv:=bytes.decode_u32(4);var ni:=bytes.decode_u32(8)
+	if nv<=0 or ni<=0 or ni%3!=0 or bytes.size()!=12+nv*48+ni*4:
+		push_error("Invalid model payload length: "+key);return null
+	var pos:=bytes.slice(12,12+nv*12).to_float32_array()
+	var norm:=bytes.slice(12+nv*12,12+nv*24).to_float32_array()
+	var cols:=bytes.slice(12+nv*24,12+nv*40).to_float32_array()
+	var uv:=bytes.slice(12+nv*40,12+nv*48).to_float32_array()
+	var ii:=bytes.slice(12+nv*48).to_int32_array()
+	var v:=PackedVector3Array();var n:=PackedVector3Array();var c:=PackedColorArray();var tex:=PackedVector2Array()
+	v.resize(nv);n.resize(nv);c.resize(nv);tex.resize(nv)
+	for j in nv:
+		v[j]=Vector3(pos[j*3],pos[j*3+1],pos[j*3+2]);n[j]=Vector3(norm[j*3],norm[j*3+1],norm[j*3+2])
+		c[j]=Color(cols[j*4],cols[j*4+1],cols[j*4+2],cols[j*4+3]);tex[j]=Vector2(uv[j*2],uv[j*2+1])
+	var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX]=v;ar[Mesh.ARRAY_NORMAL]=n;ar[Mesh.ARRAY_COLOR]=c;ar[Mesh.ARRAY_TEX_UV]=tex;ar[Mesh.ARRAY_INDEX]=ii
+	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar)
+	var owner=load("res://geometry.gd")
+	if atlas.is_empty():m.surface_set_material(0,owner.material())
+	else:
+		if not materials.has(atlas):
+			var im:=Image.load_from_file(ROOT+atlas)
+			if not im or im.is_empty():
+				push_error("Invalid CC0 foliage atlas: "+atlas);return null
+			im.generate_mipmaps()
+			var material:=StandardMaterial3D.new();material.albedo_texture=ImageTexture.create_from_image(im)
+			material.vertex_color_use_as_albedo=true;material.vertex_color_is_srgb=true
+			material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;material.alpha_scissor_threshold=.4
+			material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.roughness=1.
+			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			materials[atlas]=material
+		m.surface_set_material(0,materials[atlas]);atlases[m.get_instance_id()]=ROOT+atlas
+	if OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--motion-review"):
+		owner.review_arrays[m.get_instance_id()]=ar
+	meshes[key]=m
+	return m

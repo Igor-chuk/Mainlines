@@ -1,0 +1,220 @@
+[
+  {
+    "source": "fir_tree_01",
+    "file": "foliage_positions.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_tree_01/fir_tree_01.bin",
+    "bytes": 64421364,
+    "sha256": "d98ee1d78181d18239ad8a71419411063ac9f64ce6901708f6896f416b82e1bb",
+    "provider_md5": null,
+    "license": "CC0-1.0",
+    "range": "bytes=3149024-67570387"
+  },
+  {
+    "source": "fir_tree_01",
+    "file": "twig_diff.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fir_tree_01/fir_tree_01_twig_diff_1k.png",
+    "bytes": 3411459,
+    "sha256": "76f6d0c0044d76bac08fbbd3d2ac1c9b66bb046de7d0b1a22aa9b319308f3833",
+    "provider_md5": "3791a2e595b63410ed0bd054633373de",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "fir_tree_01",
+    "file": "branch_range.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_tree_01/fir_tree_01.bin",
+    "bytes": 3149024,
+    "sha256": "8dd7a441c40029f6873206384126489e2f712098d7958f40d72f40ce33abba14",
+    "provider_md5": null,
+    "license": "CC0-1.0",
+    "range": "bytes=0-3149023"
+  },
+  {
+    "source": "fir_tree_01",
+    "file": "twig_alpha.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.png",
+    "bytes": 371026,
+    "sha256": "3f399629337e7ac3af27a01b08ffb9c0d60224a9dd374a1427761a5c2eea9d6e",
+    "provider_md5": "02ab808c8b2ff77ad9fdb2f92892db80",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "fir_tree_01",
+    "file": "source.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
+    "bytes": 30279,
+    "sha256": "72e49eefb4ed4db6a8ca5e17fb10980f8463dd300d94589ac774cde95ade7709",
+    "provider_md5": "0a184431efdba9e4bf76900d8d56504d",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "pine_tree_01",
+    "file": "twig_diff.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/pine_tree_01/pine_tree_01_twig_diff_1k.png",
+    "bytes": 3208228,
+    "sha256": "d02c031de64b8ad671f3dd0da19870fa4783d912ae6674aeab0702871deeaeaa",
+    "provider_md5": "a4fa4a55aab9231915a4023ea9841577",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "pine_tree_01",
+    "file": "twig_alpha.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/pine_tree_01/pine_tree_01_twig_alpha_1k.png",
+    "bytes": 351928,
+    "sha256": "6f91aa99f2c27108d6f817f874954aa7df8bfbb4dea2673e9322555a6ae79d99",
+    "provider_md5": "641911a5a3f543911dad04ebb26e7bca",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "pine_tree_01",
+    "file": "source.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf",
+    "bytes": 30596,
+    "sha256": "c81e8eebbda722313f07bed37b8b9156ce520f7fa95488d83a694d02fffdb469",
+    "provider_md5": "9bc0153071011411957a74e473d24858",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "tree_small_02",
+    "file": "leaves_diff.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/tree_small_02/tree_small_02_leaves_diff_1k.png",
+    "bytes": 2338424,
+    "sha256": "d3fc48522c76aa1f91076c6b86f302669822ebe4e2acabd67d42c4d57eaa5ba0",
+    "provider_md5": "2c667193084725e8553062ddbdc73c7d",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "tree_small_02",
+    "file": "leaves_alpha.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/tree_small_02/tree_small_02_leaves_alpha_1k.png",
+    "bytes": 264711,
+    "sha256": "4f143e2dda8a6a572f427ac378b92255d21761e4611de0d26e21816c01aa533b",
+    "provider_md5": "63199ba87a9e8928424bd8c3b8017bd0",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "tree_small_02",
+    "file": "diffuse.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/tree_small_02/tree_small_02_diff_1k.png",
+    "bytes": 5361515,
+    "sha256": "b4306647da19edb4d856926b80ae80663419cba78e008deafe17a82eba70e405",
+    "provider_md5": "935f2b0008732075b368132d6abaf4fc",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "tree_small_02",
+    "file": "source.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_small_02/tree_small_02.bin",
+    "bytes": 95102324,
+    "sha256": "8da6c3c389ad8748286d1b7488cd827f75ebdad9d8f59ef7dfb0916df5edc634",
+    "provider_md5": "7a7019a87e6fe0d7475c0fa2e08d8962",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "tree_small_02",
+    "file": "source.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf",
+    "bytes": 9075,
+    "sha256": "3062a709614c05b80fdc1e56583998bc3cb1027b0d52f956c8ecfb882ff8ca6d",
+    "provider_md5": "63f42b19687332f7b3a5c8b531734d8e",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "grass_medium_01",
+    "file": "alpha.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/grass_medium_01/grass_medium_01_alpha_1k.png",
+    "bytes": 648718,
+    "sha256": "711a8e49af758d6a6ce1f610db858899a27be19da6d1866bd35c13bc7b8ffeff",
+    "provider_md5": "6b5b251ef1ca9a69ab9f49def66d758a",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "grass_medium_01",
+    "file": "diffuse.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/grass_medium_01/grass_medium_01_diff_1k.png",
+    "bytes": 2319925,
+    "sha256": "420dfd0fe7392244360b6f9ae1ada8893512941f73091d94718c8409e8658106",
+    "provider_md5": "7f7937f857b908087c7684b892b8e93e",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "grass_medium_01",
+    "file": "source.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin",
+    "bytes": 1006632,
+    "sha256": "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f",
+    "provider_md5": "e0527a0561c2dae5b7b5c1b478d8c6bf",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "grass_medium_01",
+    "file": "source.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf",
+    "bytes": 27110,
+    "sha256": "3e5e2a314c94e16de54fd7c28e41709731fbd2b1613ab539f1544f622ddb6a85",
+    "provider_md5": "28dd8247f3faa749bf87a0b84be01e7e",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "shrub_02",
+    "file": "alpha.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/shrub_02/shrub_02_alpha_1k.png",
+    "bytes": 91741,
+    "sha256": "5c2c31bac311051db77443e1780078403c2df0a832c40fe6ed7bcd982695cdf0",
+    "provider_md5": "64a1f609d80ea076b43412498a3d2db5",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "shrub_02",
+    "file": "diffuse.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/shrub_02/shrub_02_diff_1k.png",
+    "bytes": 1737013,
+    "sha256": "d6f8bcbd221e9229bc8d831a0819717dd74d327cd7f66219de942b7d60d01876",
+    "provider_md5": "ec92c3af4603a2266215f58aa0096784",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "shrub_02",
+    "file": "source.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_02/shrub_02_1k.gltf",
+    "bytes": 8083,
+    "sha256": "99de0a70fe88ad414615cc8d8e020617c8512e2abfe08b911b153a6fcc40d93e",
+    "provider_md5": "8f7254d279c0c49c0b3edfe260aa5c86",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "shrub_02",
+    "file": "source.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02.bin",
+    "bytes": 758692,
+    "sha256": "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96",
+    "provider_md5": "683b5475238310899eac1458520903e6",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "painted_wooden_bench",
+    "file": "diffuse.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/painted_wooden_bench/painted_wooden_bench_diff_1k.png",
+    "bytes": 4257041,
+    "sha256": "ad8449d8f114da66d8e5d248a7732408d840d2cfdbe82f86e12ce296233af911",
+    "provider_md5": "7d0cf1de6732d9658e6f4560a2e20cbe",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "painted_wooden_bench",
+    "file": "source.bin",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_bench/painted_wooden_bench.bin",
+    "bytes": 25444,
+    "sha256": "5799bcb20924105cccd6424de8cdb8e67eb57fddc19c395befeac634a7b2e013",
+    "provider_md5": "ed331b50f955852f007313c1a75c2e2d",
+    "license": "CC0-1.0"
+  },
+  {
+    "source": "painted_wooden_bench",
+    "file": "source.gltf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_bench/painted_wooden_bench_1k.gltf",
+    "bytes": 2835,
+    "sha256": "2289ab82f3fe3045bf18f7b9541743d2c65b9f071cb34bbe424d2bc998f3e507",
+    "provider_md5": "784a49250144aa5299a93c1f3b6968d7",
+    "license": "CC0-1.0"
+  }
+]
