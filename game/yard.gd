@@ -812,6 +812,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=22.
 			else:n.visibility_range_end=radius;n.visibility_range_end_margin=22.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	if OS.get_cmdline_user_args().has("--native-ablate-fade") and (rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")):
+		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;n.visibility_range_begin_margin=0.;n.visibility_range_end_margin=0.
 	if model_key in ["grass","grass_patch","lawn_blades","stone","stone_dense","paver","tactile"]:
 		n.visibility_range_end=33. if model_key=="lawn_blades" else 38. if model_key=="stone_dense" else 88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.
 		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.

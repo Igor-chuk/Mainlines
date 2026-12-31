@@ -74,6 +74,16 @@ static func configure(app):
 	else:
 		vp.msaa_3d=Viewport.MSAA_2X
 		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA
+	# Native visual diagnosis only. Explicit ablations do not change the
+	# regular comparison preset or the default gameplay renderer.
+	var flags:=OS.get_cmdline_user_args()
+	if high and flags.has("--native-ablate-taa"):
+		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
+	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen")):e.ssil_enabled=false
+	if high and (flags.has("--native-ablate-ssr") or flags.has("--native-ablate-screen")):e.ssr_enabled=false
+	if high and (flags.has("--native-ablate-ao") or flags.has("--native-ablate-screen")):e.ssao_enabled=false
+	if high and flags.has("--native-ablate-fog"):e.volumetric_fog_enabled=false
+	if high and flags.has("--native-ablate-shadow"):sun.shadow_enabled=false
 	e.set_meta("mainlines_cinematic_slice",{"forward_plus":high,"physical_sky":true,"aerial_scattering":true,"ssao":high,"ssil":high,"ssr":high,"froxel_fog":high,"cascade_count":4})
 static func weather(app,day:float,cloud:float,live:bool,code:int):
 	var e:Environment=app.env

@@ -173,7 +173,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 		# away from the game. CPU translation is explicitly not native.
 		var sun:DirectionalLight3D=app.sun
 		var sky:=app.env.sky.sky_material as ProceduralSkyMaterial
-		data["slice_light"]={"sun_transform":xf(sun.global_transform),"energy":sun.light_energy,"color":[sun.light_color.r,sun.light_color.g,sun.light_color.b],"ambient":app.env.ambient_light_energy,"sky_top":[sky.sky_top_color.r,sky.sky_top_color.g,sky.sky_top_color.b] if sky else [],"sky_horizon":[sky.sky_horizon_color.r,sky.sky_horizon_color.g,sky.sky_horizon_color.b] if sky else [],"sky_curve":sky.sky_curve if sky else null,"sky_model":app.env.sky.sky_material.get_class(),"tonemap":app.env.tonemap_mode,"ssao":app.env.ssao_enabled,"ssil":app.env.ssil_enabled,"ssr":app.env.ssr_enabled,"volumetric":app.env.volumetric_fog_enabled,"fog":app.env.fog_density,"lamps":[]}
+		data["slice_light"]={"sun_transform":xf(sun.global_transform),"energy":sun.light_energy,"color":[sun.light_color.r,sun.light_color.g,sun.light_color.b],"ambient":app.env.ambient_light_energy,"sky_top":[sky.sky_top_color.r,sky.sky_top_color.g,sky.sky_top_color.b] if sky else [],"sky_horizon":[sky.sky_horizon_color.r,sky.sky_horizon_color.g,sky.sky_horizon_color.b] if sky else [],"sky_curve":sky.sky_curve if sky else null,"sky_model":app.env.sky.sky_material.get_class(),"tonemap":app.env.tonemap_mode,"taa":app.get_viewport().use_taa,"ssao":app.env.ssao_enabled,"ssil":app.env.ssil_enabled,"ssr":app.env.ssr_enabled,"volumetric":app.env.volumetric_fog_enabled,"fog":app.env.fog_density,"lamps":[]}
 		for train in app.fleet:
 			for car in train.cars:
 				for lamp in car.find_children("Slice*Lamp*","OmniLight3D",true,false):

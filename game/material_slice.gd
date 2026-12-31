@@ -91,7 +91,7 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 	return existing
 
 static func foliage(atlas:String,texture_:Texture2D,source:Material)->Material:
-	if not cinematic():return source
+	if not cinematic() or OS.get_cmdline_user_args().has("--native-ablate-foliage"):return source
 	if foliage_materials.has(atlas):return foliage_materials[atlas]
 	if foliage_shader==null:
 		foliage_shader=Shader.new();foliage_shader.code=FileAccess.get_file_as_string("res://cinematic_foliage.gdshader")

@@ -1,0 +1,1585 @@
+{
+  "license": "CC0",
+  "modules": [
+    {
+      "key": "apt_large",
+      "file": "apt_large.mlkit",
+      "sha256": "eeb8bfa44797c59056624a1c85434c3de73f9cfabb0c607cd1b72857cfc293a9",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 952,
+          "triangles": 520,
+          "bounds": [
+            [
+              -1.0600028038024902,
+              0.3010442852973938,
+              -0.23999999463558197
+            ],
+            [
+              1.0600028038024902,
+              2.299999713897705,
+              0.14898349344730377
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 56,
+          "triangles": 28,
+          "bounds": [
+            [
+              -0.8148708343505859,
+              0.5677515864372253,
+              -0.13440009951591492
+            ],
+            [
+              0.8151320815086365,
+              2.027482271194458,
+              -0.08440019935369492
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 24,
+          "triangles": 32,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              -0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_large_02",
+          "source_mesh": 74,
+          "material": 4,
+          "source_triangles": 2944,
+          "triangles": 32,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_large_02",
+          "source_mesh": 128,
+          "material": 0,
+          "source_triangles": 1236,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_large_02",
+          "source_mesh": 128,
+          "material": 1,
+          "source_triangles": 28,
+          "triangles": 28,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_large_inset",
+      "file": "apt_large_inset.mlkit",
+      "sha256": "e735ac078a3612748d5cc02b5dacbe387080ee12ac3991c4f8f2af35ac8e6e64",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 1022,
+          "triangles": 520,
+          "bounds": [
+            [
+              -0.8406195640563965,
+              0.4972819983959198,
+              -0.1644001007080078
+            ],
+            [
+              0.8412557244300842,
+              2.0979528427124023,
+              -0.05000019818544388
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 56,
+          "triangles": 28,
+          "bounds": [
+            [
+              -0.7651796340942383,
+              0.5677515864372253,
+              -0.13440009951591492
+            ],
+            [
+              0.7657585144042969,
+              2.027482271194458,
+              -0.08440019935369492
+            ]
+          ]
+        },
+        {
+          "material": 2,
+          "vertices": 150,
+          "triangles": 78,
+          "bounds": [
+            [
+              -0.8700001239776611,
+              0.453000009059906,
+              -0.15952570736408234
+            ],
+            [
+              0.869999885559082,
+              2.1376383304595947,
+              0.0404742993414402
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 176,
+          "triangles": 163,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              -0.18000009655952454
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              -0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_large_03",
+          "source_mesh": 77,
+          "material": 4,
+          "source_triangles": 4608,
+          "triangles": 163,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_large_03",
+          "source_mesh": 134,
+          "material": 0,
+          "source_triangles": 622,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_large_03",
+          "source_mesh": 134,
+          "material": 1,
+          "source_triangles": 28,
+          "triangles": 28,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_large_03",
+          "source_mesh": 134,
+          "material": 2,
+          "source_triangles": 80,
+          "triangles": 78,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_double",
+      "file": "apt_double.mlkit",
+      "sha256": "5077675740616ddc8fe76b364029eff0ae2a49d4b5d468225e1560ade30d2e3c",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 936,
+          "triangles": 520,
+          "bounds": [
+            [
+              -1.3100028038024902,
+              0.3010442852973938,
+              -0.23999999463558197
+            ],
+            [
+              1.3100029230117798,
+              2.299999713897705,
+              0.14898349344730377
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 56,
+          "triangles": 28,
+          "bounds": [
+            [
+              -1.070000171661377,
+              0.5677521228790283,
+              -0.13440009951591492
+            ],
+            [
+              1.070000171661377,
+              2.0274810791015625,
+              -0.08440019935369492
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 87,
+          "triangles": 109,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              -0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_double_02",
+          "source_mesh": 79,
+          "material": 4,
+          "source_triangles": 2944,
+          "triangles": 109,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_double_02",
+          "source_mesh": 135,
+          "material": 0,
+          "source_triangles": 1586,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_double_02",
+          "source_mesh": 135,
+          "material": 1,
+          "source_triangles": 28,
+          "triangles": 28,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_double_inset",
+      "file": "apt_double_inset.mlkit",
+      "sha256": "c4e582cbfac9fe27b6e61f0fdf171ad07d261c1977b93967aba0fe50f508af82",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 1026,
+          "triangles": 520,
+          "bounds": [
+            [
+              -1.1399998664855957,
+              0.49728238582611084,
+              -0.21440009772777557
+            ],
+            [
+              1.1399999856948853,
+              2.0979514122009277,
+              -0.10000020265579224
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 56,
+          "triangles": 28,
+          "bounds": [
+            [
+              -1.070000171661377,
+              0.5677521228790283,
+              -0.18440009653568268
+            ],
+            [
+              1.070000171661377,
+              2.0274810791015625,
+              -0.13440020382404327
+            ]
+          ]
+        },
+        {
+          "material": 2,
+          "vertices": 276,
+          "triangles": 152,
+          "bounds": [
+            [
+              -1.1700000762939453,
+              0.453000009059906,
+              -0.15952570736408234
+            ],
+            [
+              1.1699999570846558,
+              2.1376383304595947,
+              0.0404742993414402
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 255,
+          "triangles": 220,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              -0.18000009655952454
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              6.199999916134402e-05
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_double_03",
+          "source_mesh": 78,
+          "material": 4,
+          "source_triangles": 5504,
+          "triangles": 220,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_double_03",
+          "source_mesh": 137,
+          "material": 2,
+          "source_triangles": 160,
+          "triangles": 152,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_double_03",
+          "source_mesh": 137,
+          "material": 0,
+          "source_triangles": 622,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_double_03",
+          "source_mesh": 137,
+          "material": 1,
+          "source_triangles": 28,
+          "triangles": 28,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_small",
+      "file": "apt_small.mlkit",
+      "sha256": "5077c5a14820ba7a30f62c5fdcaafc122eea281d3838c37de65d8574df19a8ca",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 886,
+          "triangles": 520,
+          "bounds": [
+            [
+              -0.5600094795227051,
+              0.30104440450668335,
+              -0.23999999463558197
+            ],
+            [
+              0.5600095987319946,
+              2.299999475479126,
+              0.15000750124454498
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 28,
+          "triangles": 14,
+          "bounds": [
+            [
+              -0.32000017166137695,
+              0.5677521228790283,
+              -0.13440009951591492
+            ],
+            [
+              0.32000017166137695,
+              2.0274810791015625,
+              -0.08440019935369492
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 30,
+          "triangles": 40,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              -0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_small_02",
+          "source_mesh": 83,
+          "material": 4,
+          "source_triangles": 3776,
+          "triangles": 40,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_small_02",
+          "source_mesh": 144,
+          "material": 0,
+          "source_triangles": 793,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_small_02",
+          "source_mesh": 144,
+          "material": 1,
+          "source_triangles": 14,
+          "triangles": 14,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_small_inset",
+      "file": "apt_small_inset.mlkit",
+      "sha256": "85ccd24dbe7993afaa3d3ab121f24f29e523c1fb58aabf8fc5838b49daabac07",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 530,
+          "triangles": 272,
+          "bounds": [
+            [
+              -0.38999998569488525,
+              0.49728238582611084,
+              -0.21440009772777557
+            ],
+            [
+              0.38999998569488525,
+              2.0979514122009277,
+              -0.10000020265579224
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 28,
+          "triangles": 14,
+          "bounds": [
+            [
+              -0.32000017166137695,
+              0.5677521228790283,
+              -0.18440009653568268
+            ],
+            [
+              0.32000017166137695,
+              2.0274810791015625,
+              -0.13440020382404327
+            ]
+          ]
+        },
+        {
+          "material": 2,
+          "vertices": 138,
+          "triangles": 76,
+          "bounds": [
+            [
+              -0.4200000762939453,
+              0.453000009059906,
+              -0.15952570736408234
+            ],
+            [
+              0.4200000762939453,
+              2.1376383304595947,
+              0.0404742993414402
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 162,
+          "triangles": 158,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              -0.18000009655952454
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              -0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_small_03",
+          "source_mesh": 84,
+          "material": 4,
+          "source_triangles": 5056,
+          "triangles": 158,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_small_03",
+          "source_mesh": 146,
+          "material": 2,
+          "source_triangles": 80,
+          "triangles": 76,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_small_03",
+          "source_mesh": 146,
+          "material": 0,
+          "source_triangles": 311,
+          "triangles": 272,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_small_03",
+          "source_mesh": 146,
+          "material": 1,
+          "source_triangles": 14,
+          "triangles": 14,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_entry",
+      "file": "apt_entry.mlkit",
+      "sha256": "9d76ab0bf5efc627cbfaebf5c4b9a6baa7732d1f9e44937194afd16a6f1d88ec",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 908,
+          "triangles": 520,
+          "bounds": [
+            [
+              -1.0400009155273438,
+              0.0,
+              -0.23999999463558197
+            ],
+            [
+              1.0400047302246094,
+              2.809999942779541,
+              0.1986853927373886
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 24,
+          "triangles": 12,
+          "bounds": [
+            [
+              -0.7229268550872803,
+              2.1965720653533936,
+              -0.14500020444393158
+            ],
+            [
+              0.7229307293891907,
+              2.312929630279541,
+              -0.14500020444393158
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 26,
+          "triangles": 33,
+          "bounds": [
+            [
+              -1.4999973773956299,
+              0.0,
+              0.0
+            ],
+            [
+              1.5000008344650269,
+              3.000000476837158,
+              0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_door_centered_large_01",
+          "source_mesh": 68,
+          "material": 4,
+          "source_triangles": 2256,
+          "triangles": 33,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "door_centered_large_01",
+          "source_mesh": 2,
+          "material": 0,
+          "source_triangles": 1699,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "door_centered_large_01",
+          "source_mesh": 2,
+          "material": 1,
+          "source_triangles": 12,
+          "triangles": 12,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_entry_narrow",
+      "file": "apt_entry_narrow.mlkit",
+      "sha256": "507bf37e7204b433b0169fef1edeb99213b46c914da4763518b622e40fe9a035",
+      "surfaces": [
+        {
+          "material": 0,
+          "vertices": 888,
+          "triangles": 520,
+          "bounds": [
+            [
+              -0.7400028705596924,
+              0.0,
+              -0.23999999463558197
+            ],
+            [
+              0.7400028705596924,
+              2.809999942779541,
+              0.1986853927373886
+            ]
+          ]
+        },
+        {
+          "material": 1,
+          "vertices": 16,
+          "triangles": 8,
+          "bounds": [
+            [
+              -0.4229295253753662,
+              2.1965720653533936,
+              -0.14500020444393158
+            ],
+            [
+              0.4229280948638916,
+              2.312929630279541,
+              -0.14500020444393158
+            ]
+          ]
+        },
+        {
+          "material": 4,
+          "vertices": 24,
+          "triangles": 26,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              0.0
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_door_centered_small_01",
+          "source_mesh": 81,
+          "material": 4,
+          "source_triangles": 3264,
+          "triangles": 26,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "door_centered_small_01",
+          "source_mesh": 1,
+          "material": 0,
+          "source_triangles": 1352,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "door_centered_small_01",
+          "source_mesh": 1,
+          "material": 1,
+          "source_triangles": 8,
+          "triangles": 8,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_blind",
+      "file": "apt_blind.mlkit",
+      "sha256": "1a4ad7a240f1250982369e26ac543621ef0a9382d3b1d15ffcf889afdca68734",
+      "surfaces": [
+        {
+          "material": 4,
+          "vertices": 4,
+          "triangles": 2,
+          "bounds": [
+            [
+              -1.5000004768371582,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              3.000000476837158,
+              -0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_standard_standard_01",
+          "source_mesh": 106,
+          "material": 4,
+          "source_triangles": 4608,
+          "triangles": 2,
+          "projection_mask_error": 0.0
+        }
+      ]
+    },
+    {
+      "key": "apt_cornice",
+      "file": "apt_cornice.mlkit",
+      "sha256": "d7effc86a87207595352ea008ab3f34037f1fdaf214fb718be20a22ca5da6c72",
+      "surfaces": [
+        {
+          "material": 2,
+          "vertices": 30,
+          "triangles": 18,
+          "bounds": [
+            [
+              -1.5,
+              -4.999999987376214e-07,
+              -0.0
+            ],
+            [
+              1.5,
+              0.19999949634075165,
+              0.03999999910593033
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "cornice_standard_standard_01",
+          "source_mesh": 23,
+          "material": 2,
+          "source_triangles": 18,
+          "triangles": 18,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_crown",
+      "file": "apt_crown.mlkit",
+      "sha256": "8752a54cab586328058f888adc08af6bd895032261b0b99e449e7fcead7bd13c",
+      "surfaces": [
+        {
+          "material": 3,
+          "vertices": 839,
+          "triangles": 520,
+          "bounds": [
+            [
+              -1.5000059604644775,
+              0.0,
+              -0.10000000149011612
+            ],
+            [
+              1.499999761581421,
+              0.75,
+              0.33000001311302185
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "crown_standard_standard_01",
+          "source_mesh": 35,
+          "material": 3,
+          "source_triangles": 684,
+          "triangles": 520,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_base",
+      "file": "apt_base.mlkit",
+      "sha256": "c2f383fb3a79a8e849f3fa68dbe6164750da3f5d239ee9e5076026910a823c88",
+      "surfaces": [
+        {
+          "material": 2,
+          "vertices": 10,
+          "triangles": 8,
+          "bounds": [
+            [
+              -1.5,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              0.75,
+              0.20000000298023224
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "base_standard_01",
+          "source_mesh": 121,
+          "material": 2,
+          "source_triangles": 8,
+          "triangles": 8,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_dado",
+      "file": "apt_dado.mlkit",
+      "sha256": "5e9013894a4f01521b4c47d2cf2b9eb820438a12bd0e261a2332b4e9287e7132",
+      "surfaces": [
+        {
+          "material": 2,
+          "vertices": 16,
+          "triangles": 8,
+          "bounds": [
+            [
+              -1.5,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              0.5,
+              0.03999999910593033
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "dado_standard_standard_01",
+          "source_mesh": 57,
+          "material": 2,
+          "source_triangles": 8,
+          "triangles": 8,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "apt_pier",
+      "file": "apt_pier.mlkit",
+      "sha256": "6a7d0eddb6e69462bf96fca986ce5a82bdb41e264672690d642e17450a430d9f",
+      "surfaces": [
+        {
+          "material": 4,
+          "vertices": 317,
+          "triangles": 220,
+          "bounds": [
+            [
+              1.375000238418579,
+              0.0,
+              -0.0
+            ],
+            [
+              1.6263874769210815,
+              3.0,
+              0.05138830095529556
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_urban_apartments_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_pier_standard_01",
+          "source_mesh": 118,
+          "material": 4,
+          "source_triangles": 384,
+          "triangles": 220,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_large",
+      "file": "brick_large.mlkit",
+      "sha256": "0fdbdb8863a8988d65c90e6401603e7e30ff1fdd9d1ec2eee7f126d0164b4389",
+      "surfaces": [
+        {
+          "material": 11,
+          "vertices": 902,
+          "triangles": 519,
+          "bounds": [
+            [
+              -1.1099982261657715,
+              0.5903058052062988,
+              -0.18666669726371765
+            ],
+            [
+              1.1099982261657715,
+              2.3349990844726562,
+              0.030006099492311478
+            ]
+          ]
+        },
+        {
+          "material": 12,
+          "vertices": 152,
+          "triangles": 80,
+          "bounds": [
+            [
+              -0.9650030136108398,
+              0.7599998712539673,
+              -0.1676667034626007
+            ],
+            [
+              0.9649996757507324,
+              2.1800005435943604,
+              -0.1676667034626007
+            ]
+          ]
+        },
+        {
+          "material": 14,
+          "vertices": 1028,
+          "triangles": 1256,
+          "bounds": [
+            [
+              -1.5000038146972656,
+              0.0,
+              -0.20000000298023224
+            ],
+            [
+              1.5,
+              2.999999523162842,
+              -0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_large_01",
+          "source_mesh": 103,
+          "material": 4,
+          "source_triangles": 1256,
+          "triangles": 1256,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_large_01",
+          "source_mesh": 22,
+          "material": 1,
+          "source_triangles": 942,
+          "triangles": 519,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_large_01",
+          "source_mesh": 22,
+          "material": 2,
+          "source_triangles": 80,
+          "triangles": 80,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_medium",
+      "file": "brick_medium.mlkit",
+      "sha256": "9c2af3a5b429d6ddc832ad467346969b55188e8138cf8fe44002aa45fa7eaa51",
+      "surfaces": [
+        {
+          "material": 11,
+          "vertices": 776,
+          "triangles": 520,
+          "bounds": [
+            [
+              -0.7799906730651855,
+              0.5902990102767944,
+              -0.18666669726371765
+            ],
+            [
+              0.78001469373703,
+              2.3349990844726562,
+              0.030005499720573425
+            ]
+          ]
+        },
+        {
+          "material": 12,
+          "vertices": 96,
+          "triangles": 48,
+          "bounds": [
+            [
+              -0.6383357048034668,
+              0.7599989175796509,
+              -0.1676667034626007
+            ],
+            [
+              0.6383332014083862,
+              2.179999589920044,
+              -0.1676667034626007
+            ]
+          ]
+        },
+        {
+          "material": 14,
+          "vertices": 266,
+          "triangles": 220,
+          "bounds": [
+            [
+              -1.4999918937683105,
+              0.0,
+              -0.20000000298023224
+            ],
+            [
+              1.4999995231628418,
+              2.999999523162842,
+              0.0012275000335648656
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_medium_01",
+          "source_mesh": 104,
+          "material": 4,
+          "source_triangles": 1316,
+          "triangles": 220,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_medium_01",
+          "source_mesh": 21,
+          "material": 1,
+          "source_triangles": 686,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_medium_01",
+          "source_mesh": 21,
+          "material": 2,
+          "source_triangles": 48,
+          "triangles": 48,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_large_inset",
+      "file": "brick_large_inset.mlkit",
+      "sha256": "220c90292e0d05a40f277e5d106e88ffb2131f0a65d16a3e4622a79e17e1fa95",
+      "surfaces": [
+        {
+          "material": 11,
+          "vertices": 865,
+          "triangles": 519,
+          "bounds": [
+            [
+              -1.0499975681304932,
+              0.47530651092529297,
+              -0.18666669726371765
+            ],
+            [
+              1.0499975681304932,
+              2.1000053882598877,
+              0.030006099492311478
+            ]
+          ]
+        },
+        {
+          "material": 12,
+          "vertices": 157,
+          "triangles": 85,
+          "bounds": [
+            [
+              -0.9650030136108398,
+              0.6450077295303345,
+              -0.15666669607162476
+            ],
+            [
+              0.9649996757507324,
+              2.0649876594543457,
+              -0.15666669607162476
+            ]
+          ]
+        },
+        {
+          "material": 14,
+          "vertices": 1413,
+          "triangles": 1540,
+          "bounds": [
+            [
+              -1.5000038146972656,
+              0.0,
+              -0.23499999940395355
+            ],
+            [
+              1.5,
+              2.9999990463256836,
+              0.014999999664723873
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_large_02",
+          "source_mesh": 105,
+          "material": 4,
+          "source_triangles": 1540,
+          "triangles": 1540,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_large_02",
+          "source_mesh": 12,
+          "material": 1,
+          "source_triangles": 862,
+          "triangles": 519,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_large_02",
+          "source_mesh": 12,
+          "material": 2,
+          "source_triangles": 85,
+          "triangles": 85,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_small",
+      "file": "brick_small.mlkit",
+      "sha256": "21811c8a17d4749c63ebf0f3887c57f11092330cadec8368d1bd2be907754dd4",
+      "surfaces": [
+        {
+          "material": 11,
+          "vertices": 593,
+          "triangles": 409,
+          "bounds": [
+            [
+              -0.45999836921691895,
+              0.590306282043457,
+              -0.18666669726371765
+            ],
+            [
+              0.44999825954437256,
+              2.3349990844726562,
+              0.030000099912285805
+            ]
+          ]
+        },
+        {
+          "material": 12,
+          "vertices": 56,
+          "triangles": 32,
+          "bounds": [
+            [
+              -0.3116663694381714,
+              0.7599993944168091,
+              -0.1676667034626007
+            ],
+            [
+              0.3116720914840698,
+              2.180000066757202,
+              -0.1676667034626007
+            ]
+          ]
+        },
+        {
+          "material": 14,
+          "vertices": 251,
+          "triangles": 220,
+          "bounds": [
+            [
+              -1.5,
+              0.0,
+              -0.20000000298023224
+            ],
+            [
+              1.5,
+              2.999999523162842,
+              0.0010942999506369233
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_small_01",
+          "source_mesh": 108,
+          "material": 4,
+          "source_triangles": 1356,
+          "triangles": 220,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_small_01",
+          "source_mesh": 20,
+          "material": 1,
+          "source_triangles": 492,
+          "triangles": 409,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_small_01",
+          "source_mesh": 20,
+          "material": 2,
+          "source_triangles": 32,
+          "triangles": 32,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_tall",
+      "file": "brick_tall.mlkit",
+      "sha256": "ef30a96fddf21800f6d6acf2726d5bf43568f1f88a7d29e1e4cc4cf47a1867ea",
+      "surfaces": [
+        {
+          "material": 11,
+          "vertices": 717,
+          "triangles": 512,
+          "bounds": [
+            [
+              -1.1099982261657715,
+              1.340306282043457,
+              -0.18666669726371765
+            ],
+            [
+              1.1099982261657715,
+              2.3550000190734863,
+              0.029999999329447746
+            ]
+          ]
+        },
+        {
+          "material": 12,
+          "vertices": 76,
+          "triangles": 40,
+          "bounds": [
+            [
+              -0.9650030136108398,
+              1.5100008249282837,
+              -0.1676667034626007
+            ],
+            [
+              0.9649996757507324,
+              2.1950011253356934,
+              -0.1676667034626007
+            ]
+          ]
+        },
+        {
+          "material": 14,
+          "vertices": 262,
+          "triangles": 220,
+          "bounds": [
+            [
+              -1.5,
+              4.999999987376214e-07,
+              -0.20000000298023224
+            ],
+            [
+              1.5,
+              3.0,
+              0.0
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_window_centered_large_03",
+          "source_mesh": 137,
+          "material": 4,
+          "source_triangles": 1352,
+          "triangles": 220,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "window_centered_large_03",
+          "source_mesh": 13,
+          "material": 1,
+          "source_triangles": 598,
+          "triangles": 512,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "window_centered_large_03",
+          "source_mesh": 13,
+          "material": 2,
+          "source_triangles": 40,
+          "triangles": 40,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_entry",
+      "file": "brick_entry.mlkit",
+      "sha256": "92ddb990dae10309176d1687809c2bb411d438c2467fb6223965274685f71a41",
+      "surfaces": [
+        {
+          "material": 11,
+          "vertices": 192,
+          "triangles": 122,
+          "bounds": [
+            [
+              -0.899996280670166,
+              2.2053062915802,
+              -0.14624960720539093
+            ],
+            [
+              0.9000002145767212,
+              2.3299994468688965,
+              0.029999999329447746
+            ]
+          ]
+        },
+        {
+          "material": 14,
+          "vertices": 8,
+          "triangles": 6,
+          "bounds": [
+            [
+              -1.5,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              3.0,
+              -0.0
+            ]
+          ]
+        },
+        {
+          "material": 15,
+          "vertices": 568,
+          "triangles": 520,
+          "bounds": [
+            [
+              -0.7999987602233887,
+              0.0,
+              -0.205000102519989
+            ],
+            [
+              0.8000031113624573,
+              2.200000286102295,
+              0.029999999329447746
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "wall_door_centered_large_01",
+          "source_mesh": 101,
+          "material": 4,
+          "source_triangles": 744,
+          "triangles": 6,
+          "projection_mask_error": 0.0
+        },
+        {
+          "source_node": "door_centered_large_01",
+          "source_mesh": 175,
+          "material": 5,
+          "source_triangles": 542,
+          "triangles": 520,
+          "projection_mask_error": null
+        },
+        {
+          "source_node": "door_centered_large_01",
+          "source_mesh": 175,
+          "material": 1,
+          "source_triangles": 126,
+          "triangles": 122,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_cornice",
+      "file": "brick_cornice.mlkit",
+      "sha256": "d429b4a9e3cb2767d792e1aa4d791f59af5f93cdeb8bda4f19616e442ca71b68",
+      "surfaces": [
+        {
+          "material": 10,
+          "vertices": 24,
+          "triangles": 14,
+          "bounds": [
+            [
+              -1.5000007152557373,
+              3.000000106112566e-07,
+              -0.11624959856271744
+            ],
+            [
+              1.5000007152557373,
+              0.16000039875507355,
+              0.056874100118875504
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "cornice02_standard_standard_01",
+          "source_mesh": 0,
+          "material": 0,
+          "source_triangles": 28,
+          "triangles": 14,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_crown",
+      "file": "brick_crown.mlkit",
+      "sha256": "33c440d5f16a78d52aabc8d6ce48025388787593cbdd22f26d24e2e25a8c443a",
+      "surfaces": [
+        {
+          "material": 10,
+          "vertices": 26,
+          "triangles": 20,
+          "bounds": [
+            [
+              -1.5000035762786865,
+              0.0002621999883558601,
+              -0.10041339695453644
+            ],
+            [
+              1.5000035762786865,
+              0.15224769711494446,
+              0.06778640300035477
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "cornice01_standard_standard_01",
+          "source_mesh": 80,
+          "material": 0,
+          "source_triangles": 48,
+          "triangles": 20,
+          "projection_mask_error": null
+        }
+      ]
+    },
+    {
+      "key": "brick_base",
+      "file": "brick_base.mlkit",
+      "sha256": "00b44783a48cdc70071171bcfb39f6d7bfe37c4a701b2bbb58ce6e12f91c5e24",
+      "surfaces": [
+        {
+          "material": 10,
+          "vertices": 10,
+          "triangles": 8,
+          "bounds": [
+            [
+              -1.5,
+              0.0,
+              -0.0
+            ],
+            [
+              1.5,
+              0.75,
+              0.20000000298023224
+            ]
+          ]
+        }
+      ],
+      "source_asset": "modular_factory_facade",
+      "source_parts": [
+        {
+          "source_node": "base_standard_standard_01",
+          "source_mesh": 75,
+          "material": 0,
+          "source_triangles": 8,
+          "triangles": 8,
+          "projection_mask_error": null
+        }
+      ]
+    }
+  ]
+}

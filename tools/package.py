@@ -21,7 +21,7 @@ for f in root.iterdir():
  if f.suffix in ('.md','.sh') and f.is_file():entries[f.name]=f
 for name in ['game','native','docs','tools','tests','examples']:
  for f in (root/name).rglob('*'):
-  if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt','.mlmesh','.mlhuman','.hdr','.png','.webp','.gdshader']:
+  if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt','.mlmesh','.mlhuman','.mlkit','.hdr','.png','.webp','.gdshader']:
    entries[f.relative_to(root).as_posix()]=f
 if args.evidence and not args.reuse_runtime:
  for f in args.evidence.iterdir():
