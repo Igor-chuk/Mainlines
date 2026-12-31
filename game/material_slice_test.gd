@@ -477,6 +477,9 @@ func dispatch(a):
 						if mesh.has_meta("mainlines_platform10"):
 							var meta:Dictionary=mesh.get_meta("mainlines_platform10");var k:String=meta.kind
 							station10[k]=int(station10.get(k,0))+mm.instance_count
+							if k!="public_seating":
+								var mat:Material=mesh.surface_get_material(0)
+								if not mat.has_meta("mainlines_material_slice") or mat.get_meta("mainlines_material_slice").mode!=21:problems+=1
 							if not checked_mesh.has(mesh.get_instance_id()):
 								checked_mesh[mesh.get_instance_id()]=true;var box:=mesh.get_aabb()
 								match k:
@@ -515,6 +518,12 @@ func dispatch(a):
 							if instance.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or instance.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or mesh.get_aabb().end.y>.30:problems+=1
 				ck(station10.size()==5 and station10.get("folded_soffit",0)==roof_count and station10.get("rolled_support",0)==2*roof_count and problems==0,"actual rolled supports, folded soffits and human-scale two-faced furniture occupy the original station envelope")
 				ck(near_hardware==far_hardware and near_hardware>0 and basis_samples>0 and float(hardware_triangles.get("near",9999))<2300 and float(hardware_triangles.get("far",9999))<120,"actual original visual rail hardware has same game basis and disjoint bounded geometric LOD")
+				var paint:ShaderMaterial=Slice.material(21)
+				var paint_checks:=0
+				for field in ["albedo_a","normal_a","arm_a"]:
+					var tx:Texture2D=paint.get_shader_parameter(field)
+					if tx!=null and tx.get_width()==512 and tx.get_height()==512:paint_checks+=1
+				ck(paint_checks==3,"actual structural paint uses all three physically conditioned licensed microtexture maps")
 				modes["station10"]={"actual_instances":station10,"near_hardware_instances":near_hardware,"far_hardware_instances":far_hardware,"actual_retained_buffer_basis_samples":basis_samples,"hardware_triangles":hardware_triangles,"bad":problems}
 			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
 				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0;var connectors:=0;var connectors_clear:=0

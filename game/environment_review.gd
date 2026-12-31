@@ -213,7 +213,9 @@ func dispatch(scene,nmode:bool):
 		if t.kind!=2:printerr("Not an Ivolga service");app.get_tree().quit(4);return
 		var pose:Transform3D=t.body_frames[0].global_transform
 		var a:float=-t.lengths[0]*.5
-		if app.args.has("--review-ivolga-close"):
+		if app.args.has("--review-cab-wide"):
+			await record_view("iv_cab_wide",Rail.q(100,0)*.001,pose*Vector3(.04,3.56,a+5.045),pose*Vector3(.04,2.77,a+3.05),78.)
+		elif app.args.has("--review-ivolga-close"):
 			await record_view("iv_close_3q",Rail.q(100,0)*.001,pose*Vector3(3.55,2.95,a-5.0),pose*Vector3(0,2.6,a+1.6),58.)
 			await record_view("iv_close_side",Rail.q(100,0)*.001,pose*Vector3(9.8,2.70,a+4.0),pose*Vector3(0,2.75,a+5.0),70.)
 		else:
@@ -319,7 +321,7 @@ func dispatch(scene,nmode:bool):
 		if app.args.has("--review-track10"):
 			# Eye-height review from an existing fictional platform edge.
 			# Only the camera moves. No scenery insertion or special lighting.
-			await record("track10",st-36.,-2.42,2.50,-9.6,.02,.20,72.)
+			await record("track10",st+45.,-2.95,1.65,12.,.02,.16,72.)
 		else:
 			if not app.args.has("--review-platform-only"):await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
 			await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)

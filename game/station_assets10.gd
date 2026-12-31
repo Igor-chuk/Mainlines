@@ -31,7 +31,7 @@ static func liner(shape:int)->ArrayMesh:
 			b.block(Vector3(x,y+.045,z),Vector3(.11,.065,.105),Color("#67716f"))
 		for z in [-3.88,3.88]:
 			b.block(Vector3(x,y-.018,z),Vector3(.10,.059,.11),Color("#667370"))
-	var m:=b.finalize(key);m.surface_set_material(0,S.material(15))
+	var m:=b.finalize(key);m.surface_set_material(0,S.material(21))
 	m.set_meta("mainlines_platform10",{"kind":"folded_soffit","shape":shape,"continuous_corrugations":23,"min_roof_clearance":.015,"length":7.95})
 	cache[key]=m;return m
 static func column(shape:int,lr:int)->ArrayMesh:
@@ -63,7 +63,7 @@ static func column(shape:int,lr:int)->ArrayMesh:
 		b.tri(Vector3(0,lo+.02,sg*.117),Vector3(0,lo+.24,sg*.033),Vector3(0,lo+.02,sg*.033),plate,Vector3.RIGHT)
 		b.tri(Vector3(-.003,lo+.02,sg*.117),Vector3(-.003,lo+.24,sg*.033),Vector3(-.003,lo+.02,sg*.033),plate,Vector3.LEFT)
 		b.block(Vector3(0,h-.065,sg*.043),Vector3(.19,.035,.075),plate)
-	var m:=b.finalize(key);m.surface_set_material(0,S.material(15));m.set_meta("mainlines_platform10",{"kind":"rolled_support","top_y":h,"shape":shape,"side":lr,"bottom_y":1.486})
+	var m:=b.finalize(key);m.surface_set_material(0,S.material(21));m.set_meta("mainlines_platform10",{"kind":"rolled_support","top_y":h,"shape":shape,"side":lr,"bottom_y":1.486})
 	cache[key]=m;return m
 static func board()->ArrayMesh:
 	var key:="platform10_board"
@@ -82,7 +82,7 @@ static func board()->ArrayMesh:
 		for y in [2.78,3.30]:
 			for z in [-.63,.63]:
 				b.cylinder(Vector3(sg*.11,y,z),Vector3(sg*.128,y,z),.011,silver,12)
-	var m:=b.finalize(key);m.surface_set_material(0,S.material(15))
+	var m:=b.finalize(key);m.surface_set_material(0,S.material(21))
 	# Actual authored fictional passenger graphics in two independently
 	# oriented physical faces; no real schedules, routes or signaling.
 	var image:=Image.load_from_file("res://assets/cab/platform10_info.webp")
@@ -113,7 +113,7 @@ static func litter_bin()->ArrayMesh:
 		b.cylinder(p+Vector3.UP*1.57,p+Vector3.UP*2.235,.0063,rim.darkened(.21),8)
 	b.cylinder(Vector3(0,2.25,0),Vector3(0,2.293,0),.184,rim,32,.143)
 	b.cylinder(Vector3(0,1.61,0),Vector3(0,1.622,0),.145,dark,28)
-	var m:=b.finalize(key);m.surface_set_material(0,S.material(15));m.set_meta("mainlines_platform10",{"kind":"open_public_bin","actual_open_rim":true})
+	var m:=b.finalize(key);m.surface_set_material(0,S.material(21));m.set_meta("mainlines_platform10",{"kind":"open_public_bin","actual_open_rim":true})
 	cache[key]=m;return m
 static func bench()->ArrayMesh:
 	var key:="platform10_bench"

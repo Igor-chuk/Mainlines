@@ -334,6 +334,17 @@ void fragment(){
 		bump=horizontal?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
 		albedo=relative_map(base,t,.74,horizontal?.28:.22)*(.87+.16*macro);rough=clamp(.16+arm.g*.81,.60,1.);strength=pale?.29:.48;ao=arm.r;
 		if(!horizontal){albedo*=mix(.68,1.,smoothstep(.05,.70,object_p.y));}
+	}else if(slice_mode==21){
+		// Subtle powder-coated/galvanized structural surfaces: actual
+		// licensed fine microtexture, no unrealistic treadplate imprint
+		// on upright columns or the continuous canopy soffit.
+		vec3 t=triple(albedo_a,p,nn,scale_a);
+		vec3 surface=triple(arm_a,p,nn,scale_a);
+		float weather=vnoise(vec2(p.x*1.5+p.z*.8,p.y*2.7));
+		albedo=relative_map(base,t,.22,.20937)*(.93+.12*weather);
+		bump=trinormal(normal_a,p,nn,scale_a);
+		rough=clamp(.39+.22*surface.g+.04*weather,.47,.77);
+		strength=.13;metal=.15;coat=.13;coat_rough=.25;ao=1.;
 	}else if(slice_mode==20){
 		// Real platform mineral surface, local physical seam geometry and
 		// gradual outdoor weathering. Retain the original boarding plane.

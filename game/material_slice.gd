@@ -51,7 +51,8 @@ static func description(mode:int)->Dictionary:
 			16:[["concrete_detail","pavers","plaster_detail"],[.75,.63,.75]],
 			17:[["steel_detail","steel_detail","plaster_detail"],[2.0,3.5,1.0]],
 			18:[["forest_detail","ground","lawn_dense"],[.70,.55,.72]],
-			20:[["concrete_detail","pavers","road"],[.83,.63,.40]]}
+			20:[["concrete_detail","pavers","road"],[.83,.63,.40]],
+			21:[["plastic9","plastic9","plastic9"],[5.0,5.0,5.0]]}
 		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
