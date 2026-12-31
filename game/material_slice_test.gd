@@ -74,6 +74,83 @@ func pavement_at(ar:Array,p:Vector3)->float:
 		var h=Geometry3D.ray_intersects_triangle(p+Vector3.UP*.15,Vector3.DOWN,a,b,c)
 		if h!=null and absf(h.y-p.y)<.22:best=maxf(best,h.y)
 	return best
+# Direct ray intersection on the exact resident meshes, not a reconstruction
+# of the new shape. Geometry-only visual test, no operational mechanism.
+func near_hit(mesh:Mesh,origin:Vector3,dir:Vector3,limit:float)->float:
+	var nearest:=INF
+	for surf in mesh.get_surface_count():
+		var ar:Array=mesh.surface_get_arrays(surf);var v:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var ix:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+		for j in range(0,ix.size(),3):
+			var p:Vector3=v[ix[j]];var q:Vector3=v[ix[j+1]];var r:Vector3=v[ix[j+2]]
+			if absf(dir.x)>.999:
+				if origin.y<minf(p.y,minf(q.y,r.y))-.0001 or origin.y>maxf(p.y,maxf(q.y,r.y))+.0001 or origin.z<minf(p.z,minf(q.z,r.z))-.0001 or origin.z>maxf(p.z,maxf(q.z,r.z))+.0001:continue
+			var h=Geometry3D.ray_intersects_triangle(origin,dir,p,q,r)
+			if h!=null:
+				var distance:float=origin.distance_to(h)
+				if distance<=limit:nearest=minf(nearest,distance)
+	return nearest
+func train8_audit(formation,modes:Dictionary,driver_eye:Vector3):
+	var Geo8=preload("res://geometry_ivolga8.gd");var Legacy=preload("res://geometry_ivolga.gd")
+	var shell_count:=0;var head_count:=0;var lamp_count:=0;var lamp_bad:=0;var bogies_count:=0;var wheel_bad:=0;var shell_tris:=0;var old_tris:=0
+	var known:Dictionary={};var bad_frames:=0;var door_samples:=0;var door_bad:=0;var window_samples:=0;var window_bad:=0;var windshield_samples:=0;var windshield_bad:=0
+	for car in formation.cars:
+		for n in car.find_children("*","MeshInstance3D",true,false):
+			if n.mesh and n.mesh.has_meta("mainlines_ivolga8_shell"):
+				shell_count+=1;var meta:Dictionary=n.mesh.get_meta("mainlines_ivolga8_shell")
+				if meta.kind=="head":head_count+=1
+				if not known.has(n.mesh.get_instance_id()):
+					known[n.mesh.get_instance_id()]=true;shell_tris+=n.mesh.surface_get_array_index_len(0)/3
+					var ar:Array=n.mesh.surface_get_arrays(0);var v:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var normals:PackedVector3Array=ar[Mesh.ARRAY_NORMAL]
+					for j in normals.size():
+						if not v[j].is_finite() or not normals[j].is_finite() or absf(normals[j].length()-1.)>.075:bad_frames+=1
+			if n.mesh and n.mesh.has_meta("mainlines_ivolga8_optical"):
+				lamp_count+=1;var mat:Material=n.mesh.surface_get_material(0)
+				if not mat is StandardMaterial3D or not mat.emission_enabled or n.mesh.surface_get_array_index_len(0)<300:lamp_bad+=1
+	for bg in formation.bogies:
+		for n in bg.frame.get_children():
+			if n is MeshInstance3D and n.mesh.has_meta("mainlines_ivolga8_bogie"):bogies_count+=1
+			if String(n.name).begins_with("Wheelset") and (absf(absf(n.position.z)-1.25)>.001 or absf(n.position.y-.81)>.001):wheel_bad+=1
+	for car_id in [0,1]:
+		var head:bool=car_id==0;var length:float=formation.lengths[car_id];var a:float=-length*.5+.20;var end:float=length*.5-.20
+		var item:Dictionary=formation.audits[car_id];var shell:Mesh=item.mesh;var glass:Mesh=item.glass
+		var meta:Dictionary=shell.get_meta("mainlines_ivolga8_shell",{});var old:Dictionary=Legacy.build(length,head,car_id==1)
+		old_tris+=old.mesh.surface_get_array_index_len(0)/3
+		if meta.get("unchanged_door_axes",[])!=old.doors:door_bad+=1
+		var spans:Array=[a+6.23 if head else a]
+		for dz in old.doors:spans.append(dz-.72);spans.append(dz+.72)
+		spans.append(end)
+		var counts:Array=[1,3,1] if head else [2,5,2]
+		for sg in [-1.,1.]:
+			for off in old.doors:
+				for y in [2.05,2.77,3.54]:
+					for zo in [-.42,.42]:
+						var eye:=Vector3(sg*2.30,y,off+zo);var d:=Vector3(-sg,0,0);door_samples+=1
+						if near_hit(shell,eye,d,.90)<INF:door_bad+=1
+			for i in 3:
+				var lo:float=spans[i*2];var hi:float=spans[i*2+1]
+				for j in counts[i]:
+					var z:=lerpf(lo,hi,(j+.50)/counts[i]);var eye:=Vector3(sg*2.30,3.26,z);var d:=Vector3(-sg,0,0);window_samples+=1
+					if near_hit(shell,eye,d,.66)<INF or near_hit(glass,eye,d,.66)==INF:window_bad+=1
+		if head:
+			for y in [3.04,3.31,3.58]:
+				for t in [-.36,0.,.36]:
+					var target:Vector3=Geo8.point(a,t,y,-.012);var direction:Vector3=(target-driver_eye).normalized();var distance:float=driver_eye.distance_to(target);windshield_samples+=1
+					var solid:=near_hit(shell,driver_eye,direction,distance-.012);var transparent:=near_hit(glass,driver_eye,direction,distance+.022)
+					if solid<INF or absf(transparent-distance)>.045:windshield_bad+=1
+	var displacement:=0.;var c1:=1.
+	for y in [1.31,1.84,2.51,2.87,3.58,4.21]:
+		for t in [-1.,-.7,0.,.7,1.]:displacement=maxf(displacement,Geo8.nose(0.,t,y).distance_to(Legacy.nose(0.,t,y)))
+		for sg in [-1.,1.]:c1=minf(c1,Geo8.normal(0.,sg,y).dot(Geo8.cheek_normal(0.,sg,y,.001)))
+	ck(shell_count==formation.cars.size() and head_count==2 and shell_tris>old_tris and bad_frames==0,"actual independent new Ivolga meshes, valid normals, no legacy duplicated body")
+	ck(lamp_count==2 and lamp_bad==0,"real independent optical guide meshes with emissive material on both heads")
+	ck(bogies_count==formation.cars.size()*2 and wheel_bad==0,"new visual bogies, original actual wheel center/rotation attachment coordinates")
+	ck(door_samples>24 and door_bad==0,"actual old door aperture remains clear at all refined shell sample rays")
+	ck(window_samples==28 and window_bad==0,"actual 1/3/1 head and 2/5/2 middle panes match manufacturer public profile")
+	ck(windshield_samples==9 and windshield_bad==0,"nine ordinary driver-eye views hit actual curved glass without an opaque shell")
+	ck(displacement>.09 and c1>.90,"smooth changed photo-fit front cheek profile, not just repainted original")
+	var gm:Material=formation.audits[0].glass.surface_get_material(0)
+	ck(gm is ShaderMaterial and gm.get_meta("mainlines_material_slice",{}).get("refined_glass",false) and gm.shader.code.contains("fresnel"),"actual refined two-sided transparent glazing material on resident mesh")
+	modes["iv8"]={"shells":shell_count,"heads":head_count,"unique_shell_triangles":shell_tris,"legacy_comparison_triangles_two_types":old_tris,"invalid_vertices_normals":bad_frames,"optical_meshes":lamp_count,"actual_bogies":bogies_count,"wheel_bad":wheel_bad,"door_rays":door_samples,"door_blocked":door_bad,"window_center_rays":window_samples,"window_bad":window_bad,"windshield_rays":windshield_samples,"windshield_bad":windshield_bad,"max_photo_fit_change_m":displacement,"min_cheek_tangent_dot":c1}
 func dispatch(a):
 	var until:=Time.get_ticks_msec()+60000
 	while a.yard.cells.size()<a.yard.wanted.size() and Time.get_ticks_msec()<until:await a.get_tree().process_frame
@@ -452,7 +529,7 @@ func dispatch(a):
 			# display centre from the ordinary native review viewpoint.
 			# Binding an invisible texture is NOT successful visibility.
 			var formation=a.fleet[0];var length:float=formation.lengths[0]
-			var design:Dictionary=preload("res://geometry.gd").IV.build(length,true,false)
+			var design:Dictionary=preload("res://geometry.gd").IV8.build(length,true,false) if Slice.refinement8() else preload("res://geometry.gd").IV.build(length,true,false)
 			var interior:ArrayMesh=design.interior
 			var eye:=Vector3(-.72,3.77,-length*.5+4.95)
 			var ar:Array=interior.surface_get_arrays(0)
@@ -484,6 +561,32 @@ func dispatch(a):
 					else:print("DRIVER_SCREEN_OCCLUDED ",monitor.name," part=",side," delta=",driver_eye.distance_to(target)-closest)
 			ck(driver_visible==12,"ordinary in-cab driver's twelve screen sample rays clear dial and console geometry")
 			modes["actual_driver_screen_samples_clear"]=driver_visible
+			if Slice.refinement8():
+				train8_audit(formation,modes,driver_eye)
+				var panels:=0;var faces:=0;var mirrored:=0
+				for group in a.get_children():
+					if not group.has_meta("mainlines_two_faces"):continue
+					panels+=1;var labels:Array=[];var plates:=0
+					for child in group.get_children():
+						if child is Label3D:labels.append(child);faces+=1
+						elif child is MeshInstance3D:plates+=1
+					if labels.size()!=2 or plates!=2:mirrored+=1;continue
+					if labels[0].double_sided or labels[1].double_sided or labels[0].text!=labels[1].text or labels[0].position.z*labels[1].position.z>=0. or (labels[0].transform.basis.z.dot(labels[1].transform.basis.z))>-.999:mirrored+=1
+				ck(panels==Rail.q(234)*5 and faces==panels*2 and mirrored==0,"actual physical public sign panels have two independently oriented readable text faces")
+				modes["iv8_public_signs"]={"physical_panels":panels,"faces":faces,"bad":mirrored}
+				var platforms:Dictionary={};var platform_bad:=0;var platform_tris:=0;var known:Dictionary={}
+				for sec in a.yard.cells.values():
+					for n in sec.find_children("*","MultiMeshInstance3D",true,false):
+						var mesh:Mesh=n.multimesh.mesh
+						if not mesh.has_meta("mainlines_platform8"):continue
+						var meta:Dictionary=mesh.get_meta("mainlines_platform8");var width:float=meta.actual_width_m;var key:=str(width);platforms[key]=int(platforms.get(key,0))+n.multimesh.instance_count
+						var mat:Material=mesh.surface_get_material(0);var box:=mesh.get_aabb()
+						if absf(box.size.x-width)>.008 or absf(box.end.y-1.4625)>.003 or mat.get_meta("mainlines_material_slice",{}).get("mode",-1)!=20:platform_bad+=1
+						if not known.has(mesh.get_instance_id()):known[mesh.get_instance_id()]=true;platform_tris+=mesh.surface_get_array_index_len(0)/3
+				ck(platforms.size()==2 and platform_tris>250 and platform_bad==0,"actual platform full and well masonry modules preserve the original substrate/walkway plane")
+				modes["iv8_platforms"]={"types_instances":platforms,"unique_triangles":platform_tris,"bad":platform_bad}
+				var env_meta:Dictionary=a.env.get_meta("mainlines_cinematic_slice")
+				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-.12)<.001 and absf(a.sun.directional_shadow_split_1-.051)<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")

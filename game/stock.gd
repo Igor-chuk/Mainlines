@@ -68,14 +68,18 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if reversed:shell.rotation.y=PI
 		var design:Dictionary
 		if kind==0:design=Geo.emu_car(len,j==0 or j==n-1,j==1 or j==3)
-		elif kind==2:design=Geo.IV.build(len,j==0 or j==n-1,j in [1,3,4])
+		elif kind==2:design=Geo.IV8.build(len,j==0 or j==n-1,j in [1,3,4]) if preload("res://material_slice.gd").refinement8() else Geo.IV.build(len,j==0 or j==n-1,j in [1,3,4])
 		elif j<2:design=Geo.diesel()
 		else:design=Geo.hopper()
 		spans.append(float(design.bogie))
 		var pivot_shift:float=float(design.get("bogie_shift",0.))*(-1. if reversed else 1.)
 		bogie_centers.append(pivot_shift)
 		node_mesh(shell,design.mesh)
-		if design.glass:node_mesh(shell,design.glass)
+		if design.glass:
+			var glass_node:=node_mesh(shell,design.glass)
+			if kind==2 and preload("res://material_slice.gd").refinement8():glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if design.get("lamps"):
+			var optical:=node_mesh(shell,design.lamps);optical.name="Ivolga8VisualLightGuides";optical.visibility_range_end=215.
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
 			if kind==2 and id==0 and preload("res://material_slice.gd").active():
@@ -119,7 +123,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
 		# Independent bogie poses keep wheelset centres on rails even on the sharp ring.
 		var bogie_mesh:Mesh=Geo.bogie(kind!=1,kind==1 and j>1,true)
-		if kind==2:bogie_mesh=Geo.IV.bogie_frame()
+		if kind==2:bogie_mesh=Geo.IV8.bogie_frame() if preload("res://material_slice.gd").refinement8() else Geo.IV.bogie_frame()
 		for sg in [-1,1]:
 			var frame:=Node3D.new();frame.name="Bogie_%d_%d_%d"%[id,j,sg];parent.add_child(frame)
 			var category:String="bogie_emu" if kind!=1 else "bogie_3axle" if j<2 else "bogie_hopper"

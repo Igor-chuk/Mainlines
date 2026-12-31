@@ -9,6 +9,7 @@ static func configure(app):
 	var e:Environment=app.env
 	var legacy:=OS.get_cmdline_user_args().has("--native-legacy-light")
 	var natural:=not legacy and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
+	var refined:=preload("res://material_slice.gd").refinement8() and not legacy
 	var physical:=PhysicalSkyMaterial.new()
 	physical.rayleigh_coefficient=2.15
 	physical.rayleigh_color=Color("#83b6ff")
@@ -24,51 +25,51 @@ static func configure(app):
 	e.sky.radiance_size=Sky.RADIANCE_SIZE_128
 	e.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
 	e.tonemap_mode=Environment.TONE_MAPPER_AGX
-	e.tonemap_exposure=1.06 if legacy else .98
-	e.tonemap_agx_contrast=1.14 if legacy else 1.22
+	e.tonemap_exposure=1.03 if refined else 1.06 if legacy else .98
+	e.tonemap_agx_contrast=1.19 if refined else 1.14 if legacy else 1.22
 	e.ambient_light_sky_contribution=1.
-	e.ambient_light_energy=.48 if legacy else .34
-	e.fog_density=.00014 if legacy else .00042 if natural else .00023
+	e.ambient_light_energy=.29 if refined else .48 if legacy else .34
+	e.fog_density=.00076 if refined else .00014 if legacy else .00042 if natural else .00023
 	e.fog_light_color=Color("#9ebacd")
 	e.fog_sky_affect=0.
-	e.fog_sun_scatter=.18
-	e.fog_aerial_perspective=.76
+	e.fog_sun_scatter=.32 if refined else .18
+	e.fog_aerial_perspective=.84 if refined else .76
 	var sun:DirectionalLight3D=app.sun
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance=260.
-	sun.directional_shadow_split_1=.075
-	sun.directional_shadow_split_2=.23
-	sun.directional_shadow_split_3=.49
+	sun.directional_shadow_max_distance=250. if refined else 260.
+	sun.directional_shadow_split_1=.051 if refined else .075
+	sun.directional_shadow_split_2=.19 if refined else .23
+	sun.directional_shadow_split_3=.47 if refined else .49
 	sun.directional_shadow_blend_splits=true
 	sun.directional_shadow_fade_start=.90
-	sun.shadow_bias=.045 if legacy else .032
-	sun.shadow_normal_bias=.34 if legacy else .24
-	sun.light_angular_distance=.42 if legacy else .50
-	sun.light_color=Color("#fff8ef") if natural else Color("#fff2db")
-	sun.light_energy=1.62 if legacy else 1.92 if natural else 2.08
+	sun.shadow_bias=.017 if refined else .045 if legacy else .032
+	sun.shadow_normal_bias=.12 if refined else .34 if legacy else .24
+	sun.light_angular_distance=.68 if refined else .42 if legacy else .50
+	sun.light_color=Color("#fff0dd") if refined else Color("#fff8ef") if natural else Color("#fff2db")
+	sun.light_energy=2.28 if refined else 1.62 if legacy else 1.92 if natural else 2.08
 	var vp:Viewport=app.get_viewport()
 	# No screen-space effects are falsely declared supported on Mobile.
 	var high:bool=RenderingServer.get_current_rendering_method()=="forward_plus"
 	if high:
 		e.ssao_enabled=true
-		e.ssao_radius=1.18
-		e.ssao_intensity=1.65
-		e.ssao_power=1.52
-		e.ssao_detail=.72
+		e.ssao_radius=.98 if refined else 1.18
+		e.ssao_intensity=1.95 if refined else 1.65
+		e.ssao_power=1.70 if refined else 1.52
+		e.ssao_detail=.83 if refined else .72
 		e.ssao_light_affect=.23
 		e.ssil_enabled=true
 		e.ssil_radius=2.0
-		e.ssil_intensity=.62
+		e.ssil_intensity=.75 if refined else .62
 		e.ssr_enabled=true
-		e.ssr_max_steps=48
-		e.ssr_depth_tolerance=.18
+		e.ssr_max_steps=60 if refined else 48
+		e.ssr_depth_tolerance=.14 if refined else .18
 		e.volumetric_fog_enabled=true
-		e.volumetric_fog_density=.00055
+		e.volumetric_fog_density=.00085 if refined else .00055
 		e.volumetric_fog_albedo=Color("#c5d5e0")
 		e.volumetric_fog_anisotropy=.61
-		e.volumetric_fog_length=120.
+		e.volumetric_fog_length=145. if refined else 120.
 		e.volumetric_fog_sky_affect=0.
-		e.volumetric_fog_ambient_inject=.23
+		e.volumetric_fog_ambient_inject=.27 if refined else .23
 		e.volumetric_fog_temporal_reprojection_enabled=true
 		vp.msaa_3d=Viewport.MSAA_DISABLED
 		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED
@@ -86,20 +87,21 @@ static func configure(app):
 	if high and (flags.has("--native-ablate-ao") or flags.has("--native-ablate-screen")):e.ssao_enabled=false
 	if high and flags.has("--native-ablate-fog"):e.volumetric_fog_enabled=false
 	if flags.has("--native-ablate-shadow"):sun.shadow_enabled=false
-	e.set_meta("mainlines_cinematic_slice",{"forward_plus":high,"physical_sky":true,"aerial_scattering":true,"ssao":high,"ssil":high,"ssr":high,"froxel_fog":high,"cascade_count":4})
+	e.set_meta("mainlines_cinematic_slice",{"forward_plus":high,"physical_sky":true,"aerial_scattering":true,"ssao":high,"ssil":high,"ssr":high,"froxel_fog":high,"cascade_count":4,"iter8_actual_lighting":refined,"contact_normal_bias":sun.shadow_normal_bias,"shadow_split_1":sun.directional_shadow_split_1})
 static func weather(app,day:float,cloud:float,live:bool,code:int):
 	var e:Environment=app.env
 	var physical:=e.sky.sky_material as PhysicalSkyMaterial
 	var sun:DirectionalLight3D=app.sun
 	var legacy:=OS.get_cmdline_user_args().has("--native-legacy-light")
 	var natural:=not legacy and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
-	e.ambient_light_energy=lerpf(.10,lerpf(.48,.58,cloud),day) if legacy else lerpf(.075,lerpf(.34,.50,cloud),day)
-	e.fog_density=lerpf(.00014,.00165,cloud) if legacy else lerpf(.00042 if natural else .00023,.00175,cloud)
+	var refined:=preload("res://material_slice.gd").refinement8() and not legacy
+	e.ambient_light_energy=lerpf(.068,lerpf(.29,.50,cloud),day) if refined else lerpf(.10,lerpf(.48,.58,cloud),day) if legacy else lerpf(.075,lerpf(.34,.50,cloud),day)
+	e.fog_density=lerpf(.00076,.00191,cloud) if refined else lerpf(.00014,.00165,cloud) if legacy else lerpf(.00042 if natural else .00023,.00175,cloud)
 	e.fog_light_color=Color("#1a293a").lerp(Color("#9ebacd").lerp(Color("#95a5a9"),cloud),day)
-	sun.light_energy=lerpf(1.62,.65,cloud)*day if legacy else lerpf(1.92 if natural else 2.08,.72,cloud)*day
-	sun.light_color=(Color("#fff8ef") if natural else Color("#fff2db")).lerp(Color("#d8e3ed"),cloud)
+	sun.light_energy=lerpf(2.28,.72,cloud)*day if refined else lerpf(1.62,.65,cloud)*day if legacy else lerpf(1.92 if natural else 2.08,.72,cloud)*day
+	sun.light_color=(Color("#fff0dd") if refined else Color("#fff8ef") if natural else Color("#fff2db")).lerp(Color("#d8e3ed"),cloud)
 	if not live:
-		sun.rotation_degrees=Vector3(-48.,-138.,0.)
+		sun.rotation_degrees=Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)
 		if photo==null:
 			var im:=Image.load_from_file("res://assets/material_slice/sky48_2k.hdr")
 			if not im.is_empty():
@@ -116,7 +118,7 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 	else:
 		if e.sky.sky_material!=analytic:e.sky.sky_material=analytic
 		physical=analytic
-	if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00055,.004,cloud)
+	if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00085 if refined else .00055,.004,cloud)
 	# Avoid frequent environment-radiance recomputation while driving.
 	if physical and e.get_meta("last_cinematic_sky",-1)!=code:
 		physical.turbidity=lerpf(3.4,11.,cloud)

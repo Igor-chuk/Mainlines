@@ -193,6 +193,21 @@ func _world():
 	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
 	ground.mesh=gm;ground.position=Vector3(0,-8.55,0) if Rail.q(231) else Vector3(260,-8.55,-700);add_child(ground)
 
+# Physical public-facing signage with two independent correct text faces.
+# No mirrored rear text and no replication of actual operator timetables.
+func civil_sign8(text:String,at:Vector3,yaw:float,width:float,height:float,dynamic:bool=false)->Array:
+	var frame:=Node3D.new();frame.name="PhysicalCivilSign";frame.position=at;frame.rotation.y=yaw;add_child(frame)
+	frame.set_meta("mainlines_two_faces",true)
+	var plate:=MeshInstance3D.new();var cube:=BoxMesh.new();cube.size=Vector3(width,height,.064)
+	var dark:=StandardMaterial3D.new();dark.albedo_color=Color("#293c4b") if not dynamic else Color("#202d35");dark.roughness=.53;dark.metallic=.14;cube.material=dark;plate.mesh=cube;plate.visibility_range_end=146.;frame.add_child(plate)
+	# A genuine thin metallic frame and two physical faces; labels lie just
+	# proud of the actual plate and point outwards rather than rendering
+	# the rear of a single one-sided inscription.
+	var edge:=MeshInstance3D.new();var shell:=BoxMesh.new();shell.size=Vector3(width+.065,height+.065,.047);var trim:=StandardMaterial3D.new();trim.albedo_color=Color("#728080");trim.roughness=.55;trim.metallic=.52;shell.material=trim;edge.mesh=shell;edge.visibility_range_end=146.;frame.add_child(edge)
+	var faces:Array=[]
+	for sg in [-1.,1.]:
+		var n:=Label3D.new();n.text=text;n.font_size=32 if dynamic else 40;n.pixel_size=.0073 if dynamic else .0082;n.outline_size=0;n.modulate=Color("#e9d491") if dynamic else Color("#f5f0e2");n.double_sided=false;n.position.z=sg*.037;n.rotation.y=0. if sg>0. else PI;n.visibility_range_end=146.;frame.add_child(n);faces.append(n)
+	return faces
 func _signage():
 	var signalbox:=BoxMesh.new();signalbox.size=Vector3(.34,.75,.19)
 	var polem:=StandardMaterial3D.new();polem.albedo_color=Color("#394341")
@@ -210,6 +225,14 @@ func _signage():
 			signals.append({"index":i,"side":side,"lamp":l,"last":-1})
 	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
+		if preload("res://material_slice.gd").refinement8():
+			for off in [-58.,2.]:
+				var text: String=("D%d  /  "%Rail.q(249) if Rail.q(249) else "")+NAMES[k].to_upper()
+				civil_sign8(text,Rail.pos(mark+off,-5.7,3.74),-Rail.yaw(mark)-PI*.50,clampf(text.length()*.214+.40,2.1,5.1),.47)
+				civil_sign8(NAMES[k].to_upper(),Rail.pos(mark+off,13.63,3.66),-Rail.yaw(mark)+PI*.50,clampf(NAMES[k].length()*.214+.40,2.1,5.1),.47)
+			var faces:=civil_sign8("MAINLINES",Rail.pos(mark-22.,-12.72,3.35),-Rail.yaw(mark)-PI*.50,4.2,.69,true)
+			for n in faces:boards.append({"node":n,"station":k})
+			continue
 		for off in [-58.,2.]:
 			var label:=Label3D.new();label.text=("D%d  /  "%Rail.q(249) if Rail.q(249) else "")+NAMES[k].to_upper()+("  /  "+str(atlas.tag(Rail.q(231))).get_slice(" / ",0).to_upper() if Rail.q(231)>=2 else "");label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.74);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
 			var sign:=Label3D.new();sign.text=NAMES[k];sign.font_size=40;sign.pixel_size=.010;sign.outline_size=5;sign.modulate=Color("#e6d6aa")

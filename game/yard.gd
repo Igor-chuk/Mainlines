@@ -4,6 +4,7 @@ const Rail=preload("res://rail.gd")
 const Assets=preload("res://environment_assets.gd")
 const Land=preload("res://environment_land.gd")
 const Civic7=preload("res://vertical_civic.gd")
+const Platform8=preload("res://platform8.gd")
 const Station=preload("res://environment_station.gd")
 const City=preload("res://environment_city.gd")
 var land=Land.new()
@@ -95,6 +96,8 @@ func boot():
 	if preload("res://material_slice.gd").vertical() and map_id==17:
 		Station.station_mesh(11);Station.metro7_separate_glass()
 		for key in ["civic7_ring","civic7_pergola","civic7_exercise","civic7_deck","civic7_deck_link","civic7_station_steps"]:Civic7.mesh_for(key)
+		if preload("res://material_slice.gd").refinement8():
+			Platform8.mesh_for("platform8_full");Platform8.mesh_for("platform8_well")
 	Station.modern_concourse(true)
 	for j in 3:
 		for metro in [false,true]:
@@ -308,8 +311,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("canopy_")
-		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("canopy_")
+		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -636,7 +639,11 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		for n in range(-146,30,2):
 			var a0:=mark+n;var a1:=a0+2.
 			var well:=n>=-84 and n<-64
-			if well:
+			if map_id==17 and preload("res://material_slice.gd").refinement8():
+				if well:
+					for side in [-1.,1.]:Land.inst(current_groups,"platform8_well",Rail.pos(a0+1.,lat+side*1.562,0.),Vector3.ONE,-Rail.yaw(a0+1.))
+				else:Land.inst(current_groups,"platform8_full",Rail.pos(a0+1.,lat,0.),Vector3.ONE,-Rail.yaw(a0+1.))
+			elif well:
 				for side in [-1.,1.]:
 					stripe(a,Rail.pos(a0,lat+side*1.562,.61),Rail.pos(a1,lat+side*1.562,.61),1.25,1.66,stone)
 					stripe(a,Rail.pos(a0+.012,lat+side*1.562,1.432),Rail.pos(a1-.012,lat+side*1.562,1.432),1.24,.061,paving)
@@ -954,7 +961,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf

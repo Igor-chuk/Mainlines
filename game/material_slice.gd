@@ -20,6 +20,8 @@ static func cinematic()->bool:
 # reversible baseline. Ordinary play uses neither experimental pass.
 static func vertical()->bool:
 	return cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-vertical")
+static func refinement8()->bool:
+	return vertical() and not OS.get_cmdline_user_args().has("--native-legacy-iter8")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -44,7 +46,8 @@ static func description(mode:int)->Dictionary:
 			15:[["steel_detail","concrete_detail","plaster_detail"],[1.0,1.0,1.0]],
 			16:[["concrete_detail","pavers","plaster_detail"],[.75,.63,.75]],
 			17:[["steel_detail","steel_detail","plaster_detail"],[2.0,3.5,1.0]],
-			18:[["forest_detail","ground","lawn_dense"],[.70,.55,.72]]}
+			18:[["forest_detail","ground","lawn_dense"],[.70,.55,.72]],
+			20:[["concrete_detail","pavers","road"],[.83,.63,.40]]}
 		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
@@ -76,6 +79,11 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 	if not active():return existing
 	if key.begins_with("iv_"):
 		if glass:
+			if key.begins_with("iv_8_") and refinement8():
+				if not materials.has(19):
+					var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://ivolga8_glazing.gdshader")
+					var gm:=ShaderMaterial.new();gm.shader=sh;gm.set_meta("mainlines_material_slice",{"mode":6,"refined_glass":true,"symmetric_fresnel_transmission":true});materials[19]=gm
+				return materials[19]
 			if not materials.has(6):
 				var m:=existing.duplicate() as StandardMaterial3D
 				m.roughness=.105 if vertical() else .14;m.metallic=.04;m.metallic_specular=.72 if vertical() else .64

@@ -272,6 +272,17 @@ void fragment(){
 		bump=horizontal?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
 		albedo=relative_map(base,t,.74,horizontal?.28:.22)*(.87+.16*macro);rough=clamp(.16+arm.g*.81,.60,1.);strength=pale?.29:.48;ao=arm.r;
 		if(!horizontal){albedo*=mix(.68,1.,smoothstep(.05,.70,object_p.y));}
+	}else if(slice_mode==20){
+		// Real platform mineral surface, local physical seam geometry and
+		// gradual outdoor weathering. Retain the original boarding plane.
+		bool top=abs(nn.y)>.75;
+		vec3 t=top?triple(albedo_b,p,nn,scale_b):triple(albedo_a,p,nn,scale_a);
+		arm=top?triple(arm_b,p,nn,scale_b):triple(arm_a,p,nn,scale_a);
+		bump=top?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
+		float mud=(1.-smoothstep(.0,.78,object_p.y))*(.36+.44*macro);
+		float streak=pow(vnoise(vec2(p.x*7.7+p.z*6.4,object_p.y*.30)),3.)*.25*(1.-smoothstep(.80,1.43,object_p.y));
+		albedo=relative_map(base,t,top?.65:.78,top?.28:.22)*(.84+.17*micro)*mix(1.,.53,mud+streak);
+		rough=clamp(.24+.75*arm.g,.66,1.);strength=top?.40:.51;ao=arm.r;
 	}else if(slice_mode==18){
 		// Soil and organic leaf litter in the actual raised public beds.
 		// Photographed material layers and distinct ARM, physically earthy
