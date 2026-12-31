@@ -9,6 +9,43 @@ func ck(v:bool,msg:String):
 	else:failed.append(msg);printerr("FAIL_MATERIAL_SLICE ",msg)
 static func run(scene):
 	var r=load("res://material_slice_test.gd").new();await r.dispatch(scene)
+# Inspect actual native worker instance buffers, not support constants.
+# Only station steel/fittings in the fictional canopy envelope are sampled.
+func roof_support_audit(entry:Dictionary)->Dictionary:
+	var b:PackedFloat32Array=entry.buffer;var buckets:Dictionary={}
+	var station_colours:=[Color("#676d70"),Color("#e3dcc7"),Color("#dfdfd2"),Color("#e0ad35"),Color("#d86391"),Color("#df8345"),Color("#54b8aa")]
+	for j in range(0,b.size(),16):
+		var rgb:=Vector3(b[j+12],b[j+13],b[j+14]);var match_:bool=false
+		for c in station_colours:
+			if rgb.distance_squared_to(Vector3(c.r,c.g,c.b))<.0000001:match_=true;break
+		if not match_:continue
+		var pos:=Vector3(b[j+3],b[j+7],b[j+11]);var tile:=Vector2i(floori(pos.x/8.),floori(pos.z/8.))
+		if not buckets.has(tile):buckets[tile]=[]
+		buckets[tile].append(j)
+	var sampled:=0;var bad:=0;var largest:=-1.e6;var roof_count:=0;var worst:Dictionary={}
+	var Station=preload("res://environment_station.gd")
+	for key in entry.scenery.groups:
+		if not String(key).begins_with("canopy_"):continue
+		var cb:PackedFloat32Array=entry.scenery.groups[key];var shape:int=String(key).get_slice("_",1).to_int()
+		for j in range(0,cb.size(),16):
+			var p:=Vector3(cb[j+3],cb[j+7],cb[j+11]);var xf:=Transform3D(Basis(Vector3(cb[j],cb[j+4],cb[j+8]),Vector3(cb[j+1],cb[j+5],cb[j+9]),Vector3(cb[j+2],cb[j+6],cb[j+10])),p).affine_inverse()
+			var tile:=Vector2i(floori(p.x/8.),floori(p.z/8.));roof_count+=1
+			for ix in [-1,0,1]:
+				for iz in [-1,0,1]:
+					for k in buckets.get(tile+Vector2i(ix,iz),[]):
+						var center:=xf*Vector3(b[k+3],b[k+7],b[k+11])
+						if absf(center.x)>3.0 or absf(center.z)>6.0 or center.y<2.8 or center.y>5.9:continue
+						var xx:=xf.basis*Vector3(b[k],b[k+4],b[k+8]);var yy:=xf.basis*Vector3(b[k+1],b[k+5],b[k+9]);var zz:=xf.basis*Vector3(b[k+2],b[k+6],b[k+10])
+						for x in [-.5,.5]:
+							for y in [-.5,.5]:
+								for z in [-.5,.5]:
+									var c:Vector3=center+xx*x+yy*y+zz*z
+									if absf(c.x)>2.10 or absf(c.z)>3.70 or c.y<3.2:continue
+									var penetration:float=c.y-Station.canopy_y(c.x,shape)-.045
+									sampled+=1
+									if penetration>largest:largest=penetration;worst={"center":str(center),"corner":str(c),"size":str(Vector3(xx.length(),yy.length(),zz.length())),"shape":shape}
+									if penetration>.025:bad+=1
+	return {"canopies":roof_count,"sampled":sampled,"penetrating_corners":bad,"max_penetration_m":largest,"worst":worst}
 func dispatch(a):
 	var until:=Time.get_ticks_msec()+60000
 	while a.yard.cells.size()<a.yard.wanted.size() and Time.get_ticks_msec()<until:await a.get_tree().process_frame
@@ -75,9 +112,10 @@ func dispatch(a):
 		# Actual attributed geometry/PBR in live world, not a side asset
 		# gallery. Keep input/render/streaming mechanisms unchanged.
 		var arch=preload("res://architecture_kit.gd")
-		var actual_arch:=0;var actual_windows:=0;var natural_instances:=0;var meadow_instances:=0
+		var actual_arch:=0;var actual_windows:=0;var natural_instances:=0;var meadow_instances:=0;var sward_instances:=0;var sward_groups:=0
 		var tree_chains:=0;var tree_duplicates:=0;var arch_families:Dictionary={}
 		var opaque_groups:=0;var opaque_mismatch:=0;var opaque_population:=0
+		var panel_families:Dictionary={};var panel_batches:=0;var panel_population:=0;var panel_triangles:=0;var panel_valid:Dictionary={}
 		var bad_clearance:=0;var cleared:=0
 		for sec in a.yard.cells.values():
 			for node in sec.find_children("*","MultiMeshInstance3D",true,false):
@@ -89,10 +127,22 @@ func dispatch(a):
 				if mesh and mesh.has_meta("mainlines_tree_lod"):
 					tree_chains+=1
 					if node.visibility_range_begin>0. or node.visibility_range_end>0. or node.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:tree_duplicates+=1
+				if mesh and mesh.has_meta("mainlines_moscow_panels"):
+					var pm:Dictionary=mesh.get_meta("mainlines_moscow_panels")
+					panel_families[pm.family]=true;panel_batches+=1;panel_population+=node.multimesh.instance_count
+					if not panel_valid.has(mesh.get_instance_id()):
+						panel_valid[mesh.get_instance_id()]=true;panel_triangles+=pm.triangles
+						print("MAINLINES_PANEL_SECTION ",JSON.stringify(pm))
+						ck(mesh.get_surface_count()==4 and pm.entrances==1 and pm.glazed_apertures>40 and pm.panel_cells>40 and pm.loggias>8 and pm.triangles<80000,"actual four-surface panel section with multiple openings, entry and loggias "+str(pm.family))
+						ck(pm.bay_segments>20 if pm.family=="P44T-inspired" else pm.open_balconies>0,"distinct photographed morphology: faceted glazed bays vs varied open concrete balconies")
+						var gs:Material=mesh.surface_get_material(3)
+						ck(gs is StandardMaterial3D and gs.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS and gs.roughness<.2,"actual separate low roughness recessed glazing")
 				if mesh and mesh.has_meta("mainlines_opaque_tree_mesh"):
 					opaque_groups+=1;opaque_population+=node.multimesh.instance_count
 					var fm:Material=mesh.surface_get_material(0)
 					if not (fm is ShaderMaterial and fm.has_meta("mainlines_opaque_tree_foliage")):opaque_mismatch+=1
+				if mesh and mesh.has_meta("mainlines_grass_geometry"):
+					sward_instances+=node.multimesh.instance_count;sward_groups+=1
 				if mesh and mesh.has_meta("mainlines_cc0_nature"):
 					natural_instances+=node.multimesh.instance_count
 					if String(mesh.get_meta("mainlines_cc0_nature")).contains("meadow"):meadow_instances+=node.multimesh.instance_count
@@ -103,6 +153,7 @@ func dispatch(a):
 		for section in a.yard.audit_scene.values():
 			for rawkey in section.scenery.groups:
 				if not String(rawkey).begins_with("nature_"):continue
+				if Rail.q(231)==17 and String(rawkey).begins_with("nature_sward_"):continue
 				var buffer:PackedFloat32Array=section.scenery.groups[rawkey]
 				var n:=buffer.size()/16
 				for j in range(0,n,maxi(1,n/6)):
@@ -136,10 +187,33 @@ func dispatch(a):
 		ck(plaster is ShaderMaterial and plaster.get_shader_parameter("plaster_normal")!=null and plaster.get_shader_parameter("plaster_arm")!=null,"actual plaster UV physical source textures")
 		var leaves:Material=arch.source_material(20)
 		ck(leaves is StandardMaterial3D and leaves.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and leaves.normal_enabled and leaves.ao_enabled,"actual source leaf alpha normal and AO maps")
+		if not OS.get_cmdline_user_args().has("--native-legacy-sward"):
+			ck(sward_instances>0 and sward_groups>0,"actual geometry sward batches in resident landscape")
+			modes["sward_instances"]=sward_instances;modes["sward_batches"]=sward_groups
 		if Rail.q(231)==5:
 			ck(natural_instances>0 and meadow_instances>0 and cleared>0,"actual source meadow and natural instances on the rural route")
 			ck(bad_clearance==0,"sampled source plants off fictional road and rail envelope")
 		if Rail.q(231)==17:
+			var roof_count:=0;var roof_samples:=0;var roof_bad:=0;var max_roof:=-1.e6;var worst_roof:Dictionary={}
+			for entry in a.yard.audit_scene.values():
+				var audit:=roof_support_audit(entry)
+				roof_count+=audit.canopies;roof_samples+=audit.sampled;roof_bad+=audit.penetrating_corners
+				if audit.max_penetration_m>max_roof:max_roof=audit.max_penetration_m;worst_roof=audit.worst
+			ck(roof_count>0 and roof_samples>0 and roof_bad==0,"actual station support corners remain below canopy top surfaces")
+			modes["actual_canopy_sections"]=roof_count;modes["actual_support_corners"]=roof_samples;modes["penetrating_support_corners"]=roof_bad;modes["roof_max_penetration_m"]=max_roof;modes["roof_worst_corner"]=worst_roof
+			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
+				var actual_paths:=0;var paths_clear:=0
+				for paths in a.yard.public_walks.values():
+					for path in paths:
+						actual_paths+=1;var ok:bool=path.size()==4
+						for point in path:
+							if not a.yard.land.station_landscape_clear(point,.85) or a.yard.land.reserved(point,.8) or not a.yard.land.river_hit(point).is_empty():ok=false
+						if ok:paths_clear+=1
+				ck(actual_paths>0 and paths_clear==actual_paths,"real public garden paths published with resident terrain, clear of fictional station and water")
+				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear
+			if not OS.get_cmdline_user_args().has("--native-legacy-panels"):
+				ck(panel_families.size()==2 and panel_batches>0 and panel_population>0,"both regional panel housing types resident in actual Moscow gameplay")
+				modes["regional_panel_batches"]=panel_batches;modes["regional_panel_instances"]=panel_population;modes["panel_source_triangles"]=panel_triangles
 			var driver:Node3D=a.fleet[0].driver
 			ck(driver!=null and driver.shape.mesh.get_meta("mainlines_cc0_person").style==5,"actual driver has dedicated textured professional garment rig")
 			ck(driver.get_meta("mainlines_driver_hands",0)==2,"both driver palms solved without arm elongation")

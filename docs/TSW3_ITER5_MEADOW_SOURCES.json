@@ -1,0 +1,56 @@
+[
+  {
+    "asset": "leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "role": "albedo",
+    "page": "https://polyhaven.com/a/leafy_grass",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+    "source_md5": "0dbc071e91d6905edfcfbe8eb785a1ab",
+    "source_sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+    "size": 420566,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "file": "leafy_meadow_albedo.webp",
+    "sha256": "c2a16149b05e0d2bacc13c15d67e2e59d832d6a78dddce521b39890fdfd4b4d4",
+    "source_width_m": 2.0
+  },
+  {
+    "asset": "leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "role": "normal",
+    "page": "https://polyhaven.com/a/leafy_grass",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leafy_grass/leafy_grass_nor_gl_1k.png",
+    "source_md5": "a98f306f4dafb1e956d562b78503e174",
+    "source_sha256": "7cba8d8a3cbd14663fd974b73ecebcbb42e0cc258d912867e9dd67a5582ca4d9",
+    "size": 569844,
+    "dimensions": [
+      512,
+      512
+    ],
+    "file": "leafy_meadow_normal.webp",
+    "sha256": "0dfe74fb61e18ab2b11da1ee278bb8c4ef6b486de8e6d44ecb587de34bc66c12",
+    "source_width_m": 2.0
+  },
+  {
+    "asset": "leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0",
+    "role": "arm",
+    "page": "https://polyhaven.com/a/leafy_grass",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_arm_1k.jpg",
+    "source_md5": "44fb4e40ef0f3425a7d1a14bc328e4d8",
+    "source_sha256": "95432451cb2693794459fe7ea339ea9ffdb5959c40373740f80a4aa1703f089d",
+    "size": 421690,
+    "dimensions": [
+      512,
+      512
+    ],
+    "file": "leafy_meadow_arm.webp",
+    "sha256": "b623ea3806d28007e42247cbe77fb216cf79e4d2fc43327b50c7d409c84ccb89",
+    "source_width_m": 2.0
+  }
+]

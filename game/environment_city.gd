@@ -4,6 +4,7 @@ extends "res://environment_assets.gd"
 # Variant is architectural type, not a random scaling of one generic box.
 const Moscow=preload("res://moscow_places.gd")
 const Arch=preload("res://architecture_kit.gd")
+const Panels=preload("res://moscow_panel_kit.gd")
 const Slice=preload("res://material_slice.gd")
 static func style(node:int)->int:
 	if node>=18:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
@@ -215,6 +216,13 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 		if arch_form==5:floors=[4,5,7,3,9,4][variant%6]
 		if suburban:floors=[4,9,7,5,10,5][variant%6]
 		if node in [3,5,17]:floors=2+int(variant%3!=0)+int(node==17 and variant==3)
+		# Moscow needs actual regional housing morphology, not identical
+		# tan European-source windows on every district. Retain the former
+		# mixed historical buildings around the civic landmark lots.
+		if (node==9 or node>=18) and not OS.get_cmdline_user_args().has("--native-legacy-panels") and variant in [1,2,4]:
+			var kind:=0 if variant==2 or (suburban and variant==1) else 1
+			var real_floors:=9 if kind==0 else 14 if variant==1 else 16
+			return Panels.building(kind,variant,envelope(node,variant),real_floors)
 		# Two original period stock types remain amongst actual new
 		# courtyard blocks, not one repeated architectural language.
 		if variant!=3 or arch_form!=1:

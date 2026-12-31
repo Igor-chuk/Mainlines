@@ -354,6 +354,11 @@ static func station_mesh(typ:int)->ArrayMesh:
 # cubes. Local extents retain the existing canopy clearance and station walk.
 static func canopy_y(x:float,shape:int)->float:
 	return 4.46+(.85*sqrt(maxf(0.,1.-pow(x/2.42,2))) if shape==1 else .27*(1.-absf(x)/2.30) if shape==2 else .13*x)
+# The posts and truss belong under this exact same fictional shell.
+# Previously their world heights were constants that penetrated the low
+# cantilever face and produced flickering bright roof intersections.
+static func canopy_covers(n:float)->bool:
+	return (n>=-136. and n<-128.) or (n>=-80. and n<22.)
 static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 	var key:="canopy_sheet_%d_%d"%[shape,int(metro)]
 	if G.saved.has(key):return G.saved[key]
@@ -369,14 +374,18 @@ static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 		b.quad(Vector3(x,y-.065,-3.99),Vector3(q,v-.065,-3.99),Vector3(q,v-.065,3.99),Vector3(x,y-.065,3.99),under,-normal)
 		for sg in [-1.,1.]:
 			b.quad(Vector3(x,y-.065,sg*3.99),Vector3(q,v-.065,sg*3.99),Vector3(q,v+.045,sg*3.99),Vector3(x,y+.045,sg*3.99),rails)
-		# Folded end seams, then separate narrow raised cross-section seams.
-		for zz in [-3.96,-1.96,.04,2.04,3.96]:
-			G.beam(b,Vector3(x,y+.049,zz),Vector3(q,v+.049,zz),.010,coat.darkened(.055))
+		# A single continuous top shell. Avoid cylinders largely buried in
+		# its surface, whose subpixel metal sides produced shimmer.
 	for i in 12:
 		var xx:float=-2.20+i*.40;var yy:=canopy_y(xx,shape)
-		# A folded standing seam with distinct narrow vertical side and cap.
-		b.block(Vector3(xx,yy+.045,0),Vector3(.013,.029,7.96),coat.darkened(.045))
-		b.block(Vector3(xx,yy+.062,0),Vector3(.018,.009,7.96),coat.lightened(.035))
+		# One continuous folded seam profile, 3 real exposed faces.
+		# No stacked intersecting box skins or coplanar caps.
+		var z0:=-3.985;var z1:=3.985;var lo:=yy+.038;var hi:=yy+.073
+		var a0:=Vector3(xx-.019,lo,z0);var a1:=Vector3(xx-.012,hi,z0);var a2:=Vector3(xx+.012,hi,z0);var a3:=Vector3(xx+.019,lo,z0)
+		var d:=Vector3(0,0,z1-z0)
+		b.quad(a0,a0+d,a1+d,a1,coat.darkened(.035),Vector3(-.8,.4,0))
+		b.quad(a1,a1+d,a2+d,a2,coat.lightened(.021),Vector3.UP)
+		b.quad(a2,a2+d,a3+d,a3,coat.darkened(.035),Vector3(.8,.4,0))
 	for sg in [-1.,1.]:
 		var xx:float=sg*2.30;var yy:=canopy_y(xx,shape)
 		# Deep U-shaped gutter at both eaves, edge fascia and drip lip.

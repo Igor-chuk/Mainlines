@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // projection. No material follows the camera. Original geometry colours
 // carry immutable biome and architectural surface identity.
 uniform int slice_mode=0;
+uniform bool green_meadow=true;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -62,19 +63,31 @@ void fragment(){
 	float strength=0.,rough=.86,metal=0.,coat=0.,ao=1.;
 	float micro=vnoise(p.xz*1.13),macro=vnoise(p.xz*.096)*.60+vnoise(p.xz*.043)*.40;
 	if(slice_mode==0){
-		// Irregular biome-ground transitions, obvious spatial repetition broken
-		// by physical forest soil, open grass and old leafy meadow maps.
+		// Real measured green lawn, leafy soil and darker forest-floor maps
+		// in physical metric projection. Keep the prior dry soil A/B preset.
 		float green=smoothstep(-.025,.092,c.g-c.r);
 		float forest=(1.-smoothstep(.285,.55,l))*(.48+.38*macro);
 		float weeds=smoothstep(.29,.72,macro)*.63;
 		float soil=clamp(forest+(.36-.32*green)*weeds,0.,.76);
 		vec3 a=triple(albedo_a,p,nn,scale_a),b=triple(albedo_b,p,nn,scale_b),d=triple(albedo_c,p,nn,scale_c);
-		vec3 ground=mix(mix(a,b,weeds),d,soil);
-		albedo=mix(base*.47,ground*tint_ratio(base)*(.49+.24*green),.80)*(.62+.48*macro);
-		albedo*=mix(1.,.52,soil*soil);
-		arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),weeds),triple(arm_c,p,nn,scale_c),soil);
-		bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),weeds),trinormal(normal_c,p,nn,scale_c),soil));
-		strength=.62;rough=clamp(arm.g*.99,.70,1.);ao=arm.r*.94;
+		if(green_meadow){
+			float healthy=clamp((.36+.48*green+.15*sin(macro*3.1416))*(1.-forest*.84),.11,.94);
+			float leaf_soil=clamp(forest*.81+(1.-green)*weeds*.28,0.,.88);
+			vec3 field=mix(mix(a,b,healthy),d,leaf_soil);
+			albedo=field*mix(vec3(1.),tint_ratio(base),.28)*(.78+.36*macro);
+			// Texture roughness and normal weights follow exactly the same
+			// physical mixture as colour rather than a green overlay.
+			arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),healthy),triple(arm_c,p,nn,scale_c),leaf_soil);
+			bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),healthy),trinormal(normal_c,p,nn,scale_c),leaf_soil));
+			strength=.84;rough=clamp(arm.g*.99,.69,1.);ao=arm.r*.95;
+		}else{
+			vec3 ground=mix(mix(a,b,weeds),d,soil);
+			albedo=mix(base*.47,ground*tint_ratio(base)*(.49+.24*green),.80)*(.62+.48*macro);
+			albedo*=mix(1.,.52,soil*soil);
+			arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),weeds),triple(arm_c,p,nn,scale_c),soil);
+			bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),weeds),trinormal(normal_c,p,nn,scale_c),soil));
+			strength=.62;rough=clamp(arm.g*.99,.70,1.);ao=arm.r*.94;
+		}
 	}else if(slice_mode==1){
 		// Camera-independent gravel grain at surveyed photograph scale;
 		// pockets of packed earth explain the coherent grey-brown bed.

@@ -559,7 +559,58 @@ func square_paving(groups:Dictionary,roads:PackedFloat32Array,p:Vector3,angle:fl
 		var k:=Vector2i(floori(b.x/SIZE),floori(b.z/SIZE))
 		if nearest(b,tile_plan.get(k,{}).get("refs",[]))[0]>=30. and river_hit(b).is_empty():
 			walk_strip(roads,a,b,3.8,stone)
-func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array):
+# Fictional station forecourt footprints, as authored by Yard._build_station.
+# This is a visual overlap exclusion, not a real railway layout or operation.
+func station_landscape_clear(p:Vector3,margin:float)->bool:
+	for st in towns:
+		var d:Vector3=p-st.centre
+		if Vector2(d.x,d.z).length()>185.:continue
+		var forward:Vector3=-st.basis.z;forward.y=0.;forward=forward.normalized()
+		var side:Vector3=Rail.pos(st.mark-20.,1.,0.)-st.centre;side.y=0.;side=side.normalized()
+		var n:=d.dot(forward)-20.;var lat:=d.dot(side)
+		if n>-151.-margin and n<51.+margin and absf(lat)<25.+margin:return false
+		if n>-57.-margin and n<45.+margin and lat<0. and lat>-57.-margin:return false
+		if n>-29.-margin and n<-15.+margin and lat<0. and lat>-95.-margin:return false
+	return true
+func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array)->bool:
+	if not free_plot(p,w,d,occupied,refs,24.):return false
+	for dx in [-w*.5,0.,w*.5]:
+		for dz in [-d*.5,0.,d*.5]:
+			var q:=p+Vector3(dx,0,dz)
+			var ux:=fposmod(q.x,64.);var uz:=fposmod(q.z,64.)
+			if minf(minf(ux,64.-ux),minf(uz,64.-uz))<street_half(q)+2.75:return false
+			if not station_landscape_clear(q,.85):return false
+	return true
+func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vector3,variant:int,landscape_rng:RandomNumberGenerator):
+	# A single designed public garden: path follows the physical ground,
+	# trees create an actual room, two restrained groups of shrubs, a bench
+	# face the walkway. Real geometry; not random duplicated street props.
+	var rot:=Basis(Vector3.UP,PI*.5 if variant%2==1 else 0.)
+	var path:=[Vector3(-5.65,0,-1.03),Vector3(-2.2,0,-.45),Vector3(1.6,0,.53),Vector3(5.65,0,1.10)]
+	var world:=PackedVector3Array()
+	for pt in path:world.append(p+rot*pt)
+	for j in range(world.size()-1):walk_strip(roads,world[j],world[j+1],1.48,Color("#a8a495"))
+	paths.append(world)
+	for j in 2:
+		var q:=p+rot*Vector3(-3.9+j*7.8,0,3.8 if j==0 else -3.4);q.y=ground_at(q)
+		var t:=1 if variant%3!=1 else 2
+		inst(groups,"tree_%d"%t,q,Vector3.ONE*landscape_rng.randf_range(1.12,1.54),landscape_rng.randf()*TAU)
+		for k in 4:
+			var a:=k*2.39+variant*.4;var v:=q+rot*Vector3(cos(a)*1.12,0,sin(a)*.72)
+			v.y=ground_at(v)
+			inst(groups,"shrub_%d"%(k%2),v,Vector3.ONE*landscape_rng.randf_range(.49,.82),landscape_rng.randf()*TAU)
+	for j in 2:
+		var q:=p+rot*Vector3(-2.2+j*4.4,0,2.1 if j==0 else -1.65);q.y=ground_at(q)
+		inst(groups,"streetprop_2",q,Vector3.ONE,rot.get_euler().y+(0. if j==0 else PI))
+		var bin:=q+rot*Vector3(1.6,0,0);bin.y=ground_at(bin)
+		inst(groups,"streetprop_12",bin,Vector3.ONE,rot.get_euler().y)
+	# Short grass tucked in planted margins, never through the actual path.
+	for side in [-1,1]:
+		for j in 4:
+			var q:=p+rot*Vector3(-4.3+j*2.85,0,side*(3.25+.35*sin(j*2.48+variant)))
+			q.y=ground_at(q)
+			inst(groups,"nature_sward_%d"%(j%2),q,Vector3(.68,.45,.68),landscape_rng.randf()*TAU)
+func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
 	var to:=town_at(c);var near:=nearest(c,refs);var urban:bool=to[0]<urban_radius(to[1]) or (map_id==1 and near[3]>=0 and near[3]%8<5)
@@ -826,6 +877,21 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					walk_strip(roads,p+Vector3(-5.3,0,.65),p+Vector3(5.3,0,.65),1.6,Color("#b7b2a1"))
 				tile_lots.append(Rect2(Vector2(p.x-6.9,p.z-5.8),Vector2(13.8,11.6)))
 
+		if richer_land and not OS.get_cmdline_user_args().has("--native-legacy-gardens") and near[0]<205.:
+			var park_rng:=RandomNumberGenerator.new();park_rng.seed=absi(key.x*29191+key.y*524287+map_id*1531)
+			var made:=0
+			# Railway-side civic terraces and courtyard wedges. Keep within
+			# explicit lot, road, water and public station exclusions.
+			for iz in 9:
+				for ix in 9:
+					if made>=7:break
+					var p:=base+Vector3(10.+ix*13.4,0,10.+iz*13.4)
+					var pick:=nearest(p,refs);var t:=town_at(p);var variant:=posmod(ix*5+iz*7+key.x+key.y,6)
+					if pick[0]<25. or pick[0]>116. or t[0]<30. or t[0]>225. or park_rng.randf()>.72:continue
+					if not park_clear(p,14.4,14.4,tile_lots,refs):continue
+					urban_garden(groups,roads,paths,p,variant,park_rng)
+					tile_lots.append(Rect2(Vector2(p.x-7.2,p.z-7.2),Vector2(14.4,14.4)));made+=1
+
 	else:
 		# Hamlets are small clusters of house + enclosed cultivated garden,
 		# connected by a narrow lane. Remain terrain-aware and outside rail.
@@ -911,13 +977,14 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	# shoulders. Physical photographed alpha-cut blades are distributed over
 	# terrain, not a single texture plane or road obstruction.
 	if near[0]<93. and not urban:
-		var step:=2.17 if richer_land else 2.35;var rows:=ceili(SIZE/step)
+		var sward:=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-sward")
+		var step:=1.86 if sward else 2.17 if richer_land else 2.35;var rows:=ceili(SIZE/step)
 		for j in rows:
 			for i in rows:
 				var p:=base+Vector3((i+.25+.5*rng.randf())*SIZE/rows,0.,(j+.25+.5*rng.randf())*SIZE/rows)
 				var pick:=nearest(p,refs);var d:float=pick[0]
 				if d<6.2 or d>31. or (not richer_land and d>28. and d<62.) or (richer_land and road_reserve(pick,5.7)) or reserved(p,1.55) or not river_hit(p).is_empty():continue
-				var density:=.68+.26*sin(p.x*.31+sin(p.z*.11))+.13*cos(p.z*.6-p.x*.16) if richer_land else .58+.28*sin(p.x*.31+sin(p.z*.11))+.13*cos(p.z*.6-p.x*.16)
+				var density:=(.77 if sward else .68)+.23*sin(p.x*.31+sin(p.z*.11))+.13*cos(p.z*.6-p.x*.16) if richer_land else .58+.28*sin(p.x*.31+sin(p.z*.11))+.13*cos(p.z*.6-p.x*.16)
 				if rng.randf()>density:continue
 				p.y=ground_at(p)+.008
 				if richer_land:
@@ -926,7 +993,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					var choice:=rng.randf()
 					var variant:=0 if choice<.5 else 1
 					var factor:=rng.randf_range(.82,1.22)
-					inst(groups,"nature_meadow_%d"%variant,p,Vector3(factor,factor*(.90+.35*density),factor),rng.randf()*TAU)
+					var patch:="nature_sward_%d"%mini(2,int(choice*3.8)) if sward and choice<.76 else "nature_meadow_%d"%variant
+					var grow:=.83+.28*smoothstep(6.2,13.,d) if patch.begins_with("nature_sward_") else 1.
+					inst(groups,patch,p,Vector3(factor*grow,factor*(.90+.35*density)*grow,factor*grow),rng.randf()*TAU)
 					# Mix the independently sourced wider leafy grass patch
 					# into a real ecotone, not a pure monoculture of tiny blades.
 					if choice<.43:
@@ -1100,9 +1169,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			inst(groups,"shrub_%d"%(j%2),r0,Vector3.ONE*1.35,a)
 
 func generate(id:int)->Dictionary:
-	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array()
-	for k in owned.get(id,[]):tile(k,groups,land,water,roads)
-	return {"land":mesh_arrays(land),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size()}
+	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[]
+	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths)
+	return {"land":mesh_arrays(land),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths}
 static func mesh_arrays(data:PackedFloat32Array)->Array:
 	if data.is_empty():return []
 	var count:=data.size()/10

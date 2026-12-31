@@ -113,8 +113,21 @@ func _initialize():
 		var roof:=Station.canopy_mesh(shape,true);valid(roof,"sectional_metal_canopy_"+str(shape))
 		var envelope:=roof.get_aabb()
 		ck(envelope.position.y>3.7 and envelope.end.y<5.7 and envelope.size.x<4.96 and envelope.size.z<8.03,"canopy original walking/roof envelope "+str(shape))
+		var clear_top:=0;var total_top:=0
+		for ix in 17:
+			var x:float=-2.08+4.16*ix/16.
+			for z in [-3.40,-1.7,-.15,1.58,3.21]:
+				var p:Vector3=hit(roof,Vector3(x,7.,z),Vector3.DOWN).p
+				var design_y:=Station.canopy_y(x,shape)
+				total_top+=1
+				if p is Vector3 and p.is_finite() and p.y>=design_y+.025 and p.y<=design_y+.092:clear_top+=1
+		ck(clear_top==total_top,"continuous roof top rays, no hidden duplicate exposed skin "+str(shape));metrics["roof_top_rays_%d"%shape]=clear_top
 	valid(Assets.lawn_blades(),"actual_curved_grass_blades")
 	ck(count(Assets.lawn_blades())<=140,"bounded short-blade patch geometry")
+	for variant in 3:
+		var grass:=Assets.sward(variant);valid(grass,"actual_curved_sward_%d"%variant)
+		var info:Dictionary=grass.get_meta("mainlines_grass_geometry");var gm:Material=grass.surface_get_material(0)
+		ck(info.blades==135 and info.triangles<1000 and grass.get_aabb().size.y>.35 and grass.get_aabb().size.y<.85 and gm is StandardMaterial3D and gm.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED,"bounded fully opaque 3D grass sward "+str(variant))
 	for style in 6:
 		var h:=preload("res://human_assets.gd").load_mesh(style)
 		valid(h,"cc0_skinned_person_"+str(style))

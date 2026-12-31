@@ -637,6 +637,7 @@ static func rock()->ArrayMesh:
 	var m:=b.finalize("rock");saved["rock"]=m;return m
 static func mesh_for(key:String)->Mesh:
 	if key.begins_with("nature_meadow_"):return load("res://architecture_kit.gd").meadow_patch(key.get_slice("_",2).to_int())
+	if key.begins_with("nature_sward_"):return sward(key.get_slice("_",2).to_int())
 	if key.begins_with("nature_"):return load("res://architecture_kit.gd").natural(key)
 	var a:=key.split("_")
 	match a[0]:
@@ -679,3 +680,48 @@ static func lawn_blades()->ArrayMesh:
 		b.tri(mid-side*ww*.62,seam,tip,c.lightened(.10))
 		b.tri(seam,mid+side*ww*.62,tip,c.lightened(.075))
 	var m:=b.finalize(key);saved[key]=m;return m
+
+# Low-cost actual tapered leaf surfaces for the sunlit railway meadow.
+# Camera-independent 3D rosettes with curled edges and separate seed heads.
+# Original geometry, mixed with the attributed CC0 forest-floor plants.
+static func sward(variant:int)->ArrayMesh:
+	var key:="nature_sward_%d"%variant
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	var dry:=Color("#a6a071");var fresh:=Color("#6e8746")
+	var stems:=135
+	for i in stems:
+		var cluster:=i%9;var local:=i/9
+		var ag:=cluster*2.399963+variant*.86;var rr:=.16+.86*sqrt((cluster+.5)/9.)
+		var ca:=Vector3(cos(ag)*rr,0,sin(ag)*rr)
+		var az:=i*2.399963+variant*.97;var rad:=.045+(.21+.06*sin(cluster*3.1))*sqrt((local+.4)/15.)
+		var root:=ca+Vector3(cos(az)*rad,-.025,sin(az)*rad)
+		var a:=az+.76*sin(i*1.47+variant)
+		var bend:=Vector3(cos(a),0,sin(a));var side:=Vector3(-bend.z,0,bend.x)
+		var hh:=.17+.28*pow(absf(sin(i*3.19+variant*2.1)),.67)
+		var width:=.011+.016*absf(sin(i*1.91+variant))
+		if i%7==0:hh*=1.33;width*=.68
+		var mid:=root+Vector3.UP*hh*.64+bend*hh*.18
+		var tip:=root+Vector3.UP*hh*.94+bend*hh*(.38+.25*absf(cos(i*2.57)))
+		var ridge:=mid+bend*width*.34
+		var leaf:=fresh.lerp(dry,(.14+.68*absf(sin(cluster*.89+variant*1.39))) if variant==2 else .12+.27*absf(sin(cluster*1.5+variant)))
+		leaf=leaf.lightened(.072*sin(i*.75))
+		var l0:=root-side*width;var r0:=root+side*width;var l1:=mid-side*width*.64;var r1:=mid+side*width*.64
+		b.tri(l0,root,ridge,leaf.darkened(.13));b.tri(l0,ridge,l1,leaf.darkened(.06))
+		b.tri(root,r0,r1,leaf.darkened(.11));b.tri(root,r1,ridge,leaf)
+		b.tri(l1,ridge,tip,leaf.lightened(.055));b.tri(ridge,r1,tip,leaf.lightened(.035))
+		if i%13==0:
+			# A few dry seed panicles with open, tiny true 3D hulls.
+			var q:=tip+Vector3.UP*(.10+.07*absf(sin(i*1.3)))
+			b.tri(tip-side*.004,tip+side*.004,q,leaf.lerp(dry,.6))
+			for k in 3:
+				var c:=q-Vector3.UP*(k*.026);var sz:=.015*(1.+k*.12)
+				b.tri(c-side*sz,c+Vector3.UP*.021,c+side*sz,dry.darkened(.06))
+				b.tri(c-bend*sz,c+Vector3.UP*.021,c+bend*sz,dry.darkened(.11))
+	var mat:=StandardMaterial3D.new();mat.vertex_color_use_as_albedo=true;mat.vertex_color_is_srgb=true;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.roughness=.88;mat.metallic_specular=.22;mat.backlight_enabled=true;mat.backlight=Color(.10,.19,.055)
+	var m0:=b.finalize(key);var imp:=ImporterMesh.new()
+	imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,m0.surface_get_arrays(0),[],{},mat,key)
+	imp.generate_lods(22.,44.,[])
+	var m:=imp.get_mesh();m.set_meta("mainlines_grass_geometry",{"blades":stems,"triangles":m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3,"variant":variant})
+	saved[key]=m;return m

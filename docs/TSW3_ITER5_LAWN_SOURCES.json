@@ -1,0 +1,43 @@
+{
+  "asset": "Grass004",
+  "license": "CC0",
+  "page": "https://ambientcg.com/view?id=Grass004",
+  "download_url": "https://ambientcg.com/get?file=Grass004_1K-PNG.zip",
+  "source_archive_sha256": "9bdb8a28536f437e910824096dd8a3d8276d5186a27ad067dea4e2e762a6981b",
+  "source_archive_size": 19597533,
+  "source_zip_crc": "all verified",
+  "source_dimension_m": [
+    1.4,
+    1.4
+  ],
+  "files": [
+    {
+      "file": "lawn_dense_albedo.webp",
+      "size": 400390,
+      "sha256": "28e484ecaeccf4187fc4f098a2c95b2286d195001bf9e6f287a9dfeffec6c20f",
+      "source_member": "Grass004_1K-PNG_Color.png",
+      "member_sha256": "1c504b956e5550fedd8822e7e2135fe45f513bc1212f72ed67885de1002fabb6"
+    },
+    {
+      "file": "lawn_dense_normal.webp",
+      "size": 578974,
+      "sha256": "88edd015de3ac1d0e50dc276674058c16509c6da19bdcd503be2805e6372d6a0",
+      "source_member": "Grass004_1K-PNG_NormalGL.png",
+      "member_sha256": "a6fce3c4f2c5d486b5c993bf47b47ce9d4c1dbb04ecef424ad2c0b703715c3c6"
+    },
+    {
+      "file": "lawn_dense_arm.webp",
+      "size": 408794,
+      "sha256": "1be22e154ea05c8549360c31eefd4e3e8214c3035bb5db27f1d857ee7915132d",
+      "source_members": [
+        "Grass004_1K-PNG_AmbientOcclusion.png",
+        "Grass004_1K-PNG_Roughness.png"
+      ],
+      "member_sha256s": [
+        "2b90f33cb488385e18d698b6d8e8c649116ebc7478bf7dbd5d08214884adabaf",
+        "c3bac30c64d246019e80dd6448544ac381706d43eb583e5ac875cb4f6eece6d8"
+      ],
+      "packing": "R AO, G Roughness, B zero dielectric"
+    }
+  ]
+}

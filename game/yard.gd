@@ -7,6 +7,7 @@ const Station=preload("res://environment_station.gd")
 const City=preload("res://environment_city.gd")
 var land=Land.new()
 var audit_scene:Dictionary={}
+var public_walks:Dictionary={}
 var review_mode:=false
 var committed_tiles:=0
 var peak_instances:=0
@@ -78,7 +79,7 @@ func boot():
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	if land.richer_land:
 		for i in 4:Assets.tree_geometric_lod(i);Assets.tree_geometric_lod(i,true)
-		for key in ["nature_meadow_0","nature_meadow_1","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
+		for key in ["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
 			Assets.mesh_for(key)
 	for i in 2:Assets.shrub(i)
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
@@ -143,6 +144,7 @@ func center(s:float):
 			cells.erase(k)
 			stage_instances.erase(k)
 			audit_scene.erase(k)
+			public_walks.erase(k)
 	mtx.lock()
 	pending.clear()
 	for j in range(ready_data.size()-1,-1,-1):
@@ -197,6 +199,7 @@ func pump():
 	var id:int=installing.id;var entry:Dictionary=installing.entry
 	var node:Node3D=installing.node
 	cells[id]=node;node.show()
+	public_walks[id]=entry.scenery.get("public_walks",[])
 	loaded_count+=1
 	longest_build_us=maxi(longest_build_us,int(entry.us))
 	committed_tiles+=int(entry.scenery.tiles);stage_instances[id]=installing.instance_total
@@ -582,28 +585,30 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			var shape:=0 if typ==10 else typ%3
 			Land.inst(current_groups,"canopy_%d_%d"%[shape,int(map_id>=17)],Rail.pos(s+3.99,lat,0.),Vector3.ONE,-ang)
 			for dx in [-1.63,1.63]:
-				box(a,Rail.pos(s,lat+dx,2.95),Vector3(.14,3.0,.14),ang,steel)
+				var top:=Station.canopy_y(dx,shape)-.15
+				box(a,Rail.pos(s,lat+dx,(top+1.49)*.5),Vector3(.14,top-1.49,.14),ang,steel)
 				box(a,Rail.pos(s,lat+dx,1.53),Vector3(.29,.12,.29),ang,stone)
 			for j in 10:
 				var fx:float=-2.30+4.60*j/10.;var gx:float=-2.30+4.60*(j+1)/10.
-				var fy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(fx/2.42,2))) if shape==1 else .27*(1.-absf(fx)/2.30) if shape==2 else .13*fx)
-				var gy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(gx/2.42,2))) if shape==1 else .27*(1.-absf(gx)/2.30) if shape==2 else .13*gx)
-				var d:=Vector3(gx-fx,gy-fy,0.)
-				if map_id>=17 and j in [0,9]:stripe(a,Rail.pos(s,lat+(fx+gx)*.5,(fy+gy)*.5-.16),Rail.pos(s+7.97,lat+(fx+gx)*.5,(fy+gy)*.5-.16),.14,.28,[Color("#e0ad35"),Color("#d86391"),Color("#df8345"),Color("#54b8aa")][map_id-17])
-				stripe(a,Rail.pos(s,lat+fx,fy-.075),Rail.pos(s,lat+gx,gy-.075),.115,.12,steel)
+				var fy:=Station.canopy_y(fx,shape);var gy:=Station.canopy_y(gx,shape)
+				if map_id>=17 and j in [0,9]:stripe(a,Rail.pos(s,lat+(fx+gx)*.5,(fy+gy)*.5-.27),Rail.pos(s+7.97,lat+(fx+gx)*.5,(fy+gy)*.5-.27),.14,.14,[Color("#e0ad35"),Color("#d86391"),Color("#df8345"),Color("#54b8aa")][map_id-17])
+				stripe(a,Rail.pos(s,lat+fx,fy-.165),Rail.pos(s,lat+gx,gy-.165),.115,.085,steel)
 			for dx in [-1.62,1.62]:
-				stripe(a,Rail.pos(s,lat+dx,3.97),Rail.pos(s,lat,4.62),.095,.095,steel)
-				stripe(a,Rail.pos(s,lat+dx,4.25),Rail.pos(s+7.98,lat+dx,4.25),.112,.16,steel)
+				var eave_y:=Station.canopy_y(dx,shape);var mid_y:=Station.canopy_y(0.,shape)
+				stripe(a,Rail.pos(s,lat+dx,eave_y-.53),Rail.pos(s,lat,mid_y-.19),.095,.095,steel)
+				stripe(a,Rail.pos(s,lat+dx,eave_y-.26),Rail.pos(s+7.98,lat+dx,eave_y-.26),.112,.12,steel)
 				for truss in 4:
 					var z:=s+truss*2.
-					stripe(a,Rail.pos(z,lat+dx,4.22),Rail.pos(z+1.,lat+dx,4.43),.055,.065,steel)
-					stripe(a,Rail.pos(z+1.,lat+dx,4.43),Rail.pos(z+2.,lat+dx,4.22),.055,.065,steel)
-				stripe(a,Rail.pos(s,lat+dx,3.65),Rail.pos(s+.69,lat+dx,4.25),.079,.077,steel)
-				stripe(a,Rail.pos(s,lat+dx,3.65),Rail.pos(s-.69,lat+dx,4.25),.079,.077,steel)
-			# Cable-independent linear light housings, unlit until lighting stage.
+					stripe(a,Rail.pos(z,lat+dx,eave_y-.42),Rail.pos(z+1.,lat+dx,eave_y-.155),.055,.065,steel)
+					stripe(a,Rail.pos(z+1.,lat+dx,eave_y-.155),Rail.pos(z+2.,lat+dx,eave_y-.42),.055,.065,steel)
+				stripe(a,Rail.pos(s,lat+dx,eave_y-.69),Rail.pos(s+.69,lat+dx,eave_y-.27),.079,.077,steel)
+				stripe(a,Rail.pos(s,lat+dx,eave_y-.69),Rail.pos(s-.69,lat+dx,eave_y-.27),.079,.077,steel)
+			# Fixture stays safely underneath the SAME profile, rather than
+			# intersecting the roof on some different regional shapes.
 			for j in 2:
-				box(a,Rail.pos(s+1.55+j*4.,lat,4.34),Vector3(.19,.10,2.42),ang,steel)
-				box(a,Rail.pos(s+1.55+j*4.,lat,4.272),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
+				var lamp_y:=Station.canopy_y(0.,shape)-.24
+				box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y),Vector3(.19,.10,2.42),ang,steel)
+				box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
 			if n%16==0:
 				# Actual modular public seating model sits on the existing walkable platform.
 				Land.inst(current_groups,"detail_city_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
@@ -652,8 +657,11 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		var stair_low:=mark-124.
 		# Bollards and signs are on the outside strip, not in the queue / door aisle.
 		for n in [-141,-84,-65,-41,8,24]:
-			box(a,Rail.pos(mark+n,lat+sg*1.80,3.34),Vector3(.095,3.78,.11),ang,steel)
-			box(a,Rail.pos(mark+n,lat+sg*1.48,5.22),Vector3(.69,.14,.23),ang,Color("#e3dcc7"))
+			var shape:=0 if typ==10 else typ%3
+			var roofed:=Station.canopy_covers(n)
+			var lamp_y:=minf(Station.canopy_y(sg*1.80,shape),Station.canopy_y(sg*1.48,shape))-.24 if roofed else 5.22
+			box(a,Rail.pos(mark+n,lat+sg*1.80,(1.47+lamp_y-.06)*.5),Vector3(.095,lamp_y-1.53,.11),ang,steel)
+			box(a,Rail.pos(mark+n,lat+sg*1.48,lamp_y),Vector3(.69,.14,.23),ang,Color("#e3dcc7"))
 		for n in [-60,-5,18]:
 			box(a,Rail.pos(mark+n,lat+sg*1.0,1.89),Vector3(.40,.81,.41),ang,steel)
 			box(a,Rail.pos(mark+n,lat+sg*1.0,2.31),Vector3(.43,.080,.43),ang,Color("#575c53"))
@@ -833,8 +841,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("nature_"):
-		n.visibility_range_end=48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
+		n.visibility_range_end=62. if model_key.contains("sward") else 48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
 		n.visibility_range_end_margin=0.
-		n.lod_bias=.48 if model_key.contains("meadow") else .62
+		n.lod_bias=.58 if model_key.contains("sward") else .48 if model_key.contains("meadow") else .62
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if not model_key.contains("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	installing.instance_total+=mm.instance_count
