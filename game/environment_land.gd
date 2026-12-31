@@ -927,6 +927,44 @@ func civic7_pad(roads:PackedFloat32Array,p:Vector3,rot:Basis,center:Vector2,dim:
 			if iz==nz-1:sides.append([c,d])
 			for edge in sides:
 				var e:Vector3=edge[0];var f:Vector3=edge[1];var l:=e;var u:=f;l.y=ground_at(l)-.018;u.y=ground_at(u)-.018;paved_quad(roads,e,f,l,u,col.darkened(.15))
+# Bridge the actual promenade boundary and the pad boundary without
+# overlapping top triangles or leaving a grass gap. Both boundary heights
+# are interpolated from the actual mesh edge vertices, not a second
+# independently sampled representation of the underlying terrain.
+func civic7_link_pad(roads:PackedFloat32Array,p:Vector3,rot:Basis,centerline:PackedVector3Array,cx:float,sign_:float,pad_z:float,pad_w:float,width:float)->PackedVector3Array:
+	var edge:=PackedVector3Array();var abscissa:=PackedFloat32Array();var inv:=rot.transposed()
+	for j in centerline.size():
+		var tang:=centerline[mini(centerline.size()-1,j+1)]-centerline[maxi(0,j-1)];tang.y=0.;tang=tang.normalized()
+		var across:=Vector3(-tang.z,0,tang.x)*.93*sign_
+		var q:=centerline[j]+across;q.y=ground_at(q)+.11;edge.append(q);abscissa.append((inv*(q-p)).x)
+	var low:=cx-width*.5;var high:=cx+width*.5;var coords:Array=[low,cx,high]
+	for x in abscissa:
+		if x>low+.0001 and x<high-.0001:coords.append(x)
+	var nx:=ceili(pad_w/1.30)
+	for j in range(1,nx):
+		var x:=cx-pad_w*.5+j*pad_w/nx
+		if x>low+.0001 and x<high-.0001:coords.append(x)
+	coords.sort()
+	var a0:=Vector3.ZERO;var b0:=Vector3.ZERO;var first:=true;var lastx:=-INF
+	var centers:=PackedVector3Array()
+	for x0 in coords:
+		var x:float=x0
+		if x-lastx<.0001:continue
+		lastx=x
+		var a:=Vector3.ZERO;var valid:=false
+		for j in range(abscissa.size()-1):
+			if x<abscissa[j]-.0001 or x>abscissa[j+1]+.0001:continue
+			a=edge[j].lerp(edge[j+1],clampf((x-abscissa[j])/maxf(.0001,abscissa[j+1]-abscissa[j]),0.,1.));valid=true;break
+		if not valid:continue
+		var j:=clampi(floori((x-cx+pad_w*.5)*nx/pad_w),0,nx-1)
+		var pa:=p+rot*Vector3(cx-pad_w*.5+j*pad_w/nx,0,pad_z);var pb:=p+rot*Vector3(cx-pad_w*.5+(j+1)*pad_w/nx,0,pad_z)
+		pa.y=ground_at(pa)+.11;pb.y=ground_at(pb)+.11
+		var b:=pa.lerp(pb,clampf((x-(cx-pad_w*.5+j*pad_w/nx))*nx/pad_w,0.,1.))
+		if not first:paved_quad(roads,a0,a,b0,b,Color("#a8a69b"))
+		if absf(x-cx)<.0002:
+			for k in 5:centers.append(a.lerp(b,k/4.)+Vector3.UP*.005)
+		first=false;a0=a;b0=b
+	return centers
 # Raised organic beds physically rooted into existing terrain. Dark soil
 # uses the actual terrain PBR stack; curved curbs have thickness and no
 # overlapping green rectangles. All dimensions are original game art.
@@ -963,17 +1001,27 @@ func vertical_courtyard(groups:Dictionary,roads:PackedFloat32Array,field:PackedF
 	var promenade:=civic7_ribbon(roads,control,1.86,Color("#a8a69b"));paths.append({"points":promenade,"offset":.115,"kind":"vertical_courtyard"})
 	for sg in [-1.,1.]:
 		var center:=Vector2(sg*4.15,3.8)
-		civic7_pad(roads,p,rot,center,Vector2(4.0,3.8),Color("#656761"))
-		civic7_pad(roads,p,rot,Vector2(sg*4.15,1.76),Vector2(1.54,.48),Color("#a8a69b"))
+		civic7_pad(roads,p,rot,center,Vector2(4.0,3.8),Color("#a6a296"))
+		var access:=civic7_link_pad(roads,p,rot,promenade,sg*4.15,1.,1.90,4.0,1.54)
+		if access.size()>0:paths.append({"points":access,"offset":.115,"kind":"vertical_civic_link"})
 		var q:=p+rot*Vector3(center.x,0,center.y);q.y=ground_at(q)+.12
 		inst(groups,"civic7_ring" if sg<0. else "civic7_pergola",q,Vector3.ONE,rot.get_euler().y)
 		var bin:=p+rot*Vector3(sg*2.25,0,2.50);bin.y=ground_at(bin)+.12;inst(groups,"streetprop_12",bin,Vector3.ONE,rot.get_euler().y)
 	civic7_pad(roads,p,rot,Vector2(0,-4.43),Vector2(6.6,4.0),Color("#776b5e"))
-	civic7_ribbon(roads,[p+rot*Vector3(0,0,-.84),p+rot*Vector3(0,0,-2.43)],1.72,Color("#a8a69b"))
+	var gymaccess:=civic7_link_pad(roads,p,rot,promenade,0.,-1.,-2.43,6.6,1.72)
+	if gymaccess.size()>0:paths.append({"points":gymaccess,"offset":.115,"kind":"vertical_civic_link"})
 	var gym:=p+rot*Vector3(0,0,-4.43);gym.y=ground_at(gym)+.12
 	inst(groups,"civic7_exercise",gym,Vector3.ONE,rot.get_euler().y)
 	for sg in [-1.,1.]:
 		civic7_bed(groups,roads,field,p,rot,Vector2(sg*5.55,-4.6),Vector2(2.20,2.75),seed+int(sg+1.),rng)
+		# Terraced planted border around the resting areas. Off the path,
+		# within the reserved courtyard and not a uniform grass carpet.
+		civic7_bed(groups,roads,field,p,rot,Vector2(sg*4.15,7.02),Vector2(2.18,1.25),seed+3+int(sg+1.),rng)
+		for i in 12:
+			var qq:=p+rot*Vector3(sg*(7.58+.46*sin(i*2.399)),0,-2.36+i*.70)
+			qq.y=ground_at(qq)+.004
+			inst(groups,"nature_sward_%d__civic7edge"%(i%3),qq,Vector3(.57,.19+.10*absf(sin(i*1.7)),.62),rng.randf()*TAU)
+			if i%4==0:inst(groups,"shrub_%d__civic7edge"%(i%2),qq,Vector3.ONE*rng.randf_range(.60,.95),rng.randf()*TAU)
 		for j in 2:
 			var wp:=p+rot*Vector3(sg*(6.70-.7*j),0,5.95 if j==0 else -6.10);wp.y=ground_at(wp)
 			inst(groups,"tree_%d__civic7"%(1+j%2),wp,Vector3(1.1,1.54+.22*rng.randf(),1.1),rng.randf()*TAU)

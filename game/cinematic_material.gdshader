@@ -272,6 +272,16 @@ void fragment(){
 		bump=horizontal?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
 		albedo=relative_map(base,t,.74,horizontal?.28:.22)*(.87+.16*macro);rough=clamp(.16+arm.g*.81,.60,1.);strength=pale?.29:.48;ao=arm.r;
 		if(!horizontal){albedo*=mix(.68,1.,smoothstep(.05,.70,object_p.y));}
+	}else if(slice_mode==18){
+		// Soil and organic leaf litter in the actual raised public beds.
+		// Photographed material layers and distinct ARM, physically earthy
+		// pigment; no asphalt tint, tile shape, or camera projection.
+		float soil_mix=.22+.33*macro;
+		vec3 litter=mix(triple(albedo_a,p,nn,scale_a),triple(albedo_b,p,nn,scale_b),soil_mix);
+		albedo=litter*tint_ratio(base)*(.82+.21*micro);
+		arm=mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),soil_mix);
+		bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),soil_mix));
+		strength=.69;rough=clamp(arm.g,.75,1.);ao=arm.r;
 	}else if(slice_mode==17){
 		// Original enamelled aluminium, galvanized profiles and handrails.
 		// Different substrates by actual surface albedo, clearcoat only on

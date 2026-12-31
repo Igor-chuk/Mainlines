@@ -21,6 +21,7 @@ var timings:PackedFloat32Array=[]
 var stage_instances:Dictionary={}
 var current_groups:Dictionary={}
 var route_road:=PackedFloat32Array()
+var route_beds:=PackedFloat32Array()
 var route_ballast:=PackedFloat32Array()
 var route_apron:=PackedFloat32Array()
 var route_public_walks:Array=[]
@@ -194,7 +195,7 @@ func pump():
 		ins.hide();add_child(ins)
 		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
 		var jobs:Array=[]
-		for key in ["land","field","water","roads","ballast","apron"]:
+		for key in ["land","field","water","roads","ballast","apron","beds"]:
 			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
@@ -253,6 +254,7 @@ func _worker():
 		var ok:bool=d.get("id",-1)==id
 		current_groups={}
 		route_road=PackedFloat32Array()
+		route_beds=PackedFloat32Array()
 		route_ballast=PackedFloat32Array()
 		route_apron=PackedFloat32Array()
 		route_public_walks=[]
@@ -262,6 +264,7 @@ func _worker():
 		scenery.public_walks.append_array(route_public_walks)
 		scenery["ballast"]=Land.mesh_arrays(route_ballast)
 		scenery["apron"]=Land.mesh_arrays(route_apron)
+		scenery["beds"]=Land.mesh_arrays(route_beds)
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
 			if scenery.roads.is_empty():scenery.roads=room
@@ -273,7 +276,7 @@ func _worker():
 			scenery.groups[key].append_array(current_groups[key])
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
-		for key in ["land","field","water","roads","ballast","apron"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
+		for key in ["land","field","water","roads","ballast","apron","beds"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -844,7 +847,11 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			var lift:=.245 if bed else .18
 			p.y=land.ground_at(p)+lift;q.y=land.ground_at(q)+lift;u.y=land.ground_at(u)+lift;v.y=land.ground_at(v)+lift
 			var c:=Color("#726f50").lightened(.025*sin(ix+n)) if bed else plaza_color.darkened(.014*((ix+n+54)%4))
-			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
+			if typ==11 and bed and preload("res://material_slice.gd").vertical():
+				# Physical soil must not be sent through road/asphalt material.
+				var soil:=Color("#837766").darkened(.043*((ix+n+54)%3))
+				Land.tri(route_beds,p,q,u,soil,soil,soil);Land.tri(route_beds,q,v,u,soil,soil,soil)
+			else:Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
 		# Distinct raised perimeter and street entry edge.
 		if n%8==0:
 			for x in [-35.,-52.1]:
@@ -871,10 +878,24 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				for j in 2:
 					var p:=Rail.pos(mark+n-3.1+j*6.2,x,0.);p.y=land.ground_at(p)+.25
 					Land.inst(current_groups,"tree_%d"%(1+j),p,Vector3.ONE*(.93+j*.13),-ang+n*.07+j)
-				for j in 7:
-					var p:=Rail.pos(mark+n-5.+j*1.66,x+.70*sin(j*2.39),0.);p.y=land.ground_at(p)+.25
-					Land.inst(current_groups,"nature_sward_%d"%(j%2),p,Vector3(.65,.39,.65),-ang+j*.76)
-					if j%3==1:Land.inst(current_groups,"shrub_%d"%(j%2),p,Vector3.ONE*.65,j*.93)
+				if typ==11 and preload("res://material_slice.gd").vertical():
+					# Layered low ground cover across the actual bed footprint,
+					# not a few isolated tall sprigs. Bounded geometry LODs.
+					for j in 14:
+						for lane_i in 3:
+							var lat:float=x+(lane_i-1)*1.01+.12*sin(j*2.39+lane_i*3.4)
+							var ns:float=mark+n-5.22+j*.805+.075*cos(lane_i*2.7+j*3.19)
+							var p:=Rail.pos(ns,lat,0.);p.y=land.ground_at(p)+.25
+							var spread:=.57+.10*sin(j*2.9+lane_i);var hh:=.28+.09*absf(sin(j*.7+lane_i*2.1))
+							Land.inst(current_groups,"nature_sward_%d__metro7bed"%((j+lane_i)%3),p,Vector3(spread,hh,spread),-ang+j*2.399+lane_i*1.93)
+					for j in 5:
+						var p:=Rail.pos(mark+n-4.9+j*2.45,x+.84*cos(j*2.399),0.);p.y=land.ground_at(p)+.25
+						Land.inst(current_groups,"shrub_%d__metro7bed"%(j%2),p,Vector3.ONE*(.53+.15*absf(sin(j*2.9))),j*2.399)
+				else:
+					for j in 7:
+						var p:=Rail.pos(mark+n-5.+j*1.66,x+.70*sin(j*2.39),0.);p.y=land.ground_at(p)+.25
+						Land.inst(current_groups,"nature_sward_%d"%(j%2),p,Vector3(.65,.39,.65),-ang+j*.76)
+						if j%3==1:Land.inst(current_groups,"shrub_%d"%(j%2),p,Vector3.ONE*.65,j*.93)
 		# The corridor is already physically paved at .18m above ground,
 		# outside planted beds, lamps and bench positions. Publish it for
 		# the same bounded civilian animation pool, no gameplay collision.
@@ -924,8 +945,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
-		if key in ["land","field","roads","ballast","apron"] and preload("res://material_slice.gd").active():
-			m.surface_set_material(0,preload("res://material_slice.gd").material(0 if key in ["land","field"] else 1 if key in ["ballast","apron"] else 2))
+		if key in ["land","field","roads","ballast","apron","beds"] and preload("res://material_slice.gd").active():
+			m.surface_set_material(0,preload("res://material_slice.gd").material(18 if key=="beds" else 0 if key in ["land","field"] else 1 if key in ["ballast","apron"] else 2))
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m;parent.add_child(node)
 		if key=="water":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return

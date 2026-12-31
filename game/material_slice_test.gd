@@ -82,7 +82,7 @@ func dispatch(a):
 	var modes:Dictionary={}
 	for id in a.yard.cells:
 		var sec:Node=a.yard.cells[id]
-		for nm in ["Land","Roads","Ballast"]:
+		for nm in ["Land","Roads","Ballast","Beds"]:
 			var n:=sec.get_node_or_null(NodePath(nm))
 			if n and n.mesh:
 				var m:Material=n.mesh.surface_get_material(0)
@@ -361,6 +361,19 @@ func dispatch(a):
 				ck(material_ok and lamp_count==4*hall_count and sign_count==hall_count and (glass_count==hall_count if separate else glass_count==0),"actual mineral/roof/metal PBR layers, separate transmissive glazing, existing structure shadows, real lights and extruded place lettering")
 				ck(hall_rays>=20 and hall_blocked==0,"actual existing central walk aperture remains clear through all new geometry surfaces")
 				ck(decks.size()==3 and decks.has("civic7_station_steps"),"actual PBR cladding volumes and all original station exterior approach stairs resident")
+				var physical_beds:=0;var bed_triangles:=0;var bed_bad:=0;var ground_cover:=0
+				for section in a.yard.audit_scene:
+					var scenery:Dictionary=a.yard.audit_scene[section].scenery
+					if not scenery.beds.is_empty():
+						var v:PackedVector3Array=scenery.beds[Mesh.ARRAY_VERTEX];bed_triangles+=v.size()/3
+						for q in range(0,v.size(),3):
+							if absf(v[q].y-a.yard.land.ground_at(v[q])-.245)>.001:bed_bad+=1
+					for raw in scenery.groups:
+						if String(raw).contains("__metro7bed"):ground_cover+=scenery.groups[raw].size()/16
+					var actual:Node=a.yard.cells[section].get_node_or_null("Beds")
+					if actual and actual.mesh.surface_get_material(0).get_meta("mainlines_material_slice",{}).get("mode",-1)==18:physical_beds+=1
+				ck(physical_beds>0 and bed_triangles>100 and ground_cover>=hall_count*150 and bed_bad==0,"station bed geometry has separate photographed soil material and densely rooted low vegetation")
+				modes["vertical_bed_meshes"]=physical_beds;modes["vertical_bed_triangles"]=bed_triangles;modes["vertical_bed_bad"]=bed_bad;modes["vertical_bed_plants"]=ground_cover
 			modes["vertical_hall_materials_ok"]=material_ok;modes["vertical_hall_instances"]=hall_count;modes["vertical_hall_lamps"]=lamp_count;modes["vertical_hall_signs"]=sign_count;modes["vertical_hall_meta"]=hall_meta;modes["vertical_portal_rays"]=hall_rays;modes["vertical_portal_blocked"]=hall_blocked;modes["vertical_glass_instances"]=glass_count;modes["vertical_glass_triangles"]=glass_tris;modes["vertical_decks"]=decks
 		if Rail.q(231)==17:
 			var roof_count:=0;var roof_samples:=0;var roof_bad:=0;var max_roof:=-1.e6;var worst_roof:Dictionary={}
@@ -373,6 +386,7 @@ func dispatch(a):
 			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
 				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0;var connectors:=0;var connectors_clear:=0
 				var civic_paths:=0;var civic_path_checks:=0;var civic_path_bad:=0;var hall_paths:=0;var hall_path_checks:=0;var hall_path_bad:=0
+				var access_paths:=0;var access_samples:=0;var access_bad:=0
 				for section in a.yard.public_walks:
 					for row in a.yard.public_walks[section]:
 						var path:PackedVector3Array=row.points
@@ -382,6 +396,14 @@ func dispatch(a):
 								var n:float=row.start+j
 								var ideal:=Rail.pos(row.mark+n,row.lat,1.475);hall_path_checks+=1
 								if path[j].distance_to(ideal)>.001 or absf(preload("res://environment_station.gd").walkway(n,row.lat,-4.1)-1.47)>.001:hall_path_bad+=1
+							continue
+						if row.kind=="vertical_civic_link":
+							access_paths+=1
+							if a.yard.audit_scene.has(section):
+								var pavement:Array=a.yard.audit_scene[section].scenery.roads
+								for j in range(1,path.size()-1):
+									access_samples+=1;var h:=pavement_at(pavement,path[j])
+									if absf(h-path[j].y+.005)>.018:access_bad+=1
 							continue
 						if row.kind=="vertical_courtyard":
 							civic_paths+=1
@@ -410,6 +432,8 @@ func dispatch(a):
 				if a.yard.land.ecological_land:ck(connectors>0 and connectors==connectors_clear,"real garden links terminate at actual sidewalk ramp")
 				if Slice.vertical() and a.args.has("--station-node=19"):
 					ck(civic_paths>0 and civic_path_checks>0 and civic_path_bad==0,"connected coherent courtyard path samples meet actual installed paving triangles")
+					ck(access_paths==3*civic_paths and access_samples>=access_paths*3 and access_bad==0,"all three courtyard leisure and fitness access links touch actual paving surfaces")
+					modes["vertical_access_paths"]=access_paths;modes["vertical_access_samples"]=access_samples;modes["vertical_access_bad"]=access_bad
 					ck(hall_paths>0 and hall_path_checks>0 and hall_path_bad==0,"actual interior civilian pedestrian paths stay on original playable deck")
 					modes["vertical_civic_paths"]=civic_paths;modes["vertical_civic_path_samples"]=civic_path_checks;modes["vertical_civic_path_bad"]=civic_path_bad;modes["vertical_hall_paths"]=hall_paths;modes["vertical_hall_path_samples"]=hall_path_checks;modes["vertical_hall_path_bad"]=hall_path_bad
 				ck(plaza_paths>0,"actual planted station forecourt corridor published at physical paving height")

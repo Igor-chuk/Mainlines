@@ -109,7 +109,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 				write_buffer(key,b);data.mm.append({"key":"cube","buffer":key})
 			if old:continue
 			var entry:Dictionary=app.yard.audit_scene[id]
-			for region in ["land","field","water","roads","ballast","apron"]:
+			for region in ["land","field","water","roads","ballast","apron","beds"]:
 				if entry.scenery[region].is_empty():continue
 				var k:=dump_arrays(name+"_"+region+str(id),entry.scenery[region])
 				data.objects.append({"mesh":k,"x":xf(Transform3D.IDENTITY)})
@@ -245,10 +245,10 @@ func dispatch(scene,nmode:bool):
 		if app.args.has("--review-vertical-street"):
 			await ready_at(st)
 			var eye:=Rail.pos(st-41.,-49.,0.);eye.y=app.yard.land.ground_at(eye)+1.73
-			await record_view("station_entry_eye",st,eye,Rail.pos(st-22.,-9.35,5.25),70.)
-			var axis_eye:=Rail.pos(st-22.,-52.,0.);axis_eye.y=app.yard.land.ground_at(axis_eye)+.18+1.73
+			if not app.args.has("--review-vertical-axis-only"):await record_view("station_entry_eye",st,eye,Rail.pos(st-22.,-9.35,5.25),70.)
+			var axis_eye:=Rail.pos(st-22.,-43.,0.);axis_eye.y=app.yard.land.ground_at(axis_eye)+.18+1.73
 			await record_view("station_axis_eye",st,axis_eye,Rail.pos(st-22.,-9.35,5.2),68.)
-			if preload("res://material_slice.gd").vertical():
+			if preload("res://material_slice.gd").vertical() and not app.args.has("--review-vertical-axis-only"):
 				var nearest_park:Dictionary={};var best:=INF
 				for entry in app.yard.audit_scene.values():
 					for group in entry.scenery.groups:
@@ -260,7 +260,7 @@ func dispatch(scene,nmode:bool):
 				if not nearest_park.is_empty():
 					var p:Vector3=nearest_park.p;var park_eye:Vector3=p+nearest_park.basis*Vector3(3.2,0.,-3.85);park_eye.y=app.yard.land.ground_at(park_eye)+1.85
 					await record_view("courtyard_eye",st,park_eye,p+nearest_park.basis*Vector3(.1,1.48,.5),74.)
-			await record("station_hall_eye",st-22.,-9.35,3.12,12.,-9.35,3.22,74.)
+			if not app.args.has("--review-vertical-axis-only"):await record("station_hall_eye",st-22.,-9.35,3.12,12.,-9.35,3.22,74.)
 		if not app.args.has("--review-panorama-only") and not app.args.has("--review-vertical-only"):await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		if not app.args.has("--review-vertical-only"):await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)
 		if app.args.has("--review-driver-forward"):
