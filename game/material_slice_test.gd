@@ -994,9 +994,11 @@ func dispatch(a):
 					if near.family=="tree":
 						if not group.has("middle"):tier_bad+=1;continue
 						var middle:Dictionary=group.middle
-						if near.end!=62. or middle.begin!=near.end or middle.end!=145. or far.begin!=middle.end or middle.shared!=near.shared or middle.count!=near.count or middle.tris>=near.tris or far.tris>=middle.tris*.30:tier_bad+=1
+						if near.end!=76. or middle.begin!=near.end or middle.end!=160. or far.begin!=middle.end or middle.shared!=near.shared or middle.count!=near.count or middle.tris>=near.tris or far.tris>=middle.tris*.30:tier_bad+=1
 					else:
-						if group.size()!=2 or near.end!=far.begin or (near.family=="treemid" and (near.end!=135. or far.tris>=near.tris*.30)) or (near.family in ["town","quarter"] and (near.end!=112. or far.tris>=near.tris*.75)):tier_bad+=1
+						if group.size()!=2 or near.end!=far.begin or (near.family=="treemid" and (near.end!=155. or far.tris>=near.tris*.30)) or (near.family in ["town","quarter"] and (near.end!=112. or far.tris>=near.tris*.75)):tier_bad+=1
+				if not OS.get_cmdline_user_args().has("--native-diagnostic-city-tier13"):
+					ck(not amounts.has("town/far") and not amounts.has("quarter/far"),"actual high city facades retain the original exterior and prior auto LOD after rejected native proxy")
 				ck(actual_lod_nodes13>logical_groups13 and logical_groups13>100 and source_roots13>400 and resident_tier_instances13>source_roots13 and tier_bad==0 and min_preserved_near13>=32.,"actual matched distance tiers use identical retained source roots/AABBs, no overlap/gap, exact close tree source within at least 32m")
 				modes["draw13_distance_tiers"]={"actual_nodes":actual_lod_nodes13,"logical_groups":logical_groups13,"logical_source_roots":source_roots13,"resident_lod_instances":resident_tier_instances13,"max_tree_group_center_offset_m":max_offset13,"guaranteed_original_near_root_distance_m":min_preserved_near13,"families_and_tiers":amounts,"bad":tier_bad}
 			modes["iter12"]={"light":lm,"far_lod_batches":far_batches,"far_lod_instances":far_instances,"far_unique_source_triangles":source_tris,"far_unique_compact_triangles":compact_tris,"far_unique_source_vertices":src_v,"far_unique_compact_vertices":cmp_v,"far_index_bad":bad12,"relief_patches":zcount,"relief_max_centroid_m":dmax,"actual_mesh_vertices_checked":local_verts,"soil_bad":bad_soil}

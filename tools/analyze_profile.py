@@ -17,6 +17,7 @@ environ=(j.get('display','').lower()!='headless' and 'a770' in adapter and dimen
 print('Target hardware metadata:', 'matches Arc A770 / Vulkan / QHD' if environ else 'not confirmed; no A770 performance conclusion')
 scale=j.get("render_scale_3d")
 print("Render profile:",j.get("renderer","not recorded"),"internal scale",scale if scale is not None else "not recorded","optional atmosphere",j.get("lighting_study","not recorded"))
+print("Optional exact draw study:",j.get("draw_study","not recorded"),"explicit tiers",j.get("draw_tiers","not recorded"))
 if scale is not None and float(scale)<.999:print("Scaled QHD output; this is not a full native 2560×1440 shading qualification.")
 
 minimum_sectors=min(32,int(j.get("route_blocks",32)))

@@ -685,6 +685,8 @@ func finish_record():
 	summary["render_scale_3d"]=get_viewport().scaling_3d_scale
 	summary["lighting_study"]=preload("res://material_slice.gd").light12()
 	summary["balanced_study"]=preload("res://material_slice.gd").balanced12()
+	summary["draw_study"]=preload("res://material_slice.gd").draw13()
+	summary["draw_tiers"]=preload("res://material_slice.gd").draw_lod13()
 	var base:=ProjectSettings.globalize_path("user://benchmarks/run-"+str(int(Time.get_unix_time_from_system()))+"-"+str(Time.get_ticks_msec()))
 	var err:=profile_thread.start(_write_profile.bind(base,summary,frames,sectors,record_pos))
 	if err!=OK:printerr("Profile writer failed: ",err);panel.notice("Не открылся поток записи профиля")

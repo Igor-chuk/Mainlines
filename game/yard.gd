@@ -353,9 +353,9 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 			# Tree/urban tiers need a bounded shared centre; a single
 			# distant crown must not keep an entire wide stand in the
 			# high-detail distance band. Geometry stays present.
-			if k.begins_with("tree_") or k.begins_with("treemid_"):side=24.
-			elif k.begins_with("forest_"):side=64.
-			elif k.begins_with("town_") or k.begins_with("quarter_"):side=32.
+			if k.begins_with("tree_"):side=36.
+			elif k.begins_with("treemid_"):side=48.
+			elif k.begins_with("forest_"):side=96.
 			elif k.begins_with("townlow_") or k.begins_with("quarterlow_"):heavy=true;side=64.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
@@ -1087,7 +1087,7 @@ func draw13_tier_node(parent:Node3D,base_name:String,source_key:String,family:St
 	installing.instance_total+=mm.instance_count
 	return node
 func draw13_install_tiers(n:MultiMeshInstance3D,parent:Node3D,key:String,rawkey:String,model_key:String,buf:PackedFloat32Array,mesh:Mesh):
-	# A 24m centre cell and near 62m threshold keep all truly nearby
+	# A 36m centre cell and near 76m threshold keep all truly nearby
 	# (including walking under the crown) on the original high model.
 	# Distant genuine source-derived botanical levels retain real crowns,
 	# branch positions and foliage atlas, never a camera-facing billboard.
@@ -1100,14 +1100,19 @@ func draw13_install_tiers(n:MultiMeshInstance3D,parent:Node3D,key:String,rawkey:
 			var middle:Mesh=Assets.tree_geometric_lod(kind,true)
 			if not middle:return
 			var shared:=draw13_shared_bounds(buf,[mesh,middle,far])
-			draw13_tier_config(n,rawkey,base,"near",Vector2(0.,62.),shared)
-			draw13_tier_node(parent,key,rawkey,base,"middle",buf,middle,Vector2(62.,145.),shared,n.cast_shadow)
-			draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(145.,0.),shared,n.cast_shadow)
+			draw13_tier_config(n,rawkey,base,"near",Vector2(0.,76.),shared)
+			draw13_tier_node(parent,key,rawkey,base,"middle",buf,middle,Vector2(76.,160.),shared,n.cast_shadow)
+			draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(160.,0.),shared,n.cast_shadow)
 		else:
 			var shared:=draw13_shared_bounds(buf,[mesh,far])
-			draw13_tier_config(n,rawkey,base,"near",Vector2(0.,135.),shared)
-			draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(135.,0.),shared,n.cast_shadow)
-	elif base in ["town","quarter"] and mesh.has_meta("mainlines_far12_mesh"):
+			draw13_tier_config(n,rawkey,base,"near",Vector2(0.,155.),shared)
+			draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(155.,0.),shared,n.cast_shadow)
+	# The actual first native draw-tier frame revealed facade holes in
+	# aggressive old distant proxies when reused at nearer distances.
+	# Preserve the original high facade and its prior native auto-LOD.
+	# Only an explicitly diagnostic reproduction may use the rejected
+	# proxy here; it is never selected by a packaged user launcher.
+	elif base in ["town","quarter"] and OS.get_cmdline_user_args().has("--native-diagnostic-city-tier13") and mesh.has_meta("mainlines_far12_mesh"):
 		var far:Mesh=mesh.get_meta("mainlines_far12_mesh")
 		if not far:return
 		var shared:=draw13_shared_bounds(buf,[mesh,far])

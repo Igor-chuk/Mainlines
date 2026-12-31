@@ -18,6 +18,7 @@ if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
   render_args+=(--rendering-method forward_plus);args+=(--tsw3-cinematic-slice)
   if [[ "${MAINLINES_BENCH_ATMOSPHERE:-0}" == 1 ]];then
     args+=(--tsw3-lighting-study)
+    if [[ "${MAINLINES_BENCH_DRAW_STUDY:-0}" == 1 ]];then args+=(--tsw3-draw-study);fi
     if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
   fi
 elif [[ "${MAINLINES_BENCH_ATMOSPHERE:-0}" == 1 ]];then
