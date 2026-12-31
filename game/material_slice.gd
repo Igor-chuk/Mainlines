@@ -30,8 +30,10 @@ static func description(mode:int)->Dictionary:
 			5:[["seat_detail","floor_detail","plaster_detail"],[3.70,.50,1.0]],
 			7:[["plaster_detail","pavers","grass_detail"],[1.0,.63,.398]],
 			8:[["steel_detail","road","plaster_detail"],[2.0,.333,1.0]],
-			9:[["plaster_detail","plaster_detail","plaster_detail"],[1.5,1.5,1.5]],
-			10:[["ballast","ballast","forest_detail"],[.50,.50,.317]]}
+			9:[["concrete_detail","concrete_detail","concrete_detail"],[1.0,1.0,1.0]],
+			10:[["ballast","ballast","forest_detail"],[.50,.50,.317]],
+			13:[["wood_detail","plaster_detail","pavers"],[.50,1.0,.63]],
+			14:[["steel_detail","plaster_detail","plaster_detail"],[2.0,1.0,1.0]]}
 		return {"mode":mode,"textures":modes[mode][0],"scales":modes[mode][1],"texture_gain":1.0,"cinematic":true}
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
@@ -68,6 +70,17 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 		return material(5 if key.ends_with("_inside") or key.contains("speed") or key in ["iv_power","iv_brake"] else 4)
 	if cinematic():
 		if key.begins_with("landmark_") or key.begins_with("moscow_"):return material(7)
+		if key=="concourse_glass":
+			if not materials.has(12):
+				var gm:=existing.duplicate() as StandardMaterial3D
+				gm.roughness=.15;gm.metallic=.04;gm.metallic_specular=.70
+				gm.clearcoat_enabled=true;gm.clearcoat=.32;gm.clearcoat_roughness=.18
+				gm.set_meta("mainlines_material_slice",{"mode":12,"glass":true})
+				materials[12]=gm
+			return materials[12]
+		if key.begins_with("canopy_sheet"):return material(14)
+		if key.begins_with("house") and (key.contains("house_3") or Rail.q(231)==5):return material(13)
+		if key.begins_with("town_") and Rail.q(231)==5 and key.get_slice("_",1).to_int()%2==0:return material(13)
 		if key.begins_with("stationfamily") or key.begins_with("house"):return material(3)
 		if key=="sleeper":return material(9)
 		if key.begins_with("stone") or key=="rock":return material(10)

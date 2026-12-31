@@ -102,7 +102,21 @@ class Builder:
 		var owner=load('res://geometry.gd')
 		var slice=load("res://material_slice.gd")
 		m.surface_set_material(0,slice.for_mesh(key,glass,owner.material(glass)))
-		if OS.get_cmdline_user_args().has("--motion-review") or OS.get_cmdline_user_args().has("--environment-review"):owner.review_arrays[m.get_instance_id()]=compact
+		# Single geometric LOD chain for buildings in the native Forward+
+		# study. Prevent overlapping near/far façades producing dither holes.
+		# Generated only while the shared mesh is warmed at startup.
+		var city_lod:bool=slice.cinematic() and not glass and key.ends_with("_0") and (key.begins_with("house_") or key.begins_with("town_") or key.begins_with("quarter_") or key.begins_with("infill_"))
+		if city_lod and compact[Mesh.ARRAY_INDEX].size()>=600:
+			var imp:=ImporterMesh.new()
+			imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,compact,[],{},m.surface_get_material(0),key)
+			imp.generate_lods(22.,44.,[])
+			var candidate:=imp.get_mesh()
+			if candidate and imp.get_surface_lod_count(0)>0:
+				m=candidate
+				var counts:Array=[]
+				for i in imp.get_surface_lod_count(0):counts.append(imp.get_surface_lod_indices(0,i).size()/3)
+				m.set_meta("mainlines_city_lod",counts)
+		if OS.get_cmdline_user_args().has("--motion-review") or OS.get_cmdline_user_args().has("--environment-review"):owner.review_arrays[m.get_instance_id()]=m.surface_get_arrays(0) if city_lod else compact
 		if owner.audit:
 			var index:PackedInt32Array=compact[Mesh.ARRAY_INDEX]
 			var unique_v:PackedVector3Array=compact[Mesh.ARRAY_VERTEX];var unique_n:PackedVector3Array=compact[Mesh.ARRAY_NORMAL]

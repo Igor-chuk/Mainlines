@@ -634,3 +634,28 @@ static func mesh_for(key:String)->Mesh:
 		"rock":return rock()
 		"detail":return Detail.load_mesh(key.trim_prefix("detail_"))
 	return null
+
+static func lawn_blades()->ArrayMesh:
+	var key:="lawn_blades"
+	if saved.has(key):return saved[key]
+	var b:=Builder.new()
+	# Short tapered grass blades arranged into several natural rosettes.
+	# Each leaf is a real curved chevron surface; no vertical billboard
+	# silhouette. Color varies from shaded root to bright tip.
+	for i in 20:
+		var az:=i*2.399963;var rr:=.022+.205*sqrt((i+.5)/20.)
+		var root:=Vector3(cos(az)*rr,0,sin(az)*rr)
+		var bend:=Vector3(cos(az+.73*sin(i*.9)),0,sin(az+.73*sin(i*.9)))
+		var side:=Vector3(-bend.z,0,bend.x)
+		var hh:=.055+.064*absf(sin(i*3.198+.21))
+		var ww:=.0042+.0020*absf(cos(i*1.42))
+		var mid:=root+Vector3.UP*hh*.64+bend*hh*.20
+		var tip:=root+Vector3.UP*hh*.94+bend*hh*.56
+		var c:=Color("#628c3d").lightened(.08*sin(i*1.67))
+		var seam:=mid+bend*.0025
+		var vert0:=root-side*ww;var vert1:=root+side*ww
+		b.tri(vert0,root,seam,c.darkened(.13));b.tri(vert0,seam,mid-side*ww*.62,c)
+		b.tri(root,vert1,mid+side*ww*.62,c.darkened(.09));b.tri(root,mid+side*ww*.62,seam,c)
+		b.tri(mid-side*ww*.62,seam,tip,c.lightened(.10))
+		b.tri(seam,mid+side*ww*.62,tip,c.lightened(.075))
+	var m:=b.finalize(key);saved[key]=m;return m

@@ -97,5 +97,43 @@ func _initialize():
 	valid(Moscow.landmark(22,0,false),"tverskaya_square")
 	for m in [[Assets.ballast(),"ballast"],[Assets.tuft(),"grass"],[Assets.paving_patch(),"paver"],[Assets.tactile(),"tactile"],[Assets.sleeper(),"sleeper"]]:valid(m[0],m[1])
 	ck(count(Assets.paving_patch())<=500 and count(Assets.tactile())<=500,"finite budget for platform detail")
+	var hall:=Station.modern_concourse();var glazing:=Station.modern_concourse(true)
+	valid(hall,"modern_angular_concourse");valid(glazing,"actual_separate_concourse_glazing")
+	var open_rays:=0
+	for z in [-1.25,-.6,0.,.6,1.25]:
+		for y in [1.65,2.1,2.65,3.15]:
+			var o:=Vector3(-4.4,y,z)
+			if hit(hall,o,Vector3.RIGHT).d>8.8 and hit(glazing,o,Vector3.RIGHT).d>8.8:open_rays+=1
+	ck(open_rays==20,"20 real standing/walking passage rays clear both shell and transparent glass")
+	metrics["concourse_clear_portal_rays"]=open_rays
+	for z in [-12.6,6.6,13.4]:
+		var h:=hit(glazing,Vector3(-4.4,3.0,z),Vector3.RIGHT)
+		ck(h.d<8.8,"real independently glazed wall "+str(z))
+	for shape in 3:
+		var roof:=Station.canopy_mesh(shape,true);valid(roof,"sectional_metal_canopy_"+str(shape))
+		var envelope:=roof.get_aabb()
+		ck(envelope.position.y>3.7 and envelope.end.y<5.7 and envelope.size.x<4.96 and envelope.size.z<8.03,"canopy original walking/roof envelope "+str(shape))
+	valid(Assets.lawn_blades(),"actual_curved_grass_blades")
+	ck(count(Assets.lawn_blades())<=140,"bounded short-blade patch geometry")
+	for style in 5:
+		var h:=preload("res://human_assets.gd").load_mesh(style)
+		valid(h,"cc0_skinned_person_"+str(style))
+		var ar:Array=h.surface_get_arrays(0)
+		var weights:PackedFloat32Array=ar[Mesh.ARRAY_WEIGHTS];var bones:PackedInt32Array=ar[Mesh.ARRAY_BONES]
+		var count_v:int=ar[Mesh.ARRAY_VERTEX].size();var valid_weights:=true;var blend:=0
+		for i0 in count_v:
+			var sum:=0.;var used:=0
+			for j0 in 4:
+				var k0:=i0*4+j0
+				sum+=weights[k0]
+				if weights[k0]>.0001:used+=1
+				if bones[k0]<0 or bones[k0]>=14 or weights[k0]<0.:valid_weights=false
+			if absf(sum-1.)>.003:valid_weights=false
+			if used>1:blend+=1
+		var meta:Dictionary=h.get_meta("mainlines_cc0_person")
+		ck(valid_weights and blend>3000,"real normalized distributed CC0 skin weights "+str(style))
+		ck(meta.lod_triangles.size()>=4 and meta.lod_triangles[-1]<1000,"actual geometric human LOD hierarchy "+str(style))
+		ck(h.surface_get_material(0).albedo_texture.get_width()==2048,"actual mapped pedestrian texture atlas "+str(style))
+		metrics["person_%d"%style]={"triangles":meta.triangles,"lod":meta.lod_triangles,"blend_vertices":blend}
 	print("MAINLINES_GEOMETRY_QUALITY ",JSON.stringify({"checks":passed,"failures":failed,"metrics":metrics,"mode":DisplayServer.get_name()}))
 	quit(0 if failed.is_empty() else 9)

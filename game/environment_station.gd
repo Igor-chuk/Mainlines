@@ -28,6 +28,7 @@ static func walkway(n:float,x:float,mid:float,reference:float=1.47)->float:
 static func family(node:int,local_id:int,map_id:int)->int:
 	if map_id==0:return local_id%3
 	if map_id==1:return [6,0,6][local_id%3]
+	if map_id>=17 and node==18:return 10
 	if map_id>=17:return 6 if node in [21,24,29,31,37,40,45,46] else 3 if node in [22,23,30,32] else 3 if node%2==0 else 0
 	if node==9:return 6
 	if node==14:return 7
@@ -67,6 +68,7 @@ static func dome(b:G.Builder,x:float,z:float,y:float,r:float,tall:float,col:Colo
 		prev=ring
 	b.cylinder(Vector3(x,y+tall,z),Vector3(x,y+tall+.85,z),r*.09,col,10)
 static func station_mesh(typ:int)->ArrayMesh:
+	if typ==10:return modern_concourse()
 	var k:="stationfamily"+str(typ)
 	if G.saved.has(k):return G.saved[k]
 	var original:=typ
@@ -347,3 +349,119 @@ static func station_mesh(typ:int)->ArrayMesh:
 	for z in [-3.75,3.75]:
 		b.block(Vector3(-2.96,2.84,z),Vector3(.56,.65,2.12),Color("#33464c"))
 	var m:=b.finalize(k);G.saved[k]=m;return m
+
+# Original repeated folded-sheet roof section, not overlapping solid white
+# cubes. Local extents retain the existing canopy clearance and station walk.
+static func canopy_y(x:float,shape:int)->float:
+	return 4.46+(.85*sqrt(maxf(0.,1.-pow(x/2.42,2))) if shape==1 else .27*(1.-absf(x)/2.30) if shape==2 else .13*x)
+static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
+	var key:="canopy_sheet_%d_%d"%[shape,int(metro)]
+	if G.saved.has(key):return G.saved[key]
+	var b:=G.Builder.new()
+	var coat:=Color("#788687") if metro else Color("#828880")
+	var under:=Color("#a8aeaa") if metro else Color("#b0afa1")
+	var rails:=Color("#6b7779")
+	for i in 20:
+		var x:float=-2.30+4.60*i/20.;var q:float=-2.30+4.60*(i+1)/20.
+		var y:=canopy_y(x,shape);var v:=canopy_y(q,shape)
+		var normal:=Vector3(y-v,q-x,0).normalized()
+		b.quad(Vector3(x,y+.045,-3.99),Vector3(q,v+.045,-3.99),Vector3(q,v+.045,3.99),Vector3(x,y+.045,3.99),coat,normal)
+		b.quad(Vector3(x,y-.065,-3.99),Vector3(q,v-.065,-3.99),Vector3(q,v-.065,3.99),Vector3(x,y-.065,3.99),under,-normal)
+		for sg in [-1.,1.]:
+			b.quad(Vector3(x,y-.065,sg*3.99),Vector3(q,v-.065,sg*3.99),Vector3(q,v+.045,sg*3.99),Vector3(x,y+.045,sg*3.99),rails)
+		# Folded end seams, then separate narrow raised cross-section seams.
+		for zz in [-3.96,-1.96,.04,2.04,3.96]:
+			G.beam(b,Vector3(x,y+.049,zz),Vector3(q,v+.049,zz),.010,coat.darkened(.055))
+	for i in 12:
+		var xx:float=-2.20+i*.40;var yy:=canopy_y(xx,shape)
+		# A folded standing seam with distinct narrow vertical side and cap.
+		b.block(Vector3(xx,yy+.045,0),Vector3(.013,.029,7.96),coat.darkened(.045))
+		b.block(Vector3(xx,yy+.062,0),Vector3(.018,.009,7.96),coat.lightened(.035))
+	for sg in [-1.,1.]:
+		var xx:float=sg*2.30;var yy:=canopy_y(xx,shape)
+		# Deep U-shaped gutter at both eaves, edge fascia and drip lip.
+		b.block(Vector3(xx,yy-.126,0),Vector3(.17,.032,7.98),rails)
+		b.block(Vector3(xx+sg*.092,yy-.052,0),Vector3(.031,.17,7.98),rails)
+		b.block(Vector3(xx-sg*.079,yy-.049,0),Vector3(.027,.16,7.98),coat)
+		b.block(Vector3(xx+sg*.107,yy+.035,0),Vector3(.045,.037,7.98),coat)
+		# Downspout follows the existing outer support, outside clear aisle.
+		G.pipe(b,[Vector3(xx,yy-.14,-3.62),Vector3(sg*1.63,yy-.30,-3.62),Vector3(sg*1.63,3.98,-3.62)],[.050,.047,.045],rails,8)
+	var m:=b.finalize(key);G.saved[key]=m;return m
+
+# Kuntsevskaya-inspired glazed public hall. Visual architectural cues only:
+# angular cantilever, charcoal profiles, tall transparent glazing and white
+# linear soffit. It is an original compressed fictional passenger building.
+# No real railway plan, dimensions or operational systems are reconstructed.
+static func modern_y(x:float,z:float)->float:
+	return 6.62+.23*x+.035*z
+static func modern_concourse(glass:bool=false)->ArrayMesh:
+	var key:="concourse_glass" if glass else "stationfamily10"
+	if G.saved.has(key):return G.saved[key]
+	var b:=G.Builder.new();var dark:=Color("#454f59");var trim:=Color("#66717a");var stone:=Color("#a5aaab");var ceil:=Color("#d6dadb")
+	var pane:=Color(.55,.70,.78,.28)
+	if not glass:
+		b.block(Vector3(0,.715,0),Vector3(6.40,1.43,36.32),stone)
+		# Roof has an angular cantilever and underside exposed beyond glazing.
+		for i in 18:
+			var z:float=-19.+i*38./18.;var q:float=z+38./18.
+			var xl:float=-4.05;var xr:float=3.75
+			var a:=Vector3(xl,modern_y(xl,z),z);var c:=Vector3(xr,modern_y(xr,z),z);var d:=Vector3(xr,modern_y(xr,q),q);var e:=Vector3(xl,modern_y(xl,q),q)
+			b.quad(a,c,d,e,dark);b.quad(a-Vector3.UP*.29,c-Vector3.UP*.29,d-Vector3.UP*.29,e-Vector3.UP*.29,ceil,Vector3.DOWN)
+			for sg in [-1.,1.]:
+				var u:Vector3=a if sg<0 else c;var v:Vector3=e if sg<0 else d
+				b.quad(u,v,v-Vector3.UP*.29,u-Vector3.UP*.29,dark)
+			G.beam(b,a+Vector3.UP*.025,c+Vector3.UP*.025,.026,trim)
+			# Actual linear ceiling housings / luminous white inserts.
+			G.beam(b,Vector3(-2.70,modern_y(-2.70,z)-.35,z+.40),Vector3(2.70,modern_y(2.70,z)-.35,z+.40),.065,trim)
+			G.beam(b,Vector3(-2.61,modern_y(-2.61,z)-.39,z+.40),Vector3(2.61,modern_y(2.61,z)-.39,z+.40),.034,ceil)
+		for z in [-19.,19.]:
+			var a:=Vector3(-4.05,modern_y(-4.05,z),z);var c:=Vector3(3.75,modern_y(3.75,z),z)
+			b.quad(a,c,c-Vector3.UP*.31,a-Vector3.UP*.31,dark)
+		# Recessed floor plinth, glass-panel mullions and actual through portal.
+		for sg in [-1.,1.]:
+			for zz in [-17.2,-11.2,11.2,17.2]:
+				var p:=Vector3(sg*2.35,1.95,zz)
+				for k in 5: b.block(p+Vector3(-.25+k*.11,0,0),Vector3(.105,.085,2.20),Color("#8e7768"))
+				b.block(p+Vector3(sg*.28,.29,0),Vector3(.07,.55,2.20),Color("#8e7768"))
+				for k in [-.84,.84]:G.pipe(b,[p+Vector3(0,-.48,k),p+Vector3(0,-.03,k),p+Vector3(-sg*.28,.02,k)],[.042,.042,.034],trim,8)
+		for zz in [-5.2,5.2]:
+			var p:=Vector3(-2.43,2.35,zz)
+			G.beveled(b,p,Vector3(.56,1.60,1.05),.06,trim)
+			b.block(p+Vector3(.293,.26,0),Vector3(.018,.62,.75),Color("#243e4b"))
+			b.block(p+Vector3(.306,-.16,0),Vector3(.035,.075,.28),Color("#9da7aa"))
+	for sg in [-1.,1.]:
+		var x:float=sg*3.13
+		for i in 18:
+			var z:float=-18.+i*2.;var zz:float=z+2.
+			var opening:bool=absf((z+zz)*.5)<2.05
+			var h0:float=modern_y(x,z)-.37;var h1:float=modern_y(x,zz)-.37
+			if glass:
+				var base0:=3.84 if opening else 2.23
+				b.quad(Vector3(x,base0,z+.061),Vector3(x,base0,zz-.061),Vector3(x,h1-.07,zz-.061),Vector3(x,h0-.07,z+.061),pane)
+			else:
+				var bottom:float=3.78 if opening else 1.46
+				b.block(Vector3(x,(bottom+h0)*.5,z),Vector3(.128,h0-bottom,.112),dark)
+				if not opening:
+					b.block(Vector3(x,1.83,(z+zz)*.5),Vector3(.28,.74,1.96),dark)
+					b.block(Vector3(x,2.25,(z+zz)*.5),Vector3(.18,.087,1.96),trim)
+				for y in [3.82,5.34]:
+					if y<minf(h0,h1)-.10:G.beam(b,Vector3(x,y,z),Vector3(x,y,zz),.076,dark)
+				G.beam(b,Vector3(x,h0,z),Vector3(x,h1,zz),.13,dark)
+		if not glass:
+			for z in [-2.0,2.0]:
+				b.block(Vector3(x,2.82,z),Vector3(.27,2.72,.24),dark)
+			b.block(Vector3(x,3.84,0),Vector3(.33,.17,4.28),dark)
+	for sg in [-1.,1.]:
+		var z:float=18.*sg
+		for i in 6:
+			var x:float=-3.13+i*6.26/6.;var xx:=x+6.26/6.
+			var h0:=modern_y(x,z)-.37;var h1:=modern_y(xx,z)-.37
+			if glass:
+				b.quad(Vector3(x+.06,2.23,z),Vector3(xx-.06,2.23,z),Vector3(xx-.06,h1-.07,z),Vector3(x+.06,h0-.07,z),pane)
+			else:
+				b.block(Vector3((x+xx)*.5,1.83,z),Vector3(xx-x,.74,.28),dark)
+				b.block(Vector3(x,(2.16+h0)*.5,z),Vector3(.11,h0-2.16,.13),dark)
+				for y in [2.26,3.82,5.34]:
+					if y<minf(h0,h1)-.09:G.beam(b,Vector3(x,y,z),Vector3(xx,y,z),.075,dark)
+				G.beam(b,Vector3(x,h0,z),Vector3(xx,h1,z),.13,dark)
+	var m:=b.finalize(key,glass);G.saved[key]=m;return m

@@ -459,6 +459,19 @@ func square_paving(groups:Dictionary,roads:PackedFloat32Array,p:Vector3,angle:fl
 	for x in [-43.,-27.,-10.,13.,30.,43.]:
 		var q:=p+rot*Vector3(x,0,21.5);q.y=ground_at(q)+.14
 		inst(groups,"detail_city_lamp",q,Vector3.ONE,angle)
+	# Real short manicured grass above the four exact lawn slabs. The
+	# blade atlas has actual CC0 alpha-cut leaves. No camera-triggered
+	# scenery, no placement on walking paths or curb stones.
+	var grass_rng:=RandomNumberGenerator.new();grass_rng.seed=220521
+	for lx in [-24.2,4.8]:
+		for lz in [-51.8,-41.3]:
+			for iz in 16:
+				for ix in 50:
+					var gx:float=lx-10.68+(ix+.30+.40*grass_rng.randf())*21.36/50.
+					var gz:float=lz-3.35+(iz+.30+.40*grass_rng.randf())*6.70/16.
+					var gp:=p+rot*Vector3(gx,.393,gz)
+					var tone:=.83+.14*grass_rng.randf()
+					inst(groups,"lawn_blades",gp,Vector3(.93+grass_rng.randf()*.19,.68+grass_rng.randf()*.46,.92+grass_rng.randf()*.20),angle+grass_rng.randf()*TAU,Color(tone,tone*.98,tone*.95))
 	# Source vegetation and furniture at the actual front plaza. Old
 	# landmark-baked trees had no texture alpha; these keep their source mesh.
 	for j in range(-2,3):

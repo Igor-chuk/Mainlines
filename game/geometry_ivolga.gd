@@ -8,8 +8,8 @@ const IV_BLUE=Color("#235b99")
 const IV_BLACK=Color("#202932")
 const IV_WINDOW=Color(.13,.21,.26,.56)
 const IV_YELLOW=Color("#ebbb32")
-const IV_SEAT=Color("#343d47")
-const IV_FLOOR=Color("#625e60")
+const IV_SEAT=Color(.2039,.2627,.3294,.92)
+const IV_FLOOR=Color(98./255.,94./255.,96./255.,.96)
 const IV_W:=1.74
 const IV_LOW:=1.56
 const IV_HIGH:=4.13
@@ -262,11 +262,26 @@ static func cushion_ring(center:Vector3,w:float,d:float,dir:float,n:int=20)->Arr
 		var ag:=TAU*i/n
 		pts.append(center+Vector3(signf(cos(ag))*pow(absf(cos(ag)),.55)*w*.5,0,dir*signf(sin(ag))*pow(absf(sin(ag)),.63)*d*.5))
 	return pts
+# Area-weighted topology normals across the actual sculpted upholstery rings.
+# Preserve every position, colour-region boundary, and seating/collision anchor.
+static func smooth_seat_surfaces(b:Builder,start:int):
+	var accumulated:Dictionary={}
+	for i in range(start,b.vertices.size(),3):
+		var a:=b.vertices[i];var c:=b.vertices[i+1];var d:=b.vertices[i+2]
+		var normal:Vector3=(d-a).cross(c-a)
+		var hint:=b.normals[i]+b.normals[i+1]+b.normals[i+2]
+		if normal.dot(hint)<0.:normal=-normal
+		for j in 3:
+			var v:=b.vertices[i+j]
+			accumulated[v]=accumulated.get(v,Vector3.ZERO)+normal
+	for i in range(start,b.vertices.size()):
+		var normal:Vector3=accumulated.get(b.vertices[i],b.normals[i])
+		if normal.length_squared()>1.e-10:b.normals[i]=normal.normalized()
 static func seat(b:Builder,x:float,z:float,dir:float):
 	# Photo: yellow shield-shaped wrap over a single sculpted charcoal seat
 	# back, curved waterfall edge, individually folding arms on pedestal.
 	var levels:=[Vector4(2.25,.44,.17,.19),Vector4(2.39,.46,.15,.235),Vector4(2.55,.47,.13,.27),Vector4(2.70,.46,.14,.30),Vector4(2.79,.44,.128,.32),Vector4(2.91,.427,.126,.335),Vector4(3.025,.405,.11,.342),Vector4(3.080,.345,.068,.343),Vector4(3.10,.285,.022,.343)]
-	var prev:Array=[]
+	var prev:Array=[];var back_start:=b.vertices.size()
 	for j in levels.size():
 		var v:Vector4=levels[j]
 		var row:=cushion_ring(Vector3(x,v.x,z+v.w*dir),v.y,v.z,dir)
@@ -275,7 +290,8 @@ static func seat(b:Builder,x:float,z:float,dir:float):
 		if j>0:
 			for i in row.size():
 				var n: int=(i+1)%row.size()
-				var col:=IV_YELLOW if j>=5 else IV_SEAT.lightened(.025 if i in [3,4,5,6,7] else 0.)
+				var col:=Color(IV_YELLOW,.91) if j>=5 else IV_SEAT.lightened(.025 if i in [3,4,5,6,7] else 0.)
+				if j<5:col.a=.92
 				var mark:=b.vertices.size()
 				b.quad(prev[i],prev[n],row[n],row[i],col)
 				for k in range(mark,b.vertices.size()):
@@ -283,14 +299,21 @@ static func seat(b:Builder,x:float,z:float,dir:float):
 					var outward:=Vector3((pp.x-x)/maxf(v.y,.05),.13,(pp.z-z-v.w*dir)/maxf(v.z,.027)).normalized()
 					b.normals[k]=outward
 		prev=row
-	for i in prev.size():b.tri(Vector3(x,3.102,z+.343*dir),prev[i],prev[(i+1)%prev.size()],IV_YELLOW,Vector3.UP)
+	for i in prev.size():b.tri(Vector3(x,3.102,z+.343*dir),prev[i],prev[(i+1)%prev.size()],Color(IV_YELLOW,.91),Vector3.UP)
+	smooth_seat_surfaces(b,back_start)
 	# Contoured cushion with bevelled front, shallow depression and rounded sides.
-	var rings:Array=[]
+	var rings:Array=[];var cushion_start:=b.vertices.size()
 	for v in [Vector3(2.16,.41,.42),Vector3(2.19,.47,.53),Vector3(2.25,.47,.55),Vector3(2.30,.42,.49),Vector3(2.307,.29,.32)]:
 		rings.append(cushion_ring(Vector3(x,v.x,z-.035*dir),v.y,v.z,dir))
 	for j in range(rings.size()-1):
-		for i in 20:b.quad(rings[j][i],rings[j][(i+1)%20],rings[j+1][(i+1)%20],rings[j+1][i],IV_SEAT)
-	for i in 20:b.tri(Vector3(x,2.296,z),rings[-1][i],rings[-1][(i+1)%20],IV_SEAT.lightened(.06))
+		for i in 20:
+			var mark:=b.vertices.size()
+			b.quad(rings[j][i],rings[j][(i+1)%20],rings[j+1][(i+1)%20],rings[j+1][i],IV_SEAT)
+			for k in range(mark,b.vertices.size()):
+				var pp:=b.vertices[k]
+				b.normals[k]=Vector3((pp.x-x)/.48,clampf((pp.y-2.24)*5.,-.8,.9),(pp.z-z+.035*dir)/.55).normalized()
+	for i in 20:b.tri(Vector3(x,2.296,z),rings[-1][i],rings[-1][(i+1)%20],Color(IV_SEAT.lightened(.06),.92),Vector3.UP)
+	smooth_seat_surfaces(b,cushion_start)
 	# Fine curved piping between upholstered face and side shell.
 	for lr in [-1.,1.]:
 		var pts:Array=[]

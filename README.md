@@ -1,4 +1,7 @@
-# Mainlines 0.5.4 — Persistent TSW3 comparison (geometry iteration 1)
+# Mainlines 0.5.6 — Persistent TSW3 comparison (iteration 3)
+
+**0.5.6 — третий графический круг, промежуточный кандидат.** Обычный запуск: `Играть.sh` (старый базовый рендер, новые люди и геометрия). Экспериментальный настоящий Forward+: `Графика_МЦД.sh`, `Графика_Кунцевская.sh`, `Графика_Иркутск.sh`. Это реальные сцены игры: новые текстурированные CC0 персонажи, 14-костная анимация и геометрические LOD, прозрачные стены отдельного углового павильона, профилированные навесы, трава, PBR-карты, дневное HDR-окружение, физическое небо при живом времени, каскады/SSAO/SSIL/SSR, объёмный туман и TAA. Реальные кадры FreeCager на программном Vulkan **не доказывают качество TSW3 или 60 FPS на Arc A770**. `Проверить_Графику_A770.sh`: реальный 2560×1440 Forward+ профиль.
+
 
 **0.5.5 / Persistent TSW3 iteration 2 — review candidate, not TSW3 acceptance.** Start normally with `Играть.sh` (geometry-stage materials remain default). Optional strictly limited native PBR/light trial: `Проба_PBR_МЦД.sh` for the invented D1 route / Belorusskaya and `Проба_PBR_Иркутск.sh` for the compressed Russian route. These two scripts use the same game and actual licensed local materials, not an external demo renderer. Read `docs/TSW3_PERSISTENT.md` and `docs/ITER2_QA.md`. Full release is standalone Linux; compact reuses the already verified 4.7.2 engine from the previous unpacked build. Physical Arc A770 1440p60 remains a device validation, not a headless claim.
 

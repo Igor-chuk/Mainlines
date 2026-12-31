@@ -41,14 +41,39 @@ func dispatch(a):
 		var lights:=0
 		for car in a.fleet[0].cars:lights+=car.find_children("Slice*Lamp*","OmniLight3D",true,false).size()
 		ck(lights>=18,"saloon light fixtures attached to real formation");modes["interior_lights"]=lights
-	for mode in range(6):
+	var trial_modes:Array=[0,1,2,3,4,5,7,8,9,10,13,14] if Slice.cinematic() else [0,1,2,3,4,5]
+	for mode in trial_modes:
 		var m:=Slice.material(mode)
 		ck(m is ShaderMaterial and m.shader!=null and m.get_shader_parameter("slice_mode")==mode,"actual shader resource binding mode "+str(mode))
 		for letter in ["a","b","c"]:
 			for field in ["albedo","normal","arm"]:
 				var tx:Texture2D=m.get_shader_parameter(field+"_"+letter)
 				ck(tx!=null and tx.get_width()>=128 and tx.get_height()>=128 and tx.get_image().has_mipmaps(),"source maps and mipmaps "+str(mode)+letter+field)
-	ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")
+	if Slice.cinematic():
+		var e:Environment=a.env
+		ck(e.has_meta("mainlines_cinematic_slice") and e.fog_sky_affect==0. and e.fog_aerial_perspective>.6 and e.tonemap_mode==Environment.TONE_MAPPER_AGX,"physical atmosphere and HDR tone mapping configured on real world")
+		ck(a.sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and a.sun.directional_shadow_blend_splits,"actual four blended directional shadow cascades")
+		var high:bool=e.get_meta("mainlines_cinematic_slice").forward_plus
+		ck(e.ssao_enabled==high and e.ssil_enabled==high and e.ssr_enabled==high and e.volumetric_fog_enabled==high and a.get_viewport().use_taa==high,"renderer-supported screen-space/froxel/TAA bindings, Mobile does not falsely enable")
+		if e.sky.sky_material is ShaderMaterial:
+			var hdr:Texture2D=e.sky.sky_material.get_shader_parameter("sky_radiance")
+			ck(hdr!=null and hdr.get_width()==2048 and hdr.get_height()==1024,"actual full HDR environment radiance bound")
+		else:ck(e.sky.sky_material is PhysicalSkyMaterial,"live analytic sky preserved")
+		ck(a.yard.voxel.material.has_meta("mainlines_material_slice") and a.yard.voxel.material.get_meta("mainlines_material_slice").mode==8,"actual instanced generic rail/metal material")
+		var lod_nodes:=0;var overlap_nodes:=0;var grass_count:=0;var foliage_count:=0
+		for sec in a.yard.cells.values():
+			for n in sec.find_children("*","MultiMeshInstance3D",true,false):
+				var mesh:Mesh=n.multimesh.mesh
+				if mesh and mesh.has_meta("mainlines_city_lod"):
+					lod_nodes+=1
+					if n.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or n.visibility_range_end>0.:overlap_nodes+=1
+				if String(n.name).begins_with("lawn_blades"):grass_count+=n.multimesh.instance_count
+				if mesh and mesh.surface_get_material(0) and mesh.surface_get_material(0).has_meta("mainlines_cinematic_foliage"):foliage_count+=1
+		ck(lod_nodes>0 and overlap_nodes==0,"actual single-mesh city LOD without dual-faded overlap")
+		ck(foliage_count>0,"actual CC0 alpha textures and leaf transmission materials on resident foliage")
+		modes["single_city_lod_batches"]=lod_nodes;modes["real_lawn_instances"]=grass_count;modes["foliage_batches"]=foliage_count
+	else:
+		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")
 	# Canonical geometric profile checks (not speed, operational signaling
 	# or railway design guidance). Every sample is on the fictional map.
 	var s:=Rail.q(100,0)*.001

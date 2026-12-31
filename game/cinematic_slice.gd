@@ -69,7 +69,8 @@ static func configure(app):
 		e.volumetric_fog_ambient_inject=.23
 		e.volumetric_fog_temporal_reprojection_enabled=true
 		vp.msaa_3d=Viewport.MSAA_DISABLED
-		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
+		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.use_taa=true
 	else:
 		vp.msaa_3d=Viewport.MSAA_2X
 		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA

@@ -77,9 +77,12 @@ func boot():
 	for kind in 4:
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	for i in 2:Assets.shrub(i)
-	Assets.tuft();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
+	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
-	for i in 10:Station.station_mesh(i)
+	for i in 11:Station.station_mesh(i)
+	Station.modern_concourse(true)
+	for j in 3:
+		for metro in [false,true]:Station.canopy_mesh(j,metro)
 	var seen:Dictionary={}
 	for city in land.towns:
 		if seen.has(city.node):continue
@@ -177,7 +180,8 @@ func pump():
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
 			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
-			for low in (3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
+			var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_"))
+			for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		_install_job(installing.node,installing.entry,installing.jobs[installing.index])
@@ -275,8 +279,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_")
-		var side:=32. if k=="stone_dense" else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_")
+		var side:=32. if k=="stone_dense" else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -397,14 +401,20 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 					current_groups["stone_dense"]=stonebuf
 				# Close verge layer outside the ballast, anchored to the
 				# same terrain used by the walker. No grass enters the track.
-				if j%4==0 and (wet.is_empty() or wet.edge>3.):
-					for sg in [-1.,1.]:
-						var xp:float=sg*(3.52+1.66*absf(sin(at*.73+sg)))
-						var pp:=p+b*Vector3(xp,0,.11)
-						var tp:=land.town_at(pp)
-						if tp[0]<49.:continue
-						pp.y=land.ground_at(pp)+.008
-						Land.inst(current_groups,"grass_patch",pp,Vector3.ONE*(.53+.42*absf(sin(at*.9))),-yaw+sin(at*4.2)*PI)
+				if j%2==0 and (wet.is_empty() or wet.edge>3.):
+					var tp:=land.town_at(p)
+					if tp[0]>=49.:
+						for sg in [-1.,1.]:
+							# Continuous irregular low verge bands, with taller
+							# seed heads away from the packed ballast margin.
+							for band in 2:
+								var xp:float=sg*(4.15+1.55*band+.63*sin(at*.73+sg+band))
+								var pp:=p+b*Vector3(xp,0,.11+.22*band)
+								pp.y=land.ground_at(pp)+.008
+								var den:=.86+.25*absf(sin(at*.93+band))
+								var ys:=.40+.37*band+.16*sin(at*.42+sg)
+								Land.inst(current_groups,"lawn_blades",pp,Vector3(den*1.9,ys*3.1,den*1.9),-yaw+sin(at*4.2+band)*PI,Color(.87,.98,.85))
+
 
 			if j%2==0:
 				Land.inst(current_groups,"stone",p+b*Vector3(0.,.075,.28),Vector3(.90,.72,.90),-yaw+(j%4)*PI*.5)
@@ -556,7 +566,8 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		for n in range(-136,22,8):
 			if n>=-128 and n<=-88:continue
 			var s:float=mark+n
-			var shape:=typ%3
+			var shape:=0 if typ==10 else typ%3
+			Land.inst(current_groups,"canopy_%d_%d"%[shape,int(map_id>=17)],Rail.pos(s+3.99,lat,0.),Vector3.ONE,-ang)
 			for dx in [-1.63,1.63]:
 				box(a,Rail.pos(s,lat+dx,2.95),Vector3(.14,3.0,.14),ang,steel)
 				box(a,Rail.pos(s,lat+dx,1.53),Vector3(.29,.12,.29),ang,stone)
@@ -565,7 +576,6 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				var fy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(fx/2.42,2))) if shape==1 else .27*(1.-absf(fx)/2.30) if shape==2 else .13*fx)
 				var gy:float=4.46+(.85*sqrt(maxf(0.,1.-pow(gx/2.42,2))) if shape==1 else .27*(1.-absf(gx)/2.30) if shape==2 else .13*gx)
 				var d:=Vector3(gx-fx,gy-fy,0.)
-				box(a,Rail.pos(s+3.99,lat+(fx+gx)*.5,(fy+gy)*.5),Vector3(d.length()+.017,.11,7.98),ang,(Color("#b9b9b2") if map_id>=17 else Color("#9a9f91")).darkened(.066*(j%2)),atan2(d.y,d.x))
 				if map_id>=17 and j in [0,9]:stripe(a,Rail.pos(s,lat+(fx+gx)*.5,(fy+gy)*.5-.16),Rail.pos(s+7.97,lat+(fx+gx)*.5,(fy+gy)*.5-.16),.14,.28,[Color("#e0ad35"),Color("#d86391"),Color("#df8345"),Color("#54b8aa")][map_id-17])
 				stripe(a,Rail.pos(s,lat+fx,fy-.075),Rail.pos(s,lat+gx,gy-.075),.115,.12,steel)
 			for dx in [-1.62,1.62]:
@@ -693,6 +703,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		box(a,Rail.pos(nmid,x,-.62),Vector3(1.18,.08,.28),ang,Color("#e6dfc9"))
 	# Region-specific civic hall plus accessible paved plaza, annex and town side.
 	Land.inst(current_groups,"station_"+str(typ),Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
+	if typ==10:Land.inst(current_groups,"concourse_glass",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if k==Rail.q(243):Land.inst(current_groups,"station_0",Rail.pos(mark-22.,17.35,0.),Vector3.ONE,-ang)
 	box(a,Rail.pos(mark-22.,-23.25,.65),Vector3(9.50,1.64,40.0),ang,stone)
 	box(a,Rail.pos(mark-22.,-15.67,.65),Vector3(7.10,1.64,4.),ang,stone)
@@ -784,12 +795,15 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.mesh_for(model_key)
+	var mesh:Mesh=Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
-	if is_lod:
+	var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_"))
+	if single:
+		n.lod_bias=.85
+	elif is_lod:
 		if rawkey.begins_with("tree_"):
 			if low>=1:n.visibility_range_begin=95. if low==1 else 185.;n.visibility_range_begin_margin=18.
 			if low<=1:n.visibility_range_end=95. if low==0 else 185.;n.visibility_range_end_margin=18.
@@ -798,8 +812,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=22.
 			else:n.visibility_range_end=radius;n.visibility_range_end_margin=22.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	if model_key in ["grass","grass_patch","stone","stone_dense","paver","tactile"]:
-		n.visibility_range_end=38. if model_key=="stone_dense" else 88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.
+	if model_key in ["grass","grass_patch","lawn_blades","stone","stone_dense","paver","tactile"]:
+		n.visibility_range_end=33. if model_key=="lawn_blades" else 38. if model_key=="stone_dense" else 88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.
 		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.
 		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

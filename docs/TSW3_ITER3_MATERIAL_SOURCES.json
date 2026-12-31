@@ -192,54 +192,6 @@
     "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
   },
   {
-    "asset": "seat_detail",
-    "id": "fabric_pattern_05",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fabric_pattern_05/fabric_pattern_05_col_01_1k.jpg",
-    "license": "CC0",
-    "file": "seat_detail_albedo.webp",
-    "source_md5": "bb9ea242bac4c41493de34ba251870c2",
-    "source_sha256": "b9ece89a45044945ce4d1402672cfd605f1f074b313cb3cc12b7b2ea66fad7fe",
-    "sha256": "aebf9c0d5a7cd5a95bbdc654d3c6277d266b7e18aa8e749e5756b979521f3f8d",
-    "size": 471346,
-    "dimensions": [
-      1024,
-      1024
-    ],
-    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
-  },
-  {
-    "asset": "seat_detail",
-    "id": "fabric_pattern_05",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/fabric_pattern_05/fabric_pattern_05_nor_gl_1k.png",
-    "license": "CC0",
-    "file": "seat_detail_normal.webp",
-    "source_md5": "f07ba6a0c2766150fdd9bb66bb991541",
-    "source_sha256": "c910934200d094ff967b93d914046ce22059c466bdead86b5bc8e54462d77d47",
-    "sha256": "8d39615e336f7966de4283b7216ebcb9dce3aab697fc598e63c6f093b0b098b4",
-    "size": 441336,
-    "dimensions": [
-      512,
-      512
-    ],
-    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
-  },
-  {
-    "asset": "seat_detail",
-    "id": "fabric_pattern_05",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fabric_pattern_05/fabric_pattern_05_arm_1k.jpg",
-    "license": "CC0",
-    "file": "seat_detail_arm.webp",
-    "source_md5": "43fd4cfd3082600e55dddea7b17e2976",
-    "source_sha256": "51e0a39d7b9e9a293217dc80a702d2c022111d1eaefd83116e038baaa383af24",
-    "sha256": "fcaf12bf377c875de79842d9878f2d46cf2e2c6d88db2e48b0e22c029164199e",
-    "size": 369238,
-    "dimensions": [
-      512,
-      512
-    ],
-    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
-  },
-  {
     "asset": "floor_detail",
     "id": "rubber_tiles",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rubber_tiles/rubber_tiles_diff_1k.jpg",
@@ -329,6 +281,150 @@
     "source_sha256": "fc4708b6700a2cc387654b693091dd0ac0cd1797ae803d75c894e62554fbef07",
     "sha256": "f503d73235ffb84359c0aa5a8a6bac22d9b65d882efaae66bd85b6b08cbff7e1",
     "size": 469842,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "seat_detail",
+    "id": "denim_fabric_03",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_diff_1k.jpg",
+    "license": "CC0",
+    "file": "seat_detail_albedo.webp",
+    "source_md5": "47d393fc300542e8694912fd5201dc8c",
+    "source_sha256": "4a1d34077a5c999f590a31a056be5f70edac19f254b6d970e41942b335788575",
+    "sha256": "fd6aac5ec9543061db7e92dd819acfd2184f1df47d108a4db1fcbab0836a5572",
+    "size": 357276,
+    "dimensions": [
+      1024,
+      1022
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "seat_detail",
+    "id": "denim_fabric_03",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "seat_detail_normal.webp",
+    "source_md5": "712cdec2885b787c6203dd6e5fe6c34d",
+    "source_sha256": "6c03c82b1570d4263c7ad6e46a7c36dc97a2891b678e81a936b0afa03e9afb94",
+    "sha256": "26ccce64eb700d0646c99a366f34fcb084d0d3e5c1c0a757f40cf230e96ae22c",
+    "size": 360894,
+    "dimensions": [
+      512,
+      511
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "seat_detail",
+    "id": "denim_fabric_03",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_arm_1k.jpg",
+    "license": "CC0",
+    "file": "seat_detail_arm.webp",
+    "source_md5": "c7100a692f158727d1decd726e260657",
+    "source_sha256": "ec29658449a19884dbeb6c47386d7a1b75460ac667778b4eb3ff4736954496e2",
+    "sha256": "6242673e1393d8459de308b0cbd98babd43e401b8cbf8fad3f23cbf13e9ae12c",
+    "size": 449146,
+    "dimensions": [
+      512,
+      511
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "concrete_detail",
+    "id": "concrete_floor_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_diff_1k.jpg",
+    "license": "CC0",
+    "file": "concrete_detail_albedo.webp",
+    "source_md5": "1cfee53d2f82fa59726ab7ae6a2e8c09",
+    "source_sha256": "6db84a6d87dc50508b9d134d6fbd2b7e876b8081a5f43a118a249ca18de73af5",
+    "sha256": "13d92df91e8ae07b3c1ecf55ec79330bf3a82bee053d14aeedf689fb227eaba4",
+    "size": 411600,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "concrete_detail",
+    "id": "concrete_floor_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_floor_02/concrete_floor_02_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "concrete_detail_normal.webp",
+    "source_md5": "fe71a8ff06acc83aadfdd694a42acfd6",
+    "source_sha256": "2899c1338a39369d33edc02effbfa4eb14c82b70c6efa2f13c6a0e088ee0c606",
+    "sha256": "099b54bf33e8a09bef2d9c86a48f5307c061ce318ae114dde573cdba506eb5a6",
+    "size": 309586,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "concrete_detail",
+    "id": "concrete_floor_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_arm_1k.jpg",
+    "license": "CC0",
+    "file": "concrete_detail_arm.webp",
+    "source_md5": "5995ee8efda4e7966a277b3d9049eb2b",
+    "source_sha256": "01d80e4cb4eb4605902d1c1362da1c309fdba5907039acddd9226d893bbd8946",
+    "sha256": "e7cfc1cb3d5bfbd5d3ef2b74f07c1e9c03749bbe09520f00a5a1cb64183734fa",
+    "size": 305198,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "wood_detail",
+    "id": "wooden_rough_planks",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_rough_planks/wooden_rough_planks_diff_1k.jpg",
+    "license": "CC0",
+    "file": "wood_detail_albedo.webp",
+    "source_md5": "1dc74439279ce87ec9a5fbbc19d88025",
+    "source_sha256": "b88237a8776bf699af773958375dde98a95a417be889cd1b7d78f5b12f76a850",
+    "sha256": "bec408cdfaa37ac79b5509146c6f64595cfe882eef0f0b4912d295a3aa6a609b",
+    "size": 308806,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "wood_detail",
+    "id": "wooden_rough_planks",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wooden_rough_planks/wooden_rough_planks_nor_gl_1k.png",
+    "license": "CC0",
+    "file": "wood_detail_normal.webp",
+    "source_md5": "ead3b0da337497753e160a2d58a3319f",
+    "source_sha256": "63559d42f5559d039e813a4216bb4328990368d9bf69a0436e1f99800d931a9b",
+    "sha256": "e9c882720fffae7386442b289434909959c5e31c41932a568975277756a7e4e9",
+    "size": 317410,
+    "dimensions": [
+      512,
+      512
+    ],
+    "conversion": "Source 1K, albedo WEBP quality84, lossless 512 normal (renormalized) and ARM"
+  },
+  {
+    "asset": "wood_detail",
+    "id": "wooden_rough_planks",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_rough_planks/wooden_rough_planks_arm_1k.jpg",
+    "license": "CC0",
+    "file": "wood_detail_arm.webp",
+    "source_md5": "257aea2bcc7934e7bba8302a5162da36",
+    "source_sha256": "a447b0a29a242e8684e9de90910b6a45c5f9416be565f2dfc74be434a2e7cce4",
+    "sha256": "56d74c87836d2cabb04c39dabd9210a7dfc9d6b481fc9867b6f24b44e32f76f3",
+    "size": 379426,
     "dimensions": [
       512,
       512

@@ -131,17 +131,23 @@ void fragment(){
 		if(object_p.y<1.55){albedo*=.64+.24*macro;rough=max(.55,rough);coat*=.25;}
 	}else if(slice_mode==5){
 		// Real upholstery/floor textures follow the railcar, not the world.
-		bool floor=abs(nn.y)>.83&&object_p.y>1.75&&object_p.y<1.86&&l<.55;
-		bool seat=object_p.y>2.12&&object_p.y<3.16&&((l>.17&&l<.32&&c.b>c.r*1.09)||(c.r>.68&&c.g>.40&&c.b<.30));
+		bool floor_tag=COLOR.a>.95&&COLOR.a<.975;
+		bool seat=COLOR.a>.915&&COLOR.a<.927;
+		bool headrest=COLOR.a>.902&&COLOR.a<.915;
 		bool panel=l<.29&&c.g>c.r*1.12;
-		if(floor){
+		if(floor_tag){
 			vec3 t=triple(albedo_b,p,nn,scale_b);
-			albedo=relative_map(base,t,.68,.054)*.77;
+			float grain=hash2(floor(p.xz*360.));
+			float fade=1.-smoothstep(.05,.70,max(length(dFdx(p.xz*360.)),length(dFdy(p.xz*360.))));
+			albedo=relative_map(base,t,.45,.054)*(.83+fade*.22*(grain-.5));
 			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);rough=.84;strength=.40;ao=arm.r;
 		}else if(seat){
 			vec3 t=triple(albedo_a,p,nn,scale_a);
-			albedo=relative_map(base,t,.38,.20)*.87;
+			float weave=.93+.07*sin(p.y*220.+sin(p.x*62.)*1.6);
+			albedo=relative_map(base,t,.49,.14)*.92*weave;
 			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);rough=.84;strength=.25;ao=arm.r;
+		}else if(headrest){
+			albedo=base*.93;rough=.43;coat=.28;
 		}else if(l>.78&&object_p.y>3.88&&nn.y<-.45&&sat<.16){
 			albedo=base*.92;rough=.38;EMISSION=vec3(.68,.75,.73)*.50;
 		}else if(panel){rough=.27;coat=.40;albedo=base*.81;}
@@ -159,6 +165,17 @@ void fragment(){
 	}else if(slice_mode==9){
 		albedo=relative_map(base,triple(albedo_a,p,nn,scale_a),.61,.14)*(.78+.15*macro);
 		arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.39;rough=.91;ao=arm.r;
+	}else if(slice_mode==14){
+		// Thin painted roof sheets and folds, no polished rail-head finish.
+		albedo=base*(.88+.12*micro);rough=.66;metal=.24;coat=.10;
+	}else if(slice_mode==13){
+		bool glass=l<.55&&c.b>c.r*1.10&&c.g>c.r*1.07;
+		if(glass){albedo=base*.38;rough=.18;coat=.52;}
+		else if(abs(nn.y)<.78&&l<.72&&c.r>c.b*1.06){
+			vec3 t=triple(albedo_a,p,nn,scale_a);
+			albedo=relative_map(base,t,.86,.12);
+			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.55;rough=.91;ao=arm.r;
+		}else{albedo=relative_map(base,triple(albedo_b,p,nn,scale_b),.38,.14);rough=.85;}
 	}else{
 		// Angular stones match the same coherent darker bed, instead of
 		// isolated high-contrast shapes on white sand.

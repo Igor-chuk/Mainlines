@@ -21,7 +21,7 @@ for f in root.iterdir():
  if f.suffix in ('.md','.sh') and f.is_file():entries[f.name]=f
 for name in ['game','native','docs','tools','tests','examples']:
  for f in (root/name).rglob('*'):
-  if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt','.mlmesh','.png','.webp','.gdshader']:
+  if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt','.mlmesh','.mlhuman','.hdr','.png','.webp','.gdshader']:
    entries[f.relative_to(root).as_posix()]=f
 if args.evidence and not args.reuse_runtime:
  for f in args.evidence.iterdir():
@@ -45,9 +45,13 @@ entries['Снять_Иволгу.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")
 entries['Проверить_МЦД_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nMAINLINES_BENCH_MAP="${MAINLINES_BENCH_MAP:-17}" exec bash ./benchmark.sh "$@"\n'
 entries['Проба_PBR_МЦД.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --atlas=17 --station-node=22 --tsw3-material-slice "$@"\n'
 entries['Проба_PBR_Иркутск.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh -- --atlas=5 --tsw3-material-slice "$@"\n'
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.5-tsw3-iter2','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent TSW3 comparison iteration 2: connected new urban quarter mesh types, real road/curb profiles, terrain and graded ballast, civic public square with source vegetation/furniture, animated ambience and Ivolga interior geometry. Default remains geometric stage 5A; optional material slice only D1 and route5 uses genuine CC0 maps and native shader/light resources. NOT TSW3 visual acceptance or verified GPU FPS. Original mechanics, seven main routes and four fictional compressed MCD routes retained.'},indent=2)+'\n').encode()
+entries['Графика_МЦД.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method forward_plus -- --atlas=17 --station-node=22 --tsw3-cinematic-slice "$@"\n'
+entries['Графика_Кунцевская.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method forward_plus -- --atlas=17 --station-node=18 --tsw3-cinematic-slice "$@"\n'
+entries['Графика_Иркутск.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method forward_plus -- --atlas=5 --tsw3-cinematic-slice "$@"\n'
+entries['Проверить_Графику_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nMAINLINES_BENCH_CINEMATIC=1 MAINLINES_BENCH_MAP="${MAINLINES_BENCH_MAP:-17}" exec bash ./benchmark.sh "$@"\n'
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.6-tsw3-iter3','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent TSW3 comparison iteration 3: actual CC0 textured skinned actors with native mesh LODs, real sectional metal canopies, separately glazed angular Kuntsevskaya-inspired hall, true short grass and sculpted Ivolga upholstery normals. Optional native Forward+ comparison on fictional D1 and route5: physical cards, measured CC0 daylight HDR environment, analytic live sky, cascaded shadows, SSAO/SSIL/SSR, froxel fog, TAA, single-mesh city LODs. Native software Vulkan evidence only; NOT TSW3 acceptance or hardware FPS. Original default lighting, mechanics, principal routes and four fictional compressed MCD routes retained.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.5/'
+folder='Mainlines-0.5.6/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

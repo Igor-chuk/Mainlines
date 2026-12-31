@@ -95,7 +95,8 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 	app.civic_people.update(1.,app)
 	var data:Dictionary={"name":name,"eye":xf(app.cam.global_transform),"fov":fov,"objects":[],"mm":[]}
 	if native:
-		for _j in 2:await app.get_tree().process_frame
+		var warm_frames:int=6 if app.get_viewport().use_taa else 2
+		for _j in warm_frames:await app.get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var im:Image=app.get_viewport().get_texture().get_image()
 		if not im or im.is_empty() or im.save_png(folder+"/"+name+".png")!=OK:printerr("Framebuffer not available");app.get_tree().quit(17);return
