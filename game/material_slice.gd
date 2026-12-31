@@ -11,6 +11,7 @@ static var foliage_shader:Shader=null
 static var foliage_materials:Dictionary={}
 static var opaque_foliage_materials:Dictionary={}
 static var opaque_foliage_shader:Shader
+static var bark_materials:Dictionary={}
 static func active()->bool:
 	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
 static func cinematic()->bool:
@@ -76,9 +77,9 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 		if glass:
 			if not materials.has(6):
 				var m:=existing.duplicate() as StandardMaterial3D
-				m.roughness=.14;m.metallic=.04;m.metallic_specular=.64
-				m.clearcoat_enabled=true;m.clearcoat=.32;m.clearcoat_roughness=.18
-				m.set_meta("mainlines_material_slice",{"mode":6,"roughness":.14,"metallic":.04,"clearcoat":.32})
+				m.roughness=.105 if vertical() else .14;m.metallic=.04;m.metallic_specular=.72 if vertical() else .64
+				m.clearcoat_enabled=true;m.clearcoat=.32;m.clearcoat_roughness=.13 if vertical() else .18
+				m.set_meta("mainlines_material_slice",{"mode":6,"roughness":m.roughness,"metallic":.04,"clearcoat":.32,"vertical_finish":vertical()})
 				materials[6]=m
 			return materials[6]
 		return material(5 if key.ends_with("_inside") or key.contains("speed") or key in ["iv_power","iv_brake"] else 4)
@@ -104,6 +105,12 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 		return material(3)
 	return existing
 
+static func bark_material(kind:int)->ShaderMaterial:
+	var pale:=kind==1
+	if bark_materials.has(pale):return bark_materials[pale]
+	var m:=ShaderMaterial.new();m.shader=preload("res://physical_bark.gdshader")
+	m.set_shader_parameter("bark_albedo",texture("bark_physical_albedo"));m.set_shader_parameter("bark_normal",texture("bark_physical_normal"));m.set_shader_parameter("bark_arm",texture("bark_physical_arm"));m.set_shader_parameter("pale_bark",pale)
+	m.set_meta("mainlines_bark_pbr",true);bark_materials[pale]=m;return m
 static func foliage(atlas:String,texture_:Texture2D,source:Material)->Material:
 	if not cinematic() or OS.get_cmdline_user_args().has("--native-ablate-foliage"):return source
 	if foliage_materials.has(atlas):return foliage_materials[atlas]

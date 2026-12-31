@@ -246,6 +246,20 @@ func dispatch(scene,nmode:bool):
 			await ready_at(st)
 			var eye:=Rail.pos(st-41.,-49.,0.);eye.y=app.yard.land.ground_at(eye)+1.73
 			await record_view("station_entry_eye",st,eye,Rail.pos(st-22.,-9.35,5.25),70.)
+			var axis_eye:=Rail.pos(st-22.,-52.,0.);axis_eye.y=app.yard.land.ground_at(axis_eye)+.18+1.73
+			await record_view("station_axis_eye",st,axis_eye,Rail.pos(st-22.,-9.35,5.2),68.)
+			if preload("res://material_slice.gd").vertical():
+				var nearest_park:Dictionary={};var best:=INF
+				for entry in app.yard.audit_scene.values():
+					for group in entry.scenery.groups:
+						if not String(group).begins_with("civic7_ring"):continue
+						var buf:PackedFloat32Array=entry.scenery.groups[group]
+						for j in range(0,buf.size(),16):
+							var p:=Vector3(buf[j+3],buf[j+7],buf[j+11]);var d:=p.distance_squared_to(Rail.point(st))
+							if d<best:best=d;nearest_park={"p":p,"basis":Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))}
+				if not nearest_park.is_empty():
+					var p:Vector3=nearest_park.p;var park_eye:Vector3=p+nearest_park.basis*Vector3(3.2,0.,-3.85);park_eye.y=app.yard.land.ground_at(park_eye)+1.85
+					await record_view("courtyard_eye",st,park_eye,p+nearest_park.basis*Vector3(.1,1.48,.5),74.)
 			await record("station_hall_eye",st-22.,-9.35,3.12,12.,-9.35,3.22,74.)
 		if not app.args.has("--review-panorama-only") and not app.args.has("--review-vertical-only"):await record("civic",st-22.,-27.0,3.15,-7.,-105.,11.,69.)
 		if not app.args.has("--review-vertical-only"):await record("panorama",st-42.,27.0,24.5,23.,-170.,18.,78.)

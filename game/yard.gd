@@ -3,6 +3,7 @@ extends Node3D
 const Rail=preload("res://rail.gd")
 const Assets=preload("res://environment_assets.gd")
 const Land=preload("res://environment_land.gd")
+const Civic7=preload("res://vertical_civic.gd")
 const Station=preload("res://environment_station.gd")
 const City=preload("res://environment_city.gd")
 var land=Land.new()
@@ -90,7 +91,9 @@ func boot():
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
 	for i in 11:Station.station_mesh(i)
-	if preload("res://material_slice.gd").vertical() and map_id==17:Station.station_mesh(11)
+	if preload("res://material_slice.gd").vertical() and map_id==17:
+		Station.station_mesh(11);Station.metro7_separate_glass()
+		for key in ["civic7_ring","civic7_pergola","civic7_exercise","civic7_deck","civic7_deck_link","civic7_station_steps"]:Civic7.mesh_for(key)
 	Station.modern_concourse(true)
 	for j in 3:
 		for metro in [false,true]:
@@ -302,8 +305,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("canopy_")
-		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("canopy_")
+		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -791,14 +794,26 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	# Region-specific civic hall plus accessible paved plaza, annex and town side.
 	Land.inst(current_groups,"station_"+str(typ),Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==10:Land.inst(current_groups,"concourse_glass",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
+	if typ==11 and not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow"):Land.inst(current_groups,"concourse7_glass",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if k==Rail.q(243):Land.inst(current_groups,"station_0",Rail.pos(mark-22.,17.35,0.),Vector3.ONE,-ang)
-	box(a,Rail.pos(mark-22.,-23.25,.65),Vector3(9.50,1.64,40.0),ang,stone)
-	box(a,Rail.pos(mark-22.,-15.67,.65),Vector3(7.10,1.64,4.),ang,stone)
+	if typ==11:
+		Land.inst(current_groups,"civic7_deck",Rail.pos(mark-22.,-23.25,0.),Vector3.ONE,-ang)
+		Land.inst(current_groups,"civic7_deck_link",Rail.pos(mark-22.,-15.67,0.),Vector3.ONE,-ang)
+	else:
+		box(a,Rail.pos(mark-22.,-23.25,.65),Vector3(9.50,1.64,40.0),ang,stone)
+		box(a,Rail.pos(mark-22.,-15.67,.65),Vector3(7.10,1.64,4.),ang,stone)
 	for d in range(-42,-2,4):
 		stripe(a,Rail.pos(mark+d,-23.25,1.474),Rail.pos(mark+d+4.,-23.25,1.474),9.44,.048,paving.darkened(.04*(d%3)))
-	for i in 12:
-		var x:float=-28.-i*.31;var yy:=1.47-i*.145
-		box(a,Rail.pos(mark-22.,x,(yy-.30)*.5),Vector3(.314,yy+.30,4.),ang,stone)
+	if typ==11:
+		Land.inst(current_groups,"civic7_station_steps",Rail.pos(mark-22.,-28.,0.),Vector3.ONE,-ang)
+		for side in [-1.,1.]:
+			var inside:=PackedVector3Array();var lat:float=-9.35+side*1.24
+			for n in range(-37,-6):inside.append(Rail.pos(mark+n,lat,1.475))
+			route_public_walks.append({"points":inside,"offset":1.475,"kind":"hall","mark":mark,"lat":lat,"start":-37.})
+	else:
+		for i in 12:
+			var x:float=-28.-i*.31;var yy:=1.47-i*.145
+			box(a,Rail.pos(mark-22.,x,(yy-.30)*.5),Vector3(.314,yy+.30,4.),ang,stone)
 	for n in [-34,-9]:
 		box(a,Rail.pos(mark+n,-23.,1.68),Vector3(2.05,.42,3.45),ang,Color("#828b75"))
 		for i in 3:
@@ -918,11 +933,12 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if model_key=="concourse7_glass":n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key=="station_11":
 		for j in range(0,buf.size(),16):
 			var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
@@ -972,6 +988,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.
 		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model_key in ["civic7_ring","civic7_pergola","civic7_exercise"]:
+		n.visibility_range_end=118.;n.visibility_range_end_margin=12.
 	if model_key.begins_with("stone_coarse_"):
 		n.visibility_range_end=30.;n.visibility_range_end_margin=7.;n.lod_bias=.80;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("verge_"):

@@ -63,7 +63,7 @@ void fragment(){
 	vec3 bump=nn;
 	vec3 albedo=base;
 	vec3 arm=vec3(1.,.86,0.);
-	float strength=0.,rough=.86,metal=0.,coat=0.,ao=1.;
+	float strength=0.,rough=.86,metal=0.,coat=0.,coat_rough=.20,ao=1.;
 	float micro=vnoise(p.xz*1.13),macro=vnoise(p.xz*.096)*.60+vnoise(p.xz*.043)*.40;
 	if(slice_mode==0){
 		// Real measured green lawn, leafy soil and darker forest-floor maps
@@ -181,6 +181,26 @@ void fragment(){
 		coat=paint?.78:tinted?.50:.12;
 		albedo=base*(paint?.94:tinted?.42:.85);
 		if(object_p.y<1.55){albedo*=.64+.24*macro;rough=max(.55,rough);coat*=.25;}
+		if(vertical_finish){
+			// The actual local car shell receives a restrained clear enamel
+			// finish over the photographed physical substrate; no world-locked
+			// paint or giant scratches. Preserve authored livery pigment.
+			vec3 substrate=triple(arm_a,p,nn,5.0);
+			float lower=1.-smoothstep(.88,1.83,object_p.y);
+			float weather=lower*(.38+.62*vnoise(p.xz*2.7));
+			if(paint){
+				albedo=base*(.91+.045*macro)*mix(1.,.55,weather);
+				rough=clamp(.17+.16*substrate.g+.25*weather,.15,.65);
+				metal=.025;coat=.83-.58*weather;coat_rough=.13+.13*weather;
+				bump=trinormal(normal_a,p,nn,5.0);strength=.027+.045*weather;
+				ao=mix(1.,substrate.r,.20*weather);
+			}else if(!tinted){
+				albedo=base*(.77+.13*macro)*mix(1.,.64,weather);
+				rough=clamp(.30+.36*substrate.g+.20*weather,.35,.92);
+				coat=.10*(1.-weather);strength=.12;
+				bump=trinormal(normal_a,p,nn,scale_a);ao=mix(1.,substrate.r,.40);
+			}
+		}
 	}else if(slice_mode==5){
 		// Real upholstery/floor textures follow the railcar, not the world.
 		bool floor_tag=COLOR.a>.95&&COLOR.a<.975;
@@ -283,7 +303,7 @@ void fragment(){
 	ROUGHNESS=clamp(rough,.12,1.);
 	METALLIC=metal;
 	SPECULAR=.44;
-	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=.20;
+	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;
 	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:(slice_mode==16?.55:.36);
 	vec3 adjusted=normalize(mix(nn,bump,strength));
 	if(local_coords){adjusted=normalize(basis_x*adjusted.x+basis_y*adjusted.y+basis_z*adjusted.z);}

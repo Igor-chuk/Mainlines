@@ -26,3 +26,9 @@
   Do not model until the graphical Persistent phase is accepted or the
   owner explicitly changes priorities. Find exact external, cab and
   roof photos and a matching dimensional drawing before geometry.
+
+## Backlog after the graphical Persistent gate (owner direction, not started)
+
+- Additional freight locomotive nicknamed «Горбатый»: likely 2ТЭ116 family, confirm the exact civilian modification; public photos and manufacturer drawings before any modeling.
+- Russian **Сапсан (ЭВС)**, exact variant confirmed by public photographs and dimensioned manufacturer drawings before modeling, never substitute generic ICE. Separate artistically compressed full passenger Москва–Санкт-Петербург service on the existing-line-themed fictional route.
+- Separate prospective **fictional high-speed** Москва–Санкт-Петербург route with «Белый кречет»: model only once exact public manufacturer visual references and drawings for the specific train are established; proposed civilian infrastructure remains schematic/artistic, not current or future engineering/operational geodata. Both lines and both trains available in free travel within compatible gameplay vehicle/route constraints. User selected both. Do not start modeling during current graphical Persistent cycles.

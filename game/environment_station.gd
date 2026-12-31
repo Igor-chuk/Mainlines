@@ -70,7 +70,7 @@ static func dome(b:G.Builder,x:float,z:float,y:float,r:float,tall:float,col:Colo
 	b.cylinder(Vector3(x,y+tall,z),Vector3(x,y+tall+.85,z),r*.09,col,10)
 static func station_mesh(typ:int)->ArrayMesh:
 	if typ==10:return modern_concourse()
-	if typ==11:return metropolitan_hall()
+	if typ==11:return metro7_hull() if not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow") else metropolitan_hall()
 	var k:="stationfamily"+str(typ)
 	if G.saved.has(k):return G.saved[k]
 	var original:=typ
@@ -612,7 +612,15 @@ static func metropolitan_hall()->ArrayMesh:
 	# In-world public ticket furniture, no replicated operational equipment.
 	for z in [-4.6,4.6]:
 		var p:=Vector3(2.52,2.25,z);G.beveled(steel,p,Vector3(.52,1.48,1.10),.063,graphite)
-		steel.block(p+Vector3(-.275,.30,0),Vector3(.035,.65,.82),frame);light.block(p+Vector3(-.296,.32,0),Vector3(.017,.41,.61),Color("#72908c"))
+		steel.block(p+Vector3(-.275,.30,0),Vector3(.035,.65,.82),frame)
+		# Original civilian ticket display decoration, rather than a blank
+		# overexposed white emitter. The small distinct rectangles suggest a
+		# public interface; this does not reproduce any real railway device.
+		steel.block(p+Vector3(-.296,.32,0),Vector3(.017,.41,.61),Color("#304a56"))
+		steel.block(p+Vector3(-.310,.45,0),Vector3(.008,.11,.57),Color("#80a8a4"))
+		for zz in [-.148,.148]:
+			for yy in [.23,.34]:steel.block(p+Vector3(-.310,yy,zz),Vector3(.008,.085,.252),Color("#c1d5cd"))
+		steel.block(p+Vector3(-.313,.145,0),Vector3(.009,.042,.31),Color("#8cb49c"))
 		steel.block(p+Vector3(-.29,-.19,0),Vector3(.05,.08,.42),polished)
 	for z in [-15.,15.]:
 		steel.block(Vector3(0,2.85,z),Vector3(1.40,.11,.08),frame)
@@ -621,3 +629,21 @@ static func metropolitan_hall()->ArrayMesh:
 	add_surface(m,stone,"v7_mineral",slice.material(16));add_surface(m,roof,"v7_roof",slice.material(15));add_surface(m,steel,"v7_steel",slice.material(17));add_surface(m,glass,"v7_glazing",metro7_glass());add_surface(m,light,"v7_emit",metro7_lights());add_surface(m,timber,"v7_wood",slice.material(13))
 	m.set_meta("mainlines_vertical_station",{"style":"Kuntsevskaya-inspired original fictional public hall","glazing_panes":panes,"side_bays":bays,"surfaces":m.get_surface_count(),"open_portals":2,"roof_extent":metro7_eave(0.),"height":metro7_height(metro7_eave(0.),0.),"playable_floor":1.47})
 	G.saved[key]=m;return m
+
+# Actual glass is independently drawn but does not cast opaque/dithered
+# fake shadows. Roof, mullions and mineral structure still cast true
+# directional shadows. The complete original six-surface mesh is
+# partitioned without changing any source vertex or triangle.
+static func metro7_hull()->ArrayMesh:
+	var key:="stationfamily11_hull"
+	if G.saved.has(key):return G.saved[key]
+	var source:=metropolitan_hall();var m:=ArrayMesh.new()
+	for j in [0,1,2,4,5]:
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(j));m.surface_set_material(m.get_surface_count()-1,source.surface_get_material(j))
+	var meta:Dictionary=source.get_meta("mainlines_vertical_station").duplicate();meta["drawn_hull_surfaces"]=5;meta["separate_glazing"]=true
+	m.set_meta("mainlines_vertical_station",meta);G.saved[key]=m;return m
+static func metro7_separate_glass()->ArrayMesh:
+	var key:="concourse7_glass"
+	if G.saved.has(key):return G.saved[key]
+	var source:=metropolitan_hall();var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(3));m.surface_set_material(0,source.surface_get_material(3))
+	m.set_meta("mainlines_vertical_station_glass",{"same_source_triangles":source.surface_get_array_index_len(3)/3,"panes":source.get_meta("mainlines_vertical_station").glazing_panes});G.saved[key]=m;return m

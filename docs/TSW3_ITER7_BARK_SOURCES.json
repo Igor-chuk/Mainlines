@@ -1,0 +1,81 @@
+[
+  {
+    "source": "https://polyhaven.com/a/bark_brown_02",
+    "author": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0",
+    "dimensions_mm": [
+      999.9990463256836,
+      999.998927116394
+    ],
+    "asset": "bark_physical",
+    "channel": "albedo",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg",
+    "source_md5": "6669cca520594bdca19f94084984ab72",
+    "source_sha256": "920fa0bed0c9d78c1d530e99795113afd532d7db746de440f4a85d7c83ed0f1a",
+    "source_size": 659592,
+    "shipped_file": "game/assets/material_slice/bark_physical_albedo.webp",
+    "shipped_size": 313876,
+    "sha256": "d4e96707bfd45430d7a1852119fc5bf1b4989154c219f2f4af3a25326ea61540",
+    "resolution": [
+      1024,
+      1024
+    ],
+    "linear_albedo_mean": [
+      0.12790711224079132,
+      0.10500000417232513,
+      0.0633927658200264
+    ]
+  },
+  {
+    "source": "https://polyhaven.com/a/bark_brown_02",
+    "author": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0",
+    "dimensions_mm": [
+      999.9990463256836,
+      999.998927116394
+    ],
+    "asset": "bark_physical",
+    "channel": "normal",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/bark_brown_02/bark_brown_02_nor_gl_1k.png",
+    "source_md5": "00616c5620413e714ea8a35848c6b2fc",
+    "source_sha256": "45c632c61b642759ee935a4300b71aa1e6097d2b2d8aae42376c4661ecc518eb",
+    "source_size": 2436328,
+    "shipped_file": "game/assets/material_slice/bark_physical_normal.webp",
+    "shipped_size": 1205552,
+    "sha256": "deeb061d4af0a01d2082f396e26bf4614c0bed757fdd39fad7de178d5ecf778f",
+    "resolution": [
+      768,
+      768
+    ],
+    "linear_albedo_mean": []
+  },
+  {
+    "source": "https://polyhaven.com/a/bark_brown_02",
+    "author": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0",
+    "dimensions_mm": [
+      999.9990463256836,
+      999.998927116394
+    ],
+    "asset": "bark_physical",
+    "channel": "arm",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_arm_1k.jpg",
+    "source_md5": "6a566390a8930454c9ad4056273b08fb",
+    "source_sha256": "6bd86d37b3b9b40cc30a4b661e382ec41fa7463a8b1144ff44708b19fa675af1",
+    "source_size": 232742,
+    "shipped_file": "game/assets/material_slice/bark_physical_arm.webp",
+    "shipped_size": 851984,
+    "sha256": "0d1453c2f909bb19c29b83b46668987a5cdf7c0b3dd1bd6105f6a210c8cddbcc",
+    "resolution": [
+      768,
+      768
+    ],
+    "linear_albedo_mean": []
+  }
+]

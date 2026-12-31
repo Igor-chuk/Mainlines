@@ -90,14 +90,36 @@ static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
 	if saved.has(key):return saved[key]
 	var source:=Detail.load_mesh(("tree_opaque_%d_%d" if opaque else "tree_%d_%d")%[kind,int(medium)],"tree_%d_atlas.png"%kind,opaque)
 	if not source:return tree(kind,medium)
-	var importer:=ImporterMesh.new()
-	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(0),[],{},source.surface_get_material(0),key)
+	var importer:=ImporterMesh.new();var split_meta:Dictionary={}
+	var slice=preload("res://material_slice.gd")
+	if slice.vertical() and not opaque and not OS.get_cmdline_user_args().has("--native-legacy-bark"):
+		# The original CC0-conditioned mesh uses precisely the constant
+		# atlas sentinel UV (0.014,0.014) for ALL genuine wood triangles.
+		# Preserve their source positions, winding and normals verbatim;
+		# remove them from alpha leaf material, retain all leaf indices/UVs.
+		var ar:Array=source.surface_get_arrays(0);var uv:PackedVector2Array=ar[Mesh.ARRAY_TEX_UV];var ii:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+		var timber:=PackedInt32Array();var leaf:=PackedInt32Array();var sentinel:=Vector2(.014,.014)
+		for j in range(0,ii.size(),3):
+			var wood:=true
+			for k in 3:
+				if uv[ii[j+k]].distance_squared_to(sentinel)>1.e-9:wood=false;break
+			if wood:timber.append_array(ii.slice(j,j+3))
+			else:leaf.append_array(ii.slice(j,j+3))
+		if not timber.is_empty() and not leaf.is_empty():
+			var leaves:=ar.duplicate();leaves[Mesh.ARRAY_INDEX]=leaf
+			var wood:=ar.duplicate();wood[Mesh.ARRAY_INDEX]=timber
+			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,leaves,[],{},source.surface_get_material(0),key+"_leaves")
+			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,wood,[],{},slice.bark_material(kind),key+"_wood")
+			split_meta={"kind":kind,"medium":medium,"triangles_source":ii.size()/3,"triangles_leaf":leaf.size()/3,"triangles_wood":timber.size()/3}
+	if split_meta.is_empty():importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(0),[],{},source.surface_get_material(0),key)
 	importer.generate_lods(22.,44.,[])
 	var m:=importer.get_mesh()
 	if m:
 		var levels:Array=[]
 		for j in importer.get_surface_lod_count(0):levels.append(importer.get_surface_lod_indices(0,j).size()/3)
 		m.set_meta("mainlines_tree_lod",levels)
+		if not split_meta.is_empty():
+			split_meta["bark_lod_levels"]=importer.get_surface_lod_count(1);m.set_meta("mainlines_bark_split",split_meta)
 		if opaque:m.set_meta("mainlines_opaque_tree_mesh",key)
 		saved[key]=m;return m
 	return source

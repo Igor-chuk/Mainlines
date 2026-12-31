@@ -64,6 +64,16 @@ func vertical_portal_clear(m:Mesh)->Dictionary:
 			checks+=1
 			if blocked:bad+=1
 	return {"rays":checks,"blocked":bad}
+# Sample actual published pavement triangles, not a path declaration.
+func pavement_at(ar:Array,p:Vector3)->float:
+	if ar.is_empty():return -1.e10
+	var v:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var best:=-1.e10
+	for j in range(0,v.size(),3):
+		var a:Vector3=v[j];var b:Vector3=v[j+1];var c:Vector3=v[j+2]
+		if p.x<minf(a.x,minf(b.x,c.x))-.0001 or p.x>maxf(a.x,maxf(b.x,c.x))+.0001 or p.z<minf(a.z,minf(b.z,c.z))-.0001 or p.z>maxf(a.z,maxf(b.z,c.z))+.0001:continue
+		var h=Geometry3D.ray_intersects_triangle(p+Vector3.UP*.15,Vector3.DOWN,a,b,c)
+		if h!=null and absf(h.y-p.y)<.22:best=maxf(best,h.y)
+	return best
 func dispatch(a):
 	var until:=Time.get_ticks_msec()+60000
 	while a.yard.cells.size()<a.yard.wanted.size() and Time.get_ticks_msec()<until:await a.get_tree().process_frame
@@ -145,6 +155,8 @@ func dispatch(a):
 		var arch=preload("res://architecture_kit.gd")
 		var actual_arch:=0;var actual_windows:=0;var natural_instances:=0;var meadow_instances:=0;var sward_instances:=0;var sward_groups:=0
 		var tree_chains:=0;var tree_duplicates:=0;var arch_families:Dictionary={}
+		var bark_batches:=0;var bark_trees:=0;var bark_bad:=0;var bark_source_tris:=0;var bark_wood_tris:=0;var bark_known:Dictionary={}
+		var civic7_kinds:Dictionary={};var civic7_instances:=0;var civic7_bad:=0
 		var opaque_groups:=0;var opaque_mismatch:=0;var opaque_population:=0
 		var panel_families:Dictionary={};var panel_batches:=0;var panel_population:=0;var panel_triangles:=0;var panel_valid:Dictionary={}
 		var bad_clearance:=0;var cleared:=0
@@ -158,6 +170,16 @@ func dispatch(a):
 				if mesh and mesh.has_meta("mainlines_tree_lod"):
 					tree_chains+=1
 					if node.visibility_range_begin>0. or node.visibility_range_end>0. or node.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:tree_duplicates+=1
+				if mesh and mesh.has_meta("mainlines_bark_split"):
+					var info:Dictionary=mesh.get_meta("mainlines_bark_split");bark_batches+=1;bark_trees+=node.multimesh.instance_count
+					if not bark_known.has(mesh.get_instance_id()):
+						bark_known[mesh.get_instance_id()]=true;bark_source_tris+=info.triangles_source;bark_wood_tris+=info.triangles_wood
+						if mesh.get_surface_count()!=2 or info.triangles_leaf+info.triangles_wood!=info.triangles_source or info.bark_lod_levels<1:bark_bad+=1;continue
+						var bark:Material=mesh.surface_get_material(1)
+						if not bark is ShaderMaterial or not bark.has_meta("mainlines_bark_pbr") or bark.shader.code.contains("ALPHA=") or bark.get_shader_parameter("bark_normal")==null or bark.get_shader_parameter("bark_arm")==null:bark_bad+=1
+				if mesh and mesh.has_meta("mainlines_vertical_civic"):
+					var data:Dictionary=mesh.get_meta("mainlines_vertical_civic");civic7_kinds[data.kind]=int(civic7_kinds.get(data.kind,0))+node.multimesh.instance_count;civic7_instances+=node.multimesh.instance_count
+					if mesh.get_surface_count()!=data.surfaces:civic7_bad+=1
 				if mesh and mesh.has_meta("mainlines_moscow_panels"):
 					var pm:Dictionary=mesh.get_meta("mainlines_moscow_panels")
 					panel_families[pm.family]=true;panel_batches+=1;panel_population+=node.multimesh.instance_count
@@ -271,6 +293,12 @@ func dispatch(a):
 						if bad_clearance<=18:print("NATURE_CLEARANCE ",rawkey," center=",p," rail=",pick[0]," road=",a.yard.land.road_reserve(pick,4.4))
 		ck(actual_arch>0 and actual_windows>200 and arch_families.size()>3,"actually resident multi-surface source architecture with true window recesses")
 		ck(tree_chains>0 and tree_duplicates==0,"actual single tree mesh LODs, no overlapping visibility fade")
+		if Slice.vertical() and not Slice.opaque_trees() and not OS.get_cmdline_user_args().has("--native-legacy-bark"):
+			ck(bark_batches>0 and bark_trees>0 and bark_wood_tris>0 and bark_bad==0,"actual exact wood/leaf index partitions, independent opaque CC0 bark PBR and LODs")
+			modes["bark_split_batches"]=bark_batches;modes["bark_split_instances"]=bark_trees;modes["bark_source_triangles"]=bark_source_tris;modes["opaque_wood_triangles"]=bark_wood_tris;modes["bark_bad"]=bark_bad
+		if Slice.vertical() and Rail.q(231)==17 and a.args.has("--station-node=19"):
+			ck(civic7_kinds.size()==3 and civic7_instances>=3 and civic7_bad==0,"actual coherent courtyard furniture family resident with independent PBR surfaces")
+			modes["vertical_civic_kinds"]=civic7_kinds;modes["vertical_civic_instances"]=civic7_instances;modes["vertical_civic_bad"]=civic7_bad
 		if Slice.opaque_trees():
 			ck(opaque_groups>=tree_chains and opaque_groups>0 and opaque_mismatch==0 and opaque_population>0,"UV-conditioned opaque tree meshes are resident, not invisible alpha overlays")
 			var detail_assets=preload("res://detail_assets.gd")
@@ -301,28 +329,39 @@ func dispatch(a):
 			ck(bad_clearance==0,"sampled source plants off fictional road and rail envelope")
 		if Rail.q(231)==17 and Slice.vertical():
 			var hall_count:=0;var lamp_count:=0;var sign_count:=0;var hall_rays:=0;var hall_blocked:=0;var hall_meta:Dictionary={};var material_ok:=true
+			var glass_count:=0;var glass_tris:=0;var decks:Dictionary={};var separate:=not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow")
 			for sec in a.yard.cells.values():
 				lamp_count+=sec.find_children("VerticalHallLamp*","OmniLight3D",true,false).size()
 				for sign_ in sec.find_children("VerticalHallPlaceSign*","MeshInstance3D",true,false):
 					if sign_.mesh is TextMesh and sign_.mesh.text=="КУНЦЕВСКАЯ" and sign_.mesh.depth>.01:sign_count+=1
 				for node in sec.find_children("*","MultiMeshInstance3D",true,false):
 					var mesh:Mesh=node.multimesh.mesh
-					if not mesh or not mesh.has_meta("mainlines_vertical_station"):continue
+					if not mesh:continue
+					if mesh.has_meta("mainlines_vertical_station_deck"):
+						var wm:Dictionary=mesh.get_meta("mainlines_vertical_station_deck");decks[wm.kind]=int(decks.get(wm.kind,0))+node.multimesh.instance_count
+					if mesh.has_meta("mainlines_vertical_station_glass"):
+						glass_count+=node.multimesh.instance_count;glass_tris+=mesh.get_surface_count()*int(mesh.get_meta("mainlines_vertical_station_glass").same_source_triangles)
+						var gm:Material=mesh.surface_get_material(0)
+						if not gm is StandardMaterial3D or gm.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS or gm.roughness>.16 or node.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:material_ok=false
+						var a0:=vertical_portal_clear(mesh);hall_rays+=a0.rays;hall_blocked+=a0.blocked
+					if not mesh.has_meta("mainlines_vertical_station"):continue
 					hall_count+=node.multimesh.instance_count;hall_meta=mesh.get_meta("mainlines_vertical_station")
 					var a0:=vertical_portal_clear(mesh);hall_rays+=a0.rays;hall_blocked+=a0.blocked
-					if mesh.get_surface_count()!=6:material_ok=false;continue
+					if mesh.get_surface_count()!=(5 if separate else 6):material_ok=false;continue
 					for j in [0,1,2]:
 						var mat:Material=mesh.surface_get_material(j)
 						if not mat is ShaderMaterial or mat.get_meta("mainlines_material_slice",{}).get("mode",-1)!=[16,15,17][j] or mat.get_shader_parameter("normal_a")==null or mat.get_shader_parameter("arm_a")==null:material_ok=false
-					var gm:Material=mesh.surface_get_material(3)
-					if not gm is StandardMaterial3D or gm.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS or gm.roughness>.16:material_ok=false
-					var lm:Material=mesh.surface_get_material(4)
+					if not separate:
+						var gm:Material=mesh.surface_get_material(3)
+						if not gm is StandardMaterial3D or gm.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS or gm.roughness>.16:material_ok=false
+					var lm:Material=mesh.surface_get_material(3 if separate else 4)
 					if not lm is StandardMaterial3D or not lm.emission_enabled:material_ok=false
 			if a.args.has("--station-node=19") or hall_count>0:
 				ck(hall_count>0 and hall_meta.glazing_panes>100 and hall_meta.open_portals==2 and hall_meta.height>8.5,"actual unique metropolitan hall with true connected glazed apertures and cantilever roof")
-				ck(material_ok and lamp_count==4*hall_count and sign_count==hall_count,"actual mineral/roof/metal PBR layers, separate depth-pass glass and real emissive/hall lamps and extruded place lettering")
+				ck(material_ok and lamp_count==4*hall_count and sign_count==hall_count and (glass_count==hall_count if separate else glass_count==0),"actual mineral/roof/metal PBR layers, separate transmissive glazing, existing structure shadows, real lights and extruded place lettering")
 				ck(hall_rays>=20 and hall_blocked==0,"actual existing central walk aperture remains clear through all new geometry surfaces")
-			modes["vertical_hall_materials_ok"]=material_ok;modes["vertical_hall_instances"]=hall_count;modes["vertical_hall_lamps"]=lamp_count;modes["vertical_hall_signs"]=sign_count;modes["vertical_hall_meta"]=hall_meta;modes["vertical_portal_rays"]=hall_rays;modes["vertical_portal_blocked"]=hall_blocked
+				ck(decks.size()==3 and decks.has("civic7_station_steps"),"actual PBR cladding volumes and all original station exterior approach stairs resident")
+			modes["vertical_hall_materials_ok"]=material_ok;modes["vertical_hall_instances"]=hall_count;modes["vertical_hall_lamps"]=lamp_count;modes["vertical_hall_signs"]=sign_count;modes["vertical_hall_meta"]=hall_meta;modes["vertical_portal_rays"]=hall_rays;modes["vertical_portal_blocked"]=hall_blocked;modes["vertical_glass_instances"]=glass_count;modes["vertical_glass_triangles"]=glass_tris;modes["vertical_decks"]=decks
 		if Rail.q(231)==17:
 			var roof_count:=0;var roof_samples:=0;var roof_bad:=0;var max_roof:=-1.e6;var worst_roof:Dictionary={}
 			for entry in a.yard.audit_scene.values():
@@ -333,9 +372,24 @@ func dispatch(a):
 			modes["actual_canopy_sections"]=roof_count;modes["actual_support_corners"]=roof_samples;modes["penetrating_support_corners"]=roof_bad;modes["roof_max_penetration_m"]=max_roof;modes["roof_worst_corner"]=worst_roof
 			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
 				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0;var connectors:=0;var connectors_clear:=0
-				for paths in a.yard.public_walks.values():
-					for row in paths:
+				var civic_paths:=0;var civic_path_checks:=0;var civic_path_bad:=0;var hall_paths:=0;var hall_path_checks:=0;var hall_path_bad:=0
+				for section in a.yard.public_walks:
+					for row in a.yard.public_walks[section]:
 						var path:PackedVector3Array=row.points
+						if row.kind=="hall":
+							hall_paths+=1
+							for j in path.size():
+								var n:float=row.start+j
+								var ideal:=Rail.pos(row.mark+n,row.lat,1.475);hall_path_checks+=1
+								if path[j].distance_to(ideal)>.001 or absf(preload("res://environment_station.gd").walkway(n,row.lat,-4.1)-1.47)>.001:hall_path_bad+=1
+							continue
+						if row.kind=="vertical_courtyard":
+							civic_paths+=1
+							if a.yard.audit_scene.has(section):
+								var pavement:Array=a.yard.audit_scene[section].scenery.roads
+								for j in range(1,path.size()-1,3):
+									civic_path_checks+=1;var h:=pavement_at(pavement,path[j])
+									if absf(h-path[j].y+.005)>.055:civic_path_bad+=1
 						if row.kind=="plaza":
 							if path.size()>=50 and absf(row.offset-.185)<.001:plaza_paths+=1
 							continue
@@ -354,6 +408,10 @@ func dispatch(a):
 				ck(actual_paths>0 and paths_clear==actual_paths,"real public garden paths published with resident terrain, clear of fictional station and water")
 				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear;modes["physical_plaza_paths"]=plaza_paths;modes["garden_connectors"]=connectors;modes["garden_connectors_clear"]=connectors_clear
 				if a.yard.land.ecological_land:ck(connectors>0 and connectors==connectors_clear,"real garden links terminate at actual sidewalk ramp")
+				if Slice.vertical() and a.args.has("--station-node=19"):
+					ck(civic_paths>0 and civic_path_checks>0 and civic_path_bad==0,"connected coherent courtyard path samples meet actual installed paving triangles")
+					ck(hall_paths>0 and hall_path_checks>0 and hall_path_bad==0,"actual interior civilian pedestrian paths stay on original playable deck")
+					modes["vertical_civic_paths"]=civic_paths;modes["vertical_civic_path_samples"]=civic_path_checks;modes["vertical_civic_path_bad"]=civic_path_bad;modes["vertical_hall_paths"]=hall_paths;modes["vertical_hall_path_samples"]=hall_path_checks;modes["vertical_hall_path_bad"]=hall_path_bad
 				ck(plaza_paths>0,"actual planted station forecourt corridor published at physical paving height")
 			if not OS.get_cmdline_user_args().has("--native-legacy-panels"):
 				ck(panel_families.size()==2 and panel_batches>0 and panel_population>0,"both regional panel housing types resident in actual Moscow gameplay")
