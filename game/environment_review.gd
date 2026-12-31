@@ -304,7 +304,7 @@ func dispatch(scene,nmode:bool):
 			await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
 		if requested in [1,8,14,16]:await record("waterfront",st-60.,-20.,17.,20.,-235.,11.,70.)
 	elif not app.args.has("--review-land"):
-		await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
+		if not app.args.has("--review-platform-only"):await record("station",st-39.,25.,11.5,17.,-11.,3.8,54.)
 		await record("platform",st-7.,-4.9,3.10,-45.,-5.,3.08,69.)
 	if not app.args.has("--review-city") and not app.args.has("--review-station") and not app.args.has("--review-moscow") and not app.args.has("--review-ivolga"):
 		var s:=st+520.

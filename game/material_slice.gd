@@ -22,6 +22,8 @@ static func vertical()->bool:
 	return cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-vertical")
 static func refinement8()->bool:
 	return vertical() and not OS.get_cmdline_user_args().has("--native-legacy-iter8")
+static func refinement9()->bool:
+	return refinement8() and not OS.get_cmdline_user_args().has("--native-legacy-iter9")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -69,6 +71,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("natural_toe",not OS.get_cmdline_user_args().has("--native-legacy-verge"))
 		m.set_shader_parameter("ecological_ground",not OS.get_cmdline_user_args().has("--native-legacy-ecotone"))
 		m.set_shader_parameter("vertical_finish",vertical())
+		m.set_shader_parameter("organic_ground9",refinement9())
 	for i in 3:
 		var a:String=["a","b","c"][i];var tex:String=d.textures[i]
 		for st in ["albedo","normal","arm"]:m.set_shader_parameter(st+"_"+a,texture(tex+"_"+st))
@@ -127,6 +130,7 @@ static func foliage(atlas:String,texture_:Texture2D,source:Material)->Material:
 		foliage_shader=Shader.new();foliage_shader.code=FileAccess.get_file_as_string("res://cinematic_foliage.gdshader")
 	var m:=ShaderMaterial.new();m.shader=foliage_shader;m.set_shader_parameter("foliage_atlas",texture_)
 	m.set_shader_parameter("is_grass",atlas.contains("grass") or atlas.contains("meadow"))
+	m.set_shader_parameter("refined_foliage",refinement9())
 	m.set_meta("mainlines_cinematic_foliage",true)
 	foliage_materials[atlas]=m
 	return m

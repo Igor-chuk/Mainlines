@@ -9,6 +9,8 @@ static var skin:Skin
 var sk:=Skeleton3D.new()
 var shape:=MeshInstance3D.new()
 var state:=""
+var variation9:=0.
+var is9:=false
 func setup(style:int):
 	add_child(sk);sk.name="Rig"
 	for j in NAMES.size():
@@ -19,10 +21,23 @@ func setup(style:int):
 	if skin==null:
 		skin=Skin.new()
 		for j in NAMES.size():skin.add_bind(j,Transform3D(Basis.IDENTITY,-CENTRES[j]))
-	if not meshes.has(style):meshes[style]=build_mesh(style)
-	shape.mesh=meshes[style];shape.skin=skin;shape.skeleton=shape.get_path_to(sk);shape.visibility_range_end=100.
+	is9=preload("res://material_slice.gd").refinement9()
+	var cache_key:=style+100*int(is9)
+	if not meshes.has(cache_key):meshes[cache_key]=build_mesh(style)
+	shape.mesh=meshes[cache_key];shape.skin=skin;shape.skeleton=shape.get_path_to(sk);shape.visibility_range_end=100.
 	shape.custom_aabb=AABB(Vector3(-.50,-.05,-.75),Vector3(1.,1.89,1.35))
+	if is9:visual_profile(style*17+10,style==5)
 	set_pose("idle",0.)
+# Stable distinct garment dyes and small natural skin reflectance changes
+# on source atlas regions. Real UV, rig, shape and attachment preserved.
+func visual_profile(seed:int,driver:bool=false):
+	if not is9:return
+	var tones:Array=[Color("#384744"),Color("#98764f"),Color("#6b7748"),Color("#414a60"),Color("#c3b699"),Color("#824c40"),Color("#4b7876"),Color("#624665"),Color("#a99b84")]
+	variation9=.5+.5*sin(seed*2.399963)
+	var tone:Color=tones[posmod(seed,tones.size())]
+	tone.a=0. if driver else .76+.19*variation9
+	shape.set_instance_shader_parameter("clothing_tone",tone);shape.set_instance_shader_parameter("skin_gain",.94+.10*variation9)
+	shape.set_meta("human9_profile",{"seed":seed,"clothing":tone.to_html(),"skin_gain":.94+.10*variation9})
 func build_mesh(style:int)->ArrayMesh:
 	var source:=preload("res://human_assets.gd").load_mesh(style)
 	if source:return source
@@ -78,6 +93,20 @@ func set_pose(mode:String,phase:float,action:float=0.):
 		joint(h+2,.09 if seated else -.18*step)
 		joint(a,.84+action*.22 if mode=="drive" else .29 if seated else -step*.39)
 		joint(a+1,.75 if mode=="drive" else .86 if seated else .10+maxf(0.,-step)*.20)
+	if is9 and mode=="walk":
+		# Human gait: smooth shoulder counter-rotation and lateral weight shift,
+		# not a rigid march. Same bone lengths and animation state.
+		var sway:=sin(phase);var counter:=sin(phase+.37)
+		sk.set_bone_pose_rotation(1,Quaternion(Vector3.UP,.085*sway)*Quaternion(Vector3.RIGHT,-.028-.020*variation9)*Quaternion(Vector3.FORWARD,.028*counter))
+		sk.set_bone_pose_rotation(2,Quaternion(Vector3.UP,-.052*sway)*Quaternion(Vector3.FORWARD,-.022*counter))
+		sk.set_bone_pose_rotation(3,Quaternion(Vector3.UP,.022*sin(phase*.5+variation9))*Quaternion(Vector3.RIGHT,.015*cos(phase)))
+		for side in 2:
+			var sg:=1. if side==0 else -1.;var st:=sway*sg;var index:=4+side*2
+			sk.set_bone_pose_rotation(index,Quaternion(Vector3.FORWARD,sg*(.048+.025*cos(phase)))*Quaternion(Vector3.RIGHT,-st*(.31+.075*variation9)))
+			sk.set_bone_pose_rotation(index+1,Quaternion(Vector3.RIGHT,.12+.16*maxf(0.,-st)))
+		sk.set_bone_pose_position(0,CENTRES[0]+Vector3(.019*counter,.014+.021*absf(sway),0.))
+	elif is9:
+		sk.set_bone_pose_rotation(2,Quaternion.IDENTITY)
 
 
 # Actual two-link seated arm pose. Target denotes palm centre in this

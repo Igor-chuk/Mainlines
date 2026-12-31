@@ -698,6 +698,7 @@ static func mesh_for(key:String)->Mesh:
 	if key.begins_with("verge_"):return verge_tuft(key.get_slice("_",1).to_int())
 	if key.begins_with("nature_meadow_"):return load("res://architecture_kit.gd").meadow_patch(key.get_slice("_",2).to_int())
 	if key.begins_with("nature_sward_"):return sward(key.get_slice("_",2).to_int())
+	if key.begins_with("nature_turf9_"):return turf9(key.get_slice("_",2).to_int())
 	if key.begins_with("nature_"):return load("res://architecture_kit.gd").natural(key)
 	var a:=key.split("_")
 	match a[0]:
@@ -744,6 +745,36 @@ static func lawn_blades()->ArrayMesh:
 # Low-cost actual tapered leaf surfaces for the sunlit railway meadow.
 # Camera-independent 3D rosettes with curled edges and separate seed heads.
 # Original geometry, mixed with the attributed CC0 forest-floor plants.
+# Dense actual curved blade surfaces in three 1.08m procedural
+# turf modules. A few near-field meshes replace hundreds of sparse
+# independent rosette instances. Real geometry, no alpha billboard.
+static func turf9(variant:int)->ArrayMesh:
+	var key:="nature_turf9_%d"%variant
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var stems:=196 if variant==0 else 178 if variant==1 else 155
+	var rng:=RandomNumberGenerator.new();rng.seed=98237+variant*17121
+	for i in stems:
+		var root:=Vector3(-.54+rng.randf()*1.08,-.020,-.54+rng.randf()*1.08)
+		var az:=rng.randf()*TAU;var swing:=Vector3(cos(az),0,sin(az));var side:=Vector3(-swing.z,0,swing.x)
+		var bunch:=.55+.45*sin(root.x*9.1+sin(root.z*6.2+variant))
+		var hh:float=(.065 if variant==0 else .105 if variant==1 else .145)*(.64+.62*rng.randf()+.40*bunch)
+		var width:=.004+.005*rng.randf()+variant*.0014
+		var bow:=.23+.40*rng.randf()
+		var mid:=root+Vector3.UP*hh*.64+swing*hh*bow*.39
+		var tip:=root+Vector3.UP*hh*.91+swing*hh*bow
+		var ridge:=mid+swing*width*.42
+		var leaf:=Color("#4f713b").lerp(Color("#8d9850"),.16+.63*rng.randf())
+		if variant==2 and i%7==0:leaf=leaf.lerp(Color("#b2a57a"),.62)
+		var lo:=root-side*width;var hi:=root+side*width;var left:=mid-side*width*.65;var right:=mid+side*width*.65
+		b.tri(lo,root,ridge,leaf.darkened(.21));b.tri(lo,ridge,left,leaf.darkened(.12))
+		b.tri(root,hi,right,leaf.darkened(.15));b.tri(root,right,ridge,leaf)
+		b.tri(left,ridge,tip,leaf.lightened(.035));b.tri(ridge,right,tip,leaf.lightened(.075))
+	var raw:=b.finalize(key)
+	var mat:=StandardMaterial3D.new();mat.vertex_color_use_as_albedo=true;mat.vertex_color_is_srgb=true;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.roughness=.91;mat.metallic_specular=.18;mat.backlight_enabled=true;mat.backlight=Color(.018,.035,.01)
+	var imp:=ImporterMesh.new();imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,raw.surface_get_arrays(0),[],{},mat,key);imp.generate_lods(22.,44.,[])
+	var m:=imp.get_mesh();m.set_meta("mainlines_grass_geometry",{"blades":stems,"triangles":m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3,"variant":variant,"area_m2":1.1664})
+	saved[key]=m;return m
 static func sward(variant:int)->ArrayMesh:
 	var key:="nature_sward_%d"%variant
 	if saved.has(key):return saved[key]

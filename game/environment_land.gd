@@ -972,8 +972,9 @@ func civic7_link_pad(roads:PackedFloat32Array,p:Vector3,rot:Basis,centerline:Pac
 func civic7_bed(groups:Dictionary,roads:PackedFloat32Array,field:PackedFloat32Array,p:Vector3,rot:Basis,center:Vector2,rad:Vector2,seed:int,rng:RandomNumberGenerator):
 	var root:=p+rot*Vector3(center.x,0,center.y);root.y=ground_at(root)+.09
 	var prev:Array=[];var soil:=Color("#685947");var curb:=Color("#93988e")
-	for j in 17:
-		var ang:=TAU*float(j%16)/16.;var k:=1.+.10*sin(ang*3.+seed)+.05*cos(ang*5.)
+	var rings:=32 if preload("res://material_slice.gd").refinement9() else 16
+	for j in range(rings+1):
+		var ang:=TAU*float(j%rings)/rings;var k:=1.+.10*sin(ang*3.+seed)+.05*cos(ang*5.)
 		var q:=root+rot*Vector3(cos(ang)*rad.x*k,0,sin(ang)*rad.y*k)
 		var inner:=q;inner.y=ground_at(inner)+.065
 		var outer:=q+rot*Vector3(cos(ang)*.14,0,sin(ang)*.14);outer.y=ground_at(outer)+.115
@@ -989,6 +990,93 @@ func civic7_bed(groups:Dictionary,roads:PackedFloat32Array,field:PackedFloat32Ar
 		var ang:=j*2.399963+seed;var fraction:=.16+.63*sqrt((j+.5)/17.);var q:=root+rot*Vector3(cos(ang)*rad.x*fraction,0,sin(ang)*rad.y*fraction);q.y=ground_at(q)+.062
 		if j%5==1:inst(groups,"shrub_%d"%(j%2),q,Vector3.ONE*rng.randf_range(.62,1.04),ang)
 		else:inst(groups,"nature_sward_%d"%(j%3),q,Vector3(.65,.39,.65),ang)
+	if preload("res://material_slice.gd").refinement9():
+		var count:=clampi(roundi(rad.x*rad.y*10.),18,48)
+		var r9:=RandomNumberGenerator.new();r9.seed=absi(int(root.x*1337.+root.z*117.)+seed*323)
+		for j in count:
+			var ang:=j*2.399963+seed*.53;var frac:=.83*sqrt((j+.5)/count)
+			var q:=root+rot*Vector3(cos(ang)*rad.x*frac,0,sin(ang)*rad.y*frac);q.y=ground_at(q)+.063
+			var tile:=Vector2i(floori(q.x/SIZE),floori(q.z/SIZE));var refs:Array=tile_plan.get(tile,{}).get("refs",[])
+			if refs.is_empty() or road_reserve(nearest(q,refs),4.4):continue
+			var tone:=.74+.19*r9.randf()
+			if j%8==0:inst(groups,"nature_fern_%s__urban9bed"%("a" if j%2 else "b"),q,Vector3.ONE*r9.randf_range(.36,.62),ang,Color(tone,tone*.98,tone*.86))
+			else:inst(groups,"nature_sward_%d__urban9bed"%(j%3),q,Vector3(.34+.2*r9.randf(),.38+.27*r9.randf(),.37+.19*r9.randf()),ang,Color(tone,tone*.99,tone*.86))
+func civic9_open(q:Vector3,local:Vector2,exclude:Array,path_cells:Dictionary,occupied:Array,refs:Array,margin:float)->bool:
+	for rect in exclude:
+		if rect.grow(margin).has_point(local):return false
+	for rect in occupied:
+		if rect.grow(margin).has_point(Vector2(q.x,q.z)):return false
+	# Fixed world-grid proximity index: avoid repeatedly scanning
+	# every metre of every published path for every individual blade.
+	var pos:=Vector2(q.x,q.z);var key:=Vector2i(floori(q.x/3.),floori(q.z/3.))
+	var reach:=ceili((1.29+margin)/3.)
+	for dx in range(-reach,reach+1):
+		for dz in range(-reach,reach+1):
+			for at in path_cells.get(key+Vector2i(dx,dz),[]):
+				if pos.distance_squared_to(at)<pow(1.29+margin,2.):return false
+	var pick:=nearest(q,refs)
+	return station_landscape_clear(q,.85) and pick[0]>27.+margin and not road_reserve(pick,4.4+margin) and not reserved(q,.7+margin) and river_hit(q).is_empty()
+func civic9_cover(groups:Dictionary,field:PackedFloat32Array,p:Vector3,rot:Basis,paths:Array,occupied:Array,refs:Array,seed:int,wide:bool):
+	if not preload("res://material_slice.gd").refinement9():return
+	var exclude:Array=[]
+	if wide:
+		exclude=[Rect2(-6.20,1.53,4.74,4.0),Rect2(-6.50,.65,2.1,2.1),Rect2(-8.5,-6.8,7.40,3.8),Rect2(1.08,3.1,7.45,3.75),Rect2(-9.0,2.7,1.7,1.3),Rect2(7.4,-3.9,1.7,1.3)]
+	else:
+		exclude=[Rect2(-6.4,1.5,4.5,4.6),Rect2(1.9,1.5,4.5,4.6),Rect2(-3.65,-6.8,7.3,4.8),Rect2(-8.1,-7.75,5.1,6.3),Rect2(2.98,-7.75,5.1,6.3),Rect2(-6.8,5.7,5.3,2.8),Rect2(1.5,5.7,5.3,2.8)]
+	var path_cells:Dictionary={}
+	for row in paths:
+		for pt in row.points:
+			if Vector2(p.x-pt.x,p.z-pt.z).length()>28.:continue
+			var key:=Vector2i(floori(pt.x/3.),floori(pt.z/3.))
+			if not path_cells.has(key):path_cells[key]=[]
+			path_cells[key].append(Vector2(pt.x,pt.z))
+	var extent:=10.35 if wide else 8.45
+	var local_rng:=RandomNumberGenerator.new();local_rng.seed=absi(int(p.x*1253.+p.z*717.)+seed*8371+9181)
+	# Physical grass rosettes at sub-metre spacing with organic clumps,
+	# coarse height/colour variation and exact terrain root. The opaque
+	# existing 20 curved leaves per mesh replace isolated alpha wisps.
+	var cells:=ceili(extent*2./1.04);var count:=0
+	for j in cells:
+		for k in cells:
+			var lx:float=-extent+(k+.20+.60*local_rng.randf())*extent*2./cells
+			var lz:float=-extent+(j+.20+.60*local_rng.randf())*extent*2./cells
+			var q:=p+rot*Vector3(lx,0,lz)
+			var island:=.50+.32*sin(lx*.49+1.55*sin(lz*.26+seed))+.18*cos(lz*.96+lx*.27)
+			if local_rng.randf()>.46+.48*island:continue
+			if not civic9_open(q,Vector2(lx,lz),exclude,path_cells,occupied,refs,.67):continue
+			q.y=ground_at(q)+.004;var tone:=.80+.13*island+.05*local_rng.randf();var spread:=.89+.15*local_rng.randf()
+			var variant:=2 if island>.72 else 1 if island>.43 else 0
+			var n:=Vector3(ground_at(q-Vector3.RIGHT*.45)-ground_at(q+Vector3.RIGHT*.45),.90,ground_at(q-Vector3.BACK*.45)-ground_at(q+Vector3.BACK*.45)).normalized()
+			var angle:=local_rng.randf()*TAU;var tangent:=Basis(Quaternion(Vector3.UP,n))*Basis(Vector3.UP,angle)
+			var basis:=tangent.scaled_local(Vector3(spread,.86+.18*island,spread))
+			var key:="nature_turf9_%d__urban9turf"%variant
+			if not groups.has(key):groups[key]=PackedFloat32Array()
+			groups[key].append_array(PackedFloat32Array([basis.x.x,basis.y.x,basis.z.x,q.x,basis.x.y,basis.y.y,basis.z.y,q.y,basis.x.z,basis.y.z,basis.z.z,q.z,tone,tone*.99,tone*.90,1.]))
+			count+=1
+			if count>=180:break
+		if count>=180:break
+	# Small organic substrate islands in open turf. Edge material matches
+	# its underlying canonical terrain colour; the central damp earth uses
+	# a different actual grass/forest/soil PBR weight through vertex colour.
+	for j in 7:
+		var lx:=local_rng.randf_range(-extent+1.6,extent-1.6);var lz:=local_rng.randf_range(-extent+1.6,extent-1.6)
+		var root:=p+rot*Vector3(lx,0,lz);var rad:=local_rng.randf_range(.76,1.28)
+		if not civic9_open(root,Vector2(lx,lz),exclude,path_cells,occupied,refs,rad*1.25):continue
+		var rows:Array=[];var cols:Array=[]
+		for r in 4:
+			var rr:=.02+float(r)*.326
+			var ring:PackedVector3Array=[];var colors:PackedColorArray=[]
+			for i in 20:
+				var angle:=i*TAU/20.;var k:=1.+.14*sin(angle*3.+seed+j)+.08*cos(angle*5.+j)
+				var q:=root+rot*Vector3(cos(angle)*rad*rr*k,0,sin(angle)*rad*rr*k);q.y=ground_at(q)+.021
+				var base:=color(q,nearest(q,refs),q.y,town_at(q))
+				var cc:=Color("#72664f").lerp(base,smoothstep(.15,.98,rr));ring.append(q);colors.append(cc)
+			rows.append(ring);cols.append(colors)
+		for r in 3:
+			for i in 20:
+				var e:=(i+1)%20;tri(field,rows[r][i],rows[r+1][i],rows[r][e],cols[r][i],cols[r+1][i],cols[r][e]);tri(field,rows[r][e],rows[r+1][i],rows[r+1][e],cols[r][e],cols[r+1][i],cols[r+1][e])
+		root.y=ground_at(root)+.025
+		inst(groups,"nature_sward_%d__urban9patch"%(j%3),root,Vector3(.7,.44,.7),local_rng.randf()*TAU,Color(.77,.83,.68))
 func vertical_courtyard(groups:Dictionary,roads:PackedFloat32Array,field:PackedFloat32Array,paths:Array,p:Vector3,occupied:Array,refs:Array,rng:RandomNumberGenerator,seed:int)->bool:
 	# One designed entire courtyard: a continuous promenade connecting to
 	# a real sidewalk, resting ring/pergola off it, exercise court, mature
@@ -1028,6 +1116,7 @@ func vertical_courtyard(groups:Dictionary,roads:PackedFloat32Array,field:PackedF
 			inst(groups,"tree_%d__civic7"%(1+j%2),wp,Vector3(1.1,1.54+.22*rng.randf(),1.1),rng.randf()*TAU)
 		var bench:=p+rot*Vector3(sg*6.9,0,2.32);bench.y=ground_at(bench);inst(groups,"streetprop_2",bench,Vector3.ONE,rot.get_euler().y)
 		var lamp:=p+rot*Vector3(sg*5.8,0,-.75);lamp.y=ground_at(lamp);inst(groups,"detail_city_lamp",lamp,Vector3.ONE,rot.get_euler().y)
+	civic9_cover(groups,field,p,rot,paths,occupied,refs,seed,false)
 	return true
 # Odintsovo public neighborhood photographic inspiration: dense hedges,
 # irregular layered green islands, real connected promenade and furniture.
@@ -1069,6 +1158,7 @@ func urban8_green(groups:Dictionary,roads:PackedFloat32Array,field:PackedFloat32
 				inst(groups,"nature_sward_%d__urban8"%(j%3),u,Vector3(.54,.24,.54),angle)
 		var qp:=p+rot*Vector3(sg*8.15,0,sg*3.30);qp.y=ground_at(qp)+.015
 		if absf(qp.distance_to(p))>4.:inst(groups,"streetprop_12",qp,Vector3.ONE,rot.get_euler().y)
+	civic9_cover(groups,field,p,rot,paths,occupied,refs,seed,true)
 	return true
 # Connected public walkway along a mixed-use building's actual outward
 # frontage. No artificial asphalt cut across an existing drive lane. The

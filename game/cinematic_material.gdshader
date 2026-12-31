@@ -8,6 +8,7 @@ uniform bool green_meadow=true;
 uniform bool natural_toe=true;
 uniform bool ecological_ground=true;
 uniform bool vertical_finish=true;
+uniform bool organic_ground9=false;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -82,7 +83,17 @@ void fragment(){
 				healthy=clamp((.59+.40*green+.06*sin(macro*3.1416))*(1.-forest*.67),.11,.985);
 				leaf_soil=clamp(forest*.72+(1.-green)*weeds*.25,0.,.87);
 			}
-			vec3 field=mix(mix(a,b,healthy),d,leaf_soil);
+			if(organic_ground9){
+                // Warped, meter-scale moisture/mown/leaf-litter patches,
+                // using identical mixture for colour, roughness and normal.
+                vec2 warp=vec2(vnoise(p.xz*.19),vnoise(p.xz*.22+vec2(8.7,12.1)))*3.1;
+                float patch=vnoise((p.xz+warp)*.27)*.62+vnoise((p.xz+warp)*.081)*.38;
+                float worn=smoothstep(.57,.84,patch);
+                float moss=smoothstep(.21,.56,patch);
+                healthy=clamp(healthy*(.82+.18*moss)-.19*worn, .12,.98);
+                leaf_soil=clamp(leaf_soil+.28*worn*(.58+.42*(1.-green)),0.,.9);
+            }
+            vec3 field=mix(mix(a,b,healthy),d,leaf_soil);
 			// Source-measured linear mean, filtered by the projected texture
 			// footprint. Fade subpixel microtexture (especially its normal)
 			// before regular far-field tile alias becomes visible.
@@ -90,6 +101,10 @@ void fragment(){
 			float footprint=max(length(dFdx(p.xz)),length(dFdy(p.xz)));
 			float resolved=1.-smoothstep(.030,.145,footprint);
 			albedo=mix(field_mean,field,.28+.72*resolved)*mix(vec3(1.),tint_ratio(base),.28)*(.78+.36*macro);
+			if(organic_ground9){
+				float patch=vnoise(p.xz*.215+vnoise(p.xz*.061)*2.1);
+				albedo*=mix(vec3(.78,.88,.79),vec3(.98,.96,.83),patch)*(.88+.21*macro);
+			}
 			if(ecological_ground){
 				// Modest per-biome diffuse reflectance, not camera/post grade.
 				albedo*=mix(vec3(.91,.92,.89),vec3(.69,.84,.65),green*(1.-leaf_soil))*(.95-.17*forest);
@@ -143,6 +158,16 @@ void fragment(){
 		}else if(l<.86&&sat<.24){
 			albedo=relative_map(base,triple(albedo_b,p,nn,scale_b),.62,.28)*.88;
 			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);strength=.48;rough=clamp(arm.g,.64,.98);ao=arm.r;
+            if(organic_ground9){
+                // Uneven mineral paving and subtle physically roughness-
+                // distinct wear on existing pavement; no reflected image
+                // pasted onto the ground. Keep the actual warning strips.
+                float damp=smoothstep(.57,.84,vnoise(p.xz*.19+vec2(2.1,8.7)));
+                float wear=vnoise(p.xz*.77)*.62+vnoise(p.xz*.09)*.38;
+                albedo*=mix(.80,1.025,wear)*(1.-.11*damp);
+                rough=mix(rough,.54,damp*.51);strength=.66;
+                ao=clamp(arm.r*.91,.42,1.);
+            }
 		}else{albedo=base*.88;rough=.71;}
 	}else if(slice_mode==3||slice_mode==7){
 		bool horiz=abs(nn.y)>.78;

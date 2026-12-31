@@ -15,6 +15,7 @@ func setup(a):
 	if not wanted and not a.yard.land.richer_land:return
 	for i in CAP:
 		var h:=Human.new();h.name="CivicPerson_%d"%i;add_child(h);h.setup(i%5);h.hide()
+		if preload("res://material_slice.gd").refinement9():h.visual_profile(i*31+17)
 		actors.append(h)
 func update(dt:float,a):
 	if actors.is_empty():return
@@ -56,7 +57,9 @@ func update(dt:float,a):
 		if i>=12:w.y=a.yard.land.ground_at(w)+.145
 		var dir:=transform_*(q-p).normalized()*(1. if t<=length else -1.)
 		var h:Node3D=actors[i]
-		var basis:=Basis.looking_at(dir,Vector3.UP).scaled_local(Vector3.ONE*(.93+.012*(i%9)))
+		var size:=Vector3.ONE*(.93+.012*(i%9))
+		if preload("res://material_slice.gd").refinement9():size=Vector3(.91+.14*absf(sin(i*1.77)),.89+.15*absf(sin(i*2.17+.6)),.93+.12*absf(cos(i*1.32)))
+		var basis:=Basis.looking_at(dir,Vector3.UP).scaled_local(size)
 		h.transform=Transform3D(basis,w)
 		h.set_pose("walk",(clock*speed+i*7.31)*TAU/.98);h.show()
 
@@ -93,5 +96,8 @@ func update_gardens(a):
 			s-=l
 		# The immutable worker path follows the exact ground at <=1m
 		# intervals. No main-thread terrain cache queries for this new pool.
-		h.transform=Transform3D(Basis.looking_at(dir,Vector3.UP).scaled_local(Vector3.ONE*(.93+.055*absf(seed))),pos)
-		h.set_pose("walk",(clock*speed+seed)*TAU/.98);h.show()
+		var size:=Vector3.ONE*(.93+.055*absf(seed));var stride:=.98
+		if preload("res://material_slice.gd").refinement9():
+			size=Vector3(.90+.16*absf(sin(i*1.73)),.89+.15*absf(sin(i*2.11+.9)),.93+.12*absf(cos(i*1.38)));stride=.91+.16*absf(sin(i*1.98))
+		h.transform=Transform3D(Basis.looking_at(dir,Vector3.UP).scaled_local(size),pos)
+		h.set_pose("walk",(clock*speed+seed)*TAU/stride);h.show()

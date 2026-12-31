@@ -630,7 +630,51 @@ func dispatch(a):
 				ck(urban_count>0 and urban_families.size()>=2 and urban_shop>3 and urban_errors==0,"resident varied suburban tower/frontage families use real recessed modules and actual LOD inside reserved parcels")
 				modes["iv8_actual_urban"]={"instances":urban_count,"families":urban_families.keys(),"shopfronts":urban_shop,"unique_mesh_triangles":urban_tri,"bad":urban_errors}
 				var env_meta:Dictionary=a.env.get_meta("mainlines_cinematic_slice")
-				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-.185)<.001 and absf(a.sun.directional_shadow_split_1-.051)<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
+				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
+				if Slice.refinement9():
+					var actual_ground:Dictionary={};var gp_bad:=0;var gp_samples:=0;var glass9:=0;var lenses9:=0;var lights9:=0;var lighting_bad:=0
+					for section in a.yard.cells:
+						var public_paths:Array=a.yard.public_walks.get(section,[])
+						for fixture in a.yard.cells[section].find_children("Platform9Lamp*","OmniLight3D",true,false):
+							lights9+=1
+							if fixture.shadow_enabled or not fixture.distance_fade_enabled or absf(fixture.omni_range-5.6)>.01:lighting_bad+=1
+						for inst_ in a.yard.cells[section].find_children("*","MultiMeshInstance3D",true,false):
+							var mm:MultiMesh=inst_.multimesh
+							if mm.mesh.get_surface_count()>0 and mm.mesh.surface_get_material(0).has_meta("mainlines_platform9_light"):
+								lenses9+=mm.instance_count
+								if not mm.mesh.surface_get_material(0).emission_enabled:lighting_bad+=1
+							if String(inst_.name).contains("__urban9"):
+								var raw:=String(inst_.name);var group:String=raw.get_slice("__",1).get_slice("_",0)
+								var resident:PackedFloat32Array=a.yard.audit_scene[section].scenery.groups.get(raw,PackedFloat32Array())
+								if resident.size()!=mm.instance_count*16:gp_bad+=1;continue
+								actual_ground[group]=int(actual_ground.get(group,0))+mm.instance_count
+								for j in range(0,mm.instance_count,5):
+									var k:=j*16;var q:=Vector3(resident[k+3],resident[k+7],resident[k+11]);gp_samples+=1
+									var off:=.063 if group=="urban9bed" else .025 if group=="urban9patch" else .004
+									if absf(q.y-a.yard.land.ground_at(q)-off)>.002:gp_bad+=1
+									if group in ["urban9lawn","urban9turf"]:
+										var clear:=true
+										for row in public_paths:
+											for pt in row.points:
+												if Vector2(pt.x-q.x,pt.z-q.z).length()<1.25:clear=false;break
+										if not clear:gp_bad+=1
+								if group in ["urban9lawn","urban9turf"] and (inst_.visibility_range_end>57.01 or inst_.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF):gp_bad+=1
+							for surf in mm.mesh.get_surface_count():
+								var mat:Material=mm.mesh.surface_get_material(surf)
+								if mat and mat.has_meta("mainlines_glass9") and mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA:glass9+=1
+					ck(int(actual_ground.get("urban9lawn",0))+int(actual_ground.get("urban9turf",0))>100 and int(actual_ground.get("urban9bed",0))>50 and gp_samples>100 and gp_bad==0,"actual rooted woven grass/bed clusters outside physical paths and bounded near LOD")
+					ck(lenses9>24 and lights9>12 and lighting_bad==0,"actual emissive platform diffusers plus bounded shadowless local illumination")
+					ck(glass9>0,"actual urban building thin panes are physically transmissive without opaque depth prepass")
+					var profile_ids:Dictionary={};var fine_people:=0;var person_bad:=0
+					for h in a.civic_people.actors:
+						var m:Mesh=h.shape.mesh;var mat:Material=m.surface_get_material(0)
+						if mat.has_meta("mainlines_human9") and mat.get_shader_parameter("textile_normal") and m.surface_get_arrays(0)[Mesh.ARRAY_TANGENT].size()==m.surface_get_array_len(0)*4:
+							fine_people+=1;profile_ids[h.shape.get_meta("human9_profile",{}).get("clothing","")]=true
+						else:person_bad+=1
+					ck(fine_people==a.civic_people.actors.size() and fine_people>7 and profile_ids.size()>=4 and person_bad==0,"all actual civic people retain source skinned geometry with varied fabric material instances and valid tangents")
+					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-.0027)<.0001 and absf(a.sun.shadow_blur-1.38)<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
+					modes["iter9"]={"actual_groundcover":actual_ground,"ground_samples":gp_samples,"ground_bad":gp_bad,"transmissive_glass_surfaces":glass9,"actual_platform_lens_instances":lenses9,"actual_platform_lights":lights9,"lighting_bad":lighting_bad,"actual_civic_people":fine_people,"garment_profiles":profile_ids.size(),"person_bad":person_bad}
+
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")

@@ -91,6 +91,8 @@ func boot():
 		for key in ["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","verge_0","verge_1","verge_2","stone_coarse_0","stone_coarse_1","stone_coarse_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
 			Assets.mesh_for(key)
 	for i in 2:Assets.shrub(i)
+	if preload("res://material_slice.gd").refinement9():
+		for variant in 3:Assets.turf9(variant)
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
 	for i in 11:Station.station_mesh(i)
@@ -314,8 +316,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("canopy_")
-		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("canopy_")
+		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -719,7 +721,8 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			for j in 2:
 				var lamp_y:=Station.canopy_y(0.,shape)-.24
 				box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y),Vector3(.19,.10,2.42),ang,steel)
-				box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
+				if preload("res://material_slice.gd").refinement9() and map_id==17:Land.inst(current_groups,"platform9_lamp",Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3.ONE,-ang)
+				else:box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
 			if n%16==0:
 				# Actual modular public seating model sits on the existing walkable platform.
 				Land.inst(current_groups,"detail_city_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
@@ -993,11 +996,21 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if model_key=="platform9_lamp":
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# One modest actual local illumination source per pair of the
+		# already existing physical fixtures. No shadows from the light
+		# itself, bounded fade and range; existing structure casts sun shadows.
+		for j in range(0,buf.size(),32):
+			var root:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+			var fixture:=OmniLight3D.new();fixture.name="Platform9Lamp_%d"%j;fixture.position=root-Vector3.UP*.17
+			fixture.light_color=Color("#fbefdc");fixture.light_energy=.45;fixture.omni_range=5.6;fixture.omni_attenuation=1.2;fixture.shadow_enabled=false
+			fixture.distance_fade_enabled=true;fixture.distance_fade_begin=21.;fixture.distance_fade_length=9.;parent.add_child(fixture)
 	if model_key=="concourse7_glass":n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key=="station_11":
 		for j in range(0,buf.size(),16):
@@ -1056,8 +1069,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end=57.;n.visibility_range_end_margin=0.;n.lod_bias=.67
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("nature_"):
-		n.visibility_range_end=62. if model_key.contains("sward") else 48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
+		n.visibility_range_end=25. if model_key.contains("turf9") else 62. if model_key.contains("sward") else 48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
 		n.visibility_range_end_margin=0.
-		n.lod_bias=.58 if model_key.contains("sward") else .48 if model_key.contains("meadow") else .62
+		n.lod_bias=.90 if model_key.contains("turf9") else .58 if model_key.contains("sward") else .48 if model_key.contains("meadow") else .62
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if not model_key.contains("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	installing.instance_total+=mm.instance_count

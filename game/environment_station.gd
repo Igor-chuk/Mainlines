@@ -394,6 +394,18 @@ static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 # At the elevated panorama their projected width is subpixel; older mesh
 # made long parallel strokes break into a regular dash/moiré pattern even
 # with sun shadows disabled. Keep a continuous shell at farther ranges.
+# Actual emissive diffuser as a separate material from the original
+# metal fixture housing. Same 2.30m old lamp envelope and height.
+static func canopy_lamp9()->ArrayMesh:
+	var key:="platform9_lamp"
+	if G.saved.has(key):return G.saved[key]
+	var b:=G.Builder.new()
+	G.beveled(b,Vector3.ZERO,Vector3(.14,.040,2.30),.012,Color("#eee9d9"))
+	var mesh:=b.finalize(key)
+	var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#e9e9df");mat.roughness=.38
+	mat.emission_enabled=true;mat.emission=Color("#f5ead0");mat.emission_energy_multiplier=1.28
+	mat.set_meta("mainlines_platform9_light",true);mesh.surface_set_material(0,mat)
+	G.saved[key]=mesh;return mesh
 static func canopy_seams(shape:int,metro:bool)->ArrayMesh:
 	var key:="canopy_seams_%d_%d"%[shape,int(metro)]
 	if G.saved.has(key):return G.saved[key]

@@ -32,7 +32,15 @@ static func source_material(mid:int)->Material:
 	m.vertex_color_is_srgb=true
 	if mid in [1,12]:
 		m.albedo_color=Color(.49,.60,.65,.59)
-		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		# Thin building panes need no opaque depth prepass. In real
+		# Forward+ the prior combined glass/opaque meshes produced
+		# black storefronts although the same geometry showed in Mobile.
+		# Preserve actual transmissive glazing, not black filled apertures.
+		if preload("res://material_slice.gd").refinement9() and not OS.get_cmdline_user_args().has("--native-legacy-urban-glass"):
+			m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color=Color(.55,.63,.66,.55)
+			m.set_meta("mainlines_glass9",true)
+		else:m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 		m.metallic=.06;m.roughness=.14;m.metallic_specular=.73
 		m.clearcoat_enabled=true;m.clearcoat=.32;m.clearcoat_roughness=.13
