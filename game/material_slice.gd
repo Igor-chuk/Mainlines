@@ -25,7 +25,7 @@ static func description(mode:int)->Dictionary:
 	if cinematic():
 		var modes:Dictionary={
 			0:[["ground","grass_detail","forest_detail"],[.50,.398,.317]] if OS.get_cmdline_user_args().has("--native-legacy-meadow-material") else [["ground","lawn_dense","forest_detail"],[.50,.714286,.317]],
-			1:[["ballast","forest_detail","ballast"],[.50,.317,1.0]],
+			1:[["ballast","forest_detail","ground"],[.50,.317,.50]] if not OS.get_cmdline_user_args().has("--native-legacy-verge") else [["ballast","forest_detail","ballast"],[.50,.317,1.0]],
 			2:[["road","pavers","grass_detail"],[.333,.63,.398]],
 			3:[["plaster_detail","brick_detail","pavers"],[1.0,.333,.63]],
 			4:[["steel_detail","floor_detail","plaster_detail"],[2.0,.50,1.0]],
@@ -52,7 +52,10 @@ static func material(mode:int)->ShaderMaterial:
 		m.shader=cinematic_effect
 	else:m.shader=effect
 	m.set_shader_parameter("slice_mode",mode)
-	if cinematic():m.set_shader_parameter("green_meadow",not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"))
+	if cinematic():
+		m.set_shader_parameter("green_meadow",not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"))
+		m.set_shader_parameter("natural_toe",not OS.get_cmdline_user_args().has("--native-legacy-verge"))
+		m.set_shader_parameter("ecological_ground",not OS.get_cmdline_user_args().has("--native-legacy-ecotone"))
 	for i in 3:
 		var a:String=["a","b","c"][i];var tex:String=d.textures[i]
 		for st in ["albedo","normal","arm"]:m.set_shader_parameter(st+"_"+a,texture(tex+"_"+st))

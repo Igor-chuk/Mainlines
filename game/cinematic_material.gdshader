@@ -5,6 +5,8 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // carry immutable biome and architectural surface identity.
 uniform int slice_mode=0;
 uniform bool green_meadow=true;
+uniform bool natural_toe=true;
+uniform bool ecological_ground=true;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -73,6 +75,12 @@ void fragment(){
 		if(green_meadow){
 			float healthy=clamp((.68+.26*green+.12*sin(macro*3.1416))*(1.-forest*.86),.11,.96);
 			float leaf_soil=clamp(forest*.81+(1.-green)*weeds*.28,0.,.88);
+			if(ecological_ground){
+				// Match darker naturally damp grass / forest floor. The
+				// pigment, normal and roughness weights remain the same.
+				healthy=clamp((.59+.40*green+.06*sin(macro*3.1416))*(1.-forest*.67),.11,.985);
+				leaf_soil=clamp(forest*.72+(1.-green)*weeds*.25,0.,.87);
+			}
 			vec3 field=mix(mix(a,b,healthy),d,leaf_soil);
 			// Source-measured linear mean, filtered by the projected texture
 			// footprint. Fade subpixel microtexture (especially its normal)
@@ -81,6 +89,10 @@ void fragment(){
 			float footprint=max(length(dFdx(p.xz)),length(dFdy(p.xz)));
 			float resolved=1.-smoothstep(.030,.145,footprint);
 			albedo=mix(field_mean,field,.28+.72*resolved)*mix(vec3(1.),tint_ratio(base),.28)*(.78+.36*macro);
+			if(ecological_ground){
+				// Modest per-biome diffuse reflectance, not camera/post grade.
+				albedo*=mix(vec3(.91,.92,.89),vec3(.69,.84,.65),green*(1.-leaf_soil))*(.95-.17*forest);
+			}
 			// Texture roughness and normal weights follow exactly the same
 			// physical mixture as colour rather than a green overlay.
 			arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),healthy),triple(arm_c,p,nn,scale_c),leaf_soil);
@@ -103,6 +115,17 @@ void fragment(){
 		arm=mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),dirt);
 		bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),dirt));
 		strength=.72;rough=clamp(arm.g,.76,1.);ao=arm.r*.94;
+		if(natural_toe){
+			// Vertex biome wins only on the physical shoulder apron. Real
+			// projected gravel, leaf litter and dirt normal/ARM crossfade.
+			float soil_toe=smoothstep(-.008,.071,c.g-c.r);
+			vec3 soil_map=triple(albedo_c,p,nn,scale_c);
+			vec3 soil_color=soil_map*tint_ratio(base)*(.38+.15*macro);
+			albedo=mix(albedo*(.84+.13*macro),soil_color,soil_toe*.92);
+			arm=mix(arm,triple(arm_c,p,nn,scale_c),soil_toe);
+			bump=normalize(mix(bump,trinormal(normal_c,p,nn,scale_c),soil_toe));
+			rough=clamp(arm.g*.99,.70,1.);ao=arm.r*.93;
+		}
 	}else if(slice_mode==2){
 		if(c.g>c.r*1.04&&c.g>c.b*1.13&&sat>.09){
 			vec3 t=triple(albedo_c,p,nn,scale_c);
@@ -219,7 +242,7 @@ void fragment(){
 	METALLIC=metal;
 	SPECULAR=.44;
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=.20;
-	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=.36;
+	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:.36;
 	vec3 adjusted=normalize(mix(nn,bump,strength));
 	if(local_coords){adjusted=normalize(basis_x*adjusted.x+basis_y*adjusted.y+basis_z*adjusted.z);}
 	NORMAL=normalize((VIEW_MATRIX*vec4(adjusted,0.)).xyz);

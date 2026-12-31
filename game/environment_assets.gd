@@ -636,6 +636,7 @@ static func rock()->ArrayMesh:
 		canopy_lobe(b,Vector3(.34*sin(j*4.),.27+j*.11,.34*cos(j*4.)),Vector3(.68-j*.09,.40+j*.04,.57-j*.07),j+6,Color("#8b8b7b").darkened(j*.035),true)
 	var m:=b.finalize("rock");saved["rock"]=m;return m
 static func mesh_for(key:String)->Mesh:
+	if key.begins_with("verge_"):return verge_tuft(key.get_slice("_",1).to_int())
 	if key.begins_with("nature_meadow_"):return load("res://architecture_kit.gd").meadow_patch(key.get_slice("_",2).to_int())
 	if key.begins_with("nature_sward_"):return sward(key.get_slice("_",2).to_int())
 	if key.begins_with("nature_"):return load("res://architecture_kit.gd").natural(key)
@@ -724,4 +725,37 @@ static func sward(variant:int)->ArrayMesh:
 	imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,m0.surface_get_arrays(0),[],{},mat,key)
 	imp.generate_lods(22.,44.,[])
 	var m:=imp.get_mesh();m.set_meta("mainlines_grass_geometry",{"blades":stems,"triangles":m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3,"variant":variant})
+	saved[key]=m;return m
+
+# Low grass rosettes at the broken shoulder edge. Real tapered curled
+# blades, three spatially distinct cluster shapes, earth-coloured roots,
+# a few grass seed heads. Foliage doesn't cast expensive tiny shadows.
+static func verge_tuft(variant:int)->ArrayMesh:
+	var key:="verge_%d"%variant
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var fresh:=Color("#597337");var dry:=Color("#9a9564");var count:=48
+	for i in count:
+		var group:=i%4;var local:=i/4
+		var gc:=Vector3(.34*sin(group*2.399+variant),0.,.26*cos(group*2.399+variant))
+		var az:=i*2.399963+variant*1.82;var radius:=.018+.19*sqrt((local+.5)/12.)
+		var root:=gc+Vector3(cos(az)*radius,-.017,sin(az)*radius)
+		var angle:=az+.55*sin(i*1.8);var bend:=Vector3(cos(angle),0,sin(angle));var side:=Vector3(-bend.z,0,bend.x)
+		var h:=.09+.22*pow(absf(sin(i*3.19+variant*2.17)),.72)
+		var w:=.005+.009*absf(sin(i*1.71+variant));var mid:=root+Vector3.UP*h*.65+bend*h*.19;var tip:=root+Vector3.UP*h*.93+bend*h*.39
+		var ridge:=mid+bend*w*.33;var c:=fresh.lerp(dry,(.45+.32*sin(group*1.7)) if variant==2 else .12+.25*absf(sin(i*.93)))
+		var l0:=root-side*w;var r0:=root+side*w;var l1:=mid-side*w*.65;var r1:=mid+side*w*.65
+		b.tri(l0,root,ridge,c.darkened(.21));b.tri(l0,ridge,l1,c.darkened(.10));b.tri(root,r0,r1,c.darkened(.15));b.tri(root,r1,ridge,c);b.tri(l1,ridge,tip,c.lightened(.09));b.tri(ridge,r1,tip,c.lightened(.05))
+		if i%17==0:
+			var q:=tip+Vector3.UP*.075
+			b.tri(tip-side*.004,tip+side*.004,q,dry)
+			for j in 3:
+				var at:=q-Vector3.UP*j*.019;var span:=.010+.002*j
+				b.tri(at-side*span,at+Vector3.UP*.019,at+side*span,dry)
+				b.tri(at-bend*span,at+Vector3.UP*.018,at+bend*span,dry.darkened(.08))
+	var mat:=StandardMaterial3D.new();mat.vertex_color_use_as_albedo=true;mat.vertex_color_is_srgb=true;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.roughness=.92;mat.metallic_specular=.18;mat.backlight_enabled=true;mat.backlight=Color(.037,.068,.018)
+	var m0:=b.finalize(key);var imp:=ImporterMesh.new()
+	imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,m0.surface_get_arrays(0),[],{},mat,key)
+	imp.generate_lods(22.,44.,[])
+	var m:=imp.get_mesh();m.set_meta("mainlines_verge_geometry",{"blades":count,"triangles":m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3,"variant":variant})
 	saved[key]=m;return m

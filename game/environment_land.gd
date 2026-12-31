@@ -132,6 +132,9 @@ func setup():
 		var p:Vector3=item.p
 		item.height=hill(p,nearest(p,tile_plan[item.tile].refs))
 func urban_radius(node:int)->float:
+	# Broader inhabited fringe in the opt-in Moscow suburb. Existing
+	# public place geometry and game alignments remain unchanged.
+	if ecological_land and node in [18,25,26,34,35,42,43,44,47]:return 338.
 	return 535. if node>=18 and node not in [18,25,26,34,35,42,43,44,47] else 335. if node in [0,4,7,9,12,13,16] else 300. if node in [1,2,6,8,14] else 245.
 func forest_mask(p:Vector3,node:int,pick:Array=[])->float:
 	# Bounded, coherent patches; the same distribution determines canopy
@@ -306,7 +309,7 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 		return col
 	var crop:=sin(p.x*.008+p.z*.019)*sin(p.x*.018-p.z*.011)
 	var base:Color=Color("#82965c") if r==0 else Color("#768d58") if r==1 else Color("#a5a36b") if r==2 else Color("#76905e")
-	if crop>.12:base=base.lerp(Color("#b3a16f"),smoothstep(.12,.55,crop)*.73)
+	if crop>.12 and (not ecological_land or pick[0]>61.):base=base.lerp(Color("#b3a16f"),smoothstep(.12,.55,crop)*.73)
 	var forest:=forest_mask(p,node,pick)
 	base=base.lerp(Color("#526e46") if node in [12,14,15,16] else Color("#617948"),smoothstep(.39,.66,forest)*.82)
 	if node in [12,14,15,16] and h>32.:base=base.lerp(Color("#8d9183"),smoothstep(36.,85.,h)*.31)
@@ -318,8 +321,17 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 		var patch:=.50+.32*sin(p.x*.081+1.34*sin(p.z*.043))+.17*cos(p.z*.13-p.x*.06)
 		base=base.lerp(Color("#4b5840"),smoothstep(.42,.77,forest)*.67)
 		base=base.lerp(Color("#a69d6e"),smoothstep(.65,.97,patch)*(1.-smoothstep(.45,.7,forest))*.36)
-		if pick[0]>6. and pick[0]<20.:
-			base=base.lerp(Color("#817d58"),.20+.12*sin(p.x*.19+p.z*.083))
+		if ecological_land:
+			# Damp shallow pockets and moderately dry meadow patches, with
+			# cultivated earth kept away from the uncultivated verge.
+			var meadow:=.5+.5*sin(p.x*.135+1.4*sin(p.z*.075)+p.z*.093)
+			var lowland:=smoothstep(.24,.83,meadow)*(1.-smoothstep(.53,.79,forest))
+			base=base.lerp(Color("#54783b"),lowland*.64)
+			if pick[0]>4. and pick[0]<23.:
+				var edge_patch:=.5+.5*sin(p.x*.21+p.z*.113+1.2*sin(p.z*.137))
+				base=base.lerp(Color("#a19165"),.23*smoothstep(.70,.96,edge_patch)*(1.-smoothstep(8.,23.,pick[0])))
+		else:
+			if pick[0]>6. and pick[0]<20.:base=base.lerp(Color("#817d58"),.20+.12*sin(p.x*.19+p.z*.083))
 		return base.lightened(detail*.14)
 	return base.lightened(detail*.078)
 
@@ -687,7 +699,55 @@ func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array)->bool:
 			if not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty() or qp[0]<24. or (map_id==5 and road_reserve(qp,5.4)):return false
 			var hh:=ground_at(q);hi=maxf(hi,hh);lo=minf(lo,hh)
 	return hi-lo<1.6
-func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vector3,variant:int,landscape_rng:RandomNumberGenerator):
+func link_garden(roads:PackedFloat32Array,paths:Array,from:Vector3,outward:Vector3,occupied:Array,refs:Array)->bool:
+	# Extend the actual garden path in its long axis to an existing
+	# public sidewalk. Never lay a strip through a lot or over the lane.
+	var axis:=0 if absf(outward.x)>.7 else 1
+	var start_lon:=from.x if axis==0 else from.z
+	var dir:=signf(outward.x if axis==0 else outward.z)
+	var line:=floorf(start_lon/64.)*64. if dir<0. else ceilf(start_lon/64.)*64.
+	var road_center:=from;road_center.y=0.
+	if axis==0:road_center.x=line
+	else:road_center.z=line
+	var hw:=street_half(road_center);var edge:=hw+(2.35 if hw>4.5 else 1.65)
+	var end:=road_center-outward*edge
+	var distance:=Vector2(end.x-from.x,end.z-from.z).length()
+	if distance<2.8 or distance>24.:return false
+	var across:=Vector3(-outward.z,0,outward.x);var steps:=ceili(distance/.9)
+	for j in range(steps+1):
+		var center:=from.lerp(end,j/float(steps))
+		for dx in [-.76,0.,.76]:
+			var q:Vector3=center+across*dx
+			var rq:=nearest(q,refs)
+			if rq[0]<27. or not station_landscape_clear(q,.85) or reserved(q,.7) or not river_hit(q).is_empty():return false
+			if road_reserve(rq,4.4) and map_id==5:return false
+			for lot in occupied:
+				if lot.grow(.15).has_point(Vector2(q.x,q.z)):return false
+	# The sidewalk exists only away from clipped fictional rail/station
+	# and junction exclusion. Include the same endpoint ramp on both.
+	var roadq:=nearest(road_center,refs)
+	if roadq[0]<28. or reserved(road_center,2.) or not river_hit(road_center).is_empty():return false
+	var ramp:=road_ramp(road_center,axis)
+	if ramp<.98:return false
+	var finish:=.13+.14*ramp
+	var points:=PackedVector3Array();var offsets:=PackedFloat32Array()
+	var prev:Array=[];var color:=Color("#a8a495")
+	for j in range(steps+1):
+		var t:=float(j)/steps;var q:=from.lerp(end,t);var lift:=lerpf(.11,finish,smoothstep(.57,1.,t))
+		var left:=q-across*.74;var right:=q+across*.74
+		left.y=ground_at(left)+lift;right.y=ground_at(right)+lift;q.y=ground_at(q)+lift+.005
+		points.append(q);offsets.append(lift+.005)
+		if not prev.is_empty():
+			paved_quad(roads,prev[0],prev[1],left,right,color)
+			for i in 2:
+				var a:Vector3=prev[i];var b:=left if i==0 else right;var c:=a;var d:=b;c.y=ground_at(c)-.02;d.y=ground_at(d)-.02
+				paved_quad(roads,a,b,c,d,color.darkened(.13))
+		prev=[left,right]
+	paths.append({"points":points,"offset":.115,"offsets":offsets,"kind":"connector"})
+	var lo:=Vector2(from.x,from.z).min(Vector2(end.x,end.z))-Vector2.ONE*.85
+	var hi:=Vector2(from.x,from.z).max(Vector2(end.x,end.z))+Vector2.ONE*.85
+	occupied.append(Rect2(lo,hi-lo));return true
+func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vector3,variant:int,landscape_rng:RandomNumberGenerator,occupied:Array,refs:Array):
 	# A single designed public garden: path follows the physical ground,
 	# trees create an actual room, two restrained groups of shrubs, a bench
 	# face the walkway. Real geometry; not random duplicated street props.
@@ -703,6 +763,9 @@ func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vecto
 		for k in steps:
 			var sample:=world[j].lerp(world[j+1],k/float(steps));sample.y=ground_at(sample)+.115;samples.append(sample)
 	samples.append(world[-1]);paths.append({"points":samples,"offset":.115,"kind":"garden"})
+	if ecological_land:
+		var along:=rot*Vector3.RIGHT
+		if not link_garden(roads,paths,world[-1],along,occupied,refs):link_garden(roads,paths,world[0],-along,occupied,refs)
 	for j in 2:
 		var q:=p+rot*Vector3(-3.05+j*6.10,0,2.95 if j==0 else -2.72);q.y=ground_at(q)
 		var t:=1 if variant%3!=1 else 2
@@ -722,6 +785,46 @@ func urban_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,p:Vecto
 			var q:=p+rot*Vector3(-3.45+j*2.30,0,side*(2.68+.30*sin(j*2.48+variant)))
 			q.y=ground_at(q)
 			inst(groups,"nature_sward_%d"%(j%2),q,Vector3(.68,.45,.68),landscape_rng.randf()*TAU)
+# Maturity and depth from actual source-tree morphology. Existing parcels
+# remain intact; low garden foliage is clustered under coherent canopies.
+func plant_civic_groves(groups:Dictionary,key:Vector2i,base:Vector3,occupied:Array,refs:Array,node:int):
+	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*832040+key.y*514229+map_id*6761)
+	var existing:Array=[]
+	for kind in groups:
+		if not (String(kind).begins_with("tree_") or String(kind).begins_with("treemid_")):continue
+		var buf:PackedFloat32Array=groups[kind]
+		for j in range(0,buf.size(),16):
+			if buf[j+3]<base.x-5. or buf[j+3]>base.x+SIZE+5. or buf[j+11]<base.z-5. or buf[j+11]>base.z+SIZE+5.:continue
+			existing.append(Vector2(buf[j+3],buf[j+11]))
+	var made:=0;var spacing:=8.8
+	for iz in 14:
+		for ix in 14:
+			if made>=36:break
+			var p:=base+Vector3(7.+ix*spacing+rng.randf_range(-2.2,2.2),0.,7.+iz*spacing+rng.randf_range(-2.2,2.2))
+			if minf(p.x-base.x,p.z-base.z)<4.2 or maxf(p.x-base.x,p.z-base.z)>SIZE-4.2:continue
+			var pick:=nearest(p,refs)
+			if pick[0]<25. or pick[0]>266.:continue
+			var field:=urban_green_mask(p,node)
+			if field<.29 or rng.randf()>smoothstep(.27,.75,field)*.94:continue
+			var crowd:=false;var xy:=Vector2(p.x,p.z)
+			for q in existing:
+				if xy.distance_squared_to(q)<35.:crowd=true;break
+			if crowd or not park_clear(p,7.15,7.15,occupied,refs):continue
+			var species:=1 if field>.46 else 2
+			var height:=1.52+.58*rng.randf()+field*.28
+			var breadth:=1.18+.32*rng.randf();p.y=ground_at(p)
+			var rot:=rng.randf()*TAU
+			inst(groups,"tree_%d__grove"%species,p,Vector3(breadth,height,breadth*.92),rot,Color.WHITE.darkened(rng.randf_range(.01,.11)))
+			existing.append(xy);made+=1
+			# Low understory grows in individual irregular shaded pockets,
+			# rather than encircling every trunk in an identical green ring.
+			for j in rng.randi_range(1,4):
+				var angle:=rot+j*2.399+rng.randf()*.42
+				var r:=1.3+rng.randf()*1.65;var q:=p+Vector3(cos(angle)*r,0,sin(angle)*r)
+				if not park_clear(q,1.3,1.3,occupied,refs):continue
+				q.y=ground_at(q)
+				if j%3==0:inst(groups,"shrub_%d__grove"%(j%2),q,Vector3.ONE*rng.randf_range(.65,1.28),angle)
+				else:inst(groups,"nature_sward_%d"%(j%3),q,Vector3(.88,.52,.79),angle)
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
@@ -1001,8 +1104,10 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					var pick:=nearest(p,refs);var t:=town_at(p);var variant:=posmod(ix*5+iz*7+key.x+key.y,6)
 					if pick[0]<25. or pick[0]>116. or t[0]<30. or t[0]>225. or park_rng.randf()>.72:continue
 					if not park_clear(p,10.4,10.4,tile_lots,refs):continue
-					urban_garden(groups,roads,paths,p,variant,park_rng)
+					urban_garden(groups,roads,paths,p,variant,park_rng,tile_lots,refs)
 					tile_lots.append(Rect2(Vector2(p.x-5.2,p.z-5.2),Vector2(10.4,10.4)));made+=1
+		if ecological_land and near[0]<320.:
+			plant_civic_groves(groups,key,base,tile_lots,refs,to[1])
 
 	else:
 		# Hamlets are small clusters of house + enclosed cultivated garden,

@@ -8,6 +8,7 @@ static var photo:ShaderMaterial
 static func configure(app):
 	var e:Environment=app.env
 	var legacy:=OS.get_cmdline_user_args().has("--native-legacy-light")
+	var natural:=not legacy and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
 	var physical:=PhysicalSkyMaterial.new()
 	physical.rayleigh_coefficient=2.15
 	physical.rayleigh_color=Color("#83b6ff")
@@ -27,7 +28,7 @@ static func configure(app):
 	e.tonemap_agx_contrast=1.14 if legacy else 1.22
 	e.ambient_light_sky_contribution=1.
 	e.ambient_light_energy=.48 if legacy else .34
-	e.fog_density=.00014 if legacy else .00023
+	e.fog_density=.00014 if legacy else .00042 if natural else .00023
 	e.fog_light_color=Color("#9ebacd")
 	e.fog_sky_affect=0.
 	e.fog_sun_scatter=.18
@@ -43,8 +44,8 @@ static func configure(app):
 	sun.shadow_bias=.045 if legacy else .032
 	sun.shadow_normal_bias=.34 if legacy else .24
 	sun.light_angular_distance=.42 if legacy else .50
-	sun.light_color=Color("#fff2db")
-	sun.light_energy=1.62 if legacy else 2.08
+	sun.light_color=Color("#fff8ef") if natural else Color("#fff2db")
+	sun.light_energy=1.62 if legacy else 1.92 if natural else 2.08
 	var vp:Viewport=app.get_viewport()
 	# No screen-space effects are falsely declared supported on Mobile.
 	var high:bool=RenderingServer.get_current_rendering_method()=="forward_plus"
@@ -91,11 +92,12 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 	var physical:=e.sky.sky_material as PhysicalSkyMaterial
 	var sun:DirectionalLight3D=app.sun
 	var legacy:=OS.get_cmdline_user_args().has("--native-legacy-light")
+	var natural:=not legacy and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
 	e.ambient_light_energy=lerpf(.10,lerpf(.48,.58,cloud),day) if legacy else lerpf(.075,lerpf(.34,.50,cloud),day)
-	e.fog_density=lerpf(.00014,.00165,cloud) if legacy else lerpf(.00023,.00175,cloud)
+	e.fog_density=lerpf(.00014,.00165,cloud) if legacy else lerpf(.00042 if natural else .00023,.00175,cloud)
 	e.fog_light_color=Color("#1a293a").lerp(Color("#9ebacd").lerp(Color("#95a5a9"),cloud),day)
-	sun.light_energy=lerpf(1.62,.65,cloud)*day if legacy else lerpf(2.08,.72,cloud)*day
-	sun.light_color=Color("#fff2db").lerp(Color("#d8e3ed"),cloud)
+	sun.light_energy=lerpf(1.62,.65,cloud)*day if legacy else lerpf(1.92 if natural else 2.08,.72,cloud)*day
+	sun.light_color=(Color("#fff8ef") if natural else Color("#fff2db")).lerp(Color("#d8e3ed"),cloud)
 	if not live:
 		sun.rotation_degrees=Vector3(-48.,-138.,0.)
 		if photo==null:

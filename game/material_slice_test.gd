@@ -177,6 +177,42 @@ func dispatch(a):
 		ck(terrain_samples>100 and terrain_max<.0025,"real sampled terrain triangles coincide with canonical ground query")
 		if a.yard.land.fine_land:ck(refined_samples>10,"actual near-world nested microrelief is present, not texture-only")
 		modes["terrain_triangles"]=terrain_tris;modes["terrain_barycentric_samples"]=terrain_samples;modes["terrain_max_height_error_m"]=terrain_max;modes["fine_relief_sample_triangles"]=refined_samples
+		if a.yard.natural_ground_transition():
+			var apron_tris:=0;var toe_checks:=0;var toe_error:=0.;var apron_samples:=0;var apron_sunken:=0;var apron_low:=1.e7
+			var verge_instances:=0;var verge_samples:=0;var verge_bad:=0;var grove_instances:=0;var grove_checks:=0;var grove_bad:=0
+			for entry in a.yard.audit_scene.values():
+				if not entry.scenery.apron.is_empty():
+					var v:PackedVector3Array=entry.scenery.apron[Mesh.ARRAY_VERTEX];var c:PackedColorArray=entry.scenery.apron[Mesh.ARRAY_COLOR]
+					apron_tris+=v.size()/3
+					for j in range(0,v.size()/3,maxi(1,v.size()/450)):
+						var mid:Vector3=v[3*j]*.26+v[3*j+1]*.35+v[3*j+2]*.39
+						var delta:float=mid.y-a.yard.land.ground_at(mid);apron_low=minf(apron_low,delta);apron_samples+=1
+						if delta<-.018:apron_sunken+=1
+						for k in 3:
+							if c[3*j+k].g-c[3*j+k].r>.05:
+								toe_checks+=1;toe_error=maxf(toe_error,absf(v[3*j+k].y-a.yard.land.ground_at(v[3*j+k])-.022))
+				for raw in entry.scenery.groups:
+					var is_verge:bool=String(raw).begins_with("verge_");var is_grove:bool=String(raw).begins_with("tree_") and String(raw).contains("__grove")
+					if not is_verge and not is_grove:continue
+					var buf:PackedFloat32Array=entry.scenery.groups[raw]
+					if is_verge:verge_instances+=buf.size()/16
+					else:grove_instances+=buf.size()/16
+					for j in range(0,buf.size()/16,maxi(1,buf.size()/160)):
+						var p:=Vector3(buf[16*j+3],buf[16*j+7],buf[16*j+11]);var tile:=Vector2i(floori(p.x/Land.SIZE),floori(p.z/Land.SIZE))
+						if not a.yard.land.tile_plan.has(tile):continue
+						var pick:Array=a.yard.land.nearest(p,a.yard.land.tile_plan[tile].refs)
+						if is_verge:
+							verge_samples+=1
+							if pick[0]<3.35 or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_landscape_clear(p,.54) or absf(p.y-a.yard.land.ground_at(p)-.004)>.002:verge_bad+=1
+						else:
+							grove_checks+=1
+							if pick[0]<24. or not a.yard.land.river_hit(p).is_empty() or not a.yard.land.station_landscape_clear(p,.84) or absf(p.y-a.yard.land.ground_at(p))>.002:grove_bad+=1
+			ck(apron_tris>100 and toe_checks>30 and toe_error<.0025,"actual layered earth apron touches canonical terrain at every sampled outer toe vertex")
+			ck(apron_samples>100 and apron_sunken<apron_samples*.06,"actual sampled graded apron has no broad buried layer")
+			ck(verge_instances>0 and verge_samples>0 and verge_bad==0,"actual curved grass clusters rooted outside fictional station/rail/water and at correct terrain height")
+			if a.yard.land.ecological_land and Rail.q(231)==17:ck(grove_instances>0 and grove_checks>0 and grove_bad==0,"actual mature civic groves in resident city geometry, no station/water overlap")
+			modes["apron_triangles"]=apron_tris;modes["apron_toe_checks"]=toe_checks;modes["apron_toe_max_error_m"]=toe_error;modes["apron_samples"]=apron_samples;modes["apron_sunken_samples"]=apron_sunken;modes["apron_min_height_m"]=apron_low
+			modes["verge_instances"]=verge_instances;modes["verge_samples"]=verge_samples;modes["verge_bad"]=verge_bad;modes["civic_grove_instances"]=grove_instances;modes["grove_clearance_samples"]=grove_checks;modes["grove_bad"]=grove_bad
 		# Headless rendering uses the dummy RenderingServer, whose
 		# get_instance_transform returns identity. Audit the exact
 		# immutable stream buffer supplied to MultiMesh, retained by
@@ -235,19 +271,28 @@ func dispatch(a):
 			ck(roof_count>0 and roof_samples>0 and roof_bad==0,"actual station support corners remain below canopy top surfaces")
 			modes["actual_canopy_sections"]=roof_count;modes["actual_support_corners"]=roof_samples;modes["penetrating_support_corners"]=roof_bad;modes["roof_max_penetration_m"]=max_roof;modes["roof_worst_corner"]=worst_roof
 			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
-				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0
+				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0;var connectors:=0;var connectors_clear:=0
 				for paths in a.yard.public_walks.values():
 					for row in paths:
 						var path:PackedVector3Array=row.points
 						if row.kind=="plaza":
 							if path.size()>=50 and absf(row.offset-.185)<.001:plaza_paths+=1
 							continue
+						if row.kind=="connector":
+							connectors+=1;var link_ok:bool=path.size()==row.offsets.size() and path.size()>=4
+							for j in path.size():
+								var pt:Vector3=path[j]
+								if not a.yard.land.station_landscape_clear(pt,.85) or a.yard.land.reserved(pt,.7) or not a.yard.land.river_hit(pt).is_empty() or absf(pt.y-a.yard.land.ground_at(pt)-row.offsets[j])>.002:link_ok=false
+							if absf(row.offsets[-1]-.275)>.003:link_ok=false
+							if link_ok:connectors_clear+=1
+							continue
 						actual_paths+=1;var ok:bool=path.size()>=9
 						for point in path:
 							if not a.yard.land.station_landscape_clear(point,.85) or a.yard.land.reserved(point,.8) or not a.yard.land.river_hit(point).is_empty() or absf(point.y-a.yard.land.ground_at(point)-.115)>.002:ok=false
 						if ok:paths_clear+=1
 				ck(actual_paths>0 and paths_clear==actual_paths,"real public garden paths published with resident terrain, clear of fictional station and water")
-				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear;modes["physical_plaza_paths"]=plaza_paths
+				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear;modes["physical_plaza_paths"]=plaza_paths;modes["garden_connectors"]=connectors;modes["garden_connectors_clear"]=connectors_clear
+				if a.yard.land.ecological_land:ck(connectors>0 and connectors==connectors_clear,"real garden links terminate at actual sidewalk ramp")
 				ck(plaza_paths>0,"actual planted station forecourt corridor published at physical paving height")
 			if not OS.get_cmdline_user_args().has("--native-legacy-panels"):
 				ck(panel_families.size()==2 and panel_batches>0 and panel_population>0,"both regional panel housing types resident in actual Moscow gameplay")

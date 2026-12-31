@@ -21,6 +21,7 @@ var stage_instances:Dictionary={}
 var current_groups:Dictionary={}
 var route_road:=PackedFloat32Array()
 var route_ballast:=PackedFloat32Array()
+var route_apron:=PackedFloat32Array()
 var route_public_walks:Array=[]
 
 var N:=32
@@ -83,7 +84,7 @@ func boot():
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	if land.richer_land:
 		for i in 4:Assets.tree_geometric_lod(i);Assets.tree_geometric_lod(i,true)
-		for key in ["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
+		for key in ["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","verge_0","verge_1","verge_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"]:
 			Assets.mesh_for(key)
 	for i in 2:Assets.shrub(i)
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
@@ -189,7 +190,7 @@ func pump():
 		ins.hide();add_child(ins)
 		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
 		var jobs:Array=[]
-		for key in ["land","field","water","roads","ballast"]:
+		for key in ["land","field","water","roads","ballast","apron"]:
 			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
@@ -249,12 +250,14 @@ func _worker():
 		current_groups={}
 		route_road=PackedFloat32Array()
 		route_ballast=PackedFloat32Array()
+		route_apron=PackedFloat32Array()
 		route_public_walks=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
 		scenery.public_walks.append_array(route_public_walks)
 		scenery["ballast"]=Land.mesh_arrays(route_ballast)
+		scenery["apron"]=Land.mesh_arrays(route_apron)
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
 			if scenery.roads.is_empty():scenery.roads=room
@@ -266,7 +269,7 @@ func _worker():
 			scenery.groups[key].append_array(current_groups[key])
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
-		for key in ["land","field","water","roads","ballast"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
+		for key in ["land","field","water","roads","ballast","apron"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -298,8 +301,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("canopy_")
-		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("canopy_")
+		var side:=24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") else 48. if bus or k.begins_with("car_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -351,6 +354,41 @@ func ballast_segment(s:float,e:float,side:bool,bridge:bool):
 		var next_col:Color=cols[k].lightened(.05*sin(e*.61+k*2.7))
 		Land.tri(route_ballast,a[k],a[k+1],b[k],col,col,next_col)
 		Land.tri(route_ballast,a[k+1],b[k+1],b[k],col,next_col,next_col)
+	if natural_ground_transition() and not bridge:shoulder_apron(s,e,side,a,b)
+# Artistic shoulder beyond the unchanged fictional game track envelope.
+# Exact bed edge is linearly inherited; free ground sampled at each strip.
+func natural_ground_transition()->bool:
+	return land.richer_land and not OS.get_cmdline_user_args().has("--native-legacy-verge")
+func apron_width(at:float,sg:float)->float:
+	return 3.96+.24*sin(at*.29+sg*2.7)+.15*cos(at*.83-sg*1.6)+.09*sin(at*2.1+sg)
+func near_other_game_lane(at:float,p:Vector3,side:bool,margin:float)->bool:
+	var section:=floori(at/unit)
+	if section<side_start or section>=side_end:return false
+	var q:=Rail.point(at,not side)
+	return Vector2(p.x-q.x,p.z-q.z).length()<margin
+func apron_row(at:float,sg:float,side:bool,inner:Vector3)->Array:
+	var outer:=Rail.track_pos(at,sg*apron_width(at,sg),0.,side)
+	var middle:=Rail.track_pos(at,sg*lerpf(3.05,apron_width(at,sg),.54),0.,side)
+	middle.y=land.ground_at(middle)+.048+.018*sin(at*.89+sg*2.1)
+	outer.y=land.ground_at(outer)+.022
+	return [inner,middle,outer]
+func shoulder_apron(s:float,e:float,side:bool,a:Array,b:Array):
+	for sg in [-1.,1.]:
+		var k:=0 if sg<0. else a.size()-1
+		var middle_at:=(s+e)*.5
+		var mid:=Rail.track_pos(middle_at,sg*apron_width(middle_at,sg),0.,side)
+		if not land.station_landscape_clear(mid,.25) or near_other_game_lane(middle_at,mid,side,3.8) or not land.river_hit(mid).is_empty():continue
+		var last:=apron_row(s,sg,side,a[k]);var shades:=[Color("#716e60"),Color("#796e54"),Color("#657d42")]
+		var last_allowed:bool=not near_other_game_lane(s,last[2],side,3.8) and land.station_landscape_clear(last[2],.2) and land.river_hit(last[2]).is_empty()
+		for j in range(1,4):
+			var t:=float(j)/3.;var at:=lerpf(s,e,t);var row:=apron_row(at,sg,side,a[k].lerp(b[k],t))
+			var allowed:bool=not near_other_game_lane(at,row[2],side,3.8) and land.station_landscape_clear(row[2],.2) and land.river_hit(row[2]).is_empty()
+			if not allowed or not last_allowed:last=row;last_allowed=allowed;continue
+			for band in 2:
+				var c0:Color=shades[band];var c1:Color=shades[band+1]
+				Land.tri(route_apron,last[band],last[band+1],row[band],c0,c1,c0)
+				Land.tri(route_apron,last[band+1],row[band+1],row[band],c1,c1,c0)
+			last=row;last_allowed=allowed
 func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	var a:=PackedFloat32Array()
 	var u:float=unit
@@ -432,7 +470,21 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 								pp.y=land.ground_at(pp)+.008
 								var den:=.86+.25*absf(sin(at*.93+band))
 								var ys:=.40+.37*band+.16*sin(at*.42+sg)
-								Land.inst(current_groups,"lawn_blades",pp,Vector3(den*1.9,ys*3.1,den*1.9),-yaw+sin(at*4.2+band)*PI,Color(.87,.98,.85))
+								if natural_ground_transition():
+									# Broken seed/grass colonies follow the irregular actual toe.
+									var growth:=.5+.5*sin(at*.191+sg*2.31+1.15*sin(at*.064))
+									if band==0 and growth<.24 or band==1 and growth<.12:continue
+									var offset:=maxf(3.92,apron_width(at,sg)+.16)+1.62*band+.31*sin(at*.73+sg+band)
+									pp=p+b*Vector3(sg*offset,0,.11+.22*band)
+									if absf(offset)<3.70 or near_other_game_lane(at,pp,side,3.85) or not land.station_landscape_clear(pp,.55) or not land.river_hit(pp).is_empty():continue
+									var actual_tile:=Vector2i(floori(pp.x/Land.SIZE),floori(pp.z/Land.SIZE))
+									var sample_ref:Array=land.nearest(pp,land.tile_plan.get(actual_tile,{}).get("refs",[]))
+									if sample_ref[0]<3.70 or land.road_reserve(sample_ref,4.4):continue
+									pp.y=land.ground_at(pp)+.004
+									var kind:=posmod(j+band+int(sg+1.),3)
+									var breadth:=.77+.24*growth
+									Land.inst(current_groups,"verge_%d"%kind,pp,Vector3(breadth,.63+.55*growth+.28*band,breadth),-yaw+sin(at*4.2+band)*PI)
+								else:Land.inst(current_groups,"lawn_blades",pp,Vector3(den*1.9,ys*3.1,den*1.9),-yaw+sin(at*4.2+band)*PI,Color(.87,.98,.85))
 
 
 			if j%2==0:
@@ -855,8 +907,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
-		if key in ["land","field","roads","ballast"] and preload("res://material_slice.gd").active():
-			m.surface_set_material(0,preload("res://material_slice.gd").material(0 if key in ["land","field"] else 1 if key=="ballast" else 2))
+		if key in ["land","field","roads","ballast","apron"] and preload("res://material_slice.gd").active():
+			m.surface_set_material(0,preload("res://material_slice.gd").material(0 if key in ["land","field"] else 1 if key in ["ballast","apron"] else 2))
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m;parent.add_child(node)
 		if key=="water":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return
@@ -903,6 +955,9 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end=33. if model_key=="lawn_blades" else 38. if model_key=="stone_dense" else 88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.
 		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.
 		if model_key=="stone":n.visibility_range_begin=34.;n.visibility_range_begin_margin=7.
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model_key.begins_with("verge_"):
+		n.visibility_range_end=57.;n.visibility_range_end_margin=0.;n.lod_bias=.67
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("nature_"):
 		n.visibility_range_end=62. if model_key.contains("sward") else 48. if model_key.contains("meadow") else 44. if model_key.contains("grass") else 72. if model_key.contains("fern") or model_key.contains("weed") or model_key.contains("nettle") else 118. if model_key.contains("branches") else 180.
