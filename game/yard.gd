@@ -98,6 +98,7 @@ func boot():
 
 	if land.corridor11:
 		for j in 3:Corridor11.house(j)
+		Corridor11.garden_railing()
 	# Warm every shared procedural model before starting a live trip. Streaming
 	# never tessellates a roof or a tree in the draw loop.
 	for region in 4:
@@ -336,8 +337,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("track10_") or k.begins_with("canopy_") or k.begins_with("corridor11_home_")
-		var side:=12. if k.begins_with("nature_turf9_") else 16. if k.begins_with("track10_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("track10_") or k.begins_with("canopy_") or k.begins_with("corridor11_home_") or k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_")
+		var side:=20. if k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_") else 12. if k.begins_with("nature_turf9_") else 16. if k.begins_with("track10_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
@@ -523,6 +524,30 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 								else:Land.inst(current_groups,"lawn_blades",pp,Vector3(den*1.9,ys*3.1,den*1.9),-yaw+sin(at*4.2+band)*PI,Color(.87,.98,.85))
 
 
+			if land.corridor11 and j%2==0 and land.town_at(p)[1] in [18,19] and land.town_at(p)[0]<land.urban_radius(land.town_at(p)[1])+25.:
+				for sg in [-1.,1.]:
+					# Coherent, staggered narrow seeded meadow from the
+					# actual toe to the fuller existing tree/park belt.
+					# Four distinct layers with mutually varied height,
+					# grouped by the continuous game-space field.
+					var growth:=.52+.30*sin(at*.153+sg*2.7+.8*sin(at*.041))+.16*cos(at*.529+sg*1.7)
+					for band in 4:
+						if band==0 and growth<.32 or band==3 and growth<.17:continue
+						var xf:float=sg*(maxf(4.93,apron_width(at,sg)+.82)+band*1.62+.23*sin(at*.73+band*2.4))
+						var q:=Rail.pos(at+.23*band,xf,0.,side)
+						if near_other_game_lane(at,q,side,4.65):continue
+						var tile:=Vector2i(floori(q.x/Land.SIZE),floori(q.z/Land.SIZE))
+						if not land.tile_plan.has(tile):continue
+						var refs:Array=land.tile_plan[tile].refs
+						if not land.corridor11_verge_clear(q,refs):continue
+						q.y=land.ground_at(q)+.008
+						var variant:=posmod(j*3+band*7+int(sg+1.),3);var wide:=.85+.22*growth
+						if band==0:
+							Land.inst(current_groups,"corridor11_verge_%d"%variant,q,Vector3(wide*1.16,.65+.51*growth,wide*1.18),-yaw+sin(at*8.6+band)*PI)
+						elif band==3 and growth>.60 and j%6==0:
+							Land.inst(current_groups,"corridor11_herb_%d"%(variant%2),q,Vector3(wide*1.22,wide*1.72,wide*1.22),-yaw+sin(at*5.2)*PI)
+						else:
+							Land.inst(current_groups,"corridor11_verge_%d"%variant,q,Vector3(wide*1.23,.84+.89*growth+.15*band,wide*1.35),-yaw+sin(at*5.3+band)*PI)
 			if j%2==0:
 				Land.inst(current_groups,"stone",p+b*Vector3(0.,.075,.28),Vector3(.90,.72,.90),-yaw+(j%4)*PI*.5)
 			var detail10:bool=map_id==17 and preload("res://material_slice.gd").refinement10()
@@ -1031,7 +1056,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
@@ -1124,6 +1149,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if OS.get_cmdline_user_args().has("--native-ablate-fade") and (rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")):
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;n.visibility_range_begin_margin=0.;n.visibility_range_end_margin=0.
 	if model_key.begins_with("corridor11_home_"):n.lod_bias=.85
+	if model_key.begins_with("corridor11_verge_") or model_key.begins_with("corridor11_herb_"):
+		n.visibility_range_end=48. if model_key.begins_with("corridor11_verge_") else 56.;n.visibility_range_end_margin=0.;n.lod_bias=.56;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key in ["grass","grass_patch","lawn_blades","stone","stone_dense","paver","tactile"]:
 		n.visibility_range_end=33. if model_key=="lawn_blades" else 38. if model_key=="stone_dense" else 88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.
 		n.visibility_range_end_margin=7. if model_key=="stone_dense" else 14.

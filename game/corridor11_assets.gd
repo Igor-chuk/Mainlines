@@ -44,8 +44,8 @@ static func face(b:Builder,w:float,d:float,v:int,sg:int):
 				b.quad(Vector3(x-win*.75,hi+.30,z-.02),Vector3(x+win*.75,hi+.30,z-.02),Vector3(x+win*.75,hi+.13,z+.96),Vector3(x-win*.75,hi+.13,z+.96),Color("#69716e"),Vector3.UP)
 				b.block(Vector3(x,hi+.09,z+.96),Vector3(win*1.52,.11,.08),Color("#696f68"))
 				for step in 3:
-					var d0:=.47+step*.30
-					b.block(Vector3(x,(.18+step*.18)*.5,z+d0*.5),Vector3(win+.52,.18+step*.18,d0),Color("#a8a29a").darkened(step*.04))
+					var h0:=.18*(3.-float(step))
+					b.block(Vector3(x,h0*.5,z+.18+step*.34),Vector3(win+.52,h0,.34),Color("#a8a29a").darkened(step*.04))
 				continue
 			# Each frame and glazing panel are physically recessed and non-coplanar.
 			b.block(Vector3(x,(lo+hi)*.5,zi-.025),Vector3(win-.084,hi-lo-.078,.055),Color("#4e646a").darkened(.045*posmod(i+k+v,4)))
@@ -122,4 +122,23 @@ static func house(v:int)->ArrayMesh:
 	# Automatic geometric LOD is produced once at boot, not during streaming.
 	var m:=b.finalize("town_corridor11_%d_0"%v)
 	m.set_meta("mainlines_corridor11_house",{"variant":v,"floors":floors,"footprint":[w,d],"triangles":b.vertices.size()/3,"all_recesses":true,"roof_form":"hip","authored_reference":"public Kuntsevo mid-century civil façades"})
+	saved[key]=m;return m
+
+# Low decorative painted garden ironwork, not a railway boundary or
+# security feature. Original civilian residential courtyard dimensions.
+static func garden_railing()->ArrayMesh:
+	var key:="corridor11_garden_railing"
+	if saved.has(key):return saved[key]
+	var b:=Builder.new();var green:=Color("#4f6454")
+	for x in [-1.40,1.40]:
+		b.cylinder(Vector3(x,.025,0),Vector3(x,.65,0),.035,green,10)
+		b.cylinder(Vector3(x,.65,0),Vector3(x,.69,0),.046,green.lightened(.11),10)
+	for h in [.16,.60]:
+		b.block(Vector3(0,h,0),Vector3(2.84,.045,.045),green)
+	for k in 13:
+		var x:float=-1.24+k*2.48/12.
+		b.cylinder(Vector3(x,.16,0),Vector3(x,.60,0),.0145,green,6)
+	var m:=b.finalize(key)
+	m.surface_set_material(0,preload("res://material_slice.gd").material(21))
+	m.set_meta("mainlines_corridor11_garden_railing",true)
 	saved[key]=m;return m

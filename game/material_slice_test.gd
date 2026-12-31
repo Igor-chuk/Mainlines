@@ -810,17 +810,22 @@ func dispatch(a):
 							var tag:=roundi(colors[inds[j]].a*100.)
 							var k:=str(tag);families[k]=int(families.get(k,0))+1
 							if tag not in [14,30,46,65,84,100]:paint_bad+=1
-			ck(shells>2 and door_leaves11>20 and families.size()==6 and panels>4 and seams>12 and paint_bad==0,"actual independent train shell and moving leaves bind six distinct physical surface families, genuine slim panel edges, scanned normal/ARM/dust")
+			ck(shells>2 and door_leaves11>20 and families.size()==6 and panels>4 and seams>12 and paint_bad==0,"actual independent train shell and moving leaves bind six distinct physical surface families, genuine slim panel edges, source CC0 normal/ARM/dust")
 			modes["iter11_paint"]={"actual_shells":shells,"moving_leaf_meshes":door_leaves11,"unique_labeled_models":unique.size(),"triangle_families":families,"decorative_panel_covers":panels,"sill_eave_segments":seams,"bad":paint_bad}
 
 		if a.yard.land.corridor11:
-			var kinds:Dictionary={};var families:Dictionary={};var terrain_bad:=0;var clearance_bad:=0;var walked_bad:=0;var roots:=0;var buildings:=0;var lod_bad:=0;var mesh_tri:=0;var known:Dictionary={};var min_d:=INF
+			var kinds:Dictionary={};var families:Dictionary={};var terrain_bad:=0;var clearance_bad:=0;var walked_bad:=0;var roots:=0;var buildings:=0;var lod_bad:=0;var mesh_tri:=0;var known:Dictionary={};var min_d:=INF;var railings:=0;var rail_bad:=0
 			for sec in a.yard.cells:
 				var entry:Dictionary=a.yard.audit_scene[sec]
 				for n in a.yard.cells[sec].find_children("*","MultiMeshInstance3D",true,false):
 					var name_:String=String(n.name)
+					if name_.begins_with("corridor11_garden_railing"):
+						railings+=n.multimesh.instance_count
+						var rm:Mesh=n.multimesh.mesh
+						if not rm.has_meta("mainlines_corridor11_garden_railing") or not rm.surface_get_material(0).has_meta("mainlines_material_slice"):rail_bad+=1
 					var is_home:=name_.begins_with("corridor11_home_")
-					if not is_home and not name_.contains("__corridor11"):continue
+					var is_close:=name_.begins_with("corridor11_verge_") or name_.begins_with("corridor11_herb_")
+					if not is_home and not is_close and not name_.contains("__corridor11"):continue
 					var mm:MultiMesh=n.multimesh
 					var raw:=name_.trim_suffix("_0") if name_.begins_with("tree_") and not entry.scenery.groups.has(name_) else name_
 					var buf:PackedFloat32Array=entry.scenery.groups.get(raw,PackedFloat32Array())
@@ -845,15 +850,18 @@ func dispatch(a):
 							if d<31. or not a.yard.land.station_landscape_clear(q,6.):clearance_bad+=1
 						else:
 							roots+=1
-							var tree:=k.begins_with("tree_");var shrub:=k.begins_with("shrub_");var expected:=0. if tree or shrub else .018 if k=="nature_grass_a" else .009
+							var tree:=k.begins_with("tree_");var shrub:=k.begins_with("shrub_");var expected:=.008 if is_close else 0. if tree or shrub else .018 if k=="nature_grass_a" else .009
 							if absf(q.y-a.yard.land.ground_at(q)-expected)>.002:terrain_bad+=1
-							if not a.yard.land.corridor11_clear(q,refs,2.50 if tree else .65,[],7.9 if tree else 6.1 if shrub else 4.95):clearance_bad+=1
+							if is_close:
+								if not a.yard.land.corridor11_verge_clear(q,refs) or n.visibility_range_end>56.01 or n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:clearance_bad+=1
+							elif not a.yard.land.corridor11_clear(q,refs,2.50 if tree else .65,[],7.9 if tree else 6.1 if shrub else 4.95):clearance_bad+=1
 							for path in entry.scenery.get("public_walks",[]):
 								for v in path.points:
 									if Vector2(v.x-q.x,v.z-q.z).length()<(1.75 if tree else .67):walked_bad+=1;break
 			ck(roots>100 and kinds.size()>=7 and terrain_bad==0 and clearance_bad==0 and walked_bad==0,"actual new mixed corridor vegetation rooted on terrain and clear of public routes/game lanes")
 			ck(buildings>0 and families.size()>=2 and lod_bad==0,"actual original low-rise brick/plaster residential corridor meshes in separate physical parcels")
-			modes["iter11"]={"actual_instances":kinds,"sampled_roots":roots,"min_ground_root_dist":min_d,"terrain_bad":terrain_bad,"clearance_bad":clearance_bad,"public_walk_bad":walked_bad,"homes":buildings,"families":families.keys(),"unique_tris":mesh_tri,"lod_bad":lod_bad}
+			ck(railings>0 and rail_bad==0,"actual residential garden railing and physically landscaped entrance yards")
+			modes["iter11"]={"garden_railings":railings,"garden_rail_bad":rail_bad,"actual_instances":kinds,"sampled_roots":roots,"min_ground_root_dist":min_d,"terrain_bad":terrain_bad,"clearance_bad":clearance_bad,"public_walk_bad":walked_bad,"homes":buildings,"families":families.keys(),"unique_tris":mesh_tri,"lod_bad":lod_bad}
 
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:

@@ -302,6 +302,34 @@ func dispatch(scene,nmode:bool):
 			await record_view("urban8_promenade_eye",st,eye,target,68.)
 			var other:Vector3=pts[pts.size()-5]+Vector3.UP*1.72;var back:Vector3=pts[2]+Vector3.UP*2.35
 			await record_view("urban8_promenade_reverse",st,other,back,68.)
+		if app.args.has("--review-corridor11"):
+			await ready_at(st)
+			var selected:Dictionary={};var best_score:=INF
+			var kit=preload("res://corridor11_assets.gd")
+			for sec in app.yard.audit_scene:
+				var entry:Dictionary=app.yard.audit_scene[sec]
+				for group11 in entry.scenery.groups:
+					if not String(group11).begins_with("corridor11_home_"):continue
+					var family:=String(group11).get_slice("_",2).get_slice("__",0).to_int()
+					var buf:PackedFloat32Array=entry.scenery.groups[group11]
+					for j in range(0,buf.size(),16):
+						var p:=Vector3(buf[j+3],buf[j+7],buf[j+11]);var b:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
+						var front:=p+b.z*(kit.depth(family)*.5+1.15)
+						for row in entry.scenery.get("public_walks",[]):
+							if row.get("kind")!="connector" or row.points.size()<4:continue
+							var pts:PackedVector3Array=row.points;var ep:=pts[0]
+							if Vector2(ep.x-front.x,ep.z-front.z).length()>.3:continue
+							var d:=p.distance_to(Rail.point(st))/90.-pts[0].distance_to(pts[-1])*.21
+							if d<best_score:best_score=d;selected={"p":p,"b":b,"pts":pts,"family":family}
+			if selected.is_empty():printerr("No actual corridor-linked home");app.get_tree().quit(17);return
+			var pts:PackedVector3Array=selected.pts;var p:Vector3=selected.p
+			var eye:Vector3=pts[-1]+Vector3.UP*1.72
+			var target:Vector3=p+Vector3.UP*(kit.floor_count(selected.family)*1.32)
+			await record_view("corridor11_public_front_eye",st,eye,target,80.)
+			var b:Basis=selected.b
+			var side_eye:Vector3=pts[-1]+b.x*5.8
+			side_eye.y=app.yard.land.ground_at(side_eye)+1.98
+			await record_view("corridor11_court_oblique",st,side_eye,target,76.)
 		if app.args.has("--review-driver-forward"):
 			# Ordinary driver's actual camera chain, at the route's actual
 			# initial train. Review only: no coordinate teleport or asset swap.

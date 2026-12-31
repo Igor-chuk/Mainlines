@@ -232,7 +232,7 @@ void fragment(){
 		}
 	}else if(slice_mode==22||slice_mode==23){
 		// Different actual surface families carried by the opaque shell
-		// geometry, not a luminance heuristic. The photographed CC0 molded
+		// geometry, not a luminance heuristic. The authored CC0 molded
 		// polymer microtexture supplies a restrained enamel orange peel
 		// approximation. Dirt is derived from the bundled real soil scan.
 		float tag=COLOR.a;

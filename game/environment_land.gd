@@ -1293,6 +1293,30 @@ func corridor11_mask(p:Vector3,pick:Array)->float:
 	var f:=.55+.32*sin(p.x*.048+p.z*.021+1.7*sin(p.z*.036))+.18*cos(p.z*.069-p.x*.035)
 	var d:float=pick[0]
 	return clampf(smoothstep(5.5,12.,d)*(1.-smoothstep(29.,53.,d))*(.34+.87*smoothstep(.22,.74,f)),0.,1.)
+# Low non-obstructive ground vegetation may continue beyond the actual
+# end of a fictional platform into the broader original landscaping
+# reservation. This exemption never admits trees, buildings or furniture.
+func corridor11_soft_station_clear(p:Vector3)->bool:
+	for st in towns:
+		var d:Vector3=p-st.centre
+		if Vector2(d.x,d.z).length()>185.:continue
+		var forward:Vector3=-st.basis.z;forward.y=0.;forward=forward.normalized()
+		var side:Vector3=st.visual_side;side.y=0.;side=side.normalized()
+		var n:=d.dot(forward)-20.;var lat:=d.dot(side)
+		if n>36.5 and n<53. and absf(lat)<18.6:continue
+		if n>-152. and n<52. and absf(lat)<26.:return false
+		if n>-58. and n<46. and lat<0. and lat>-58.:return false
+		if n>-30. and n<-14. and lat<0. and lat>-96.:return false
+	return true
+
+func corridor11_verge_clear(p:Vector3,refs:Array)->bool:
+	var pick:=nearest(p,refs)
+	if pick[0]<4.55 or pick[0]>13.8 or road_reserve(pick,4.7) or not corridor11_soft_station_clear(p) or reserved(p,1.) or not river_hit(p).is_empty():return false
+	if pick[3]>=Rail.q(232) and pick[3]<Rail.q(233):
+		var q:=Rail.point(pick[5],true)
+		if Vector2(p.x-q.x,p.z-q.z).length()<4.65:return false
+	return flank_street_clear(p,refs)
+
 func corridor11_clear(p:Vector3,refs:Array,margin:float,occupied:Array,dmin:float=5.8)->bool:
 	var pick:=nearest(p,refs)
 	if pick[0]<dmin+margin or pick[0]>100. or not station_landscape_clear(p,margin+.9) or reserved(p,margin+.6) or not river_hit(p).is_empty():return false
@@ -1313,7 +1337,7 @@ func corridor11_clear(p:Vector3,refs:Array,margin:float,occupied:Array,dmin:floa
 # space in the existing town, between tower rows and public green belt.
 # Every selected parcel has an actual connected pavement through the
 # already-authored street network. No intersections with existing lots.
-func corridor11_houses(groups:Dictionary,roads:PackedFloat32Array,paths:Array,base:Vector3,key:Vector2i,occupied:Array,refs:Array):
+func corridor11_houses(groups:Dictionary,roads:PackedFloat32Array,field:PackedFloat32Array,paths:Array,base:Vector3,key:Vector2i,occupied:Array,refs:Array):
 	var made:=0
 	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*891813+key.y*12531+989132)
 	for j in 6:
@@ -1357,11 +1381,39 @@ func corridor11_houses(groups:Dictionary,roads:PackedFloat32Array,paths:Array,ba
 			# meets the connector (no grass through that approach).
 			var end:=entry
 			walk_strip(roads,entry-forward*.62,end,2.1,Color("#afa998"))
-			var cross:=Basis(Vector3.UP,angle)*Vector3.RIGHT
+			var rot:=Basis(Vector3.UP,angle);var cross:=rot*Vector3.RIGHT
+			var entry_path:PackedVector3Array=paths[-1].points
+			var entry_length:=entry_path[0].distance_to(entry_path[-1])
 			for sx in [-1.,1.]:
-				var q:Vector3=entry+cross*sx*2.25
-				q.y=ground_at(q)
+				var q:Vector3=entry+forward*1.10+cross*sx*2.35
+				var benchdim:=Vector2(1.50,2.85) if rotate else Vector2(2.85,1.50)
+				# A physical threshold apron with garden seating alcoves;
+				# don't cover the center connector or the adjacent road.
+				var bxz:=Vector2(q.x,q.z)
+				if not park_clear(q,benchdim.x,benchdim.y,occupied,refs):continue
+				civic7_pad(roads,q,rot,Vector2.ZERO,Vector2(2.75,1.35),Color("#aaa799"))
+				q.y=ground_at(q)+.115
 				inst(groups,"streetprop_2",q,Vector3(.88,1.,.9),angle+PI)
+				occupied.append(Rect2(bxz-benchdim*.5,benchdim))
+			if entry_length>=6.5:
+				# Kuntsevo-inspired planted entrance yards, a central clear
+				# path, separately edged organic beds and mature birch canopy.
+				for sx in [-1.,1.]:
+					var radius:=Vector2(2.36,minf(2.65,entry_length*.20))
+					var q:Vector3=entry+forward*minf(4.7,entry_length*.52)+cross*sx*4.75
+					var dim0:=Vector2(radius.y*2.+.75,radius.x*2.+.75) if rotate else radius*2.+Vector2.ONE*.75
+					if not park_clear(q,dim0.x,dim0.y,occupied,refs):continue
+					var root_xz:=Vector2(q.x,q.z)
+					civic7_bed(groups,roads,field,q,rot,Vector2.ZERO,radius,v*423+int(sx+1.)+i*7,rng)
+					occupied.append(Rect2(root_xz-dim0*.5,dim0))
+					if corridor11_clear(q,refs,2.50,[],7.9):
+						q.y=ground_at(q)
+						inst(groups,"tree_%d__corridor11court"%(1 if sx<0. else 2),q,Vector3(1.22,1.72,1.20),rng.randf()*TAU)
+					var railp:Vector3=q-cross*sx*(radius.x+.18)
+					var low0:=ground_at(railp-forward*1.40);var high0:=ground_at(railp+forward*1.40)
+					if absf(low0-high0)<.18:
+						railp.y=ground_at(railp)
+						inst(groups,"corridor11_garden_railing",railp,Vector3.ONE,angle+PI*.5)
 			made+=1
 
 # Layered park edge: tall trees provide a continuous human-scale
@@ -1407,7 +1459,7 @@ func corridor11_green(groups:Dictionary,key:Vector2i,base:Vector3,occupied:Array
 		for ix in 37:
 			var p:=base+Vector3((ix+.20+.60*rng.randf())*SIZE/37.,0.,(iz+.20+.60*rng.randf())*SIZE/37.)
 			var pick:=nearest(p,refs);var d:float=pick[0]
-			if d<5.4 or d>36. or not town_at(p)[1] in [18,19]:continue
+			if d<10.5 or d>36. or not town_at(p)[1] in [18,19]:continue
 			var cover:=corridor11_mask(p,pick);var patch:=.58+.21*sin(p.x*.43+p.z*.15)+.15*cos(p.z*.39-p.x*.19)
 			if rng.randf()>clampf(.23+patch*.47+cover*.30,0.,.97):continue
 			if not corridor11_clear(p,refs,.65,occupied,4.95):continue
@@ -1516,7 +1568,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		if map_id==17 and preload("res://material_slice.gd").refinement8():urban8_streets(roads,street_start)
 		var corridor_lots:Array=[]
 		if corridor11 and to[1] in [18,19] and near[0]<136.:
-			corridor11_houses(groups,roads,paths,base,key,corridor_lots,refs)
+			corridor11_houses(groups,roads,field,paths,base,key,corridor_lots,refs)
 			tile_lots.append_array(corridor_lots)
 		# Street-front parcels, not random detached blocks. For each city
 		# the frontage depth, width and use reflect its silhouette.

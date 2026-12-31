@@ -16,6 +16,6 @@ void fragment(){
 	METALLIC=0.;SPECULAR=.44;
 	ROUGHNESS=mix(.13,.088,wind);CLEARCOAT=.34;CLEARCOAT_ROUGHNESS=.115;
 	float opacity=mix(.39,.64,wind)+fresnel*mix(.24,.25,wind);
-	if(finish11){opacity=mix(.47,.73,wind)+fresnel*mix(.20,.17,wind);}
+	if(finish11){opacity=mix(.45,.54,wind)+fresnel*mix(.26,.27,wind);}
 	ALPHA=clamp(mix(opacity,.12+fresnel*.14,internal),.08,.89);
 }
