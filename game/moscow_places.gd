@@ -125,19 +125,12 @@ static func main_arch(b:Builder,x:float,z:float,spring:float,r:float,base:float,
 		var yy:=base+(spring+r-base)*j/7.;var ww:=2.*sqrt(maxf(0.,r*r-pow(maxf(0.,yy-spring),2)))
 		b.block(Vector3(x,yy,z-.11),Vector3(ww,.067,.12),Color("#929b9b"))
 static func taxi(b:Builder,x:float,z:float,paint:Color):
-	beveled(b,Vector3(x,.66,z),Vector3(4.45,1.02,1.72),.16,paint)
-	beveled(b,Vector3(x-.18,1.24,z),Vector3(2.28,.72,1.55),.14,Color("#465761"))
-	beveled(b,Vector3(x-.34,1.61,z),Vector3(1.59,.13,1.22),.05,paint)
-	for lr in [-1.,1.]:
-		b.block(Vector3(x-.30,1.27,z+lr*.78),Vector3(.095,.58,.035),paint)
-		b.block(Vector3(x+.31,.89,z+lr*.863),Vector3(.025,.35,.022),paint.darkened(.24))
-		b.block(Vector3(x+.08,.99,z+lr*.876),Vector3(.20,.045,.045),STONE)
-		beveled(b,Vector3(x+.96,1.13,z+lr*.89),Vector3(.19,.13,.25),.025,paint)
-		b.block(Vector3(x+1.86,.70,z+lr*.65),Vector3(.26,.17,.19),STONE)
-		for xx in [-1.40,1.33]:
-			b.cylinder(Vector3(x+xx,.40,z+lr*.64),Vector3(x+xx,.40,z+lr*.91),.31,SLATE,16)
-			b.cylinder(Vector3(x+xx,.40,z+lr*.915),Vector3(x+xx,.40,z+lr*.947),.17,Color("#9da6a6"),16)
-	if paint.r>.72 and paint.g>.55:b.block(Vector3(x-.15,1.71,z),Vector3(.48,.16,.22),Color("#e8c85b"))
+	var car:=Builder.new()
+	car_body(car,1,paint)
+	if paint.r>.72 and paint.g>.55:beveled(car,Vector3(0,1.52,-.12),Vector3(.32,.14,.40),.06,Color("#dfc65a"))
+	var rot:=Basis(Vector3.UP,PI*.5)
+	for i in car.vertices.size():
+		b.vertices.append(rot*car.vertices[i]+Vector3(x,0,z));b.normals.append(rot*car.normals[i]);b.colors.append(car.colors[i])
 static func plaza(b:Builder,w:float,d:float,low:bool):
 	# Compressed paved public forecourt, taxi loops and planted islands.
 	b.block(Vector3(0,.105,-d*.5-7.5),Vector3(w+.7,.21,15.),Color("#b9b4a9"))
@@ -152,6 +145,27 @@ static func plaza(b:Builder,w:float,d:float,low:bool):
 			beam(b,Vector3(j*3.,5.3,-d*.5-6.),Vector3(j*3.,5.3,-d*.5-7.5),.075,SLATE)
 			b.block(Vector3(j*3.,5.25,-d*.5-7.5),Vector3(.27,.12,.65),Color("#bfc4bd"))
 	if not low:
+		# Patterned paving of stone slabs with narrow recessed joints and an
+		# edging course; not a single enormous undivided blank plane.
+		for ix in range(-floori(w/2.),floori(w/2.),2):
+			for iz in range(0,7):
+				var pp:=Vector3(float(ix)+.96,.222,-d*.5-1.10-iz*1.94)
+				b.block(pp,Vector3(1.93,.035,1.87),Color("#b9b5a8").lightened(.025*sin(ix*4.1+iz*3.2)))
+		for j in range(-floori(w/3.),floori(w/3.)):
+			var xx:=j*1.5
+			b.block(Vector3(xx,.23,-d*.5-15.15),Vector3(1.46,.34,.19),BASE.lightened(.07))
+			b.block(Vector3(xx,.23,-d*.5-28.75),Vector3(1.46,.34,.19),BASE.lightened(.07))
+		# Public waiting areas separated from curb traffic; planted beds,
+		# benches, litter bins and bicycle rings, in plausible proportions.
+		for j in range(-floori(w/13.),floori(w/13.)):
+			var xx:=j*6.5+.55;var zz:=-d*.5-11.35
+			if absf(xx)<7.:continue
+			beveled(b,Vector3(xx,.35,zz),Vector3(3.35,.48,2.38),.10,STONE.darkened(.17))
+			b.block(Vector3(xx,.61,zz),Vector3(3.07,.06,2.08),Color("#66634c"))
+			for k in 5:canopy_lobe(b,Vector3(xx-1.10+k*.55,.86,zz),Vector3(.52,.38,.60),k+j,Color("#59784b"),true)
+			for k in 5:b.block(Vector3(xx,.63+k*.083,zz-1.23),Vector3(2.30,.068,.12),Color("#8d745e"))
+			for k in [-.94,.94]:beam(b,Vector3(xx+k,.19,zz-1.25),Vector3(xx+k,1.,zz-1.23),.065,SLATE)
+			b.cylinder(Vector3(xx+2.10,.24,zz),Vector3(xx+2.10,.98,zz),.19,Color("#727b79"),16)
 		for j in range(-floori(w/16.),floori(w/16.)):
 			if j%3!=0:taxi(b,j*8.,-d*.5-18.0,Color("#e3bc45") if j%2==0 else Color("#d0d1cb"))
 		# One blue public city bus waiting at the invented civic curb.
@@ -184,10 +198,50 @@ static func belorussky(b:Builder,low:bool):
 	for j in range(1,10):
 		var yy:=j*1.35;var ww:=2.*sqrt(maxf(0.,r*r-pow(maxf(0.,yy-cy),2)))
 		b.block(Vector3(0,yy,z-.13),Vector3(ww,.10,.14),Color("#9aab9e"))
+	# Compound radial moulding and sculptural voussoirs follow the continuous
+	# curve, with projecting keystone and masonry infill at the base.
+	for j in 40:
+		var a:=PI*j/40.;var q:=PI*(j+1)/40.
+		var profile_:=[Vector2(0.,-.13),Vector2(.18,-.34),Vector2(.32,-.44),Vector2(.45,-.27),Vector2(.66,-.16),Vector2(.85,-.37),Vector2(1.03,-.39),Vector2(1.25,-.16)]
+		for i in range(profile_.size()-1):
+			var u:Vector2=profile_[i];var v:Vector2=profile_[i+1]
+			var p0:=Vector3((r+u.x)*cos(a),cy+(r+u.x)*sin(a),z+u.y)
+			var p1:=Vector3((r+u.x)*cos(q),cy+(r+u.x)*sin(q),z+u.y)
+			var q0:=Vector3((r+v.x)*cos(a),cy+(r+v.x)*sin(a),z+v.y)
+			var q1:=Vector3((r+v.x)*cos(q),cy+(r+v.x)*sin(q),z+v.y)
+			b.quad(p0,p1,q1,q0,STONE.darkened(.035*sin(j*4.7)))
+	# Human-scaled entrance assembly and vestibules BELOW the central glazed window.
+	b.block(Vector3(0,2.13,z-.13),Vector3(17.2,4.23,.38),MINT)
+	for x in [-5.7,0.,5.7]:
+		var dr:=1.52;var base:=.20;var sp:=2.40
+		b.block(Vector3(x,1.39,z-.40),Vector3(dr*2,2.4,.15),PANE)
+		for j in 18:
+			var a:=PI*j/18.;var q:=PI*(j+1)/18.
+			var p0:=Vector3(x+dr*cos(a),sp+dr*.51*sin(a),z-.41)
+			var p1:=Vector3(x+dr*cos(q),sp+dr*.51*sin(q),z-.41)
+			b.tri(Vector3(x,sp,z-.41),p0,p1,PANE)
+			beam(b,p0,p1,.14,STONE)
+		for j in [-1,0,1]:
+			b.block(Vector3(x+j*dr*.72,1.31,z-.49),Vector3(.075,2.24,.11),STONE)
+		b.block(Vector3(x,2.26,z-.50),Vector3(dr*2,.09,.13),STONE)
+		for j in [-.76,.76]:b.block(Vector3(x+j,1.18,z-.55),Vector3(.065,.24,.14),Color("#d0b181"))
+		for j in [-1.,1.]:
+			var xp:float=x+j*2.08
+			b.block(Vector3(xp,1.96,z-.42),Vector3(.31,3.8,.46),STONE)
+			b.block(Vector3(xp,3.80,z-.48),Vector3(.58,.26,.57),STONE)
 	clock(b,0,7.9,z-.48,1.15)
 	words(b,"БЕЛОРУССКИЙ ВОКЗАЛ",0,15.2,z-.38,.69,STONE)
 	b.block(Vector3(0,4.2,z-2.6),Vector3(18.,.27,5.6),Color("#4b5657"))
-	for x in [-8.,8.]:b.cylinder(Vector3(x,.05,z-4.9),Vector3(x,4.1,z-4.9),.17,SLATE,14)
+	for x in [-8.,8.]:
+		pipe(b,[Vector3(x,.05,z-4.9),Vector3(x,.35,z-4.9),Vector3(x,3.44,z-4.9),Vector3(x,4.1,z-4.9)],[.25,.19,.12,.19],SLATE,16)
+		for sg in [-1.,1.]:
+			var p:=Vector3(x,3.42,z-4.9);var q:=Vector3(x+sg*1.46,4.13,z-4.9)
+			pipe(b,[p,p+Vector3(sg*.19,.40,0),q],[.065,.047,.045],SLATE,8)
+	for j in 10:
+		var x:=-8.55+j*1.90
+		beam(b,Vector3(x,4.11,z-.12),Vector3(x,4.11,z-5.22),.115,SLATE)
+		beam(b,Vector3(x,4.11,z-.12),Vector3(x+.92,4.11,z-2.67),.055,SLATE)
+		beam(b,Vector3(x+.92,4.11,z-2.67),Vector3(x,4.11,z-5.22),.055,SLATE)
 	plaza(b,108.,24.,low)
 static func savelovsky(b:Builder,low:bool):
 	for lr in [-1.,1.]:facade(b,lr*21.5,1.0,28.,17.5,11.2,2,PEACH,STONE,low)
@@ -408,49 +462,85 @@ static func residential(node:int,variant:int,low:bool,dim:Vector2)->ArrayMesh:
 		roof(b,0,0,h+.25,w+.3,dep+.3,1.76,SLATE,true)
 	else:
 		var brick:=Color("#b77a5b") if family==1 and variant!=2 else Color("#b9b6aa") if family==1 else Color("#b6bfc1")
-		var trim:=Color("#d4d7d1") if family==1 else Color("#718b98")
-		b.block(Vector3(0,h*.5,0),Vector3(w,h,dep),brick)
-		b.block(Vector3(0,h+.24,0),Vector3(w+.24,.48,dep+.23),trim)
-		for sg in [-1,1]:
-			var z:float=sg*dep*.5;var bays:=maxi(4,roundi(w/3.3));var span:=w/bays
+		var trim:=Color("#d4d7d1") if family==1 else Color("#849ca7")
+		# Four exterior faces with REAL recessed window openings; roof lines
+		# and bay front are a continuous chamfered envelope. No solid box
+		# underneath the glass. Shadow reveals remain even before PBR.
+		for face in 4:
+			var tmp:=Builder.new()
+			var ww:=w if face%2==0 else dep;var ll:=dep if face%2==0 else w
+			var z:=ll*.5-.18
+			var bays:=maxi(3,roundi(ww/3.25));var span:=ww/bays
 			for j in bays:
-				var x:=-w*.5+(j+.5)*span
-				var protrude:=j%3==1
-				if protrude:
-					# Stacked projecting bay-window spine with chamfered side reveals.
-					var protrusion:=.48 if low else .72
-					var q0:=Vector3(x-span*.45,.45,z);var q1:=Vector3(x+span*.45,.45,z)
-					var f0:=Vector3(x-span*.30,.45,z+sg*protrusion);var f1:=Vector3(x+span*.30,.45,z+sg*protrusion)
-					b.quad(q0,f0,f0+Vector3.UP*(h-.66),q0+Vector3.UP*(h-.66),trim)
-					b.quad(q1,f1,f1+Vector3.UP*(h-.66),q1+Vector3.UP*(h-.66),trim)
-					b.quad(f0,f1,f1+Vector3.UP*(h-.66),f0+Vector3.UP*(h-.66),trim)
-					for f in floors:
-						var yy:=(f+.53)*3.0;var front:float=z+sg*(protrusion+.06)
-						b.block(Vector3(x,yy,front),Vector3(span*.55,1.35,.105),PANE.lightened(.035*((f+j)%4)))
+				var x:=-ww*.5+(j+.5)*span
+				var protrude:=j%3==1 and face%2==0
+				var depth:=.38 if protrude else .0
+				var front:=z+depth
+				var w0:=span*.49;var w1:=span*.37 if protrude else span*.49
+				var blockcol:=trim if protrude else brick
+				# Continuous, broad side return surfaces around the whole bay stack.
+				for lr in [-1.,1.]:
+					tmp.quad(Vector3(x+lr*w0,0,z),Vector3(x+lr*w1,0,front),Vector3(x+lr*w1,h,front),Vector3(x+lr*w0,h,z),blockcol)
+				for f in floors:
+					var f0:=f*3.;var bottom:=f0+.83;var top:=f0+2.34
+					if f==0 and j%2==1:bottom=.10;top=2.40
+					var opening:=w1*.77
+					var color_:=blockcol.lightened(.012*sin(f*2.7+j*5.2))
+					tmp.quad(Vector3(x-w1,f0,front),Vector3(x+w1,f0,front),Vector3(x+w1,bottom,front),Vector3(x-w1,bottom,front),color_)
+					tmp.quad(Vector3(x-w1,top,front),Vector3(x+w1,top,front),Vector3(x+w1,f0+3.,front),Vector3(x-w1,f0+3.,front),color_)
+					for lr in [-1.,1.]:
+						tmp.quad(Vector3(x+lr*w1,bottom,front),Vector3(x+lr*opening,bottom,front),Vector3(x+lr*opening,top,front),Vector3(x+lr*w1,top,front),color_)
+						tmp.quad(Vector3(x+lr*opening,bottom,front),Vector3(x+lr*opening*.96,bottom+.035,front-.22),Vector3(x+lr*opening*.96,top-.035,front-.22),Vector3(x+lr*opening,top,front),trim.darkened(.08))
+					var pane_col:=Color("#435962").lightened(.027*((f+j)%5))
+					tmp.quad(Vector3(x-opening*.96,bottom+.035,front-.23),Vector3(x+opening*.96,bottom+.035,front-.23),Vector3(x+opening*.96,top-.035,front-.23),Vector3(x-opening*.96,top-.035,front-.23),pane_col)
+					tmp.quad(Vector3(x-opening,bottom,front),Vector3(x+opening,bottom,front),Vector3(x+opening*.96,bottom+.035,front-.22),Vector3(x-opening*.96,bottom+.035,front-.22),trim)
+					tmp.quad(Vector3(x-opening,top,front),Vector3(x+opening,top,front),Vector3(x+opening*.96,top-.035,front-.22),Vector3(x-opening*.96,top-.035,front-.22),trim.darkened(.16))
+					# Glazed loggia or modest open balcony. Stack geometry ends
+					# before the side street lot boundary.
+					if protrude and f>0:
+						var y0:=bottom-.25;var zz:=front+.056
+						tmp.block(Vector3(x,y0,zz),Vector3(w1*1.96,.17,.14),BASE)
 						if not low:
-							for lr in [-1.,1.]:b.block(Vector3(x+lr*span*.115,yy,front+sg*.06),Vector3(.055,1.35,.12),trim)
-							b.block(Vector3(x,yy-.76,front),Vector3(span*.65,.12,.19),trim)
-				else:
-					for f in floors:
-						var yy:=(f+.53)*3.0
-						b.block(Vector3(x,yy,z+sg*.07),Vector3(span*.67,1.55,.14),trim)
-						b.block(Vector3(x,yy,z+sg*.155),Vector3(span*.55,1.35,.06),PANE.lightened(.035*((f+j)%5)))
-						if not low:
-							b.block(Vector3(x,yy,z+sg*.20),Vector3(.06,1.35,.085),trim)
-							b.block(Vector3(x,yy-.79,z+sg*.13),Vector3(span*.75,.11,.21),trim)
-							if (j+f*7)%7==0:
-								b.block(Vector3(x+span*.34,yy-.43,z+sg*.28),Vector3(.36,.44,.30),Color("#b4b8b1"))
-				if not low:b.block(Vector3(x,1.04,z+sg*.39),Vector3(span*.86,.14,.82),BASE)
-			for f in floors:
-				var yy:=f*3.+.16
-				b.block(Vector3(0,yy,z+sg*.035),Vector3(w,.07,.07),brick.darkened(.13))
-			for x in [-w*.28,w*.28]:
-				b.block(Vector3(x,1.20,z+sg*.19),Vector3(1.70,2.40,.26),PANE);b.block(Vector3(x,2.56,z+sg*.62),Vector3(2.40,.18,1.24),trim)
-		for lr in [-1.,1.]:
-			for f in floors:
-				for j in 3:b.block(Vector3(lr*(w*.5+.07),(f+.53)*3.,-dep*.31+j*dep*.31),Vector3(.12,1.43,1.70),PANE)
-		for x in [-w*.29,w*.29]:
-			b.block(Vector3(x,h+.80,0),Vector3(w*.20,1.6,dep*.36),brick)
-			b.block(Vector3(x,h+1.65,0),Vector3(w*.23,.17,dep*.40),trim)
+							for k in [-1.,0.,1.]:
+								tmp.block(Vector3(x+k*opening*.57,(bottom+top)*.5,front-.15),Vector3(.06,top-bottom,.09),trim)
+							tmp.block(Vector3(x,top-.40,front-.15),Vector3(opening*1.92,.05,.09),trim)
+					elif not low:
+						tmp.block(Vector3(x,(bottom+top)*.5,front-.145),Vector3(.065,top-bottom,.10),trim)
+						tmp.block(Vector3(x,bottom-.055,front+.012),Vector3(opening*2.0+.12,.105,.28),trim)
+						if (j+f*7)%7==0 and f>1:
+							beveled(tmp,Vector3(x+w1*.76,bottom+.22,front+.07),Vector3(.34,.38,.16),.025,BASE)
+							for n in 5:tmp.block(Vector3(x+w1*.76,bottom+.10+n*.051,front+.16),Vector3(.26,.021,.015),Color("#76817e"))
+					if f==0 and j%2==1 and not low:
+						for k in [-1.,1.]:tmp.block(Vector3(x+k*opening*.46,1.12,front-.10),Vector3(.052,.23,.09),STEEL)
+						moulding(tmp,x-opening-.25,x+opening+.25,2.48,front,1.,[Vector2(0,0),Vector2(0,.35),Vector2(.14,.37),Vector2(.18,0)],trim)
+					# Panel seam, setback from wall; no fake dark stripes.
+					if not low:tmp.quad(Vector3(x-w1,f0+.052,front+.001),Vector3(x+w1,f0+.052,front+.001),Vector3(x+w1,f0+.073,front+.001),Vector3(x-w1,f0+.073,front+.001),brick.darkened(.20))
+				# join adjacent bay strips precisely; residual strip is wall.
+				for sg in [-1.,1.]:
+					tmp.quad(Vector3(x+sg*w0,0,z),Vector3(x+sg*span*.5,0,z),Vector3(x+sg*span*.5,h,z),Vector3(x+sg*w0,h,z),brick)
+			moulding(tmp,-ww*.5,ww*.5,h-.19,z,1.,[Vector2(0,0),Vector2(.08,.14),Vector2(.21,.17),Vector2(.38,0)],trim)
+			var rot:=Basis(Vector3.UP,face*PI*.5)
+			for k in tmp.vertices.size():
+				b.vertices.append(rot*tmp.vertices[k]);b.normals.append(rot*tmp.normals[k]);b.colors.append(tmp.colors[k])
+		if family==1 and variant!=2:
+			# P-44T-inspired mansard silhouette and real small dormers, not
+			# random towers arranged as plain straight-sided cuboids.
+			var roof_h:=1.62
+			var bottom:=h+.23
+			var w0:=w*.5;var d0:=dep*.5;var w1:=w0-.74;var d1:=d0-.74
+			for lr in [-1.,1.]:
+				b.quad(Vector3(-w0,bottom,lr*d0),Vector3(w0,bottom,lr*d0),Vector3(w1,bottom+roof_h,lr*d1),Vector3(-w1,bottom+roof_h,lr*d1),Color("#6b5851"))
+				b.quad(Vector3(lr*w0,bottom,-d0),Vector3(lr*w0,bottom,d0),Vector3(lr*w1,bottom+roof_h,d1),Vector3(lr*w1,bottom+roof_h,-d1),Color("#6b5851"))
+				for k in range(-2,3):
+					var x:=float(k)*w/6.
+					b.block(Vector3(x,bottom+.84,lr*(d0-.45)),Vector3(.74,1.09,.27),trim)
+					b.block(Vector3(x,bottom+.81,lr*(d0-.59)),Vector3(.53,.73,.11),PANE)
+			b.block(Vector3(0,bottom+roof_h+.06,0),Vector3(w1*2.,.14,d1*2.),SLATE)
+		else:
+			b.block(Vector3(0,h+.25,0),Vector3(w+.24,.48,dep+.23),trim)
+		for x in [-w*.28,w*.28]:
+			b.block(Vector3(x,h+1.79,0),Vector3(w*.18,1.64,dep*.34),brick)
+			b.block(Vector3(x,h+2.65,0),Vector3(w*.20,.17,dep*.38),trim)
+
 	b.block(Vector3(0,-2.36,0),Vector3(w+.10,5.15,dep+.10),BASE)
 	var m:=b.finalize(key);saved[key]=m;return m

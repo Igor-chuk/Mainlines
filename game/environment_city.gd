@@ -46,12 +46,17 @@ static func gable(b:Builder,x:float,y:float,z:float,w:float,dir:float,style_:int
 					var xx:float=x+i*ww*.29
 					if absf(xx-x)<ww*.4:b.block(Vector3(xx,yy,z+dir*.223),Vector3(.080,h/6.-.04,.095),trim)
 	elif style_==1:
+		# Curved Flemish/Baroque fronton: continuous extruded outline.
 		var old:=w*.5
-		for j in 12:
-			var yy:=y+(j+.50)*h/12.
-			var ww:=w*.5*pow(1.-(j+.5)/12.,.62)*(1.+.13*sin(j*.92))
-			b.block(Vector3(x,yy,z),Vector3(ww*2.,h/12.+.025,.34),col)
-			for s in [-1,1]:beam(b,Vector3(x+s*old,yy-h/24.,z+dir*.18),Vector3(x+s*ww,yy+h/24.,z+dir*.18),.13,trim)
+		for j in 28:
+			var yy:=y+j*h/28.;var tt:=(j+1)/28.
+			var ww:=w*.5*pow(1.-tt,.66)*(1.+.12*sin(tt*8.6))
+			for dz in [-.17,.17]:
+				b.quad(Vector3(x-old,yy,z+dz),Vector3(x+old,yy,z+dz),Vector3(x+ww,yy+h/28.,z+dz),Vector3(x-ww,yy+h/28.,z+dz),col)
+			for sg in [-1.,1.]:
+				var p:=Vector3(x+sg*old,yy,z);var q:=Vector3(x+sg*ww,yy+h/28.,z)
+				b.quad(p+Vector3.FORWARD*.17,q+Vector3.FORWARD*.17,q+Vector3.BACK*.17,p+Vector3.BACK*.17,col.darkened(.06))
+				beam(b,p+Vector3.BACK*dir*.20,q+Vector3.BACK*dir*.20,.13,trim)
 			old=ww
 	else:
 		var a:=Vector3(x-w*.5,y,z);var c:=Vector3(x+w*.5,y,z);var p:=Vector3(x,y+h,z)
@@ -141,7 +146,9 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 					for sign_ in [-1,1]:b0.block(Vector3(xx+sign_*(cell+win)*.25,(lo+hi)*.5,z-depth*.5),Vector3((cell-win)*.5,hi-lo,depth),col)
 					var is_entry:bool=commercial and (i==cols/2 or (form==0 and i%3==1))
 					var pane_col:=Color("#77634e") if is_entry else Color("#41545a").lightened(.025*((i+level)%4))
-					face_window(b0,xx,(lo+hi)*.5,z,1,win,hi-lo,trim,pane_col,form,false)
+					if (commercial and form in [0,1,2,5]) or form==0 and level==floors-1:
+						arched_reveal(b0,xx,z,1.,lo,hi,win,col,trim,pane_col,form,false)
+					else:face_window(b0,xx,(lo+hi)*.5,z,1,win,hi-lo,trim,pane_col,form,false)
 					if commercial:
 						b0.block(Vector3(xx,y+.045,z+.28),Vector3(win+.32,.10,.53),trim.darkened(.16))
 						if is_entry:
@@ -165,7 +172,9 @@ static func facade(b:Builder,w:float,l:float,floors:int,form:int,variant:int,col
 						for j in 7:b0.block(Vector3(xx-win*.47+j*win*.155,lo+.37,z+.62),Vector3(.043,.68,.054),Color("#4e5e5e"))
 						b0.block(Vector3(xx,lo+.75,z+.62),Vector3(win+.15,.065,.09),trim)
 			# Floor string courses/deep cornices distinguish the classical facade.
-			if form!=4:b0.block(Vector3(0,y+floor_h-.13,z+.065),Vector3(ww+.07,.11 if form==3 else .18,.18),trim)
+			if form!=4:
+				if low:b0.block(Vector3(0,y+floor_h-.13,z+.065),Vector3(ww+.07,.11 if form==3 else .18,.18),trim)
+				else:moulding(b0,-ww*.5-.035,ww*.5+.035,y+floor_h-.18,z,1.,[Vector2(-.055,0),Vector2(-.04,.04),Vector2(.0,.12),Vector2(.07,.145),Vector2(.12,.06),Vector2(.19,0)],trim)
 			if form==2 and level==0:
 				b0.block(Vector3(0,y+.34,z+.09),Vector3(ww,.45,.24),trim.darkened(.18))
 				for i in cols+1:

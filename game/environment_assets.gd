@@ -22,77 +22,121 @@ static func canopy_lobe(b:Builder,center:Vector3,size:Vector3,seed:int,c:Color,l
 			for i in range(old,b.vertices.size()):
 				var v:Vector3=b.vertices[i]-center
 				b.normals[i]=Vector3(v.x/size.x,v.y/size.y,v.z/size.z).normalized()
+# Geometry-only plant library. Branch-aligned, curved surfaces rather than
+# a stack of cones or balls. The separate foliage and wood envelopes share
+# joints; each variation is deterministic and is reused by MultiMesh.
+static func pipe(b:Builder,pts:Array,radii:Array,c:Color,n:int=8):
+	var rings:Array=[]
+	for i in pts.size():
+		var v:Vector3=pts[mini(i+1,pts.size()-1)]-pts[maxi(0,i-1)]
+		var tangent:=v.normalized();var u:=tangent.cross(Vector3.UP).normalized() if absf(tangent.y)<.96 else tangent.cross(Vector3.RIGHT).normalized()
+		var w:=tangent.cross(u);var row:Array=[]
+		for j in n:
+			var ag:=TAU*j/n;row.append(pts[i]+(u*cos(ag)+w*sin(ag))*float(radii[i]))
+		rings.append(row)
+		if i>0:
+			for j in n:b.quad(rings[i-1][j],rings[i-1][(j+1)%n],row[(j+1)%n],row[j],c.lightened(.045*sin(j*3.13)))
+static func frond(b:Builder,a:Vector3,t:Vector3,w:float,c:Color,detail:bool,seed:float):
+	# A curved tapered, serrated needle-bearing branch profile on three planes.
+	var dir:=(t-a).normalized();var side:=dir.cross(Vector3.UP).normalized()
+	if side.length()<.1:side=Vector3.RIGHT
+	var top:=side.cross(dir).normalized()
+	var count:=3 if detail else 2
+	for j in count:
+		var f0:=j/float(count);var f1:=(j+1)/float(count)
+		var p:=a.lerp(t,f0)+top*sin(f0*PI)*w*.16;var q:=a.lerp(t,f1)+top*sin(f1*PI)*w*.16
+		var r0:=w*pow(sin(PI*f0),.65)*(.62 if j%2==0 else 1.);var r1:=w*pow(maxf(0.,sin(PI*f1)),.65)*(.62 if (j+1)%2==0 else 1.)
+		for lr in [-1.,1.]:
+			var p0:Vector3=p+side*lr*r0-top*r0*.32;var q0:Vector3=q+side*lr*r1-top*r1*.32
+			b.quad(p,p0,q0,q,c.lightened(.07*sin(seed+j*1.3+lr)))
+			if detail and j==1:
+				var p1:Vector3=p+top*r0*.43+side*lr*r0*.29;var q1:Vector3=q+top*r1*.43+side*lr*r1*.29
+				b.quad(p,p1,q1,q,c.lightened(.09*sin(seed+j*2.7)))
+static func foliage(b:Builder,p:Vector3,extent:Vector3,kind:int,seed:float,detail:bool,col:Color):
+	# Small sprays of individual surfaces with curved central vein, randomized
+	# directions, visible gaps. Not billboard sheets or giant solid crowns.
+	var n:=14 if detail else 7
+	for i in n:
+		var a:=i*2.39996+seed;var yy:=sin(i*4.77+seed)*extent.y*.72
+		var r:=sqrt(maxf(.02,1.-pow(yy/maxf(.01,extent.y),2.)))
+		var off:=Vector3(cos(a)*extent.x*r,yy,sin(a)*extent.z*r)*(.50+.45*absf(sin(i*3.3+seed)))
+		var q:=p+off;var d:=(off+Vector3(.1,.24,.1)).normalized();var side:=d.cross(Vector3.UP).normalized()
+		if side.length()<.2:side=Vector3.RIGHT
+		var up:=side.cross(d).normalized()
+		var w:=.16+.11*absf(sin(i*2.77+seed));var length:=.24+.19*absf(cos(i*3.46+seed))
+		var tail:=q-d*length*.62;var tip:=q+d*length
+		var mid:=q+up*.07;var cc:=col.lightened(.075*sin(i*5.11+seed))
+		b.tri(tail,q+side*w,mid,cc);b.tri(q+side*w,tip,mid,cc)
+		b.tri(tip,q-side*w,mid,cc.darkened(.07));b.tri(q-side*w,tail,mid,cc.darkened(.04))
+		if detail:
+			var q2:=q+d*.16+up*.12
+			b.tri(q2-side*w*.7,q2+d*length*.78,q2+side*w*.7,cc.lightened(.025))
 static func tree(kind:int,low:bool=false)->ArrayMesh:
 	var key:="tree_%d_%d"%[kind,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
-	var bark:=Color("#7e7565") if kind==1 else Color("#685b47")
-	if kind==1:bark=Color("#b2b1a1")
-	var radius:=.13 if kind==0 else .19
-	var stem:float=6.35 if kind in [0,3] else 5.85
-	b.cylinder(Vector3.ZERO,Vector3(.06,3.8,.03),radius,bark,7)
-	b.cylinder(Vector3(.06,3.8,.03),Vector3(.095,stem,.05),radius*.64,bark,7)
+	var bark:=Color("#aeafa4") if kind==1 else Color("#675e4c") if kind==2 else Color("#73634f")
+	var conifer:=kind in [0,3]
+	var h:=6.45 if conifer else 6.08
+	var radius:=.155 if conifer else .19
+	var trunk:Array=[];var radii:Array=[]
+	for j in 9:
+		var f:=j/8.
+		trunk.append(Vector3(.092*sin(f*3.4+kind)*f,h*f,.10*sin(f*4.+kind)*f))
+		radii.append(radius*pow(1.-f,.75)+.009)
+	pipe(b,trunk,radii,bark,7 if low else 10)
+	if not low:
+		for j in 6:
+			var ag:=TAU*j/6.+kind;var dir:=Vector3(cos(ag),0,sin(ag))
+			pipe(b,[dir*.44+Vector3.UP*.015,dir*.15+Vector3.UP*.16,Vector3.UP*.48],[.017,.09,.08],bark.darkened(.08),5)
 	if kind==1:
-		for j in 8:
-			var y:=.55+j*.62
-			b.cylinder(Vector3(.095*y/6.,y,.05*y/6.),Vector3(.095*(y+.047)/6.,y+.047,.05*(y+.047)/6.),radius+.002,Color("#4c4a43"),7)
-	if kind==0 or kind==3:
-		var col:=Color("#344f40") if kind==0 else Color("#53694b")
-		var n:=5 if low else 8
-		for j in n:
-			var yy:=1.10+j*5.45/n
-			var width:=lerpf(1.58,.22,pow(j/float(n-1),.83))*(.85+.19*sin(j*4.1+kind))
-			var layers:=8 if low else 17
-			var last:Array=[]
-			for layer in [0,1,2]:
-				var ring:Array=[]
-				for k in layers:
-					var f:=1.+.21*sin(k*3.8+j*4.9+kind)-.11*float((k+j)%2)
-					var ang:=TAU*k/layers+.77*j
-					var w:float=width*[.36,1.,.04][layer]*f
-					var dy:float=[-.17,-.28+sin(k*4.1+j)*.22-.10*float(k%2),.93][layer]
-					ring.append(Vector3(cos(ang)*w,yy+dy,sin(ang)*w))
-				if layer>0:
-					for k in layers:
-						var l: int=(k+1)%layers
-						b.quad(last[k],last[l],ring[l],ring[k],col.lightened(.10*sin(k*2.29+j*6.41)))
-				last=ring
-			if not low:
-				for k in 7:
-					var ag:=TAU*k/7.+j*.87
-					var dir:=Vector3(cos(ag),0.,sin(ag));var perp:=Vector3(-dir.z,0.,dir.x)
-					var tip:=Vector3(0,yy-.29-.13*sin(j+k),0)+dir*width*1.04
-					var fork:=Vector3(0,yy-.10,0)+dir*width*.36
-					var leaf:=col.lightened(.055*cos(k*4.))
-					b.tri(fork+perp*width*.28,tip+Vector3.UP*.045,fork+Vector3.UP*.22,leaf)
-					b.tri(fork-perp*width*.31,fork+Vector3.UP*.22,tip+Vector3.UP*.045,leaf.darkened(.07))
-					var stem_point:=Vector3(.06,yy+.03,.02)
-					b.cylinder(stem_point,tip,.037*(1.-j/float(n)*.65),bark,5)
-					# Gradually splayed branchlets on the crown edge instead of
-					# smooth stacked cones; cross-triangles occupy different planes.
-					for m in range(1,4):
-						var f:=m/4.;var u:=fork.lerp(tip,f)
-						for sign_ in [-1,1]:
-							var q:Vector3=u+dir*width*.20+perp*sign_*width*(.32-.16*f)-Vector3.UP*(.12*f)
-							b.tri(u-Vector3.UP*.07,q,u+Vector3.UP*.17,leaf.lightened(.025*m))
-							b.tri(u+perp*sign_*.045,u+dir*.22,q,leaf.darkened(.10))
-
+		for j in 13:
+			var y:=.35+j*.36;var ag:=j*2.399;var dir:=Vector3(cos(ag),0,sin(ag));var r:=radius*pow(1.-y/h,.75)+.012
+			var p:=dir*r+Vector3(.092*sin(y/h*3.4+kind)*y/h,y,.10*sin(y/h*4.+kind)*y/h)
+			var v:=Vector3(-dir.z,0,dir.x)*r*.48
+			b.quad(p-v,p+v,p+v*.78+Vector3.UP*.045,p-v*.66+Vector3.UP*.076,Color("#4a4b43"))
+	if conifer:
+		var col:=Color("#3e6249") if kind==0 else Color("#647d4d")
+		var tiers:=6 if low else 9
+		for j in tiers:
+			var f:float=j/float(tiers);var y:=1.01+5.22*f
+			if kind==3:y+=.20
+			var width:=lerpf(1.72,.19,pow(f,.83))*(.91+.14*sin(j*2.7+kind))
+			var branches:=4 if low else 6
+			for i in branches:
+				var ag:=TAU*i/branches+j*1.47;var dir:=Vector3(cos(ag),0,sin(ag));var side:=Vector3(-dir.z,0,dir.x)
+				var scale_:float=.75+.31*absf(sin(i*3.8+j*4.4))
+				var p:=Vector3(0,y,0);var q:=p+dir*width*.43*scale_-Vector3.UP*(.20+.13*sin(i));var t:=p+dir*width*scale_-Vector3.UP*(.31+.22*sin(j*2.9+i))
+				if not low:pipe(b,[p,q,t],[.048*(1.-f),.021*(1.-f)+.005,.004],bark,5)
+				var cc:=col.lightened(.045*sin(i*3.4+j)+f*.055)
+				frond(b,p+dir*.14,q.lerp(t,.86),width*.24,cc,not low,j+i)
+				for k in (2 if low else 3):
+					var u:=q.lerp(t,(k+.1)/float(3 if not low else 2));var m:=1.-k/float(3 if not low else 2)
+					for lr in [-1.,1.]:
+						var end:Vector3=u+dir*width*.27+side*lr*width*(.36*m+.065)+Vector3.UP*(.13*width-.15)
+						frond(b,u,end,width*(.115*m+.045),cc.lightened(.04*sin(k+lr)),not low,i+k)
+		frond(b,Vector3(0,h-.68,0),Vector3(.04,h+.12,0),.17,col,!low,2.)
 	else:
-		var col:=Color("#657f43") if kind==1 else Color("#4b7046") if kind==2 else Color("#607c50")
-		for j in (7 if low else 13):
-			var ang:=2.399*j+kind*.6;var cx:=cos(ang);var cz:=sin(ang);var r:=.82+sin(j*3.3)*.33
-			var y:=2.92+(j%5)*.72+.14*sin(j*3.1)
-			var p:=Vector3(cx*r,y,cz*r);var d:=Vector3(1.17 if kind==2 else .82,1.24 if kind==1 else 1.03,1.09)*(1.+.17*sin(j*2.7))
-			if not low:
-				var fork:=Vector3(.04,y-1.10,0.)
-				b.cylinder(fork,p,.08,bark,6)
-				for k in 3:
-					var ag:=ang+k*2.399
-					var t:=p+Vector3(cos(ag)*.76,.20+sin(k*3.)*.55,sin(ag)*.70)
-					b.cylinder(p,t,.029,bark,5)
-					canopy_lobe(b,t,Vector3(.49,.50,.45),j*7+k,col.lightened(.035*sin(k+j)),true)
-			canopy_lobe(b,p,d,kind*7+j,col.lightened(.035*sin(j)),low)
-		canopy_lobe(b,Vector3(.05,5.75,.06),Vector3(.91,.92,.89),8,col,low)
+		var col:=Color("#728d55") if kind==1 else Color("#4c7147")
+		var limbs:=6 if low else 8
+		for j in limbs:
+			var ag:=j*2.39996+kind;var side:=Vector3(cos(ag),0,sin(ag));var y:=2.04+3.0*j/float(limbs)
+			var width:=1.78 if kind==2 else 1.34
+			var p:=Vector3(0,y,0);var q:=p+side*width*.48+Vector3.UP*.54
+			var t:=p+side*width*(.91+.12*sin(j*5.1))+Vector3.UP*(.99+.30*cos(j*2.7))
+			pipe(b,[p,q,t],[.077*(1.-j/float(limbs)*.56),.034,.009],bark,5 if low else 7)
+			for k in (2 if low else 3):
+				var aa:=ag+k*2.399;var v:=Vector3(cos(aa),0,sin(aa))
+				var from:=q.lerp(t,k/5.);var tip:=from+v*(.54+.20*sin(k+j))+Vector3.UP*(.47+.28*sin(k*2.6))
+				if not low:pipe(b,[from,from.lerp(tip,.5),tip],[.019,.011,.003],bark,5)
+				var ex:=Vector3(.64,.62,.57)*(1.12 if kind==2 else .88)
+				# Small interior leaf mass, surrounded by separated outer sprays.
+				canopy_lobe(b,tip,ex*.65,j*9+k,col.darkened(.045),true)
+				foliage(b,tip,ex,kind,j*3.7+k,not low,col.lightened(.035*sin(k+j)))
+		for j in 4:
+			var p:=Vector3(.47*cos(j*2.4),h-.29+.19*cos(j),.47*sin(j*2.4))
+			canopy_lobe(b,p,Vector3(.52,.46,.54),j,col,true)
+			foliage(b,p,Vector3(.68,.57,.65),kind,j+10.,not low,col)
 	var m:=b.finalize(key);saved[key]=m;return m
 static func forest_tree(kind:int)->ArrayMesh:
 	var key:="forest_"+str(kind)
@@ -143,23 +187,86 @@ static func ballast()->ArrayMesh:
 	var key:="stones"
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
-	for j in 22:
-		var x:float=sin(j*48.21)*.49;var z:float=sin(j*13.9)*.49;var y:=.035+.013*cos(j*6.3)
-		var p:=Vector3(x,.0,z);var s:=Vector3(.027+.024*absf(sin(j)),y,.040+.012*absf(cos(j)))
+	for j in 26:
+		var p:=Vector3(sin(j*48.21)*.48,.010,sin(j*13.9)*.48)
+		var sz:=Vector3(.033+.021*absf(sin(j)),.036+.024*absf(cos(j*2.6)),.035+.021*absf(cos(j)))
 		var c:=Color("#827b71").lightened(.15*sin(j*6.91))
-		var v:Array=[p+Vector3(-s.x,0,-s.z),p+Vector3(s.x,0,-s.z),p+Vector3(s.x,0,s.z),p+Vector3(-s.x,0,s.z)]
-		var top:=p+Vector3(.008*sin(j),s.y,.006*cos(j))
-		for k in 4:b.tri(v[k],v[(k+1)%4],top,c)
+		var lower:Array=[];var upper:Array=[]
+		for k in 5:
+			var ag:=TAU*k/5.+j*2.3;var f:=.78+.22*sin(k*3.71+j)
+			lower.append(p+Vector3(cos(ag)*sz.x*f,0,sin(ag)*sz.z*f))
+			upper.append(p+Vector3(cos(ag)*sz.x*f*.62,sz.y*(.62+.31*sin(k*5.16+j*2.3)),sin(ag)*sz.z*f*.69))
+		for k in 5:
+			var n: int=(k+1)%5
+			b.quad(lower[k],lower[n],upper[n],upper[k],c.darkened(.08*float(k%3)))
+			b.tri(p+Vector3(.0,sz.y,.0),upper[k],upper[n],c.lightened(.04*(k%2)))
 	var m:=b.finalize(key);saved[key]=m;return m
+# Profile sweep on straight facade eaves, masonry mouldings and continuous
+# string courses. A cross section (height, projection) is connected by
+# quads so there are no disconnected floating cubes.
+static func moulding(b:Builder,x0:float,x1:float,y:float,z:float,dir:float,profile_:Array,col:Color):
+	for i in range(profile_.size()-1):
+		var p:Vector2=profile_[i];var q:Vector2=profile_[i+1]
+		b.quad(Vector3(x0,y+p.x,z+dir*p.y),Vector3(x1,y+p.x,z+dir*p.y),Vector3(x1,y+q.x,z+dir*q.y),Vector3(x0,y+q.x,z+dir*q.y),col.lightened(.025*sin(i*3.1)))
+static func arched_reveal(b:Builder,x:float,z:float,dir:float,lo:float,hi:float,w:float,wall:Color,trim:Color,glass:Color,form:int,low:bool):
+	# The original rectangular facade bay is filled with masonry OUTSIDE
+	# the true arched aperture. Inside lies a sloped reveal and sunken frame.
+	var r:=w*.50;var rise:=minf(r*.72,(hi-lo)*.36);var spring:=hi-rise
+	var steps:=10 if low else 24
+	var inset:=.18 if low else .27;var lip:=.065
+	for j in steps:
+		var t:=PI*j/steps;var u:=PI*(j+1)/steps
+		var p:=Vector3(x+r*cos(t),spring+rise*sin(t),z)
+		var q:=Vector3(x+r*cos(u),spring+rise*sin(u),z)
+		b.quad(p,q,Vector3(q.x,hi,z),Vector3(p.x,hi,z),wall)
+		var pp:=Vector3(x+(r-lip)*cos(t),spring+(rise-lip)*sin(t),z-dir*inset)
+		var qq:=Vector3(x+(r-lip)*cos(u),spring+(rise-lip)*sin(u),z-dir*inset)
+		b.quad(p,q,qq,pp,trim)
+		b.tri(Vector3(x,spring,z-dir*(inset+.018)),pp,qq,glass)
+		# Wedge-shaped stone arch moulding. Projected convex profile and
+		# narrow real voussoir joints, not a row of cylinders.
+		var v0:=Vector3(x+(r+.16)*cos(t),spring+(rise+.16)*sin(t),z+dir*.035)
+		var v1:=Vector3(x+(r+.16)*cos(u),spring+(rise+.16)*sin(u),z+dir*.035)
+		b.quad(p,q,v1,v0,trim.darkened(.038*sin(j*4.8)))
+		if not low:
+			var middle0:=Vector3(x+(r+.08)*cos(t),spring+(rise+.08)*sin(t),z+dir*.097)
+			var middle1:=Vector3(x+(r+.08)*cos(u),spring+(rise+.08)*sin(u),z+dir*.097)
+			b.quad(p,q,middle1,middle0,trim.lightened(.035))
+			b.quad(middle0,middle1,v1,v0,trim)
+	for sg in [-1.,1.]:
+		var xx:float=x+sg*r;var inner:float=x+sg*(r-lip)
+		b.quad(Vector3(xx,lo,z),Vector3(xx,spring,z),Vector3(inner,spring,z-dir*inset),Vector3(inner,lo+.04,z-dir*inset),trim)
+		b.quad(Vector3(xx,lo,z+dir*.023),Vector3(xx+sg*.135,lo,z+dir*.030),Vector3(xx+sg*.135,spring,z+dir*.030),Vector3(xx,spring,z+dir*.023),trim)
+	b.quad(Vector3(x-r+lip,lo+.04,z-dir*(inset+.018)),Vector3(x+r-lip,lo+.04,z-dir*(inset+.018)),Vector3(x+r-lip,spring,z-dir*(inset+.018)),Vector3(x-r+lip,spring,z-dir*(inset+.018)),glass)
+	moulding(b,x-r-.16,x+r+.16,lo-.12,z,dir,[Vector2(-.045,0),Vector2(.0,.13),Vector2(.10,.19),Vector2(.14,.02),Vector2(.14,-inset)],trim)
+	if not low:
+		for j in [-1.,0.,1.]:
+			var xx:float=x+j*r*.50
+			var yy:=spring+(rise-lip)*sqrt(maxf(0.,1.-pow((xx-x)/(r-lip),2)))
+			b.block(Vector3(xx,(yy+lo)*.5,z-dir*(inset-.024)),Vector3(.044,yy-lo,.059),trim.darkened(.08))
+		b.block(Vector3(x,spring,z-dir*(inset-.025)),Vector3(w-.09,.055,.06),trim)
 static func roof(b:Builder,x:float,z:float,y:float,w:float,l:float,rise:float,c:Color,hip:bool=false):
-	# A watertight roof shell including gables, deep eaves, hip ends and ridge.
+	# Complete hip/gable surface with actual eaves thickness, soffits,
+	# aluminium/tile seams, gutters and ridge flashing.
 	var a:=Vector3(x-w*.5-.32,y,z-l*.5-.32);var d:=Vector3(x+w*.5+.32,y,z+l*.5+.32)
-	var inset:=w*.25 if hip else 0.
+	var inset:=minf(w*.25,l*.35) if hip else 0.
 	var p:=Vector3(x,y+rise,a.z+inset);var q:=Vector3(x,y+rise,d.z-inset)
 	var c0:=Vector3(d.x,y,a.z);var c1:=Vector3(a.x,y,d.z)
-	b.quad(a,c1,q,p,c);b.quad(c0,p,q,d,c.lightened(.04));b.tri(a,p,c0,c.darkened(.11));b.tri(c1,d,q,c.darkened(.11));beam(b,p+Vector3.UP*.055,q+Vector3.UP*.055,.13,c.darkened(.22))
-	for s in [-1,1]:
-		var xx:float=x+s*(w*.5+.32);beam(b,Vector3(xx,y-.04,a.z),Vector3(xx,y-.04,d.z),.105,c.darkened(.25))
+	b.quad(a,c1,q,p,c);b.quad(c0,p,q,d,c.lightened(.04));b.tri(a,p,c0,c.darkened(.08));b.tri(c1,d,q,c.darkened(.08))
+	var bottom:=Vector3.DOWN*.13
+	for pair in [[a,c1],[c1,d],[d,c0],[c0,a]]:b.quad(pair[0],pair[1],pair[1]+bottom,pair[0]+bottom,c.darkened(.22))
+	b.quad(a+bottom,c0+bottom,d+bottom,c1+bottom,c.darkened(.16))
+	pipe(b,[p+Vector3.UP*.045,q+Vector3.UP*.045],[.07,.07],c.darkened(.16),8)
+	for s in [-1.,1.]:
+		var aa:=a if s<0. else c0;var dd:=c1 if s<0. else d
+		# Standing seam profiles follow actual sloping roof plane.
+		var n:=ceilf((l+.64)/.85)
+		for j in int(n):
+			var t:float=(j+.5)/n;var u:=aa.lerp(dd,t);var v:=p.lerp(q,t)
+			beam(b,u+Vector3.UP*.017,v+Vector3.UP*.017,.043,c.darkened(.12))
+		var e:=aa+Vector3(s*.055,-.075,0);var f:=dd+Vector3(s*.055,-.075,0)
+		pipe(b,[e,f],[.077,.077],c.darkened(.27),9)
+		for v in [e,f]:pipe(b,[v,v+Vector3(s*.02,-.25,0),v+Vector3(-s*.12,-.42,0),Vector3(v.x-s*.12,.43,v.z)],[.052,.052,.044,.044],c.darkened(.21),7)
 static func aperture(b:Builder,x:float,y:float,z:float,w:float,h:float,dir:int,trim:Color,glass:Color,arch:bool=false,shutter:bool=false):
 	# Recessed pane with separate jambs, sills, lintel and glazing divisions.
 	var dz:float=dir
@@ -253,6 +360,26 @@ static func building(region:int,variant:int,urban:bool,low:bool=false)->ArrayMes
 		for lr in [-1,1]:
 			b.cylinder(q+Vector3(lr*.82,-.68,.54),q+Vector3(lr*.82,1.39,.54),.075,shade,8)
 		roof(b,q.x,q.z,2.49,2.03,1.42,.51,Color("#68736b"))
+	if not urban and not low:
+		# Real overlapping cladding rhythm and foundation masonry; limited to
+		# solid sill/lintel bands, never painted across glass.
+		for dir in [-1.,1.]:
+			var zw:float=dir*(l*.5+.161)
+			for j in range(1,11):
+				var yy:=.35+j*.25
+				if yy>1.17 and yy<2.31:continue
+				moulding(b,-w*.5,w*.5,yy,zw,dir,[Vector2(-.052,0),Vector2(-.018,.034),Vector2(.032,.024),Vector2(.061,0)],walls.darkened(.13 if region in [1,3] else .06))
+			for j in range(-floori(w/.55),floori(w/.55)):
+				var xx:=j*.28
+				if absf(xx)>w*.49:continue
+				b.block(Vector3(xx,.14,zw),Vector3(.015,.29,.020),Color("#77756d"))
+		# Recessed entrance porch with shaped railing and timber bracing.
+		var x:=w*.5-1.10
+		for sg in [-1.,1.]:
+			var q:=Vector3(x+sg*.81,.38,l*.5+.68)
+			b.cylinder(q,q+Vector3.UP*.69,.041,shade,8)
+			beam(b,q+Vector3.UP*.69,q+Vector3(0,.69,-.61),.065,shade)
+			for z in [.26,.42]:beam(b,q+Vector3(0,.17,-z),q+Vector3(0,.69,-z),.04,shade)
 	var rc:=Color("#8b5244") if region==0 else Color("#736c61") if region==1 else Color("#856351") if region==2 else Color("#5e6764")
 	if variant==1:rc=rc.lightened(.08)
 	if urban and variant==2 and region in [1,3]:
@@ -277,18 +404,91 @@ static func building(region:int,variant:int,urban:bool,low:bool=false)->ArrayMes
 				b.block(Vector3(s*w*.28,base+h+w*.24,l*.23),Vector3(.52,1.32,.56),Color("#958075"))
 				b.block(Vector3(s*w*.28,base+h+w*.24+.68,l*.23),Vector3(.67,.14,.67),shade)
 	var m:=b.finalize(key);saved[key]=m;return m
+static func profile(t:float,keys:Array,values:Array)->float:
+	for i in range(1,keys.size()):
+		if t<=keys[i]:return lerpf(values[i-1],values[i],smoothstep(float(keys[i-1]),float(keys[i]),t))
+	return values[-1]
+static func car_body(b:Builder,variant:int,c:Color):
+	# Longitudinal stations; different length and roof trajectories for
+	# compact hatchback, sedan, wagon and crossover, full wheel arch cutouts.
+	var long:float=[2.09,2.30,2.21,2.24][variant%4];var height:float=[1.49,1.43,1.56,1.76][variant%4]
+	var ax:=long*.58;var wheel_r:=.33 if variant!=3 else .376
+	var keys:=[-1.,-.91,-.76,-.55,-.34,.0,.45,.69,.88,1.]
+	var widths:=[.73,.86,.90,.91,.93,.92,.92,.88,.84,.72]
+	var belt:=[.76,.86,.91,.94,.96,.96,.95,.94,.88,.80]
+	var front_z:=-long*.91
+	var side_x:float=.90
+	var sections:=64
+	for j in sections:
+		var t0:=-1.+2.*j/float(sections);var t1:=-1.+2.*(j+1)/float(sections)
+		var p:Array=[];var q:Array=[]
+		for t in [t0,t1]:
+			var z:float=t*long;var w:=profile(t,keys,widths);var h:=profile(t,keys,belt)
+			var wheel_y:float=.23
+			var d:=minf(absf(z-ax),absf(z+ax))
+			if d<wheel_r+.09:wheel_y=maxf(.23,wheel_r+sqrt(maxf(0.,pow(wheel_r+.073,2)-d*d)))
+			var row:Array=[Vector3(w*.72,wheel_y,z),Vector3(w*.96,wheel_y+.025,z),Vector3(w,.60 if wheel_y<.56 else wheel_y+.02,z),Vector3(w*.985,h-.13,z),Vector3(w*.91,h,z),Vector3(w*.56,h+.024,z),Vector3(0,h+.033,z)]
+			if t==t0:p=row
+			else:q=row
+		for lr in [-1.,1.]:
+			for i in range(p.size()-1):
+				var p0:Vector3=p[i]*Vector3(lr,1,1);var p1:Vector3=p[i+1]*Vector3(lr,1,1);var q0:Vector3=q[i]*Vector3(lr,1,1);var q1:Vector3=q[i+1]*Vector3(lr,1,1)
+				b.quad(p0,q0,q1,p1,c if i!=0 else Color("#42484b"))
+			if j in [0,sections-1]:
+				var ring:=p if j==0 else q
+				for i in range(ring.size()-1):
+					b.quad(ring[i]*Vector3(lr,1,1),ring[i+1]*Vector3(lr,1,1),Vector3(0,ring[i+1].y,ring[i+1].z),Vector3(0,ring[i].y,ring[i].z),c)
+	# Distinct glazing and top: continuous curving side pillars and windshield;
+	# split windows with body-colour pillars cut from each profile section.
+	var cab_z:Array=[-.60,-.48,-.30,.19,.51,.73] if variant in [0,2,3] else [-.60,-.48,-.27,.20,.43,.63]
+	var cab_y:=[.96,height*.78,height,height, height*.91,.96]
+	var cab_w:=[.83,.80,.69,.70,.77,.83]
+	for i in range(cab_z.size()-1):
+		var z0:float=cab_z[i]*long;var z1:float=cab_z[i+1]*long
+		var y0:float=cab_y[i];var y1:float=cab_y[i+1];var w0:float=cab_w[i];var w1:float=cab_w[i+1]
+		for k in 8:
+			var u:=k/8.;var v:=(k+1)/8.;var x0:=lerpf(-1.,1.,u);var x1:=lerpf(-1.,1.,v)
+			var p:=Vector3(x0*w0,y0-.075*x0*x0,z0);var q:=Vector3(x1*w0,y0-.075*x1*x1,z0);var r:=Vector3(x1*w1,y1-.075*x1*x1,z1);var s:=Vector3(x0*w1,y1-.075*x0*x0,z1)
+			b.quad(p,q,r,s,Color("#4c6069") if i in [0,1,4] else c)
+		for lr in [-1.,1.]:
+			var p:=Vector3(lr*w0,y0-.078,z0);var q:=Vector3(lr*w1,y1-.078,z1);var r:=Vector3(lr*.835,.965,z1);var s:=Vector3(lr*.835,.965,z0)
+			b.quad(p,q,r,s,Color("#42565f"))
+			beam(b,p,q,.055,c);beam(b,s,r,.044,c)
+			beam(b,p,s,.066,c)
+			if i==2:
+				var point:=p.lerp(q,.76);beam(b,point,s.lerp(r,.76),.085,Color("#28333a"))
+	for lr in [-1.,1.]:
+		for z in [-ax,ax]:
+			var x:float=lr*.76
+			b.cylinder(Vector3(x-lr*.10,wheel_r,z),Vector3(x+lr*.16,wheel_r,z),wheel_r,Color("#313639"),24)
+			b.cylinder(Vector3(x+lr*.161,wheel_r,z),Vector3(x+lr*.168,wheel_r,z),wheel_r*.68,Color("#a1a5a4"),20,wheel_r*.52)
+			b.cylinder(Vector3(x+lr*.162,wheel_r,z),Vector3(x+lr*.167,wheel_r,z),wheel_r*.45,Color("#42494c"),20)
+			for j in 6:
+				var d:=Vector3(0,cos(j*TAU/6.),sin(j*TAU/6.))
+				b.cylinder(Vector3(x+lr*.17,wheel_r,z)+d*wheel_r*.15,Vector3(x+lr*.17,wheel_r,z)+d*wheel_r*.55,.025,Color("#9ba3a2"),8)
+			for j in 18:
+				var t:=PI*j/18.;var u:=PI*(j+1)/18.
+				var p:=Vector3(lr*.912,wheel_r+cos(t)*0.,z)+Vector3(0,sin(t)*(wheel_r+.073),cos(t)*(wheel_r+.073))
+				var q:=Vector3(lr*.912,wheel_r+sin(u)*(wheel_r+.073),z+cos(u)*(wheel_r+.073))
+				b.quad(p,q,q+Vector3(0,.018,0),p+Vector3(0,.018,0),Color("#45494a"))
+		for z in [-.30,.67]:
+			beveled(b,Vector3(lr*.929,.887,z),Vector3(.031,.040,.186),.012,Color("#727b7d"))
+		beveled(b,Vector3(lr*.970,1.071,-long*.45),Vector3(.27,.148,.22),.045,c)
+		# Swept headlamp and wrap-around tail lens; grille is a separate inset.
+		for sg in [-1.,1.]:
+			var cc:=Color("#e7e7d8") if sg<0 else Color("#ad3c30")
+			var z:float=sg*(long-.086)
+			var p:=Vector3(lr*.39,.82,z+sg*.055);var q:=Vector3(lr*.76,.87,z);var r:=Vector3(lr*.84,.73,z-sg*.11);var s:=Vector3(lr*.39,.71,z+sg*.05)
+			b.quad(p,q,r,s,INK);b.quad(p.lerp(s,.12)+Vector3(0,0,sg*.014),q.lerp(r,.12)+Vector3(0,0,sg*.014),r.lerp(q,.13)+Vector3(0,0,sg*.014),s.lerp(p,.13)+Vector3(0,0,sg*.014),cc)
+	for sg in [-1.,1.]:
+		beveled(b,Vector3(0,.56,sg*(long+.012)),Vector3(1.08,.14,.12),.043,Color("#444c4e"))
+		b.block(Vector3(0,.49,sg*(long+.085)),Vector3(.37,.105,.023),Color("#d5d5c6"))
+	for j in 8:b.block(Vector3(0,.58+j*.022,front_z-.22),Vector3(.76,.009,.025),Color("#9ba09d"))
 static func car(variant:int)->ArrayMesh:
 	var key:="roadcar%d"%variant
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var c:Color=[Color("#8eaaa8"),Color("#c1b6a1"),Color("#914d43"),Color("#435b78")][variant%4]
-	beveled(b,Vector3(0,.61,0),Vector3(1.76,.66,4.27),.15,c)
-	beveled(b,Vector3(0,1.12,.17),Vector3(1.59,.48,2.40),.15,Color("#3c5056"))
-	beveled(b,Vector3(0,1.40,.17),Vector3(1.57,.14,1.69),.06,c)
-	for side in [-1,1]:
-		for z in [-1.25,1.25]:
-			b.cylinder(Vector3(side*.71,.345,z),Vector3(side*.92,.345,z),.331,Color("#33383a"),16)
-			b.cylinder(Vector3(side*.92,.345,z),Vector3(side*.94,.345,z),.19,Color("#86908d"),12)
-		for z in [-2.13,2.13]:b.block(Vector3(side*.59,.78,z),Vector3(.35,.15,.06),Color("#e2ddc7") if z<0 else Color("#a83c31"))
+	car_body(b,variant,c)
 	var m:=b.finalize(key);saved[key]=m;return m
 static func rock()->ArrayMesh:
 	if saved.has("rock"):return saved["rock"]
