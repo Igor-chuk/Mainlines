@@ -4,6 +4,7 @@ extends RefCounted
 # mesh tessellation or image decoding on the streaming worker.
 const ROOT = "res://assets/detail/"
 static var meshes:Dictionary={}
+static var raw_arrays:Dictionary={}
 static var materials:Dictionary={}
 static var atlases:Dictionary={}
 static func load_mesh(key:String,atlas:String="")->ArrayMesh:
@@ -48,4 +49,16 @@ static func load_mesh(key:String,atlas:String="")->ArrayMesh:
 	if OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--motion-review"):
 		owner.review_arrays[m.get_instance_id()]=ar
 	meshes[key]=m
+	if key.begins_with("frame_") or key.begins_with("panel_"):raw_arrays[key]=ar
 	return m
+
+# Exact source module triangles, with independent vertex normals and colors,
+# fitted to an existing aperture rather than plastered on a solid wall.
+static func append_module(builder,key:String,at:Vector3,fit:Vector3,rot:Basis=Basis.IDENTITY)->bool:
+	if not load_mesh(key):return false
+	var ar:Array=raw_arrays[key];var v:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var n:PackedVector3Array=ar[Mesh.ARRAY_NORMAL]
+	var c:PackedColorArray=ar[Mesh.ARRAY_COLOR];var ii:PackedInt32Array=ar[Mesh.ARRAY_INDEX]
+	for i in ii:
+		var q:Vector3=v[i]*fit;var nn:Vector3=rot*(n[i]/fit)
+		builder.vertices.append(rot*q+at);builder.normals.append(nn.normalized());builder.colors.append(c[i])
+	return true

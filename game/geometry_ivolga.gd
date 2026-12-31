@@ -76,13 +76,31 @@ static func cheek_strip(b:Builder,a:float,sg:float,y0:float,y1:float,t0:float,t1
 			var vv:=b.vertices[k]
 			var f:=clampf((vv.z-nose(a,sg,vv.y).z)/maxf(.001,a+4.05-nose(a,sg,vv.y).z),0.,1.)
 			b.normals[k]=Vector3(sg,clampf((vv.y-4.)*2.,0.,1.),-.6*(1.-f)).normalized()
+static func cheek_t_at_z(a:float,sg:float,y:float,z:float)->float:
+	var low:=0.;var high:=1.
+	for j in 17:
+		var t:=(low+high)*.5
+		if cheek(a,sg,y,t).z<z:low=t
+		else:high=t
+	return clampf((low+high)*.5,.165,.999)
+static func side_aperture(a:float,sg:float,y:float)->Vector2:
+	# The real ЭГЭ2Тв 3.0 side window is a trapezoid: straight horizontal
+	# lower/top edges, forward edge leaning aft, almost upright rear edge.
+	# Projection coordinates are fitted from serial photo, not arbitrary 0..1 eye shape.
+	var f:=clampf((y-2.67)/1.07,0.,1.)
+	var front_z:=a+lerpf(2.05,2.77,f)
+	var back_z:=a+lerpf(3.62,3.83,f)
+	return Vector2(cheek_t_at_z(a,sg,y,front_z),cheek_t_at_z(a,sg,y,back_z))
 static func front(b:Builder,g:Builder,ins:Builder,a:float):
-	var ys:=[1.03,1.15,1.31,1.52,1.84,1.99,2.13,2.35,2.50,2.70,2.86,3.03,3.20,3.40,3.58,3.77,3.93,4.08,4.21,4.31,4.41,4.48,4.54,4.58]
-	var mask:=[0.,0.,0.,0.,0.,.70,.84,.88,.90,.92,.93,.93,.93,.93,.93,.92,.90,.87,.82,.73,.56,.40,.12,0.]
-	var glass:=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.54,.70,.78,.82,.84,.84,.81,.76,.66,.54,.30,0.,0.,0.]
+	# Fine breakpoints keep broad near-horizontal windshield rim and distinct side glazing aperture.
+	var ys:=[1.03,1.15,1.31,1.52,1.84,1.99,2.13,2.35,2.50,2.67,2.70,2.82,2.85,2.86,3.03,3.20,3.40,3.58,3.71,3.74,3.77,3.93,4.08,4.21,4.31,4.41,4.48,4.54,4.58]
+	var my:=[1.03,1.84,1.99,2.13,2.35,2.50,2.70,2.86,3.03,3.20,3.40,3.58,3.77,3.93,4.08,4.21,4.31,4.41,4.48,4.54,4.58]
+	var mask:=[0.,0.,.70,.84,.88,.90,.92,.93,.93,.93,.93,.93,.92,.90,.87,.82,.73,.56,.40,.12,0.]
+	var gy:=[1.03,2.70,2.82,2.85,2.86,3.03,3.20,3.40,3.58,3.77,3.93,4.08,4.21,4.31,4.41,4.48,4.58]
+	var glass:=[0.,0.,0.,.68,.73,.80,.83,.85,.85,.84,.81,.76,.66,.54,.30,0.,0.]
 	for j in range(ys.size()-1):
-		var y0:float=ys[j];var y1:float=ys[j+1];var l:float=mask[j];var r:float=mask[j+1]
-		var ll:float=glass[j];var rr:float=glass[j+1]
+		var y0:float=ys[j];var y1:float=ys[j+1];var l:=curve(y0,my,mask);var r:=curve(y1,my,mask)
+		var ll:=curve(y0,gy,glass);var rr:=curve(y1,gy,glass)
 		var lower:bool=y1<=1.99
 		if lower:
 			nose_strip(b,a,y0,y1,-1,1,-1,1,IV_ORANGE)
@@ -97,31 +115,34 @@ static func front(b:Builder,g:Builder,ins:Builder,a:float):
 			if ll>0. or rr>0.:nose_strip(g,a,y0,y1,-ll,ll,-rr,rr,Color(.11,.18,.22,.38),-.005)
 		# Swept side-cab glass aperture, shaped as the serial sloping
 		# black polygon (real interior view); then white/red cheek shell.
-		var wy:=[2.50,2.70,2.86,3.03,3.20,3.40,3.58,3.77,3.93,4.08]
-		var left:=[1.,.51,.44,.38,.30,.24,.23,.27,.39,1.]
-		var right:=[1.,.80,.87,.91,.94,.96,.96,.91,.72,1.]
 		for sg in [-1.,1.]:
 			var cp:=IV_RED if y0>4.0 else IV_ORANGE if y1<1.6 else IV_BLUE if y1<1.95 else IV_WHITE
-			var lt=curve(y0,wy,left);var rt=curve(y0,wy,right)
-			var lb=curve(y1,wy,left);var rb=curve(y1,wy,right)
-			if y1<=2.50 or y0>=4.08:lt=1.;rt=1.;lb=1.;rb=1.
+			var lt:=1.;var rt:=1.;var lb:=1.;var rb:=1.
+			var opening:bool=y0>=2.67 and y1<=3.74
+			if opening:
+				var p:=side_aperture(a,sg,y0);var q:=side_aperture(a,sg,y1)
+				lt=p.x;rt=p.y;lb=q.x;rb=q.y
 			cheek_strip(b,a,sg,y0,y1,0.,.16,0.,.16,IV_RED)
 			cheek_strip(b,a,sg,y0,y1,.16,lt,.16,lb,cp)
-			if lt<.999 or lb<.999:
-				var li:=minf(rt,lt+.026);var ri:=maxf(li,rt-.023)
-				var lj:=minf(rb,lb+.026);var rj:=maxf(lj,rb-.023)
+			if opening:
+				var li:=minf(rt,lt+.019);var ri:=maxf(li,rt-.019)
+				var lj:=minf(rb,lb+.019);var rj:=maxf(lj,rb-.019)
 				cheek_strip(b,a,sg,y0,y1,lt,li,lb,lj,IV_BLACK,-.010)
 				cheek_strip(b,a,sg,y0,y1,ri,rt,rj,rb,IV_BLACK,-.010)
-				cheek_strip(g,a,sg,y0,y1,li,ri,lj,rj,Color(.13,.21,.26,.43),-.033)
-				if y0>=1.52:cheek_strip(ins,a,sg,y0,y1,0.,li,0.,lj,Color("#c5cbcd"),-.070)
-				if y0>=1.52:cheek_strip(ins,a,sg,y0,y1,ri,1.,rj,1.,Color("#c5cbcd"),-.070)
+				if y1<=2.70 or y0>=3.71:
+					cheek_strip(b,a,sg,y0,y1,li,ri,lj,rj,IV_BLACK,-.012)
+					cheek_strip(ins,a,sg,y0,y1,0.,1.,0.,1.,Color("#c5cbcd"),-.070)
+				else:
+					cheek_strip(g,a,sg,y0,y1,li,ri,lj,rj,Color(.13,.21,.26,.43),-.033)
+					cheek_strip(ins,a,sg,y0,y1,0.,li,0.,lj,Color("#c5cbcd"),-.070)
+					cheek_strip(ins,a,sg,y0,y1,ri,1.,rj,1.,Color("#c5cbcd"),-.070)
 			else:
 				if y0>=1.52:cheek_strip(ins,a,sg,y0,y1,0.,1.,0.,1.,Color("#c5cbcd"),-.070)
 			cheek_strip(b,a,sg,y0,y1,rt,1.,rb,1.,cp)
 	# Independently surfaced, almond-shaped LED modules with stepped gasket,
 	# reflector, lens and visible inner white light guides. No rod outlines.
 	for sg in [-1.,1.]:
-		var ly:=[2.25,2.31,2.43,2.60,2.79,2.93,2.98];var lw:=[0.,.043,.061,.061,.059,.038,0.]
+		var ly:=[2.25,2.31,2.43,2.60,2.79,2.89,2.95];var lw:=[0.,.021,.034,.033,.031,.019,0.]
 		for k in range(ly.size()-1):
 			var y0:float=ly[k];var y1:float=ly[k+1]
 			var t0:float=sg*(.75+.10*(y0-2.25));var t1:float=sg*(.75+.10*(y1-2.25))
@@ -149,10 +170,10 @@ static func front(b:Builder,g:Builder,ins:Builder,a:float):
 		var p:=nose(a,-.28+k*.035,4.18)+Vector3.FORWARD*.021
 		b.block(p,Vector3(.020,.022,.010),Color("#c3d6d4"))
 	b.quad(nose(a,-1.,1.03),nose(a,1.,1.03),Vector3(1.20,1.11,a+1.79),Vector3(-1.20,1.11,a+1.79),IV_BLUE)
-	beveled(b,Vector3(0,.945,a+1.03),Vector3(2.42,.21,1.26),.11,IV_BLACK)
+	beveled(b,Vector3(0,.91,a+1.24),Vector3(2.04,.15,.93),.065,IV_BLACK)
 	# Covered nose coupler volume below the hood, lower crash beam and towing pocket.
-	beveled(b,Vector3(0,1.08,a+.66),Vector3(.65,.26,.56),.065,Color("#465158"))
-	b.cylinder(Vector3(0,1.065,a+.48),Vector3(0,1.065,a+.19),.115,INK,20)
+	beveled(b,Vector3(0,1.06,a+.98),Vector3(.53,.19,.40),.05,Color("#465158"))
+	b.cylinder(Vector3(0,1.065,a+.82),Vector3(0,1.065,a+.64),.085,INK,20)
 static func sidewall(b:Builder,g:Builder,ins:Builder,a:float,end:float,head:bool,doors:Array):
 	var start:=a+4.05 if head else a
 	var dummy:=Builder.new()
@@ -242,7 +263,7 @@ static func cushion_ring(center:Vector3,w:float,d:float,dir:float,n:int=20)->Arr
 static func seat(b:Builder,x:float,z:float,dir:float):
 	# Photo: yellow shield-shaped wrap over a single sculpted charcoal seat
 	# back, curved waterfall edge, individually folding arms on pedestal.
-	var levels:=[Vector4(2.25,.44,.17,.19),Vector4(2.39,.46,.15,.235),Vector4(2.55,.47,.13,.27),Vector4(2.70,.46,.14,.30),Vector4(2.81,.44,.18,.32),Vector4(2.93,.48,.20,.335),Vector4(3.045,.43,.18,.34),Vector4(3.10,.29,.095,.34),Vector4(3.12,.06,.025,.34)]
+	var levels:=[Vector4(2.25,.44,.17,.19),Vector4(2.39,.46,.15,.235),Vector4(2.55,.47,.13,.27),Vector4(2.70,.46,.14,.30),Vector4(2.79,.44,.128,.32),Vector4(2.91,.427,.126,.335),Vector4(3.025,.405,.11,.342),Vector4(3.080,.345,.068,.343),Vector4(3.10,.285,.022,.343)]
 	var prev:Array=[]
 	for j in levels.size():
 		var v:Vector4=levels[j]
@@ -253,8 +274,14 @@ static func seat(b:Builder,x:float,z:float,dir:float):
 			for i in row.size():
 				var n: int=(i+1)%row.size()
 				var col:=IV_YELLOW if j>=5 else IV_SEAT.lightened(.025 if i in [3,4,5,6,7] else 0.)
+				var mark:=b.vertices.size()
 				b.quad(prev[i],prev[n],row[n],row[i],col)
+				for k in range(mark,b.vertices.size()):
+					var pp:=b.vertices[k]
+					var outward:=Vector3((pp.x-x)/maxf(v.y,.05),.13,(pp.z-z-v.w*dir)/maxf(v.z,.027)).normalized()
+					b.normals[k]=outward
 		prev=row
+	for i in prev.size():b.tri(Vector3(x,3.102,z+.343*dir),prev[i],prev[(i+1)%prev.size()],IV_YELLOW,Vector3.UP)
 	# Contoured cushion with bevelled front, shallow depression and rounded sides.
 	var rings:Array=[]
 	for v in [Vector3(2.16,.41,.42),Vector3(2.19,.47,.53),Vector3(2.25,.47,.55),Vector3(2.30,.42,.49),Vector3(2.307,.29,.32)]:
@@ -310,7 +337,17 @@ static func interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array
 				if absf(pos-end)>1.2:
 					b.cylinder(Vector3(lr*.92,3.65,pos),Vector3(lr*.92,3.44,pos),.014,IV_YELLOW,8)
 					var q:=Vector3(lr*.92,3.40,pos)
-					for j in 3:b.cylinder(q+Vector3(0,.1*cos(TAU*j/3.),.11*sin(TAU*j/3.)),q+Vector3(0,.1*cos(TAU*(j+1)/3.),.11*sin(TAU*(j+1)/3.)),.015,IV_YELLOW,8)
+					var corners:=[Vector2(0.,.105),Vector2(.115,-.077),Vector2(-.115,-.077)]
+					var ring:Array=[]
+					for j in 3:
+						var p:Vector2=corners[j]
+						var prev:Vector2=corners[(j+2)%3];var nxt:Vector2=corners[(j+1)%3]
+						var r:=p.lerp(prev,.25);var t:=p.lerp(nxt,.25)
+						for k in 6:
+							var f:=k/5.;var u:=r.lerp(p,f).lerp(p.lerp(t,f),f)
+							ring.append(q+Vector3(0,u.y,u.x))
+					for j in ring.size():b.cylinder(ring[j],ring[(j+1)%ring.size()],.017,IV_YELLOW,10)
+					b.cylinder(q+Vector3.UP*.105,q+Vector3.UP*.16,.018,IV_YELLOW,10)
 			pos+=1.03
 		for z in doors:
 			for dz in [-.94,.94]:b.cylinder(Vector3(lr*1.20,1.82,z+dz),Vector3(lr*1.20,3.96,z+dz),.028,IV_YELLOW,12)
@@ -320,7 +357,15 @@ static func interior(b:Builder,g:Builder,a:float,end:float,head:bool,doors:Array
 			for dz in [-1.10,1.10]:
 				b.block(Vector3(lr*1.35,2.31,z+dz),Vector3(.54,.91,.065),IV_WHITE)
 				g.block(Vector3(lr*1.35,3.04,z+dz),Vector3(.54,.54,.033),Color(.46,.60,.62,.20))
-	b.block(Vector3(0,4.04,(start+end)*.5),Vector3(1.0,.10,end-start),Color("#d8dcdd"))
+	# Recessed overhead panel separation and shallow central rectangular duct.
+	for v in [-.31,0.,.31]:b.block(Vector3(v,4.05,(start+end)*.5),Vector3(.301,.075,end-start),Color("#cbd0ce"))
+	for k in range(ceili((end-start)/1.70)):
+		var pz:=start+.55+1.70*k
+		if pz>end-.2:break
+		b.block(Vector3(0,4.011,pz),Vector3(.98,.013,.024),Color("#9da6a6"))
+	for lr in [-1.,1.]:
+		b.block(Vector3(lr*.522,3.982,(start+end)*.5),Vector3(.080,.024,end-start),Color("#edf0ea"))
+		b.block(Vector3(lr*.588,4.006,(start+end)*.5),Vector3(.028,.062,end-start),Color("#9eabb0"))
 	for z in doors:
 		b.block(Vector3(0,3.82,z+.93),Vector3(.9,.26,.07),IV_BLACK)
 		b.block(Vector3(0,3.84,z+.878),Vector3(.82,.045,.02),Color("#a6bcaa"))

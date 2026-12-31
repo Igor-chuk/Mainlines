@@ -7,7 +7,7 @@ No external models are reconstructed from TSW or copyrighted screenshots.
 """
 from pathlib import Path
 import numpy as np
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageEnhance
 from scipy.ndimage import label,find_objects
 from scipy.spatial.transform import Rotation
 import json,sys,gzip,struct,hashlib
@@ -47,7 +47,7 @@ def atlas_rgba(k,alpha,diff):
  d=root/k
  a=np.asarray(Image.open(d/(alpha+'.png')));a=(a/257).astype('u1') if a.dtype==np.uint16 else a.astype('u1')
  if a.ndim==3:a=a[:,:,0]
- im=Image.open(d/(diff+'.png')).convert('RGB');im.putalpha(Image.fromarray(a));return im
+ im=Image.open(d/(diff+'.png')).convert('RGB');im=ImageEnhance.Brightness(im).enhance(1.24);im.putalpha(Image.fromarray(a));return im
 def components(im,minarea=100):
  a=np.asarray(im)[:,:,3];l,num=label(a>127);objs=find_objects(l);boxes=[]
  for i,coords in enumerate(objs):
@@ -119,6 +119,14 @@ def wood(v,n,idx,kind,level,seed):
 def save(name,p,atlas=None):
  v,n,c,uv,ids=tuple(np.ascontiguousarray(x,dtype='<f4' if i<4 else '<i4')for i,x in enumerate(p))
  assert v.shape==n.shape and len(v)==len(c)==len(uv) and ids.max()<len(v)
+ # FreeCager uses clockwise front faces. Keep every cutout/wood face's
+ # winding in the same hemisphere as its supplied normal.
+ cross=np.cross(v[ids[:,2]]-v[ids[:,0]],v[ids[:,1]]-v[ids[:,0]])
+ flip=np.einsum('ij,ij->i',cross,n[ids].sum(axis=1))<0
+ a=ids[flip].copy();ids[flip]=a[:,[0,2,1]]
+ # Numerical fallback on zero average from merging opposing mesh fragments.
+ bad=np.linalg.norm(n,axis=1)<.25
+ n[bad]=[0,1,0]
  b=struct.pack('<4sII',b'ML01',len(v),ids.size)+v.tobytes()+n.tobytes()+c.tobytes()+uv.tobytes()+ids.tobytes()
  f=out/(name+'.mlmesh');f.write_bytes(gzip.compress(b,compresslevel=9,mtime=0))
  manifest[name]={'vertices':len(v),'triangles':len(ids),'aabb':[v.min(axis=0).tolist(),v.max(axis=0).tolist()],'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'atlas':atlas}

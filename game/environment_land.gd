@@ -245,9 +245,11 @@ static func inst(groups:Dictionary,key:String,p:Vector3,scale_:Vector3,angle:flo
 	groups[key].append_array(PackedFloat32Array([basis.x.x,basis.y.x,basis.z.x,p.x,basis.x.y,basis.y.y,basis.z.y,p.y,basis.x.z,basis.y.z,basis.z.z,p.z,tint.r,tint.g,tint.b,1.]))
 static func tri(buf:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color,ns:Array=[]):
 	var n:Vector3=(c-a).cross(b-a).normalized()
-	if n.y<0.:n=-n
-	for i in 3:
-		var p:Vector3=[a,b,c][i];var col:Color=[ca,cb,cc][i];var v:Vector3=n if ns.is_empty() else ns[i];buf.append_array(PackedFloat32Array([p.x,p.y,p.z,v.x,v.y,v.z,col.r,col.g,col.b,1.]))
+	var wanted:Vector3=n if ns.is_empty() else (ns[0]+ns[1]+ns[2]).normalized()
+	if ns.is_empty() and wanted.y<0.:wanted=-wanted
+	var order:=[0,2,1] if n.dot(wanted)<0. else [0,1,2]
+	for i in order:
+		var p:Vector3=[a,b,c][i];var col:Color=[ca,cb,cc][i];var v:Vector3=wanted if ns.is_empty() else ns[i];buf.append_array(PackedFloat32Array([p.x,p.y,p.z,v.x,v.y,v.z,col.r,col.g,col.b,1.]))
 func grid_height(ix:int,iz:int)->float:
 	var key:=Vector2i(ix,iz)
 	if vertex_cache.has(key):return float(vertex_cache[key])
@@ -378,6 +380,17 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var across:=Vector3.RIGHT if axis==0 else Vector3.BACK
 				for e in 32:
 					var p:=c0+dir*(e*4.);var q:=p+dir*4.
+					# One axis owns the junction polygon. The other reaches the
+					# edge but does not lay a duplicate coplanar crossing.
+					if axis==1:
+						var x0:=p.x;var x1:=q.x
+						var cross0:=floorf(x0/64.)*64.;var cross1:=cross0+64.
+						var c0p:=Vector3(cross0,0.,p.z);var c1p:=Vector3(cross1,0.,p.z)
+						var hw0:=street_half(c0p);var hw1:=street_half(c1p)
+						var edge0:=cross0+hw0+(2.35 if hw0>4.5 else 1.65)
+						var edge1:=cross1-hw1-(2.35 if hw1>4.5 else 1.65)
+						p.x=maxf(x0,edge0);q.x=minf(x1,edge1)
+						if q.x-p.x<.025:continue
 					var p0:=nearest(p,refs);var q0:=nearest(q,refs)
 					if minf(p0[0],q0[0])<25. or not river_hit(p).is_empty() or not river_hit(q).is_empty() or reserved((p+q)*.5,1.):continue
 					var wp:=street_half(p);var wq:=street_half(q)
@@ -412,7 +425,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						for side in [-1,1]:
 							var pos:Vector3=p+across*side*(wp+sidewalk*.75)
 							pos.y=ground_at(pos)+.43
-							inst(groups,"streetprop_0",pos,Vector3.ONE,PI*.5 if axis==1 else 0.)
+							inst(groups,"detail_city_lamp" if to[1] in [1,2,3,5,6,8,14,17] else "streetprop_0",pos,Vector3.ONE,PI*.5 if axis==1 else 0.)
 					if e%9==4 and not crossroad and rng.randf()<.82:
 						var pcar:=p+dir*1.50+across*(wp-1.10)*(1. if axis==1 else -1.);pcar.y=ground_at(pcar)+.27
 						if wp>5. and rng.randf()<.22:inst(groups,"streetprop_1",pcar,Vector3.ONE,PI*.5 if axis else 0.)
@@ -638,6 +651,20 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		if r[0]<4.7 or r[0]>112. or not river_hit(p).is_empty() or urban and to[0]<48.:continue
 		p.y=ground_at(p)+.015
 		inst(groups,"grass",p,Vector3.ONE*rng.randf_range(.65,1.3),rng.randf()*TAU)
+	# Low-cost dense herb layers in irregular patches on the actual railway
+	# shoulders. Physical photographed alpha-cut blades are distributed over
+	# terrain, not a single texture plane or road obstruction.
+	if near[0]<93. and not urban:
+		var step:=2.35;var rows:=ceili(SIZE/step)
+		for j in rows:
+			for i in rows:
+				var p:=base+Vector3((i+.25+.5*rng.randf())*SIZE/rows,0.,(j+.25+.5*rng.randf())*SIZE/rows)
+				var d:float=nearest(p,refs)[0]
+				if d<6.2 or d>31. or d>28. and d<62. or reserved(p,1.55) or not river_hit(p).is_empty():continue
+				var density:=.58+.28*sin(p.x*.31+sin(p.z*.11))+ .13*cos(p.z*.6-p.x*.16)
+				if rng.randf()>density:continue
+				p.y=ground_at(p)+.008
+				inst(groups,"grass_patch",p,Vector3.ONE*rng.randf_range(.80,1.32),rng.randf()*TAU)
 	# Near-camera natural grass verge. Coherent patches and bare soil
 	# remain; no blades through the platform, ballasted track or road.
 	if not urban and near[0]<123.:

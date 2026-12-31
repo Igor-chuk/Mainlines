@@ -216,5 +216,239 @@
     "sha256": "2289ab82f3fe3045bf18f7b9541743d2c65b9f071cb34bbe424d2bc998f3e507",
     "provider_md5": "784a49250144aa5299a93c1f3b6968d7",
     "license": "CC0-1.0"
+  },
+  {
+    "source": "modular_factory_facade",
+    "file": "source.gltf",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_factory_facade/modular_factory_facade_1k.gltf",
+    "bytes": 372666,
+    "provider_md5": "0633b294fcc02eac73cfd7be32ab5dce",
+    "sha256": "41ff58b722f9cb3e9db8bcacae3163946603ae99a1d42bb6f9045d7c4ec0f179"
+  },
+  {
+    "source": "modular_factory_facade",
+    "file": "source.bin",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_factory_facade/modular_factory_facade.bin",
+    "bytes": 6269260,
+    "provider_md5": "225eee006759007851584344b0b22847",
+    "sha256": "12702fb065a838695e0621e1aac3947af92d32c439fb965c8b0563ad691fed70"
+  },
+  {
+    "source": "modular_factory_facade",
+    "file": "textures/modular_factory_facade_windows_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_windows_diff_1k.jpg",
+    "bytes": 619613,
+    "provider_md5": "6017facba3275e6d0903fea05834f9df",
+    "sha256": "d361dacbd23095dacf1d82eb5a509a305c44b007f8adfb221dc2e5efe56180e0"
+  },
+  {
+    "source": "modular_factory_facade",
+    "file": "textures/modular_factory_facade_garage_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_garage_diff_1k.jpg",
+    "bytes": 588149,
+    "provider_md5": "792087136344341d1f7e9d84ea7c7ed4",
+    "sha256": "d1cf6239c7364900b02279600937a4c9bf0a21d315efabf18f16d5637020e39f"
+  },
+  {
+    "source": "modular_factory_facade",
+    "file": "textures/modular_factory_facade_brick_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_brick_diff_1k.jpg",
+    "bytes": 1115986,
+    "provider_md5": "4feceecc0de80a7a918da3d978a3ce43",
+    "sha256": "852b01c61efc07fd8e60e59767657ef51112bf65f5eaf184f02c27ea5170582d"
+  },
+  {
+    "source": "modular_factory_facade",
+    "file": "textures/modular_factory_facade_trim_01_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_trim_01_diff_1k.jpg",
+    "bytes": 617348,
+    "provider_md5": "c7a15377b393f037443e3d7887a29774",
+    "sha256": "beff49832938c5493a4b5bbb82eeabd138c29c6523e5228e006f702859bbc87f"
+  },
+  {
+    "source": "modular_factory_facade",
+    "file": "textures/modular_factory_facade_doors_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_doors_diff_1k.jpg",
+    "bytes": 570733,
+    "provider_md5": "5bce81bcd8fc898b944c4b093d52ba7c",
+    "sha256": "157b59b9d1c929e51e2747f4f9481389743acba539308cecbb98c17294b6c7e1"
+  },
+  {
+    "source": "modular_urban_apartments_facade",
+    "file": "source.gltf",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf",
+    "bytes": 270799,
+    "provider_md5": "81f4252c7816d0e93149c1ca814134ff",
+    "sha256": "1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb"
+  },
+  {
+    "source": "modular_urban_apartments_facade",
+    "file": "source.bin",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_urban_apartments_facade/modular_urban_apartments_facade.bin",
+    "bytes": 8168772,
+    "provider_md5": "e54b1de59041da0f44db64efb8bda8f6",
+    "sha256": "f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2"
+  },
+  {
+    "source": "modular_urban_apartments_facade",
+    "file": "textures/modular_urban_apartments_facade_trim_02_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_02_diff_1k.jpg",
+    "bytes": 499399,
+    "provider_md5": "6541ee4a6a9877338a54e70834ee620e",
+    "sha256": "10097392fa107eb3723fff229f1f9522dedd2f91e4bdc3eaac884325d42ddf8e"
+  },
+  {
+    "source": "modular_urban_apartments_facade",
+    "file": "textures/modular_urban_apartments_facade_objects_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_diff_1k.jpg",
+    "bytes": 576336,
+    "provider_md5": "f37a2e4d64b5d31e35c95b96f1346472",
+    "sha256": "038083f96e63d92e6a30685f1a7f5b5b01a6448118dfecd6ed364d31088db7df"
+  },
+  {
+    "source": "modular_urban_apartments_facade",
+    "file": "textures/modular_urban_apartments_facade_trim_01_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_diff_1k.jpg",
+    "bytes": 553769,
+    "provider_md5": "065bcc1f7e4e9bb0cd79573f7cd6b5f3",
+    "sha256": "62510c9e167363da1ff101b03d0c7705c74cb0e20bb02fc7bc0596f9da26ac8c"
+  },
+  {
+    "source": "modular_urban_apartments_facade",
+    "file": "textures/modular_urban_apartments_facade_plaster_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_diff_1k.jpg",
+    "bytes": 519200,
+    "provider_md5": "04dc48f9569357117f07dcd811dffe99",
+    "sha256": "aac6cb79d9a3f73ad360077a439e1b81b1e919d6ace658a27225b20858bcad3c"
+  },
+  {
+    "source": "modular_street_seating",
+    "file": "source.gltf",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_street_seating/modular_street_seating_1k.gltf",
+    "bytes": 29629,
+    "provider_md5": "350ccab60ac6ed46009c6bd578cf212f",
+    "sha256": "ae0c5b89927446dd3c3dc8fc021c5a6042448b785f340affaa132307d8a7b18d"
+  },
+  {
+    "source": "modular_street_seating",
+    "file": "source.bin",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_street_seating/modular_street_seating.bin",
+    "bytes": 977224,
+    "provider_md5": "5c0426b5068d5d41f0a301035ecac9ab",
+    "sha256": "968558aa808b6cf74783b375d32a346a4de2ce9c118c0f17fba24c6999f03547"
+  },
+  {
+    "source": "modular_street_seating",
+    "file": "textures/modular_street_seating_connectors_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_street_seating/modular_street_seating_connectors_diff_1k.jpg",
+    "bytes": 212785,
+    "provider_md5": "f6718698d2c27333dd568db4a42798ff",
+    "sha256": "0b869d0b8d85d89e79fdb74794a45532b64b32221272c3777089730ca9097003"
+  },
+  {
+    "source": "modular_street_seating",
+    "file": "textures/modular_street_seating_armrests_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_street_seating/modular_street_seating_armrests_diff_1k.jpg",
+    "bytes": 612860,
+    "provider_md5": "a1fa7086f8fadb9fc2861962505ee05d",
+    "sha256": "1df79fcf237bcca5dcbd6af8e283e775125e723d2782dee3184550564905990f"
+  },
+  {
+    "source": "modular_street_seating",
+    "file": "textures/modular_street_seating_timber_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_street_seating/modular_street_seating_timber_diff_1k.jpg",
+    "bytes": 596026,
+    "provider_md5": "ef96054b965201bcf45a5fe1a137d853",
+    "sha256": "2dce35474445e91743ec1e5a1ffbc405cdd3b7ec94be945d93d684e23e127be3"
+  },
+  {
+    "source": "modular_street_seating",
+    "file": "textures/modular_street_seating_supports_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_street_seating/modular_street_seating_supports_diff_1k.jpg",
+    "bytes": 721380,
+    "provider_md5": "f8f3ce0a8510267bb320523b147e8bc5",
+    "sha256": "3d2dc8a4ac499b540445be6277a1fa7c84fb7cdbf0fbe04d9738d806393393e4"
+  },
+  {
+    "source": "street_lamp_01",
+    "file": "source.gltf",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/street_lamp_01/street_lamp_01_1k.gltf",
+    "bytes": 6419,
+    "provider_md5": "d29d1fc30bbdad99a58371754f144e65",
+    "sha256": "5d0358ede168b5e04547780b99d8e6d651cbe644e468e67cb505019047cbd5c8"
+  },
+  {
+    "source": "street_lamp_01",
+    "file": "source.bin",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/street_lamp_01/street_lamp_01.bin",
+    "bytes": 748908,
+    "provider_md5": "324bc6295e3962322514ddcfc7037b23",
+    "sha256": "c283db9b6d95835d9e8fc1692829acadcb21a0623b2daaa7231cec1440488401"
+  },
+  {
+    "source": "street_lamp_01",
+    "file": "textures/street_lamp_01_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_diff_1k.jpg",
+    "bytes": 307889,
+    "provider_md5": "82efb7531a25cda3ef8af2aff8ecccf7",
+    "sha256": "3e9d3471b33eb1f8075ed741c2b1932103598626d057ca12ef38005ea5fcb165"
+  },
+  {
+    "source": "silver-sedan-car",
+    "file": "silver-sedan-car.glb",
+    "license": "CC0-1.0 (per individual Mint page)",
+    "source_page": "https://mint.gg/free-3d-models/silver-sedan-car",
+    "url": "https://mint.gg/free-3d-models/download/silver-sedan-car.glb?direct=1",
+    "bytes": 2008392,
+    "sha256": "2d8ddf500d0c52fba30eb434afc0cf8d1efec6136ce9acc344c4c94a64041e63"
+  },
+  {
+    "source": "beige-hatchback-car",
+    "file": "beige-hatchback-car.glb",
+    "license": "CC0-1.0 (per individual Mint page)",
+    "source_page": "https://mint.gg/free-3d-models/beige-hatchback-car",
+    "url": "https://mint.gg/free-3d-models/download/beige-hatchback-car.glb?direct=1",
+    "bytes": 2081472,
+    "sha256": "c65ff042a8b8ed55d004d4238d42c7c2d1c84a7d268da15702d38c31f3ba1dbf"
+  },
+  {
+    "source": "1990s-family-sedan",
+    "file": "1990s-family-sedan.glb",
+    "license": "CC0-1.0 (per individual Mint page)",
+    "source_page": "https://mint.gg/free-3d-models/1990s-family-sedan",
+    "url": "https://mint.gg/free-3d-models/download/1990s-family-sedan.glb?direct=1",
+    "bytes": 1791052,
+    "sha256": "b38959c8955f5516e85ba17e65804fd142ec3411a4f53934a5436e1536fa6328"
+  },
+  {
+    "source": "black-suv",
+    "file": "black-suv.glb",
+    "license": "CC0-1.0 (per individual Mint page)",
+    "source_page": "https://mint.gg/free-3d-models/black-suv",
+    "url": "https://mint.gg/free-3d-models/download/black-suv.glb?direct=1",
+    "bytes": 1918232,
+    "sha256": "e24fdf635985fabcd82afd75c2a5e21f001ca081b50ea0276272cdef4865b1dc"
   }
 ]

@@ -76,7 +76,8 @@ func boot():
 	for kind in 4:
 		Assets.tree(kind);Assets.tree(kind,true);Assets.forest_tree(kind);Assets.car(kind);Assets.car(kind,true)
 	for i in 2:Assets.shrub(i)
-	Assets.tuft();Assets.ballast();Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
+	Assets.tuft();Assets.mesh_for("grass_patch");Assets.ballast();Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
+	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
 	for i in 10:Station.station_mesh(i)
 	var seen:Dictionary={}
 	for city in land.towns:
@@ -245,12 +246,12 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 	var result:Dictionary={}
 	for k in groups:
 		var buf:PackedFloat32Array=groups[k]
-		var heavy:bool=k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("forest_") or k.begins_with("house_") or k.begins_with("town") or k in ["grass","rock","stone","paver","tactile","sleeper"] or k.begins_with("shrub_")
+		var heavy:bool=k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("forest_") or k.begins_with("house_") or k.begins_with("town") or k in ["grass","grass_patch","rock","stone","paver","tactile","sleeper"] or k.begins_with("shrub_")
 		if not heavy or buf.size()<16*22:
 			result[k]=buf
 			continue
 		for i in range(0,buf.size(),16):
-			var side:=64. if k in ["stone","paver","tactile","grass"] else 96. if k=="sleeper" or k.begins_with("tree_") or k.begins_with("treemid_") else 256.
+			var side:=64. if k in ["stone","paver","tactile","grass","grass_patch"] else 96. if k=="sleeper" or k.begins_with("tree_") or k.begins_with("treemid_") else 256.
 			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
 			var key:String=k+"__%d_%d"%[x,z]
 			if not result.has(key):result[key]=PackedFloat32Array()
@@ -507,9 +508,8 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				box(a,Rail.pos(s+1.55+j*4.,lat,4.34),Vector3(.19,.10,2.42),ang,steel)
 				box(a,Rail.pos(s+1.55+j*4.,lat,4.272),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
 			if n%16==0:
-				for i in 4:box(a,Rail.pos(s+3,lat+sg*(1.17-.15*i),1.96),Vector3(.135,.095,2.23),ang,Color("#927c61"))
-				for i in 5:box(a,Rail.pos(s+3,lat+sg*1.29,2.02+i*.095),Vector3(.07,.08,2.23),ang,Color("#927c61"))
-				for d in [-.84,.84]:box(a,Rail.pos(s+3+d,lat+sg*.93,1.70),Vector3(.11,.44,.15),ang,steel)
+				# Actual modular public seating model sits on the existing walkable platform.
+				Land.inst(current_groups,"detail_city_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
 		# Furnish actual platforms at walking eye level. Posters, screen
 		# boxes, lamps, kiosks and bins remain on the far edge outside
 		# the traversable door / stair aisle.
@@ -722,7 +722,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=22.
 			else:n.visibility_range_end=radius;n.visibility_range_end_margin=22.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	if model_key in ["grass","stone","paver","tactile"]:
-		n.visibility_range_end=105. if model_key=="grass" else 75. if model_key=="stone" else 62.;n.visibility_range_end_margin=14.
+	if model_key in ["grass","grass_patch","stone","paver","tactile"]:
+		n.visibility_range_end=88. if model_key=="grass_patch" else 105. if model_key=="grass" else 75. if model_key=="stone" else 62.;n.visibility_range_end_margin=14.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	installing.instance_total+=mm.instance_count

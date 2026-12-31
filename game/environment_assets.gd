@@ -570,6 +570,8 @@ static func car_body(b:Builder,variant:int,c:Color,low:bool=false):
 		b.block(Vector3(0,.49,sg*(long+.085)),Vector3(.37,.105,.023),Color("#d5d5c6"))
 	for j in 8:b.block(Vector3(0,.58+j*.022,front_z-.22),Vector3(.76,.009,.025),Color("#9ba09d"))
 static func car(variant:int,low:bool=false)->ArrayMesh:
+	var actual:=Detail.load_mesh("car_%d_%d"%[variant%4,int(low)])
+	if actual:return actual
 	var key:="roadcar%d_%d"%[variant,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var c:Color=[Color("#8eaaa8"),Color("#c1b6a1"),Color("#914d43"),Color("#435b78")][variant%4]
@@ -589,11 +591,12 @@ static func mesh_for(key:String)->Mesh:
 		"treemid":return forest_tree(a[1].to_int()) if a.size()>2 and a[2].to_int()==1 else tree(a[1].to_int(),true)
 		"house":return building(a[1].to_int(),a[2].to_int(),a[3].to_int()!=0,a[4].to_int()!=0)
 		"shrub":return shrub(a[1].to_int())
-		"grass":return tuft()
+		"grass":return tuft() if a.size()==1 else Detail.load_mesh("grass_patch","meadow_atlas.png")
 		"stone":return ballast()
 		"paver":return paving_patch()
 		"tactile":return tactile()
 		"sleeper":return sleeper()
 		"car":return car(a[1].to_int(),a.size()>2 and a[2].to_int()!=0)
 		"rock":return rock()
+		"detail":return Detail.load_mesh(key.trim_prefix("detail_"))
 	return null

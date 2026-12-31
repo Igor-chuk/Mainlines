@@ -674,7 +674,10 @@ static func residential(node:int,variant:int,low:bool,dim:Vector2)->ArrayMesh:
 						tmp.quad(Vector3(x+lr*w1,bottom,front),Vector3(x+lr*opening,bottom,front),Vector3(x+lr*opening,top,front),Vector3(x+lr*w1,top,front),color_)
 						tmp.quad(Vector3(x+lr*opening,bottom,front),Vector3(x+lr*opening*.96,bottom+.035,front-.22),Vector3(x+lr*opening*.96,top-.035,front-.22),Vector3(x+lr*opening,top,front),trim.darkened(.08))
 					var pane_col:=Color("#435962").lightened(.027*((f+j)%5))
-					tmp.quad(Vector3(x-opening*.96,bottom+.035,front-.23),Vector3(x+opening*.96,bottom+.035,front-.23),Vector3(x+opening*.96,top-.035,front-.23),Vector3(x-opening*.96,top-.035,front-.23),pane_col)
+					var sourced:=false
+					if f<5:
+						sourced=Detail.append_module(tmp,"frame_entry" if f==0 and j%2==1 else "frame_double" if protrude else "frame_apt",Vector3(x,(bottom+top)*.5,front-.055),Vector3(opening*1.93,top-bottom-.035,.86))
+					if not sourced:tmp.quad(Vector3(x-opening*.96,bottom+.035,front-.23),Vector3(x+opening*.96,bottom+.035,front-.23),Vector3(x+opening*.96,top-.035,front-.23),Vector3(x-opening*.96,top-.035,front-.23),pane_col)
 					tmp.quad(Vector3(x-opening,bottom,front),Vector3(x+opening,bottom,front),Vector3(x+opening*.96,bottom+.035,front-.22),Vector3(x-opening*.96,bottom+.035,front-.22),trim)
 					tmp.quad(Vector3(x-opening,top,front),Vector3(x+opening,top,front),Vector3(x+opening*.96,top-.035,front-.22),Vector3(x-opening*.96,top-.035,front-.22),trim.darkened(.16))
 					# Glazed loggia or modest open balcony. Stack geometry ends
@@ -682,12 +685,12 @@ static func residential(node:int,variant:int,low:bool,dim:Vector2)->ArrayMesh:
 					if protrude and f>0:
 						var y0:=bottom-.25;var zz:=front+.056
 						tmp.block(Vector3(x,y0,zz),Vector3(w1*1.96,.17,.14),BASE)
-						if not low:
+						if not low and not sourced:
 							for k in [-1.,0.,1.]:
 								tmp.block(Vector3(x+k*opening*.57,(bottom+top)*.5,front-.15),Vector3(.06,top-bottom,.09),trim)
 							tmp.block(Vector3(x,top-.40,front-.15),Vector3(opening*1.92,.05,.09),trim)
 					elif not low:
-						tmp.block(Vector3(x,(bottom+top)*.5,front-.145),Vector3(.065,top-bottom,.10),trim)
+						if not sourced:tmp.block(Vector3(x,(bottom+top)*.5,front-.145),Vector3(.065,top-bottom,.10),trim)
 						tmp.block(Vector3(x,bottom-.055,front+.012),Vector3(opening*2.0+.12,.105,.28),trim)
 						if (j+f*7)%7==0 and f>1:
 							beveled(tmp,Vector3(x+w1*.76,bottom+.22,front+.07),Vector3(.34,.38,.16),.025,BASE)

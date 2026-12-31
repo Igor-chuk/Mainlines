@@ -65,15 +65,20 @@ static func gable(b:Builder,x:float,y:float,z:float,w:float,dir:float,style_:int
 	b.block(Vector3(x,y+h+.28,z),Vector3(.22,.63,.24),trim)
 static func face_window(b:Builder,x:float,y:float,z:float,dir:int,w:float,h:float,trim:Color,glass:Color,form:int,low:bool):
 	var zz:=z+dir*.0
-	# Inner window plane is 0.20 m behind facade, facing into an opening.
-	b.block(Vector3(x,y,zz-dir*.20),Vector3(w,h,.072),glass)
-	if low:return
-	for sg in [-1,1]:
-		b.block(Vector3(x+sg*(w*.5-.045),y,zz-dir*.085),Vector3(.095,h,.24),trim)
-		b.block(Vector3(x,y+sg*(h*.5-.04),zz-dir*.085),Vector3(w,.085,.24),trim)
-	b.block(Vector3(x,y,zz-dir*.145),Vector3(.055,h,.095),trim)
-	b.block(Vector3(x,y+.195,zz-dir*.15),Vector3(w,.048,.095),trim)
-	b.block(Vector3(x,y-h*.5-.06,zz+dir*.085),Vector3(w+.24,.12,.34),trim)
+	# Real source glazing frame with normal/profile geometry. Keep bespoke
+	# historic trim; the frame is fitted inside the existing reveal.
+	var imported:=false
+	if not low and form in [1,2,3,5]:
+		imported=Detail.append_module(b,"frame_apt" if form==3 else "frame_industrial",Vector3(x,y,zz-dir*.05),Vector3(w,h,1.),Basis(Vector3.UP,PI if dir<0 else 0.))
+	if not imported:
+		b.block(Vector3(x,y,zz-dir*.20),Vector3(w,h,.072),glass)
+		if low:return
+		for sg in [-1,1]:
+			b.block(Vector3(x+sg*(w*.5-.045),y,zz-dir*.085),Vector3(.095,h,.24),trim)
+			b.block(Vector3(x,y+sg*(h*.5-.04),zz-dir*.085),Vector3(w,.085,.24),trim)
+		b.block(Vector3(x,y,zz-dir*.145),Vector3(.055,h,.095),trim)
+		b.block(Vector3(x,y+.195,zz-dir*.15),Vector3(w,.048,.095),trim)
+		b.block(Vector3(x,y-h*.5-.06,zz+dir*.085),Vector3(w+.24,.12,.34),trim)
 	if form in [0,1,2,4,5]:
 		for sg in [-1,1]:
 			b.block(Vector3(x+sg*(w*.5+.09),y,zz+dir*.045),Vector3(.14,h+.27,.14),trim)
@@ -474,6 +479,9 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 				b.block(p+Vector3.UP*(h+.19),Vector3(w*.65,.38,w*.62),Color("#9da7a4"))
 	var m:=b.finalize(key);saved[key]=m;return m
 static func street_prop(typ:int)->ArrayMesh:
+	if typ==2:
+		var actual:=Detail.load_mesh("city_bench")
+		if actual:return actual
 	var key:="streetprop_"+str(typ)
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var dark:=Color("#566763");var stone:=Color("#b4b0a4")
@@ -659,7 +667,20 @@ static func infill(region:int,low:bool=false)->ArrayMesh:
 	var form:int=[0,2,1,3][region]
 	var w:=10.2;var l:=7.4;var h:=6.78
 	b.block(Vector3(0,-.14,0),Vector3(w+.20,.42,l+.20),Color("#8e9186"))
-	facade(b,w,l,2,form,region,wall,trim,low)
+	if not low and region in [1,3]:
+		for face in 4:
+			var ww:=w if face%2==0 else l;var ll:=l if face%2==0 else w
+			var cells:=maxi(2,roundi(ww/3.));var width:=ww/cells;var rot:=Basis(Vector3.UP,face*PI*.5)
+			for floor in 2:
+				for i in cells:
+					var x:float=-ww*.5+(i+.5)*width
+					var key_name:="panel_factory_entry" if region==1 and floor==0 and i==cells/2 else "panel_factory" if region==1 else "panel_apt_entry" if floor==0 and i==cells/2 else "panel_apt_double" if i%2==0 else "panel_apt"
+					Detail.append_module(b,key_name,rot*Vector3(x,.48+floor*3.15,ll*.5),Vector3(width/3.,1.05,1.),rot)
+			for floor in [0.,3.15,6.30]:
+				var c0:=rot*Vector3(0.,.48+floor,ll*.5)
+				var br:=Builder.new();br.block(Vector3(0,0,0),Vector3(ww+.06,.13,.20),trim)
+				for k in br.vertices.size():b.vertices.append(rot*br.vertices[k]+c0);b.normals.append(rot*br.normals[k]);b.colors.append(br.colors[k])
+	else:facade(b,w,l,2,form,region,wall,trim,low)
 	if region in [0,2]:roof(b,0,0,h,w,l,2.4,Color("#8d6152"),region==2,not low)
 	else:
 		b.block(Vector3(0,h+.14,0),Vector3(w+.26,.31,l+.26),Color("#91968c"))

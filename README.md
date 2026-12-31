@@ -1,3 +1,7 @@
+# Mainlines 0.5.4 — Persistent TSW3 comparison (geometry iteration 1)
+
+Current candidate is the first reference-driven comparison loop. See docs/TSW3_PERSISTENT.md and docs/TSW3_ASSET_SOURCES.json for actual source assets, references, diagnostic limitations and checks. Full materials, lighting and hardware A770 performance remain unverified.
+
 # Mainlines 0.5.3 · Проработка геометрии, этап 5A.4
 
 Новый проход геометрии: профильный нос и проёмы Иволги 3.0, салон и пульт; фасады, Тверская Застава, дворы, станции, растительность, рельеф плит и пути. См. [GEOMETRY_QUALITY.md](docs/GEOMETRY_QUALITY.md). Сохраняются отдельные игровые сжатые схемы МЦД D1–D4 и 6-вагонная Иволга (игровое сокращение, не фактическая длина типичного состава). Пересадка на Белорусской D1↔D4. Материалы, объёмный свет, эффекты — последующие этапы. **Нативный 60 FPS на Arc A770 ещё не проверен.**

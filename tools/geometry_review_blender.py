@@ -49,9 +49,18 @@ def material(key,has_alpha,atlas):
   L.new(rgb,mix2.inputs[1]);L.new(t.outputs['Color'],mix2.inputs[2]);rgb=mix2.outputs['Color']
   cut=N.new('ShaderNodeMath');cut.operation='GREATER_THAN';cut.inputs[1].default_value=.45;L.new(t.outputs['Alpha'],cut.inputs[0]);alpha=cut.outputs[0];has_alpha=True
  L.new(rgb,shader.inputs['Base Color'])
- if has_alpha:
-  L.new(alpha,shader.inputs['Alpha'])
- L.new(shader.outputs[0],out.inputs[0])
+ if atlas:
+  # Thin leaves transmit a little sky; the separate transparent closure must
+  # handle alpha holes before the opaque/subsurface branch. This avoids
+  # opaque black crowns when a ray crosses dozens of cutouts.
+  trans=N.new('ShaderNodeBsdfTranslucent');L.new(rgb,trans.inputs[0])
+  solid=N.new('ShaderNodeMixShader');solid.inputs[0].default_value=.25
+  L.new(shader.outputs[0],solid.inputs[1]);L.new(trans.outputs[0],solid.inputs[2])
+  clear=N.new('ShaderNodeBsdfTransparent');cutmix=N.new('ShaderNodeMixShader')
+  L.new(alpha,cutmix.inputs[0]);L.new(clear.outputs[0],cutmix.inputs[1]);L.new(solid.outputs[0],cutmix.inputs[2]);L.new(cutmix.outputs[0],out.inputs[0])
+ else:
+  if has_alpha:L.new(alpha,shader.inputs['Alpha'])
+  L.new(shader.outputs[0],out.inputs[0])
  return m
 def mesh_for(k,cache):
  if k in cache:return cache[k]
@@ -60,6 +69,13 @@ def mesh_for(k,cache):
  pos=np.ascontiguousarray(v[:,[0,2,1]]*np.array([1,-1,1],'f4'))
  nn=np.ascontiguousarray(n[:,[0,2,1]]*np.array([1,-1,1],'f4'))
  idx=np.ascontiguousarray(idx[:,[0,2,1]],dtype='i4')
+ # The game deliberately uses double-sided surfaces; a few old terrain
+ # triangles were submitted with upward supplied normals but opposite
+ # winding. Align diagnostic geometric hemisphere with the supplied normal
+ # (same triangle positions, no invented geometry).
+ cross=np.cross(pos[idx[:,1]]-pos[idx[:,0]],pos[idx[:,2]]-pos[idx[:,0]])
+ avg=nn[idx].sum(axis=1);flip=np.einsum('ij,ij->i',cross,avg)<0
+ ii=idx[flip].copy();idx[flip]=ii[:,[0,2,1]]
  m=bpy.data.meshes.new(k);m.vertices.add(len(v));m.vertices.foreach_set('co',pos.ravel())
  m.loops.add(idx.size);m.loops.foreach_set('vertex_index',idx.ravel());m.polygons.add(len(idx));m.polygons.foreach_set('loop_start',np.arange(0,idx.size,3,dtype='i4'));m.polygons.foreach_set('loop_total',np.full(len(idx),3,'i4'))
  m.polygons.foreach_set('use_smooth',np.ones(len(idx),bool))
@@ -78,16 +94,16 @@ def make_obj(name,mesh,T,color=(1,1,1,1)):
  return o
 def run(f):
  bpy.ops.wm.read_factory_settings(use_empty=True);cache={}
- sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=24;sc.cycles.use_denoising=False
- sc.cycles.max_bounces=4;sc.cycles.transparent_max_bounces=8
+ sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=40;sc.cycles.use_denoising=False
+ sc.cycles.max_bounces=6;sc.cycles.transparent_max_bounces=48
  sc.render.resolution_x=W;sc.render.resolution_y=H;sc.render.resolution_percentage=100
  sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
  sc.view_settings.exposure=0.;sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGB'
  sc.world=bpy.data.worlds.new('Neutral sky');sc.world.use_nodes=True
  world=sc.world.node_tree.nodes;link=sc.world.node_tree.links
- bg=world.get('Background');bg.inputs['Color'].default_value=(.55,.65,.82,1);bg.inputs['Strength'].default_value=.38
+ bg=world.get('Background');bg.inputs['Color'].default_value=(.55,.65,.82,1);bg.inputs['Strength'].default_value=.75
  # Neutral key light is for geometry inspection, absent from shipping renderer.
- sun=bpy.data.lights.new('Neutral sun','SUN');sun.energy=2.4;sun.angle=.025;so=bpy.data.objects.new('Neutral sun',sun);sc.collection.objects.link(so)
+ sun=bpy.data.lights.new('Neutral sun','SUN');sun.energy=2.0;sun.angle=.025;so=bpy.data.objects.new('Neutral sun',sun);sc.collection.objects.link(so)
  so.rotation_euler=Vector((.64,-.42,-.75)).to_track_quat('-Z','Y').to_euler()
  cam=bpy.data.cameras.new('Exact review FOV');cam.type='PERSP';cam.sensor_fit='VERTICAL';cam.angle_y=math.radians(f['fov']);cam.clip_start=.055;cam.clip_end=1600
  co=bpy.data.objects.new('Exact camera',cam);sc.collection.objects.link(co)
