@@ -727,7 +727,7 @@ func dispatch(a):
 				ck(urban_count>0 and urban_families.size()>=2 and urban_shop>3 and urban_errors==0,"resident varied suburban tower/frontage families use real recessed modules and actual LOD inside reserved parcels")
 				modes["iv8_actual_urban"]={"instances":urban_count,"families":urban_families.keys(),"shopfronts":urban_shop,"unique_mesh_triangles":urban_tri,"bad":urban_errors}
 				var env_meta:Dictionary=a.env.get_meta("mainlines_cinematic_slice")
-				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.095 if Slice.light12() else .178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.055 if Slice.light12() else .041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
+				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.071 if Slice.light14() else .095 if Slice.light12() else .178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.041 if Slice.light14() else .055 if Slice.light12() else .041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
 				if Slice.refinement9():
 					var actual_ground:Dictionary={};var gp_bad:=0;var gp_samples:=0;var glass9:=0;var opaque_windows9:=0;var proxy_glass9:=0;var pane_bad:=0;var lenses9:=0;var lights9:=0;var lighting_bad:=0
 					for section in a.yard.cells:
@@ -776,7 +776,7 @@ func dispatch(a):
 					ck(fine_people==a.civic_people.actors.size() and fine_people>7 and profile_ids.size()>=4 and person_bad==0,"all actual civic people retain source skinned geometry with varied fabric material instances and valid tangents")
 					var plastic:ShaderMaterial=Slice.material(5)
 					ck(plastic.get_shader_parameter("plastic9_normal")!=null and plastic.get_shader_parameter("plastic9_arm")!=null,"actual licensed molded-plastic microtexture and roughness bound to car interior")
-					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-(.0031 if Slice.light12() else .0027))<.0001 and absf(a.sun.shadow_blur-(1.13 if Slice.light12() else 1.38))<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
+					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-(.0035 if Slice.light14() else .0031 if Slice.light12() else .0027))<.0001 and absf(a.sun.shadow_blur-(1.10 if Slice.light14() else 1.13 if Slice.light12() else 1.38))<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
 					var original_weather:=Rail.q(22)
 					a._set_weather(0);var clear_sun:float=a.sun.light_energy;var clear_fog:float=a.env.fog_density
 					a._set_weather(2);var storm_sun:float=a.sun.light_energy;var storm_fog:float=a.env.fog_density
@@ -869,7 +869,7 @@ func dispatch(a):
 
 		if Slice.light12():
 			var lm:Dictionary=a.env.get_meta("mainlines_light12",{})
-			ck(not lm.is_empty() and absf(a.env.tonemap_exposure-.985)<.001 and a.env.reflected_light_source==Environment.REFLECTION_SOURCE_SKY and absf(a.sun.shadow_bias-.017)<.001 and absf(a.sun.directional_shadow_max_distance-192.)<.001,"actual optional bounded physical lighting profile and sky reflections")
+			ck(not lm.is_empty() and absf(a.env.tonemap_exposure-(1.015 if Slice.light14() else .985))<.001 and a.env.reflected_light_source==Environment.REFLECTION_SOURCE_SKY and absf(a.sun.shadow_bias-(.015 if Slice.light14() else .017))<.001 and absf(a.sun.directional_shadow_max_distance-192.)<.001,"actual optional bounded physical lighting profile and sky reflections")
 			ck(Slice.material(0).get_shader_parameter("ground_finish12") and Slice.material(1).get_shader_parameter("ground_finish12"),"actual optional matched physical lawn/soil/gravel normal and ARM material")
 			if not OS.get_cmdline_user_args().has("--native-legacy-uber12") and not OS.get_cmdline_user_args().has("--native-legacy-constant12"):
 				var actual_optical:Array=[0,1,2,3,4,5,7,8,9,10,13,14,18,20,21,22,23]
@@ -1003,6 +1003,15 @@ func dispatch(a):
 				modes["draw13_distance_tiers"]={"actual_nodes":actual_lod_nodes13,"logical_groups":logical_groups13,"logical_source_roots":source_roots13,"resident_lod_instances":resident_tier_instances13,"max_tree_group_center_offset_m":max_offset13,"guaranteed_original_near_root_distance_m":min_preserved_near13,"families_and_tiers":amounts,"bad":tier_bad}
 			modes["iter12"]={"light":lm,"far_lod_batches":far_batches,"far_lod_instances":far_instances,"far_unique_source_triangles":source_tris,"far_unique_compact_triangles":compact_tris,"far_unique_source_vertices":src_v,"far_unique_compact_vertices":cmp_v,"far_index_bad":bad12,"relief_patches":zcount,"relief_max_centroid_m":dmax,"actual_mesh_vertices_checked":local_verts,"soil_bad":bad_soil}
 
+		if Slice.ambient14():
+			var ao14:Dictionary=preload("res://ambient14_test.gd").audit(a)
+			ck(ao14.bad==0 and ao14.settled_sectors==a.yard.cells.size() and ao14.measured_proxy_volumes>50 and ao14.actual_occluded_vertices>500 and ao14.actual_min_visibility<.90 and ao14.actual_mean_visibility>.65,"actual installed terrain vertex ambient visibility is nontrivial, bounded and preserves RGB/positions at packing precision")
+			ck(Slice.material(0).get_shader_parameter("ground_ambient14") and Slice.material(1).get_shader_parameter("ground_ambient14") and Slice.material(2).get_shader_parameter("ground_ambient14"),"actual ground, ballast and public paving shaders bind geometry-derived ambient field")
+			modes["ambient14"]=ao14;print("MAINLINES_AMBIENT14 ",JSON.stringify(ao14))
+		if Slice.light14():
+			var lm14:Dictionary=a.env.get_meta("mainlines_light14",{})
+			ck(not lm14.is_empty() and absf(a.env.ambient_light_energy-.325)<.001 and absf(a.sun.light_energy-2.27)<.001 and absf(a.sun.rotation_degrees.y+28.)<.01 and absf(a.sun.shadow_normal_bias-.071)<.001,"actual new side-light, physical environment and closer shadow cascade")
+			modes["light14"]=lm14
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")

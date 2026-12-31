@@ -41,6 +41,14 @@ static func draw13()->bool:
 	return light12() and OS.get_cmdline_user_args().has("--tsw3-draw-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter13")
 static func draw_lod13()->bool:
 	return draw13() and not OS.get_cmdline_user_args().has("--native-legacy-drawlod13")
+static func green14()->bool:
+	return draw13() and OS.get_cmdline_user_args().has("--tsw3-greenbelt-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter14")
+static func ambient14()->bool:
+	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-ambient14")
+static func light14()->bool:
+	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-light14")
+static func composition14()->bool:
+	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-green14")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
@@ -124,7 +132,7 @@ static func optical12(mode:int)->Shader:
 		"green_meadow":not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"),
 		"natural_toe":not OS.get_cmdline_user_args().has("--native-legacy-verge"),
 		"ecological_ground":not OS.get_cmdline_user_args().has("--native-legacy-ecotone"),
-		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true}
+		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14()}
 	for flag in options:fragment=fragment.replace(flag,"true" if options[flag] else "false")
 	code=code.substr(0,begin)+fragment
 	var sh:=Shader.new();sh.code=code;optical12_variants[mode]=sh
@@ -152,6 +160,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("organic_ground9",refinement9())
 		m.set_shader_parameter("cab_finish10",refinement10())
 		m.set_shader_parameter("ground_finish12",light12())
+		m.set_shader_parameter("ground_ambient14",ambient14())
 		if mode==5 and refinement9():
 			m.set_shader_parameter("plastic9_albedo",texture("plastic9_albedo"))
 			m.set_shader_parameter("plastic9_normal",texture("plastic9_normal"))

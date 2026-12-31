@@ -146,6 +146,27 @@ static func configure(app):
 				e.sdfgi_min_cell_size=.30
 				e.sdfgi_bounce_feedback=.42
 		e.set_meta("mainlines_light12",{"forward_plus":high,"scale_3d":vp.scaling_3d_scale,"lod_pixel_threshold":vp.mesh_lod_threshold,"contact_normal_bias":sun.shadow_normal_bias,"shadow_distance":sun.directional_shadow_max_distance,"froxel_xy":44 if balanced else 64 if high else 0,"froxel_depth":48 if balanced else 64 if high else 0,"shadow_atlas":2048 if balanced else 4096 if high else 0,"sdfgi":e.sdfgi_enabled})
+	if preload("res://material_slice.gd").light14():
+		# More direct side-light at the measured sky solar elevation,
+		# physical cascades concentrated around an eye-level viewpoint.
+		# No screen overlay or camera-attached light.
+		e.tonemap_exposure=1.015
+		e.tonemap_agx_contrast=1.18
+		e.ambient_light_energy=.325
+		e.fog_density=.00082
+		e.fog_aerial_perspective=.96
+		e.fog_height_density=.0035
+		sun.light_energy=2.27
+		sun.light_color=Color("#fff2df")
+		sun.directional_shadow_split_1=.041
+		sun.directional_shadow_split_2=.151
+		sun.directional_shadow_split_3=.421
+		sun.shadow_normal_bias=.071
+		sun.shadow_bias=.015
+		sun.shadow_blur=1.10
+		sun.light_angular_distance=.51
+		sun.shadow_opacity=.995
+		e.set_meta("mainlines_light14",{"ambient":.325,"sun_energy":2.27,"fixed_day_sun_yaw":-28.,"shadow_normal_bias":.071,"actual_geometry_ambient":preload("res://material_slice.gd").ambient14(),"forward_plus":high})
 	if high and flags.has("--native-ablate-taa"):
 		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
 	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssil_enabled=false
@@ -173,8 +194,14 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 		e.fog_density=lerpf(.00068,.00215,cloud)
 		sun.light_energy=lerpf(2.16,.71,cloud)*day
 		sun.light_color=Color("#fff5e9").lerp(Color("#d8e3ed"),cloud)
+	var green_light:=preload("res://material_slice.gd").light14() and not legacy
+	if green_light:
+		e.ambient_light_energy=lerpf(.066,lerpf(.325,.52,cloud),day)
+		e.fog_density=lerpf(.00082,.00215,cloud)
+		sun.light_energy=lerpf(2.27,.71,cloud)*day
+		sun.light_color=Color("#fff2df").lerp(Color("#d8e3ed"),cloud)
 	if not live:
-		sun.rotation_degrees=Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)
+		sun.rotation_degrees=Vector3(-48.,-28.,0.) if green_light else Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)
 		if photo==null:
 			var im:=Image.load_from_file("res://assets/material_slice/sky48_2k.hdr")
 			if not im.is_empty():

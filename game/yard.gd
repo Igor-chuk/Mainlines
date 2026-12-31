@@ -8,9 +8,11 @@ const Platform8=preload("res://platform8.gd")
 const Station=preload("res://environment_station.gd")
 const Station10=preload("res://station_assets10.gd")
 const Corridor11=preload("res://corridor11_assets.gd")
+const Ambient14=preload("res://ambient14.gd")
 const City=preload("res://environment_city.gd")
 var land=Land.new()
 var audit_scene:Dictionary={}
+var ambient14_models:Dictionary={}
 var public_walks:Dictionary={}
 var review_mode:=false
 var committed_tiles:=0
@@ -145,6 +147,26 @@ func boot():
 	for i in 4:City.infill(i,false);City.infill(i,true)
 	City.bay_bridge()
 	for i in 2:City.sailboat(i)
+	if preload("res://material_slice.gd").ambient14():
+		# Use the exact warmed source meshes which will be installed by
+		# _install_job. Only their immutable measured bounds go to the
+		# async worker; no access to renderer resources off the main thread.
+		for kind in 4:
+			ambient14_models["tree_%d"%kind]=Ambient14.model_box(Assets.tree_geometric_lod(kind),"tree")
+			ambient14_models["treemid_%d"%kind]=Ambient14.model_box(Assets.tree_geometric_lod(kind,true),"tree")
+			ambient14_models["forest_%d"%kind]=Ambient14.model_box(Assets.forest_tree(kind),"tree")
+		for kind in 2:ambient14_models["shrub_%d"%kind]=Ambient14.model_box(Assets.shrub(kind),"shrub")
+		for city in seen:
+			for v in 6:
+				ambient14_models["town_%d_%d"%[city,v]]=Ambient14.model_box(City.town_house(city,v,false),"wall")
+				ambient14_models["townlow_%d_%d"%[city,v]]=Ambient14.model_box(City.town_house(city,v,true),"wall")
+			if City.style(city) in [1,2,3,5]:
+				for v in 3:
+					ambient14_models["quarter_%d_%d"%[city,v]]=Ambient14.model_box(City.quarter(city,v,false),"wall")
+					ambient14_models["quarterlow_%d_%d"%[city,v]]=Ambient14.model_box(City.quarter(city,v,true),"wall")
+		for v in 4:ambient14_models["infill_%d"%v]=Ambient14.model_box(City.infill(v,false),"wall")
+		if land.corridor11:
+			for v in 3:ambient14_models["corridor11_home_%d"%v]=Ambient14.model_box(Corridor11.house(v),"wall")
 	thread.start(_worker)
 
 func finish():
@@ -305,6 +327,7 @@ func _worker():
 		for key in current_groups:
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
+		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan)
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
 		for key in ["land","field","water","roads","ballast","apron","beds","station_ground"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)

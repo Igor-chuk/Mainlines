@@ -11,6 +11,7 @@ uniform bool vertical_finish=true;
 uniform bool organic_ground9=false;
 uniform bool cab_finish10=false;
 uniform bool ground_finish12=false;
+uniform bool ground_ambient14=false;
 uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_arm:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -502,6 +503,7 @@ void fragment(){
 	METALLIC=metal;
 	SPECULAR=.44;
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;
+	if(ground_ambient14&&(slice_mode==0||slice_mode==1||slice_mode==2||slice_mode==18)){ao*=COLOR.a;}
 	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:(slice_mode==16?.55:.36);
 	vec3 adjusted=normalize(mix(nn,bump,strength));
 	if(local_coords){adjusted=normalize(basis_x*adjusted.x+basis_y*adjusted.y+basis_z*adjusted.z);}
