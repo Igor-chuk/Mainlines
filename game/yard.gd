@@ -336,6 +336,7 @@ static func split_surface(ar:Array,cap:int=12288)->Array:
 static func partition_groups(groups:Dictionary)->Dictionary:
 	var result:Dictionary={}
 	var reduced:=preload("res://material_slice.gd").balanced12()
+	var draw_lod:=preload("res://material_slice.gd").draw_lod13()
 	for k in groups:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
@@ -348,12 +349,20 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 			# resolve their real gravel/normal source instead.
 			if k.begins_with("stone_coarse_"):side=12.
 			elif k.begins_with("townlow_") or k.begins_with("quarterlow_"):heavy=true;side=64.
+		if draw_lod:
+			# Tree/urban tiers need a bounded shared centre; a single
+			# distant crown must not keep an entire wide stand in the
+			# high-detail distance band. Geometry stays present.
+			if k.begins_with("tree_") or k.begins_with("treemid_"):side=24.
+			elif k.begins_with("forest_"):side=64.
+			elif k.begins_with("town_") or k.begins_with("quarter_"):side=32.
+			elif k.begins_with("townlow_") or k.begins_with("quarterlow_"):heavy=true;side=64.
 		if not heavy or buf.size()<=16:
 			result[k]=buf;continue
 		var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
 		for i in range(0,buf.size(),16):
 			var q:=Vector2(buf[i+3],buf[i+11]);lo=lo.min(q);hi=hi.max(q)
-		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and buf.size()<16*22 and k!="stone_dense" and not k.begins_with("stone_coarse_") and not k.begins_with("canopy_") and not k.begins_with("nature_turf9_"):
+		if maxf(hi.x-lo.x,hi.y-lo.y)<=side*.85 or not lod and not (draw_lod and (k.begins_with("forest_") or k.begins_with("townlow_") or k.begins_with("quarterlow_"))) and buf.size()<16*22 and k!="stone_dense" and not k.begins_with("stone_coarse_") and not k.begins_with("canopy_") and not k.begins_with("nature_turf9_"):
 			result[k]=buf;continue
 		for i in range(0,buf.size(),16):
 			var x:=floori(buf[i+3]/side);var z:=floori(buf[i+11]/side)
@@ -1051,6 +1060,61 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			var c:=Color("#6a6d65")
 			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
 
+# Same exact LOD visibility centre for every alternative. The two
+# actual Model AABBs can otherwise have a slightly different centre,
+# creating gaps or overlapping draws even with equal range thresholds.
+func draw13_shared_bounds(buf:PackedFloat32Array,meshes:Array)->AABB:
+	var local:AABB=meshes[0].get_aabb()
+	for i in range(1,meshes.size()):local=local.merge(meshes[i].get_aabb())
+	var result:=AABB()
+	for j in range(0,buf.size(),16):
+		var xf:=Transform3D(Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10])),Vector3(buf[j+3],buf[j+7],buf[j+11]))
+		var box:=xf*local
+		result=box if j==0 else result.merge(box)
+	return result.grow(.025)
+func draw13_tier_config(n:MultiMeshInstance3D,group:String,family:String,role:String,limits:Vector2,shared:AABB):
+	n.multimesh.custom_aabb=shared;n.custom_aabb=shared
+	n.visibility_range_begin=limits.x;n.visibility_range_end=limits.y
+	n.visibility_range_begin_margin=0.;n.visibility_range_end_margin=0.
+	n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	n.set_meta("mainlines_draw13_tier",{"group":group,"family":family,"tier":role,"begin":limits.x,"end":limits.y,"shared_aabb":shared,"instances":n.multimesh.instance_count})
+func draw13_tier_node(parent:Node3D,base_name:String,source_key:String,family:String,role:String,buf:PackedFloat32Array,mesh:Mesh,limits:Vector2,shared:AABB,shadow:int)->MultiMeshInstance3D:
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
+	mm.instance_count=buf.size()/16;mm.buffer=buf
+	var node:=MultiMeshInstance3D.new();node.name=base_name+"_draw13_"+role;node.multimesh=mm;parent.add_child(node)
+	draw13_tier_config(node,source_key,family,role,limits,shared)
+	node.cast_shadow=shadow;node.lod_bias=.72
+	installing.instance_total+=mm.instance_count
+	return node
+func draw13_install_tiers(n:MultiMeshInstance3D,parent:Node3D,key:String,rawkey:String,model_key:String,buf:PackedFloat32Array,mesh:Mesh):
+	# A 24m centre cell and near 62m threshold keep all truly nearby
+	# (including walking under the crown) on the original high model.
+	# Distant genuine source-derived botanical levels retain real crowns,
+	# branch positions and foliage atlas, never a camera-facing billboard.
+	var base:=model_key.get_slice("_",0)
+	if base=="tree" or base=="treemid":
+		var kind:=model_key.get_slice("_",1).to_int()
+		var far:Mesh=Assets.forest_tree(kind)
+		if not far:return
+		if base=="tree":
+			var middle:Mesh=Assets.tree_geometric_lod(kind,true)
+			if not middle:return
+			var shared:=draw13_shared_bounds(buf,[mesh,middle,far])
+			draw13_tier_config(n,rawkey,base,"near",Vector2(0.,62.),shared)
+			draw13_tier_node(parent,key,rawkey,base,"middle",buf,middle,Vector2(62.,145.),shared,n.cast_shadow)
+			draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(145.,0.),shared,n.cast_shadow)
+		else:
+			var shared:=draw13_shared_bounds(buf,[mesh,far])
+			draw13_tier_config(n,rawkey,base,"near",Vector2(0.,135.),shared)
+			draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(135.,0.),shared,n.cast_shadow)
+	elif base in ["town","quarter"] and mesh.has_meta("mainlines_far12_mesh"):
+		var far:Mesh=mesh.get_meta("mainlines_far12_mesh")
+		if not far:return
+		var shared:=draw13_shared_bounds(buf,[mesh,far])
+		draw13_tier_config(n,rawkey,base,"near",Vector2(0.,112.),shared)
+		var shadow:=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if preload("res://material_slice.gd").balanced12() else n.cast_shadow
+		draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(112.,0.),shared,shadow)
+
 func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var scenery:Dictionary=entry.scenery
 	if job.kind=="surface":
@@ -1188,4 +1252,6 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;n.lod_bias=.55
 		elif model_key.begins_with("corridor11_verge_") or model_key.begins_with("verge_"):
 			n.visibility_range_end=minf(n.visibility_range_end,39.)
+	if preload("res://material_slice.gd").draw_lod13() and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod"):
+		draw13_install_tiers(n,parent,key,rawkey,model_key,buf,mesh)
 	installing.instance_total+=mm.instance_count

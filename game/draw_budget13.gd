@@ -94,13 +94,14 @@ static func audit(app)->Dictionary:
 				var xf:Transform3D=n.global_transform*buffer_transform(retained,i)
 				var ib:AABB=xf*m.aabb
 				bounds=ib if i==0 else bounds.merge(ib)
+		if n.has_meta("mainlines_draw13_tier"):bounds=n.global_transform*n.get_meta("mainlines_draw13_tier").shared_aabb
 		var distance:=bounds.get_center().distance_to(cam.global_position)
 		var allowed:=range_possible(n,distance)
 		var candidate:=allowed and visible_aabb(bounds,planes,signs)
 		if candidate and n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:d.candidate_shadow_casting_groups+=1
 		if candidate and n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			d.candidate_groups+=1;d.candidate_submitted_instances+=count_;d.candidate_group_source_triangles+=int(m.tris)*count_;draw_groups+=1;draw_tri+=int(m.tris)*count_
-			if mesh.has_meta("mainlines_tree_lod") or mesh.has_meta("mainlines_far12") or mesh.has_meta("mainlines_draw13_lod"):actual_lod_nodes+=1
+			if mesh.has_meta("mainlines_tree_lod") or mesh.has_meta("mainlines_far12") or n.has_meta("mainlines_draw13_tier"):actual_lod_nodes+=1
 			for i in count_:
 				var xf:Transform3D=n.global_transform*buffer_transform(retained,i) if mm else n.global_transform
 				var ib:AABB=xf*m.aabb

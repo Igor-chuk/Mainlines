@@ -39,6 +39,8 @@ static func balanced12()->bool:
 # independently available, and ordinary gameplay still uses neither study.
 static func draw13()->bool:
 	return light12() and OS.get_cmdline_user_args().has("--tsw3-draw-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter13")
+static func draw_lod13()->bool:
+	return draw13() and not OS.get_cmdline_user_args().has("--native-legacy-drawlod13")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var im:=Image.load_from_file(PATH+key+".webp")
