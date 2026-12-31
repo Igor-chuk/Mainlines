@@ -7,6 +7,7 @@ static var materials:Dictionary={}
 static var maps:Dictionary={}
 static var effect:Shader=null
 static var cinematic_effect:Shader=null
+static var optical12_variants:Dictionary={}
 static var foliage_shader:Shader=null
 static var foliage_materials:Dictionary={}
 static var opaque_foliage_materials:Dictionary={}
@@ -65,6 +66,57 @@ static func description(mode:int)->Dictionary:
 	var types:=[["ground","ground","ground"],["ballast","ballast","ballast"],["road","pavers","pavers"],["wall","pavers","ground"],["wall","pavers","ground"],["wall","pavers","ground"]]
 	var sizes:=[[.44,.44,.44],[.39,.39,.39],[.50,.63,.63],[.63,.63,.72],[.63,.63,.72],[.63,.63,.72]]
 	return {"mode":mode,"textures":types[mode],"scales":sizes[mode],"texture_gain":.72 if mode==0 else .60 if mode==1 else 1.0}
+# The previous all-in-one shader has a very large dynamic fragment
+# control-flow graph. Software Vulkan JIT memory climbs sharply at first
+# frame even with smaller froxels and geometry. The opt-in study compiles
+# fixed material modes so unrelated branches are provably dead code; the
+# declared uniform remains as an audit identity, rather than a runtime
+# control-flow selector. Exact texture inputs and lighting stay unchanged.
+static func optical12(mode:int)->Shader:
+	if optical12_variants.has(mode):return optical12_variants[mode]
+	var code:=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
+	var begin:=code.find("void fragment(){")
+	if begin<0:push_error("Missing optical12 fragment");return null
+	# Extract the exact top-level material branch, so the engine's shader
+	# front end never sees irrelevant material families in this variant.
+	# Each branch uses the identical common inputs/helpers and outputs.
+	var markers:Array=["	if(slice_mode==0){","	}else if(slice_mode==1){","	}else if(slice_mode==2){","	}else if(slice_mode==3||slice_mode==7){","	}else if(slice_mode==4){","	}else if(slice_mode==22||slice_mode==23){","	}else if(slice_mode==5){","	}else if(slice_mode==8){","	}else if(slice_mode==9){","	}else if(slice_mode==14){","	}else if(slice_mode==15){","	}else if(slice_mode==16){","	}else if(slice_mode==21){","	}else if(slice_mode==20){","	}else if(slice_mode==18){","	}else if(slice_mode==17){","	}else if(slice_mode==13){","	}else{
+		// Angular stones"]
+	var mode_groups:Array=[[0],[1],[2],[3,7],[4],[22,23],[5],[8],[9],[14],[15],[16],[21],[20],[18],[17],[13],[10]]
+	var fragment:=code.substr(begin)
+	if not OS.get_cmdline_user_args().has("--native-legacy-constant12"):
+		var cuts:Array=[]
+		for m in markers:
+			var at:=fragment.find(m)
+			if at<0:push_error("Optical12 material branch missing: "+m);return null
+			cuts.append(at)
+		var tail:=fragment.find("
+	ALBEDO=")
+		if tail<0:push_error("Optical12 output missing");return null
+		cuts.append(fragment.rfind("	}",tail))
+		var group:=mode_groups.size()-1
+		for i in mode_groups.size():
+			if mode in mode_groups[i]:group=i;break
+		var body_start:int=fragment.find("{",cuts[group])+1
+		var body_end:int=cuts[group+1]
+		fragment=fragment.substr(0,cuts[0])+fragment.substr(body_start,body_end-body_start)+fragment.substr(tail)
+		# Ground materials possess no lacquer coat or metallic component.
+		# Avoid enabling costly clearcoat/metallic pipeline features where
+		# they were identically zero, preserving exactly their BSDF inputs.
+		if mode in [0,1,2,9,10,18]:
+			fragment=fragment.replace("
+	METALLIC=metal;","").replace("
+	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;","")
+	fragment=fragment.replace("slice_mode","("+str(mode)+")")
+	var options:Dictionary={
+		"green_meadow":not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"),
+		"natural_toe":not OS.get_cmdline_user_args().has("--native-legacy-verge"),
+		"ecological_ground":not OS.get_cmdline_user_args().has("--native-legacy-ecotone"),
+		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true}
+	for flag in options:fragment=fragment.replace(flag,"true" if options[flag] else "false")
+	code=code.substr(0,begin)+fragment
+	var sh:=Shader.new();sh.code=code;optical12_variants[mode]=sh
+	return sh
 static func material(mode:int)->ShaderMaterial:
 	if materials.has(mode):return materials[mode]
 	if effect==null:
@@ -72,9 +124,12 @@ static func material(mode:int)->ShaderMaterial:
 	var d:=description(mode)
 	var m:=ShaderMaterial.new()
 	if cinematic():
-		if cinematic_effect==null:
-			cinematic_effect=Shader.new();cinematic_effect.code=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
-		m.shader=cinematic_effect
+		if light12() and not OS.get_cmdline_user_args().has("--native-legacy-uber12"):
+			m.shader=optical12(mode)
+		else:
+			if cinematic_effect==null:
+				cinematic_effect=Shader.new();cinematic_effect.code=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
+			m.shader=cinematic_effect
 	else:m.shader=effect
 	m.set_shader_parameter("slice_mode",mode)
 	if cinematic():

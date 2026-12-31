@@ -79,7 +79,28 @@ void fragment(){
 		float weeds=smoothstep(.29,.72,macro)*.63;
 		float soil=clamp(forest+(.36-.32*green)*weeds,0.,.76);
 		vec3 a=triple(albedo_a,p,nn,scale_a),b=triple(albedo_b,p,nn,scale_b),d=triple(albedo_c,p,nn,scale_c);
-		if(green_meadow){
+		if(ground_finish12){
+			// A shared physical mixture, not a colour-painted shadow.
+			// Meter-scale leaf litter, healthy lawn, worn soil and smaller
+			// moisture pockets retain their own measured diffuse/ARM maps.
+			vec2 warp=vec2(vnoise(p.xz*.19),vnoise(p.xz*.22+vec2(8.7,12.1)))*3.1;
+			vec2 q=p.xz+warp;
+			float patch=vnoise(q*.22)*.58+vnoise(q*.071)*.30+vnoise(q*.71)*.12;
+			float worn=smoothstep(.56,.83,patch);
+			float grass=clamp(.89+.11*green-.47*worn-.71*forest,.13,.985);
+			float litter=clamp(forest*.81+.29*worn*(.4+.6*(1.-green)),.0,.90);
+			vec3 field=mix(mix(a,b,grass),d,litter);
+			vec3 avg=mix(mix(vec3(.31948,.23603,.10597),vec3(.12623,.16092,.03455),grass),vec3(.15185,.10909,.06325),litter);
+			float footprint=max(length(dFdx(p.xz)),length(dFdy(p.xz)));
+			float resolved=1.-smoothstep(.028,.16,footprint);
+			float damp=smoothstep(.42,.82,vnoise(q*.31+vec2(21.3,1.4)));
+			albedo=mix(avg,field,.35+.65*resolved)*mix(vec3(1.),tint_ratio(base),.16)*(1.-.19*damp);
+			arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),grass),triple(arm_c,p,nn,scale_c),litter);
+			bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),grass),trinormal(normal_c,p,nn,scale_c),litter));
+			strength=mix(.16,.91,resolved);
+			rough=mix(.90,clamp(arm.g*(1.-.17*damp),.65,.99),resolved);
+			ao=mix(1.,clamp(arm.r,.40,1.),resolved);
+		}else if(green_meadow){
 			float healthy=clamp((.68+.26*green+.12*sin(macro*3.1416))*(1.-forest*.86),.11,.96);
 			float leaf_soil=clamp(forest*.81+(1.-green)*weeds*.28,0.,.88);
 			if(ecological_ground){
@@ -127,28 +148,7 @@ void fragment(){
 			bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),weeds),trinormal(normal_c,p,nn,scale_c),soil));
 			strength=.62;rough=clamp(arm.g*.99,.70,1.);ao=arm.r*.94;
 		}
-		if(ground_finish12){
-			// A shared physical mixture, not a colour-painted shadow.
-			// Meter-scale leaf litter, healthy lawn, worn soil and smaller
-			// moisture pockets retain their own measured diffuse/ARM maps.
-			vec2 warp=vec2(vnoise(p.xz*.19),vnoise(p.xz*.22+vec2(8.7,12.1)))*3.1;
-			vec2 q=p.xz+warp;
-			float patch=vnoise(q*.22)*.58+vnoise(q*.071)*.30+vnoise(q*.71)*.12;
-			float worn=smoothstep(.56,.83,patch);
-			float grass=clamp(.89+.11*green-.47*worn-.71*forest,.13,.985);
-			float litter=clamp(forest*.81+.29*worn*(.4+.6*(1.-green)),.0,.90);
-			vec3 field=mix(mix(a,b,grass),d,litter);
-			vec3 avg=mix(mix(vec3(.31948,.23603,.10597),vec3(.12623,.16092,.03455),grass),vec3(.15185,.10909,.06325),litter);
-			float footprint=max(length(dFdx(p.xz)),length(dFdy(p.xz)));
-			float resolved=1.-smoothstep(.028,.16,footprint);
-			float damp=smoothstep(.42,.82,vnoise(q*.31+vec2(21.3,1.4)));
-			albedo=mix(avg,field,.35+.65*resolved)*mix(vec3(1.),tint_ratio(base),.16)*(1.-.19*damp);
-			arm=mix(mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),grass),triple(arm_c,p,nn,scale_c),litter);
-			bump=normalize(mix(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),grass),trinormal(normal_c,p,nn,scale_c),litter));
-			strength=mix(.16,.91,resolved);
-			rough=mix(.90,clamp(arm.g*(1.-.17*damp),.65,.99),resolved);
-			ao=mix(1.,clamp(arm.r,.40,1.),resolved);
-		}
+
 	}else if(slice_mode==1){
 		// Camera-independent gravel grain at surveyed photograph scale;
 		// pockets of packed earth explain the coherent grey-brown bed.

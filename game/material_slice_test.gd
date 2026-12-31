@@ -867,6 +867,15 @@ func dispatch(a):
 			var lm:Dictionary=a.env.get_meta("mainlines_light12",{})
 			ck(not lm.is_empty() and absf(a.env.tonemap_exposure-.985)<.001 and a.env.reflected_light_source==Environment.REFLECTION_SOURCE_SKY and absf(a.sun.shadow_bias-.017)<.001 and absf(a.sun.directional_shadow_max_distance-192.)<.001,"actual optional bounded physical lighting profile and sky reflections")
 			ck(Slice.material(0).get_shader_parameter("ground_finish12") and Slice.material(1).get_shader_parameter("ground_finish12"),"actual optional matched physical lawn/soil/gravel normal and ARM material")
+			if not OS.get_cmdline_user_args().has("--native-legacy-uber12") and not OS.get_cmdline_user_args().has("--native-legacy-constant12"):
+				var actual_optical:Array=[0,1,2,3,4,5,7,8,9,10,13,14,18,20,21,22,23]
+				var unique_optical:Dictionary={};var compile_bad:=0;var total_chars:=0
+				for mode in actual_optical:
+					var mat:ShaderMaterial=Slice.material(mode);var code:String=mat.shader.code
+					unique_optical[mat.shader.get_instance_id()]=true;total_chars+=code.length()
+					if mat.get_shader_parameter("slice_mode")!=mode or code.contains("}else if(slice_mode==") or code.contains("if(slice_mode==0)") or code.length()>15000:compile_bad+=1
+				ck(unique_optical.size()==actual_optical.size() and compile_bad==0,"actual fixed-source per-material shader resources retain declared identities and omit unrelated modes")
+				modes["optical12_variants"]={"materials":unique_optical.size(),"source_chars":total_chars,"bad":compile_bad}
 			var seen:Dictionary={};var far_batches:=0;var far_instances:=0;var source_tris:=0;var compact_tris:=0;var src_v:=0;var cmp_v:=0;var bad12:=0
 			for section in a.yard.cells.values():
 				for inst_ in section.find_children("*","MultiMeshInstance3D",true,false):
