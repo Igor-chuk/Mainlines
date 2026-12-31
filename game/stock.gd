@@ -1,6 +1,14 @@
 extends RefCounted
 const Rail=preload("res://rail.gd")
 const Geo=preload("res://geometry.gd")
+const Human=preload("res://human_motion.gd")
+var wheels:Array[Dictionary]=[]
+var controls:Array[Dictionary]=[]
+var drawbars:Array[MeshInstance3D]=[]
+var seats:Array[Node3D]=[]
+var driver:Node3D
+var last_posture:=-100
+var last_riders:=-1
 var cars:Array[Node3D]=[]
 var backs:Array[float]=[]
 var lengths:Array[float]=[]
@@ -39,16 +47,41 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		if design.glass:node_mesh(shell,design.glass)
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
+		if (kind==0 and (j==0 or j==n-1)) or (kind==1 and j<2):
+			var keys:Array=["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
+			for key in keys:
+				var entry:Dictionary=Geo.saved[key]
+				var m:=node_mesh(shell,entry.mesh);m.name=key;m.position=entry.pivot;m.visibility_range_end=120.
+				controls.append({"key":key,"node":m,"axis":entry.get("axis",Vector3.UP if key=="te_brake" else Vector3.RIGHT)})
+			if j==0:
+				driver=Human.new();shell.add_child(driver);driver.setup(0);driver.name="Driver"
+				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.58,2.095,-6.985)
+				driver.set_pose("drive",0.)
 		if kind==0:
+			# Attach occupants to actual approved window seats, not to the world
+			# or aisle. For the aft cab the shell supplies its 180-degree reversal.
+			for k in 2:
+				var human:=Human.new();shell.add_child(human);human.setup((j+k*2+1)%5)
+				var is_head:bool=j==0 or j==n-1
+				var z:float=-len*.5+((1298.-(984. if k==0 else 938.))/48.94 if is_head else ((115. if k==0 else 169.)-16.)/52.9)
+				human.position=Vector3(-1.34 if k==0 else 1.34,1.738,z)
+				human.rotation.y=PI;human.set_pose("sit",float(k));human.hide();seats.append(human)
 			for lr in [-1.,1.]:
 				var sign:=Label3D.new();sign.text="MAINLINES  /  ЭС2Г"
 				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#283136")
 				sign.position=Vector3(lr*1.748,2.06,-len*.035)
 				sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
 		# Independent bogie poses keep wheelset centres on rails even on the sharp ring.
-		var bogie_mesh:Mesh=Geo.bogie(kind==0,kind==1 and j>1)
+		var bogie_mesh:Mesh=Geo.bogie(kind==0,kind==1 and j>1,true)
 		for sg in [-1,1]:
 			var frame:=Node3D.new();frame.name="Bogie_%d_%d_%d"%[id,j,sg];parent.add_child(frame)
+			var category:String="bogie_emu" if kind==0 else "bogie_3axle" if j<2 else "bogie_hopper"
+			var radius:float=.46 if kind==0 else .525 if j<2 else .475
+			var offsets:Array=[-1.25,1.25] if kind==0 else [-1.85,0.,1.85] if j<2 else [-.93,.93]
+			for z in offsets:
+				var wheel:=node_mesh(frame,Geo.saved[category+"_frame_axle"])
+				wheel.name="Wheelset%d"%wheels.size();wheel.position=Vector3(0,Geo.RAIL_Y+radius,z);wheel.visibility_range_end=235.
+				wheels.append({"node":wheel,"r":radius})
 			var close_mesh:=node_mesh(frame,bogie_mesh);close_mesh.visibility_range_end=235.;close_mesh.visibility_range_end_margin=0.
 			var far_mesh:=node_mesh(frame,Geo.bogie_far(kind==0,kind==1 and j>1));far_mesh.visibility_range_begin=235.;far_mesh.visibility_range_begin_margin=0.
 			bogies.append({"frame":frame,"back":back+pivot_shift+float(sg)*float(design.bogie)})
@@ -66,8 +99,12 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				for dir in [-1.,1.]:
 					var door:=Node3D.new();door.scale.x=lr;door.position=Vector3(lr*1.666,2.81,float(zz)+dir*.369);shell.add_child(door)
 					node_mesh(door,leaf.mesh);node_mesh(door,leaf.glass)
-					doors.append({"obj":door,"base":door.position.z,"dir":dir,"lr":-lr if reversed else lr,"index":index,"travel":0.})
+					doors.append({"obj":door,"base":door.position.z,"dir":dir,"local_lr":lr,"lr":-lr if reversed else lr,"index":index,"travel":0.})
 		audits.append({"mesh":design.mesh,"glass":design.glass,"kind":kind,"j":j,"reversed":reversed,"len":len,"back":back})
+		if j>0:
+			var bar:=CylinderMesh.new();bar.top_radius=.085;bar.bottom_radius=.085;bar.radial_segments=10;bar.rings=0;bar.height=1.
+			var steel:=StandardMaterial3D.new();steel.albedo_color=Color("#545c60");bar.material=steel
+			var link:=node_mesh(parent,bar);link.name="Articulated_drawbar_%d_%d"%[id,j];link.visibility_range_end=180.;drawbars.append(link)
 	door_stops.sort()
 func update(alpha:float):
 	if not Rail.q(241,train_id):return
@@ -85,16 +122,53 @@ func update(alpha:float):
 	for b in bogies:
 		var s:float=head-b.back
 		b.frame.transform=Transform3D(Rail.rail_basis(s,side).scaled_local(Vector3(float(Rail.q(237))/1520.0,1.,1.)),Rail.point(s,side))
+	var move:=Rail.motion(train_id,alpha)
+	# -Z is forward: top of a rolling wheel must move forward too.
+	for w in wheels:w.node.rotation.x=-fposmod(move.x/float(w.r),TAU)
+	for j in drawbars.size():
+		var a:Vector3=body_frames[j].global_transform*Vector3(0,1.405,lengths[j]*.5-.40)
+		var b:Vector3=body_frames[j+1].global_transform*Vector3(0,1.405,-lengths[j+1]*.5+.40)
+		var length:=a.distance_to(b)
+		var bar:=drawbars[j]
+		bar.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,(b-a).normalized())).scaled_local(Vector3(1.,length,1.)),(a+b)*.5)
+	var notch:=Rail.q(103,train_id)/8.;var brake:=Rail.q(104,train_id)/7.
+	var applied:=clampf(Rail.q(119,train_id)*.001,0.,1.)
+	for c in controls:
+		var ang:=0.
+		match c.key:
+			"es_power","te_power":ang=-.53*notch
+			"es_brake":ang=.64*brake
+			"te_brake":ang=1.02*brake
+			"te_needle2":ang=-lerpf(-2.36,1.42,applied)-.49
+		c.node.quaternion=Quaternion(c.axis,ang)
+	var n:=Rail.q(103,train_id)
+	if driver and n!=last_posture:
+		driver.set_pose("drive",0.,notch);last_posture=n
+	if driver:
+		var app=cars[0].get_parent()
+		driver.visible=not (app.role=="driver" and app.current==train_id and not app.outside)
+	var riders:=Rail.q(218,train_id)
+	if riders!=last_riders:
+		for j in seats.size():seats[j].visible=j<riders
+		last_riders=riders
 	var mask:=Rail.q(156,train_id)
-	var progress:=Rail.q(160,train_id)/54.
+	if mask==0 and Rail.q(159,train_id)>0:mask=Rail.q(158,train_id)
 	var platform:=Rail.q(155,train_id)
 	for d in doors:
-		var opening:bool=bool(mask&(1<<int(d.index))) and d.lr==(1. if side and platform==Rail.q(243) else -1.)
-		# Fixed-step monotone door motion, interpolated at the draw interval by real elapsed time.
-		d.travel=progress if opening else minf(float(d.travel),progress)
-		d.obj.position.z=d.base+d.dir*.73*float(d.travel)
+		var enabled:bool=bool(mask&(1<<int(d.index))) and d.lr==(1. if side and platform==Rail.q(243) else -1.)
+		var t:float=move.y if enabled else 0.
+		d.travel=t
+		# Plug then slide, inverse on closure; partial reversals preserve the path.
+		var plug:=smoothstep(0.,.20,t);var slide:=smoothstep(.10,1.,t)
+		d.obj.position.x=float(d.local_lr)*(1.666+.119*plug)
+		d.obj.position.z=d.base+d.dir*.73*slide
 func door_is_open(index:int)->bool:
-	return Rail.q(159,train_id)==0 and bool(Rail.q(156,train_id)&(1<<index))
+	return Rail.q(102,train_id)<=80 and Rail.q(160,train_id)==54 and Rail.q(159,train_id)==0 and bool(Rail.q(156,train_id)&(1<<index))
+func door_world(index:int,side:float)->Vector3:
+	var pos:=Vector3.ZERO;var n:=0
+	for d in doors:
+		if int(d.index)==index and float(d.lr)==side:pos+=d.obj.global_position;n+=1
+	return pos/maxi(1,n)
 func car_at(distance:float)->int:
 	for j in cars.size():
 		if distance<backs[j]+lengths[j]*.5:return j

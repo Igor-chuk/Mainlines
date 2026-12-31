@@ -659,6 +659,7 @@ static func es2g_control_console(b:Builder,a:float):
 	for j in 12:
 		var t:float=-.166+j*.03;var y:float=.033+.075*sqrt(maxf(0.,1.-pow(t/.187,2)))
 		b.block(q+Vector3(-.064,y+.005,t),Vector3(.029 if j%3==0 else .015,.003,.006),Color("#cbcfc3"))
+	var mark_es_brake:=b.vertices.size()
 	var grip:=q+Vector3(.008,.302,-.063)
 	es2g_path(b,[q+Vector3(.005,.096,.037),q+Vector3(.005,.19,.015),grip],.027,Color("#697275"),14)
 	var head:Array=[]
@@ -670,11 +671,14 @@ static func es2g_control_console(b:Builder,a:float):
 	for j in range(head.size()-1):
 		for k in 20:b.quad(head[j][k],head[j][(k+1)%20],head[j+1][(k+1)%20],head[j+1][k],Color("#353c3e"))
 	for k in 20:b.tri(grip+Vector3.UP*.086,head[-1][k],head[-1][(k+1)%20],Color("#414849"),Vector3.UP)
+	split_control(b,mark_es_brake,q+Vector3(.005,.096,.037),"es_brake")
 	# Left short master handle and separate emergency/red zone.
 	var h:=es2g_console_top(a,-.52,.075)
 	beveled(b,h,Vector3(.18,.028,.29),.014,Color("#344045"))
+	var mark_es_power:=b.vertices.size()
 	b.cylinder(h+Vector3(0,.026,.03),h+Vector3(0,.202,-.065),.027,trim,14)
 	b.cylinder(h+Vector3(-.08,.207,-.066),h+Vector3(.08,.207,-.066),.040,Color("#353d42"),16)
+	split_control(b,mark_es_power,h+Vector3(0,.026,.03),"es_power")
 	for v in [[-1.22,-.13],[-1.145,.01],[-.985,.03],[-.85,.13],[-.33,.16],[.50,.26],[.81,.27],[1.29,-.10]]:
 		es2g_console_buttons(b,a,float(v[0]),float(v[1]),.023,.019,Color("#d2d3cb") if v[0]>.4 else Color("#383b3c"))
 	var emergency_panel:=es2g_console_top(a,-1.085,.194)
@@ -1187,17 +1191,21 @@ static func es2g_wheel(b:Builder,lr:float,zz:float):
 			var dr:float=float(va[1])-float(vb[1]);var dx:float=float(vb[0])-float(va[0])
 			var n0:=Vector3(lr*dr,dx*cos(t),dx*sin(t)).normalized();var n1:=Vector3(lr*dr,dx*cos(u),dx*sin(u)).normalized()
 			es2g_smooth_tri(b,p,q,n,n0,n1,n1,col);es2g_smooth_tri(b,p,n,m,n0,n1,n0,col)
-static func es2g_detailed_bogie()->ArrayMesh:
-	var key:="bogie_emu"
+static func es2g_detailed_bogie(articulated:bool=false)->ArrayMesh:
+	var key:="bogie_emu" + ("_frame" if articulated else "")
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var y:float=RAIL_Y+.46;var frame:=Color("#485256");var mach:=Color("#788186")
 	for zz in [-1.25,1.25]:
+		var rotor:=Builder.new();var mark:=b.vertices.size()
 		b.cylinder(Vector3(-1.04,y,zz),Vector3(1.04,y,zz),.083,frame,18)
+		if articulated:rotor.cut_from(b,mark,Vector3(0,y,zz))
 		beveled(b,Vector3(.17,y+.113,zz*.74),Vector3(.65,.40,.52),.073,frame)
 		for lr in [-1.,1.]:
+			mark=b.vertices.size()
 			es2g_wheel(b,lr,zz)
 			b.cylinder(Vector3(lr*.47,y,zz),Vector3(lr*.54,y,zz),.30,mach,26,.17)
 			b.cylinder(Vector3(lr*.49,y,zz),Vector3(lr*.52,y,zz),.295,frame,26,.19)
+			if articulated:rotor.cut_from(b,mark,Vector3(0,y,zz))
 			beveled(b,Vector3(lr*.981,y+.015,zz),Vector3(.234,.292,.35),.069,frame)
 			b.cylinder(Vector3(lr*1.08,y+.03,zz),Vector3(lr*1.123,y+.03,zz),.107,mach,18)
 			for k in 4:
@@ -1213,6 +1221,7 @@ static func es2g_detailed_bogie()->ArrayMesh:
 			es2g_path(b,pts,.017,Color("#727b7a"),6)
 			var p0:=Vector3(lr*.91,y+.08,zz+.12);var p1:=Vector3(lr*.89,y+.53,zz+.39)
 			b.cylinder(p0,p0.lerp(p1,.55),.044,mach,12);b.cylinder(p0.lerp(p1,.53),p1,.061,frame,12)
+		if articulated and zz==-1.25:saved[key+"_axle"]=rotor.finalize(key+"_axle")
 	for s in [-1.,1.]:
 		# Cast side member arches over the axle boxes and is slightly waisted at centre.
 		var profile:Array=[[-1.85,.99],[-1.54,1.16],[-1.13,1.23],[-.68,1.23],[-.39,1.13],[.39,1.13],[.68,1.23],[1.13,1.23],[1.54,1.16],[1.85,.99],[1.79,.88],[1.19,.96],[.82,.94],[.50,.88],[-.50,.88],[-.82,.94],[-1.19,.96],[-1.79,.88]]

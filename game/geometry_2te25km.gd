@@ -268,14 +268,17 @@ static func te25_eps(b:Builder,origin:Vector3,r:float,h:float,col:Color):
 		last=ring
 static func te25_bolt(b:Builder,p:Vector3,n:Vector3,r:float,c:Color):
 	b.cylinder(p,p+n*r*.43,r,c,6)
-static func te25_detailed_bogie()->ArrayMesh:
-	var key:="bogie_3axle";if saved.has(key):return saved[key]
+static func te25_detailed_bogie(articulated:bool=false)->ArrayMesh:
+	var key:="bogie_3axle" + ("_frame" if articulated else "");if saved.has(key):return saved[key]
 	var b:=Builder.new();var yy:=RAIL_Y+.525;var iron:=Color("#485053");var rim:=Color("#8d9491");var steel:=Color("#5b6566")
 	var contour:Array=[Vector2(-2.51,.19),Vector2(-2.38,.36),Vector2(-2.09,.47),Vector2(-1.68,.46),Vector2(-1.36,.36),Vector2(-.92,.34),Vector2(-.58,.44),Vector2(-.24,.54),Vector2(.23,.54),Vector2(.62,.44),Vector2(.95,.33),Vector2(1.40,.36),Vector2(1.65,.46),Vector2(2.05,.46),Vector2(2.39,.35),Vector2(2.51,.18),Vector2(2.38,.06),Vector2(1.39,.18),Vector2(.92,.10),Vector2(.38,.20),Vector2(-.37,.20),Vector2(-.94,.10),Vector2(-1.40,.18),Vector2(-2.38,.06)]
 	for z in [-1.85,0.,1.85]:
+		var rotor:=Builder.new();var mark:=b.vertices.size()
 		b.cylinder(Vector3(-.84,yy,z),Vector3(.84,yy,z),.106,iron,18)
+		if articulated:rotor.cut_from(b,mark,Vector3(0,yy,z))
 		beveled(b,Vector3(0,yy+.072,z+.23),Vector3(.96,.41,.59),.095,iron)
 		for lr in [-1.,1.]:
+			mark=b.vertices.size()
 			var cen:=Vector3(lr*.76,yy,z);var ax:=Vector3(lr,0,0)
 			# Tapered pressed disc: tyre, web and hub each have their own radius
 			# and lateral depth. Flange lies on inner edge of the tread at gauge.
@@ -288,6 +291,7 @@ static func te25_detailed_bogie()->ArrayMesh:
 					var p0:Vector3=cen+ax*aa[0]+p*aa[1];var p1:Vector3=cen+ax*aa[0]+q*aa[1]
 					var p2:Vector3=cen+ax*bb[0]+q*bb[1];var p3:Vector3=cen+ax*bb[0]+p*bb[1]
 					b.quad(p0,p1,p2,p3,co,(ax*(aa[1]-bb[1])+(p+q)*.5*(bb[0]-aa[0])).normalized())
+			if articulated:rotor.cut_from(b,mark,Vector3(0,yy,z))
 			var hub:=Vector3(lr*1.021,yy,z);b.cylinder(hub-ax*.095,hub+ax*.081,.162,iron,22)
 			te25_plate(b,[Vector2(-.180,-.092),Vector2(-.176,.105),Vector2(-.09,.19),Vector2(.105,.175),Vector2(.183,.088),Vector2(.172,-.10),Vector2(.101,-.166),Vector2(-.11,-.16)],hub+ax*.131,Vector3.BACK,Vector3.UP,ax*.085,steel)
 			b.cylinder(hub+ax*.132,hub+ax*.153,.116,Color("#687375"),24)
@@ -304,6 +308,7 @@ static func te25_detailed_bogie()->ArrayMesh:
 				b.cylinder(Vector3(lr*.93,yy+.056,z+sign_*.503),Vector3(lr*1.01,yy+.30,z+sign_*.572),.032,steel,9)
 			var p:=Vector3(lr*1.219,yy+.075,z+.175);var q:=Vector3(lr*1.205,yy+.495,z+.507)
 			b.cylinder(p,q,.032,rim,10);b.cylinder(p.lerp(q,.43),q,.046,iron,12)
+		if articulated and z==-1.85:saved[key+"_axle"]=rotor.finalize(key+"_axle")
 	for lr in [-1.,1.]:
 		var n:=Vector3(lr,0,0);var origin:=Vector3(lr*1.145,yy,0)
 		te25_plate(b,contour,origin,Vector3.BACK,Vector3.UP,n*.184,steel)
@@ -675,10 +680,13 @@ static func te25_pressure_bank(b:Builder):
 		te25_roundtext(b,q,r*.625,-2.34,2.34,["0","2","4","6","8","10"],.0095,.015,black)
 		te25_label_center(b,q,"КГС/СМ²",0,-r*.33,.008,Color("#465455"),.015)
 		te25_label_center(b,q,["УР","ТМ","ТЦ"][j],0,-r*.65,.009,black,.015)
+		var mark_needle:=b.vertices.size()
 		var a:float=[-1.10,.039,-.49][j];var needle:=Vector2(sin(a),cos(a))*r*.75;var side:=needle.normalized().orthogonal()*.0019
 		b.tri(te25_on(q,-side.x,-side.y,.016),te25_on(q,side.x,side.y,.016),te25_on(q,needle.x,needle.y,.018),black,q[3])
 		var tail:Vector2=-needle*.25
 		te25_line(b,q,Vector2.ZERO,tail,.0033,black,.018)
+		split_control(b,mark_needle,te25_on(q,0,0,.017),"te_needle"+str(j))
+		saved["te_needle"+str(j)].axis=q[3]
 		if j==2:
 			var needle2:=Vector2(.693,.721)*r*.73
 			te25_line(b,q,Vector2.ZERO,needle2,.0027,Color("#b6403d"),.019)
@@ -782,6 +790,7 @@ static func te25_desktop(b:Builder):
 		for j in 2:te25_panel_screw4(b,cf,x,-.045+j*.090,-.042,.003)
 	b.cylinder(te25_on(cf,-.087,0,-.050),te25_on(cf,.087,0,-.050),.009,Color("#485558"),20)
 	var base:=te25_on(cf,-.010,-.016,-.038);var q:=base+Vector3(.007,.101,-.008);var tip:=q+Vector3(-.003,.083,-.048)
+	var mark_te_power:=b.vertices.size()
 	b.cylinder(base,base+Vector3.UP*.016,.037,ink,18)
 	b.cylinder(base,q,.013,chrome,24);b.cylinder(q,tip,.013,Color("#b4beb9"),24)
 	b.cylinder(base+Vector3.UP*.004,base+Vector3.UP*.024,.022,Color("#788785"),18)
@@ -798,6 +807,7 @@ static func te25_desktop(b:Builder):
 			var nx:=Vector3(float(g0[1])-float(g1[1]),0.,0.)
 			var normal:Vector3=(nx+(u+v)*float(g1[0]-g0[0])*.5).normalized()
 			b.quad(p0,p1,p2,p3,Color("#252e32"),normal)
+	split_control(b,mark_te_power,base,"te_power")
 	# Offset selector visible on the upper left of the black traction plate.
 	var sr:=te25_sub(cf,-.192,.143,.010);var sp0:=te25_on(sr,0,0,0.)
 	te25_round_case(b,sr,.023,[[1.1,0.],[1.1,.005],[.94,.014],[.76,.011],[0.,.011]],
@@ -860,6 +870,7 @@ static func te25_desktop(b:Builder):
 	te25_path(b,tube,.010,Color("#a0aaa4"),14)
 	# Long orange cast handle twists naturally around the hub and terminates
 	# with a bulb-shaped handgrip. This is aesthetic, not manufactured hardware.
+	var mark_te_brake:=b.vertices.size()
 	var hp:Array=[pivot+Vector3(-.020,.157,.012),pivot+Vector3(-.087,.151,.017),pivot+Vector3(-.139,.128,.021),
 		pivot+Vector3(-.197,.105,.032),pivot+Vector3(-.269,.107,.041),pivot+Vector3(-.301,.116,.048),pivot+Vector3(-.319,.117,.048)]
 	# Catmull-Rom interpolation through the measured visual anchor centres
@@ -887,6 +898,7 @@ static func te25_desktop(b:Builder):
 		if j==path.size()-1:
 			for i in 28:b.tri(p,here[i],here[(i+1)%28],Color("#b36838"),tangent)
 		prev=here;lastnorm=nn
+	split_control(b,mark_te_brake,pivot+Vector3.UP*.157,"te_brake")
 	b.cylinder(pivot+Vector3.UP*.154,pivot+Vector3.UP*.173,.069,Color("#6e5c46"),32)
 	var wb:=te25_flatframe(1.359,-7.984,3.019)
 	te25_case(b,wb,.213,.282,.005,.009,ink,Color("#444f56"))

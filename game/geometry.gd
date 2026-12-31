@@ -8,7 +8,7 @@ static func door_leaf()->Dictionary:
 	return ES.door_leaf()
 static func diesel()->Dictionary:
 	return TE.diesel()
-static func bogie(emu:bool,hopp:bool=false)->ArrayMesh:
-	if emu:return ES.es2g_detailed_bogie()
-	if not hopp:return TE.te25_detailed_bogie()
-	return hopper_bogie()
+static func bogie(emu:bool,hopp:bool=false,articulated:bool=false)->ArrayMesh:
+	if emu:return ES.es2g_detailed_bogie(articulated)
+	if not hopp:return TE.te25_detailed_bogie(articulated)
+	return hopper_bogie(articulated)

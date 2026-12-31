@@ -83,6 +83,12 @@ class Builder:
 				quad(a+p*inner,b+p*inner,b+q*inner,a+q*inner,col,-(p+q).normalized())
 				quad(a+p*inner,a+q*inner,a+q*r,a+p*r,col,-direction)
 				quad(b+p*r,b+q*r,b+q*inner,b+p*inner,col,direction)
+	# Transfer freshly generated triangles, preserving their normals and colours. The
+	# fixed mesh no longer contains these faces: rotation cannot ghost or z-fight.
+	func cut_from(src:Builder,start:int,pivot:Vector3):
+		for i in range(start,src.vertices.size()):
+			vertices.append(src.vertices[i]-pivot);colors.append(src.colors[i]);normals.append(src.normals[i])
+		src.vertices.resize(start);src.colors.resize(start);src.normals.resize(start)
 	func finalize(key:String,glass:bool=false)->ArrayMesh:
 		var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
 		ar[Mesh.ARRAY_VERTEX]=vertices
@@ -119,6 +125,9 @@ static func material(glass:bool=false)->StandardMaterial3D:
 		transparent.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	return transparent if glass else mat
 
+static func split_control(b:Builder,mark:int,pivot:Vector3,key:String):
+	var part:=Builder.new();part.cut_from(b,mark,pivot)
+	if not saved.has(key):saved[key]={"mesh":part.finalize(key),"pivot":pivot}
 static func chamfer_loop(z:float,half:float,low:float,high:float,bevel:float)->Array:
 	var pts=[Vector2(-half+bevel,low),Vector2(half-bevel,low),Vector2(half,low+bevel),Vector2(half,high-bevel),Vector2(half-bevel,high),Vector2(-half+bevel,high),Vector2(-half,high-bevel),Vector2(-half,low+bevel)]
 	var ring:Array=[]
@@ -270,8 +279,8 @@ static func bogie_far(emu:bool,hopp:bool=false)->ArrayMesh:
 			b.cylinder(Vector3(lr*.76-.085,y,zz),Vector3(lr*.76+.085,y,zz),r*.76,INK,16)
 	var mesh:=b.finalize(key);saved[key]=mesh;return mesh
 
-static func hopper_bogie()->ArrayMesh:
-	var key:String="bogie_hopper"
+static func hopper_bogie(articulated:bool=false)->ArrayMesh:
+	var key:String="bogie_hopper" + ("_frame" if articulated else "")
 	if saved.has(key):return saved[key]
 	var b:=Builder.new()
 	var radius:float=.475
@@ -282,14 +291,18 @@ static func hopper_bogie()->ArrayMesh:
 		beveled(b,Vector3(side*.96,y+.22,0),Vector3(.22,.42,depth),.065,INK)
 		beveled(b,Vector3(side*.61,y+.34,0),Vector3(.39,.30,depth-.53),.07,STEEL)
 	for zz in axles:
+		var rotor:=Builder.new();var mark:=b.vertices.size()
 		b.cylinder(Vector3(-1.03,y,zz),Vector3(1.03,y,zz),.087,STEEL,16)
+		if articulated:rotor.cut_from(b,mark,Vector3(0,y,zz))
 		for side in [-1.,1.]:
 			var x:float=side*.76
 			# Tread, flange, wheel disc, recessed hub, brake disc and axlebox.
+			mark=b.vertices.size()
 			b.cylinder(Vector3(x-.078,y,zz),Vector3(x+.078,y,zz),radius,STEEL,36,radius-.040)
 			b.cylinder(Vector3(x-side*.058,y,zz),Vector3(x-side*.092,y,zz),radius+.025,INK,36,radius-.060)
 			b.cylinder(Vector3(x-.053,y,zz),Vector3(x+.053,y,zz),radius-.034,INK,24)
 			b.cylinder(Vector3(x+side*.054,y,zz),Vector3(x+side*.112,y,zz),radius*.35,STEEL,18)
+			if articulated:rotor.cut_from(b,mark,Vector3(0,y,zz))
 			beveled(b,Vector3(side*1.014,y,zz),Vector3(.25,.33,.32),.053,STEEL)
 			beveled(b,Vector3(side*.72,y+.19,zz-.31),Vector3(.18,.25,.23),.035,ALLOY)
 			b.cylinder(Vector3(side*1.04,y-.12,zz+.25),Vector3(side*.94,y+.60,zz+.49),.035,ALLOY,12)
@@ -299,6 +312,7 @@ static func hopper_bogie()->ArrayMesh:
 				for k in 7:
 					var v0:Vector3=Vector3(sx,y+.14+k*.05,zz+h)
 					b.cylinder(v0,v0+Vector3.UP*.021,.101,STEEL,14,.075)
+		if articulated and zz==-.93:saved[key+"_axle"]=rotor.finalize(key+"_axle")
 	# Pneumatic suspension on the EMU; secondary visible coil assembly on diesel.
 	for side in [-1.,1.]:
 		b.cylinder(Vector3(side*.88,y+.53,0),Vector3(side*.88,y+.65,0),.22,RUBBER,28)
