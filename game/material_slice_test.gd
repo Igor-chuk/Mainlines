@@ -77,6 +77,7 @@ func dispatch(a):
 		var arch=preload("res://architecture_kit.gd")
 		var actual_arch:=0;var actual_windows:=0;var natural_instances:=0;var meadow_instances:=0
 		var tree_chains:=0;var tree_duplicates:=0;var arch_families:Dictionary={}
+		var opaque_groups:=0;var opaque_mismatch:=0;var opaque_population:=0
 		var bad_clearance:=0;var cleared:=0
 		for sec in a.yard.cells.values():
 			for node in sec.find_children("*","MultiMeshInstance3D",true,false):
@@ -88,6 +89,10 @@ func dispatch(a):
 				if mesh and mesh.has_meta("mainlines_tree_lod"):
 					tree_chains+=1
 					if node.visibility_range_begin>0. or node.visibility_range_end>0. or node.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:tree_duplicates+=1
+				if mesh and mesh.has_meta("mainlines_opaque_tree_mesh"):
+					opaque_groups+=1;opaque_population+=node.multimesh.instance_count
+					var fm:Material=mesh.surface_get_material(0)
+					if not (fm is ShaderMaterial and fm.has_meta("mainlines_opaque_tree_foliage")):opaque_mismatch+=1
 				if mesh and mesh.has_meta("mainlines_cc0_nature"):
 					natural_instances+=node.multimesh.instance_count
 					if String(mesh.get_meta("mainlines_cc0_nature")).contains("meadow"):meadow_instances+=node.multimesh.instance_count
@@ -109,6 +114,19 @@ func dispatch(a):
 					if pick[0]<5.6 or a.yard.land.road_reserve(pick,4.4):bad_clearance+=1
 		ck(actual_arch>0 and actual_windows>200 and arch_families.size()>3,"actually resident multi-surface source architecture with true window recesses")
 		ck(tree_chains>0 and tree_duplicates==0,"actual single tree mesh LODs, no overlapping visibility fade")
+		if Slice.opaque_trees():
+			ck(opaque_groups>=tree_chains and opaque_groups>0 and opaque_mismatch==0 and opaque_population>0,"UV-conditioned opaque tree meshes are resident, not invisible alpha overlays")
+			var detail_assets=preload("res://detail_assets.gd")
+			for k in 4:
+				for lod in 3:
+					var m:ArrayMesh=detail_assets.load_mesh("tree_opaque_%d_%d"%[k,lod],"tree_%d_atlas.png"%k,true)
+					var src:ArrayMesh=detail_assets.load_mesh("tree_%d_%d"%[k,lod],"tree_%d_atlas.png"%k)
+					var av:Array=m.surface_get_arrays(0);var sv:Array=src.surface_get_arrays(0)
+					var lim:int=[25000,11000,2600][lod]
+					var aabb:AABB=m.get_aabb();var original:AABB=src.get_aabb()
+					ck(av[Mesh.ARRAY_INDEX].size()/3<lim and aabb.size.y>original.size.y*(.79 if lod==2 else .91) and aabb.size.x<original.size.x*1.001 and aabb.size.z<original.size.z*1.001,"bounded source-derived true silhouette mesh %d/%d"%[k,lod])
+					ck(m.surface_get_material(0).has_meta("mainlines_opaque_tree_foliage"),"opaque material on exact mesh %d/%d"%[k,lod])
+			modes["opaque_tree_groups"]=opaque_groups;modes["opaque_tree_instances"]=opaque_population
 		for source in ["apt_large","apt_double_inset","brick_medium","brick_entry","nature_grass_b","nature_fern_a","nature_rock_a","nature_branches"]:
 			var surfaces:Array=arch.module(source)
 			ck(not surfaces.is_empty(),"source mesh bound "+source)

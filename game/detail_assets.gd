@@ -38,7 +38,8 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 	var owner=load("res://geometry.gd")
 	if atlas.is_empty():m.surface_set_material(0,preload("res://material_slice.gd").for_mesh(key,false,owner.material()))
 	else:
-		if not materials.has(atlas):
+		var material_key:=atlas+("|opaque" if opaque_texture else "|alpha")
+		if not materials.has(material_key):
 			var im:=Image.load_from_file(ROOT+atlas)
 			if not im or im.is_empty():
 				push_error("Invalid CC0 foliage atlas: "+atlas);return null
@@ -48,9 +49,11 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 			material.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED if opaque_texture else BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;material.alpha_scissor_threshold=.4
 			material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.roughness=1.
 			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			materials[atlas]=material
-		var source:Material=materials[atlas]
-		if not opaque_texture:source=preload("res://material_slice.gd").foliage(atlas,source.albedo_texture,source)
+			materials[material_key]=material
+		var source:Material=materials[material_key]
+		if key.begins_with("tree_opaque_"):
+			source=preload("res://material_slice.gd").opaque_foliage(atlas,source.albedo_texture);m.set_meta("mainlines_opaque_tree_mesh",key)
+		elif not opaque_texture:source=preload("res://material_slice.gd").foliage(atlas,source.albedo_texture,source)
 		m.surface_set_material(0,source);atlases[m.get_instance_id()]=ROOT+atlas
 		if opaque_texture:opaque_atlases[m.get_instance_id()]=true
 	if OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--motion-review"):

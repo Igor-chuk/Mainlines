@@ -85,9 +85,10 @@ static func foliage(b:Builder,p:Vector3,extent:Vector3,kind:int,seed:float,detai
 			var q2:=q+d*.16+up*.12
 			b.tri(q2-side*w*.7,q2+d*length*.78,q2+side*w*.7,cc.lightened(.025))
 static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
-	var key:="single_tree_%d_%d"%[kind,int(medium)]
+	var opaque:=preload("res://material_slice.gd").opaque_trees()
+	var key:="single_tree_%d_%d_%d"%[kind,int(medium),int(opaque)]
 	if saved.has(key):return saved[key]
-	var source:=Detail.load_mesh("tree_%d_%d"%[kind,int(medium)],"tree_%d_atlas.png"%kind)
+	var source:=Detail.load_mesh(("tree_opaque_%d_%d" if opaque else "tree_%d_%d")%[kind,int(medium)],"tree_%d_atlas.png"%kind,opaque)
 	if not source:return tree(kind,medium)
 	var importer:=ImporterMesh.new()
 	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(0),[],{},source.surface_get_material(0),key)
@@ -96,7 +97,9 @@ static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
 	if m:
 		var levels:Array=[]
 		for j in importer.get_surface_lod_count(0):levels.append(importer.get_surface_lod_indices(0,j).size()/3)
-		m.set_meta("mainlines_tree_lod",levels);saved[key]=m;return m
+		m.set_meta("mainlines_tree_lod",levels)
+		if opaque:m.set_meta("mainlines_opaque_tree_mesh",key)
+		saved[key]=m;return m
 	return source
 static func tree(kind:int,low:bool=false)->ArrayMesh:
 	var actual:=Detail.load_mesh("tree_%d_%d"%[kind,int(low)],"tree_%d_atlas.png"%kind)
@@ -171,7 +174,8 @@ static func tree(kind:int,low:bool=false)->ArrayMesh:
 			foliage(b,p,Vector3(.68,.57,.65),kind,j+10.,not low,col)
 	var m:=b.finalize(key);saved[key]=m;return m
 static func forest_tree(kind:int)->ArrayMesh:
-	var actual:=Detail.load_mesh("tree_%d_2"%kind,"tree_%d_atlas.png"%kind)
+	var opaque:=preload("res://material_slice.gd").opaque_trees()
+	var actual:=Detail.load_mesh(("tree_opaque_%d_2" if opaque else "tree_%d_2")%kind,"tree_%d_atlas.png"%kind,opaque)
 	if actual:return actual
 	var key:="forest_"+str(kind)
 	if saved.has(key):return saved[key]

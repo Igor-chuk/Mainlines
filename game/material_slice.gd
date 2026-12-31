@@ -9,6 +9,8 @@ static var effect:Shader=null
 static var cinematic_effect:Shader=null
 static var foliage_shader:Shader=null
 static var foliage_materials:Dictionary={}
+static var opaque_foliage_materials:Dictionary={}
+static var opaque_foliage_shader:Shader
 static func active()->bool:
 	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
 static func cinematic()->bool:
@@ -100,3 +102,15 @@ static func foliage(atlas:String,texture_:Texture2D,source:Material)->Material:
 	m.set_meta("mainlines_cinematic_foliage",true)
 	foliage_materials[atlas]=m
 	return m
+
+
+# An actual alternative mesh family, not a render-setting trick: opaque
+# interpolated leaf surfaces conditioned from the original source alpha.
+static func opaque_trees()->bool:
+	return cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-alpha-trees") and OS.get_cmdline_user_args().has("--native-opaque-trees")
+static func opaque_foliage(atlas:String,texture_:Texture2D)->Material:
+	if opaque_foliage_materials.has(atlas):return opaque_foliage_materials[atlas]
+	if opaque_foliage_shader==null:opaque_foliage_shader=preload("res://cinematic_opaque_foliage.gdshader")
+	var m:=ShaderMaterial.new();m.shader=opaque_foliage_shader;m.set_shader_parameter("foliage_atlas",texture_)
+	m.set_meta("mainlines_cinematic_foliage",true);m.set_meta("mainlines_opaque_tree_foliage",true)
+	opaque_foliage_materials[atlas]=m;return m
