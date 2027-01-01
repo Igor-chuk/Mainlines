@@ -9,6 +9,7 @@ int freight_selection=1;
 int passenger_selection=4;
 constexpr bool highspeed_kind(int k){return k==4||k==5;}
 constexpr bool freight_kind(int k){return k==1||k==3;}
+constexpr bool regional_kind(int k){return k>=6&&k<=8;}
 struct AtlasRoute{
  std::vector<MVec> shape;std::vector<double> sd;std::vector<double> skm;std::vector<int> townids;
  std::vector<double> outward,backtrack;std::vector<MVec> sample;double length=0,grid=1,far_marker=0;int id=0;
@@ -52,16 +53,33 @@ struct AtlasRoute{
  if(s>=backtrack.back()&&s<=backtrack.front()){size_t i=std::min(backtrack.size()-1,size_t(std::lower_bound(backtrack.begin(),backtrack.end(),s,std::greater<double>())-backtrack.begin()));return outward[i];}return -1;}
  MVec at(double s)const{s=std::fmod(s,length);if(s<0)s+=length;double x=s/grid;size_t i=std::min(sample.size()-2,size_t(x));return sample[i]+(sample[i+1]-sample[i])*(x-i);}
 }atlas;
+// Default national passenger fleet for the authored fictional corridors.
+int regional_default(){if(adaptation||is_mcd(layout)||is_highspeed(layout))return 0;
+ if(atlas_gauge==1435&&atlas_power==1)return 6;
+ if(atlas_region==1&&atlas_gauge==1520&&atlas_power==2)return 7;
+ if(layout==4&&atlas_gauge==1520&&(atlas_power==1||atlas_power==2||atlas_power==3))return 8;return 0;}
 void configure_world(int id,bool adapt=false){
- adaptation=adapt&&id>=2;layout=id;freight_selection=1;passenger_selection=id==22?5:4;
+ adaptation=adapt&&id>=2;layout=id;freight_selection=1;passenger_selection=id==22?5:id==21?4:0;
  if(id<2){NB=32;active_stops=3;station_side=1;atlas_region=3;atlas_power=1;atlas_gauge=1520;for(int i=0;i<3;i++){spawn_station[i]=i;station_nodes[i]=id==1?(i==0?27:i==1?48:49):-1;}choose_layout(id);return;}
- const auto&r=spec(id-2);atlas.build(id-2);L=atlas.length;active_stops=atlas.skm.size();atlas_region=r.region;atlas_power=r.power;atlas_gauge=r.gauge;
+ const auto&r=spec(id-2);atlas.build(id-2);L=atlas.length;active_stops=atlas.skm.size();atlas_region=r.region;atlas_power=r.power;atlas_gauge=r.gauge;if(!is_highspeed(layout))passenger_selection=regional_default();
  NB=std::min(MAX_BLOCKS,int(std::ceil(L/190.)));BL=L/NB;
  for(int i=0;i<active_stops;i++){stations[i]=atlas.skm[i];station_nodes[i]=atlas.townids[i];}
  spawn_station[0]=0;spawn_station[1]=std::max(1,r.n/2);spawn_station[2]=std::min(active_stops-1,r.n+1);station_side=spawn_station[1];
  side_b=std::max(0,int(stations[station_side]/BL)-2);side_e=std::min(NB,side_b+5);SPLIT=side_b*BL;MERGE=side_e*BL;
 }
-int compatibility(int kind){return (atlas_gauge!=1520?1:0)|(highspeed_kind(kind)?(atlas_power==0?2:0):(!freight_kind(kind)&&atlas_power!=1?2:0))|(highspeed_kind(kind)&&!is_highspeed(layout)?4:0);}
-int roster_for(int i,int freight,int pax){if(is_mcd(layout))return 2;if(is_highspeed(layout))return pax;return i==1||(!adaptation&&compatibility(0)!=0)?freight:0;}
+int compatibility(int kind){
+ if(kind<0||kind>8)return 7;
+ int mismatch=atlas_gauge!=(kind==6?1435:1520)?1:0;
+ if(kind==6)return mismatch|(atlas_power!=1?2:0);
+ if(kind==7)return mismatch|(atlas_power!=2?2:0);
+ if(kind==8)return mismatch|(atlas_power==0?2:0)|(layout!=4?4:0);
+ return mismatch|(highspeed_kind(kind)?(atlas_power==0?2:0):(!freight_kind(kind)&&atlas_power!=1?2:0))|(highspeed_kind(kind)&&!is_highspeed(layout)?4:0);
+}
+int roster_for(int i,int freight,int pax){if(is_mcd(layout))return 2;if(is_highspeed(layout))return pax;
+ // Conventional passenger/freight coexistence except standard gauge: no
+ // fictional 1520 mm freight adaptation is silently applied in strict Poland.
+ if(regional_kind(pax))return pax==6||i!=1?pax:freight;
+ return i==1||(!adaptation&&compatibility(0)!=0)?freight:0;}
+bool regional_selectable(int k){return regional_default()!=0&&((k==regional_default()&&compatibility(k)==0)||(k==0&&compatibility(0)==0));}
 int roster(int i){return roster_for(i,freight_selection,passenger_selection);}
 bool enabled_train(int i){return adaptation||compatibility(roster(i))==0;}

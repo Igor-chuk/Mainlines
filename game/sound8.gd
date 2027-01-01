@@ -191,14 +191,16 @@ func loop_source(s:Dictionary,key:String,level:float,pitch:float,at:Vector3=Vect
  else:
   s.idle=float(s.idle)+dt
   if s.idle>1.3 and p.playing:p.stop()
+static func motor_cars(kind:int,n:int)->Array:
+ if Rail.freight(kind):return [0,1]
+ if kind==2:return [1,3,4]
+ if kind==4:return [0,3,6,9]
+ if kind==5:return [0,2,5,7]
+ if kind==7:return [0,3,4,6]
+ return [0,n-1] # ES2G and EN76 outer drives, EKr1 head motor bodies.
 func nearest_car(stock,eye:Vector3,motor:bool,old:int=-1)->int:
  var picks:Array=[]
- if motor:
-  if Rail.freight(stock.kind):picks=[0,1]
-  elif stock.kind==2:picks=[1,3,4]
-  elif stock.kind==4:picks=[0,3,6,9]
-  elif stock.kind==5:picks=[0,2,5,7]
-  else:picks=[0,stock.cars.size()-1] # ES2G powered end cars, central compressor per component manufacturer diagram
+ if motor:picks=motor_cars(stock.kind,stock.cars.size())
  else:
   for k in stock.cars.size():picks.append(k)
  var best:=-1;var dist:=INF
@@ -220,7 +222,7 @@ func nearest_bogie(stock,eye:Vector3,prior:int)->int:
 static func segment_shell(eye:Vector3,source:Vector3,body:Transform3D,car_len:float,kind:int)->bool:
  var inv:=body.affine_inverse()
  var p:=inv*eye;var d:=inv*source-p
- var width:float=[1.74,1.66,1.72,1.54,1.64,1.68][kind];var top:float=[4.93,5.36,4.61,5.454,4.75,4.64][kind]
+ var width:float=[1.74,1.66,1.72,1.54,1.64,1.68,1.4415,1.74,1.71][kind];var top:float=[4.93,5.36,4.61,5.454,4.75,4.64,4.63,4.65,4.75][kind]
  var lower:=Vector3(-width,1.4,-car_len*.5+.32)
  var upper:=Vector3(width,top,car_len*.5-.32)
  var low:=0.;var high:=1.
@@ -313,7 +315,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  var rail_pos:=bogie.global_position+Vector3.UP*.50
  var body:Node3D=stock.body_frames[c]
  var at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,1.0,0.)
- var picks:Array=[0,1] if Rail.freight(s.kind) else [0,stock.cars.size()-1] if s.kind==0 else [0,2,5,7] if s.kind==5 else [0,3,6,9] if s.kind==4 else [1,3,4]
+ var picks:Array=motor_cars(s.kind,stock.cars.size())
  var other_motor: int=motor;var other_dist:=INF
  for j in picks:
   if j==motor or j>=stock.cars.size():continue
@@ -324,9 +326,11 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  var equip_at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,(3.9 if Rail.freight(s.kind) else 4.15),0.)
  var compressor_at:Vector3=stock.body_frames[2 if s.kind==0 and stock.cars.size()>2 else motor].global_transform*Vector3(0.,1.24,0.)
  if not Rail.freight(s.kind):
-  var ma:Vector3=stock.bogies[motor*2].frame.global_position;var mb:Vector3=stock.bogies[motor*2+1].frame.global_position
+  var pair:Vector2i=stock.supported_bogies(motor)
+  var ma:Vector3=stock.bogies[pair.x].frame.global_position;var mb:Vector3=stock.bogies[pair.y].frame.global_position
   at=(ma if ma.distance_squared_to(eye)<mb.distance_squared_to(eye) else mb)+Vector3.UP*.86
-  ma=stock.bogies[other_motor*2].frame.global_position;mb=stock.bogies[other_motor*2+1].frame.global_position
+  pair=stock.supported_bogies(other_motor)
+  ma=stock.bogies[pair.x].frame.global_position;mb=stock.bogies[pair.y].frame.global_position
   other_at=(ma if ma.distance_squared_to(eye)<mb.distance_squared_to(eye) else mb)+Vector3.UP*.86
  if Rail.freight(s.kind):
   at=stock.body_frames[motor].global_transform*Vector3(0,3.0,.8)
@@ -374,7 +378,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
   loop_source(sources.power_b,"te116_block" if s.kind==3 else "diesel_block",audible*low_gain*(.16+.31*load_),float(d.rpm)*pitch_d,other_at,dt,filter)
   loop_source(sources.electric,"te116_turbo" if s.kind==3 else "turbo",audible*hi_gain*.23*pow(load_,1.2),(.70+.70*load_)*pitch_d,equip_at,dt,filter)
  else:
-  var model: String="kestrel" if s.kind==5 else "sapsan" if s.kind==4 else "iv" if s.kind==2 else "es"
+  var model: String=["es","diesel","iv","te116","sapsan","kestrel","en76","epm","tarpan"][s.kind]
   var motor_pitch:float=clampf(.44+speed*.031,.45,3.25) if s.kind==5 else clampf(.39+speed*.041,.42,3.4) if s.kind==4 else clampf(.36+speed*.098,.40,3.25)
   var inverter_pitch:float=(.86+smoothstep(0.,38.,speed)*.98) if s.kind==5 else (.82+smoothstep(0.,25.,speed)*.92) if s.kind==2 else (.80+smoothstep(0.,21.,speed)*1.12)
   var live_load:float=pow(load_,.58)
@@ -476,7 +480,7 @@ func horn():
  if not active or app.role!="driver" or elapsed-last_horn<1.7:return
  var stock=app.fleet[app.current]
  if stock.cars.is_empty():return
- var key: String=["horn_es","horn_diesel","horn_iv","horn_te116","horn_sapsan","horn_kestrel"][stock.kind]
+ var key: String=["horn_es","horn_diesel","horn_iv","horn_te116","horn_sapsan","horn_kestrel","horn_en76","horn_epm","horn_tarpan"][stock.kind]
  var at:Vector3=stock.body_frames[0].global_transform*Vector3(0,4.0,-stock.lengths[0]*.37)
  one_shot(key,at,.62,1.);last_horn=elapsed
 func walking(dt:float,reset:bool,snow:float):

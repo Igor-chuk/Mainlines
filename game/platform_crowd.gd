@@ -53,7 +53,7 @@ func refresh():
 				var s:=Rail.q(15,st)*.001-12.-float((i*37+st*13)%115);var lateral:=-3.6-float((i*7)%13)*.045
 				var slot_s:=s-Rail.q(15,st)*.001
 				if (slot_s>=-124. and slot_s<=-92.7) or (slot_s>=-85. and slot_s<=-61.9):lateral=-2.74-float(i%2)*.12
-				p.transform=Transform3D(Basis(Vector3.UP,-Rail.yaw(s)+PI*.5+sin(float(i*9))*.23),Rail.pos(s,lateral,1.48))
+				p.transform=Transform3D(Basis(Vector3.UP,-Rail.yaw(s)+PI*.5+sin(float(i*9))*.23),Rail.station_pos(s,lateral,1.48))
 				p.scale*=.91+float((i*7)%16)*.012
 	var tick:=Rail.q(20)
 	var snap:=ledger_sample()

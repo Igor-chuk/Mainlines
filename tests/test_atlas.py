@@ -32,14 +32,14 @@ class Atlas(unittest.TestCase):
   for id in range(2,9):
    q(230,id)
    if id in (2,6):
-    self.assertEqual([q(241,i) for i in range(3)],[0]*3);self.assertFalse(q(2,0));q(1,6000);self.assertEqual(sum(q(114,i) for i in range(3)),0)
-   if id in (3,5,8):self.assertEqual(q(239,0),2);self.assertEqual(q(239,1),0);self.assertEqual([q(107,i) for i in range(3)],[1]*3)
+    self.assertEqual([q(241,i) for i in range(3)],[1]*3);self.assertEqual([q(107,i) for i in range(3)],[6]*3);self.assertTrue(q(2,0))
+   if id in (3,5,8):self.assertEqual(q(239,0),2);self.assertEqual(q(239,1),0);self.assertEqual([q(107,i) for i in range(3)],[7,1,7] if id==3 else [1]*3)
    q(230,id|256);self.assertEqual([q(241,i) for i in range(3)],[1]*3);self.assertEqual([q(107,i) for i in range(3)],[0,1,0])
    self.assertEqual(q(240),1);q(1,5000);self.assertGreater(q(114,0),25000);state=dump();q(230,id);self.assertFalse(load(state))
  def test_actual_journeys_all_directions(self):
   rows=[]
   for id in range(2,9):
-   code=id|256 if id in (2,6) else id;q(230,code);st=q(234)//2
+   q(230,id);st=q(234)//2
    seen=[];max_error=0.;prev=q(114,0);sim_s=0
    for j in range(10500):
     q(1,60);sim_s+=1;dist=q(114,0)

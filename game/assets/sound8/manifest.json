@@ -505,6 +505,87 @@
       "loop": false,
       "rms_lin": 0.2261,
       "peak_lin": 0.581329
+    },
+    "en76_motor": {
+      "file": "en76_motor.ogg",
+      "sha256": "8074eb2972825997a04679f4969e8099a3aa9302e7dd3924a43861f920a82e81",
+      "bytes": 51190,
+      "duration": 7.0,
+      "loop": true,
+      "rms_lin": 0.172556,
+      "peak_lin": 0.663616
+    },
+    "en76_inverter": {
+      "file": "en76_inverter.ogg",
+      "sha256": "39604d6df51dbe82ac95e665d5b0ec5611b709481602127dac7b75522e8355b2",
+      "bytes": 48687,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.132334,
+      "peak_lin": 0.432138
+    },
+    "horn_en76": {
+      "file": "horn_en76.ogg",
+      "sha256": "9b86d07a386c24251dcbaf5e3ff69a933f7db38f184399310f8a33b6946c1c33",
+      "bytes": 13600,
+      "duration": 1.45,
+      "loop": false,
+      "rms_lin": 0.21776,
+      "peak_lin": 0.568851
+    },
+    "epm_motor": {
+      "file": "epm_motor.ogg",
+      "sha256": "c8ddb53e82ff9fb317b55d9c825fb2a38798913650139d00bc146090340aadd5",
+      "bytes": 57893,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.172479,
+      "peak_lin": 0.653415
+    },
+    "epm_inverter": {
+      "file": "epm_inverter.ogg",
+      "sha256": "1b34f7a0b5e252e6dec73d54399cf5af4e4b162da8686b75e53eab6e234e316f",
+      "bytes": 45079,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.127482,
+      "peak_lin": 0.41234
+    },
+    "horn_epm": {
+      "file": "horn_epm.ogg",
+      "sha256": "4d0abc51d3b7693e4f25b53e466ea86200304dfddb33d73380d628e46714df4d",
+      "bytes": 13517,
+      "duration": 1.45,
+      "loop": false,
+      "rms_lin": 0.226089,
+      "peak_lin": 0.567506
+    },
+    "tarpan_motor": {
+      "file": "tarpan_motor.ogg",
+      "sha256": "425a462cf738a28dc4605969e76e78df5b47ac67d630f19aed4c23ac14aab31f",
+      "bytes": 57908,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.173041,
+      "peak_lin": 0.609287
+    },
+    "tarpan_inverter": {
+      "file": "tarpan_inverter.ogg",
+      "sha256": "686513a823c56a39fa834ab8070f93fbbf155da2560c9a0c938b7cf3749349ff",
+      "bytes": 45650,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.127876,
+      "peak_lin": 0.387965
+    },
+    "horn_tarpan": {
+      "file": "horn_tarpan.ogg",
+      "sha256": "ac08a3ffd69e72ea27ebd656255fea3134528d768bd99dd7872a265ff2b89e2d",
+      "bytes": 14121,
+      "duration": 1.52,
+      "loop": false,
+      "rms_lin": 0.226187,
+      "peak_lin": 0.570449
     }
   }
 }

@@ -29,7 +29,7 @@ func key(k:int,n:int=1):
 func start(mode:String,kind:int=-1):
  var p:Dictionary=a.desk.default_plan();p.train=mode;p.conditions=0;p.weather=0;p.dwell=8
  if kind==3:p.freight_kind=3
- if kind in [4,5]:p.passenger_kind=kind
+ if kind>=4:p.passenger_kind=kind
  a.start_role(mode,p)
 func mark(tag:String):
  var audit:Dictionary=a.sound8.audit() if a.sound8 else {}
@@ -41,7 +41,7 @@ func capture():
  for arg in a.args:
   if arg.begins_with("--sound8-kind="):kind=arg.get_slice("=",1)
   if arg.begins_with("--sound8-output="):target=arg.get_slice("=",1)
- var model:int={"es":0,"diesel":1,"iv":2,"te116":3,"sapsan":4,"kestrel":5}[kind]
+ var model:int={"es":0,"diesel":1,"iv":2,"te116":3,"sapsan":4,"kestrel":5,"en76":6,"epm":7,"tarpan":8}[kind]
  start("freight" if Rail.freight(model) else "electric",model);ck(await wait_scene(),"actual start completed")
  ck(Rail.q(107,a.current)==model,"requested installed rolling stock")
  await wait_for(.3)

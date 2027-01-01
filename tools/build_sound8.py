@@ -178,5 +178,17 @@ transient('horn_sapsan',1.45,lambda t:horn(t,[355,454]),.25)
 periodic('kestrel_motor',9,lambda t:wobble(t,.23,.065)*(.50*wave(t,103)+.27*wave(t,206,1.1)+.14*wave(t,309)+.075*wave(t,515)+.24*noise(t,100,2100)),.16)
 periodic('kestrel_inverter',8,lambda t:wobble(t,.38,.07)*(.37*wave(t,912)+.21*wave(t,1368)+.11*wave(t,1824)+.27*res(t,noise(t,650,3500),1130,5)),.12)
 transient('horn_kestrel',1.45,lambda t:horn(t,[417,542]),.24)
+# Original non-musical approximation of three installed national EMUs;
+# each has a different traction motor/inverter spectral family. No rail
+# recording, reconstruction of a tune, or authentic control-alarm sample.
+periodic('en76_motor',7,lambda t:emotor(t,126,[.31,.72,.24,.31,.11,.08]),.18)
+periodic('en76_inverter',9,lambda t:wobble(t,.57,.13)*(.47*wave(t,620)+.27*wave(t,930)+.12*wave(t,1240)+.16*res(t,noise(t,350,4600),1220,4)),.135)
+transient('horn_en76',1.45,lambda t:horn(t,[375,498]),.23)
+periodic('epm_motor',8,lambda t:emotor(t,86,[.52,.38,.72,.18,.09,.07]),.18)
+periodic('epm_inverter',9,lambda t:wobble(t,.38,.11)*(.41*wave(t,702)+.22*wave(t,1053)+.20*wave(t,1404)+.17*res(t,noise(t,400,4100),980,4)),.13)
+transient('horn_epm',1.45,lambda t:horn(t,[327,438]),.24)
+periodic('tarpan_motor',8,lambda t:emotor(t,101,[.32,.81,.21,.27,.11,.06]),.18)
+periodic('tarpan_inverter',9,lambda t:wobble(t,.46,.12)*(.47*wave(t,538)+.21*wave(t,1076)+.13*wave(t,1614)+.19*res(t,noise(t,360,4300),910,5)),.13)
+transient('horn_tarpan',1.52,lambda t:horn(t,[296,402]),.24)
 (out/'manifest.json').write_text(json.dumps({'sample_rate':R,'origin':'Original procedural nonmusical audio, no source recording or music','assets':manifest},indent=2)+'\n')
 print(f"{len(manifest)} original clips; {sum(m['bytes'] for m in manifest.values()):,} bytes")

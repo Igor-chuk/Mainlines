@@ -43,19 +43,34 @@ double bank(double s,bool side){return clamp(std::atan(15.*15.*curvature(s,side)
 constexpr int NC=12;
 constexpr double IV_CARS[]={23.8,22.8,22.8,22.8,22.8,23.8};
 constexpr int IV_N=6;
+// Native dimensions in metres; sub-unit axes from scaled reference elevations.
+constexpr double PL_CARS[]={20.500,17.125,17.125,20.500};
+constexpr double BY_CARS[]={20.480,17.440,17.570,20.480,20.760,17.440,20.330};
+constexpr double UA_CARS[]={20.425,26.696,26.696,26.696,26.696,26.696,26.696,26.696,20.425};
 constexpr double ES_CARS[]={26.031,24.8,24.8,24.8,26.031};
 int wagons();
-int car_count(int kind){return freight_kind(kind)?2+wagons():kind==2?IV_N:kind==4?10:kind==5?8:5;}
-double unit_length(int kind,int j){return freight_kind(kind)?(j<2?(kind==3?18.15:20.):14.6):kind==2?IV_CARS[j]:kind==4?(j==0||j==9?26.195:24.75):kind==5?(j==0||j==7?26.25:24.75):ES_CARS[j];}
+int car_count(int kind){return freight_kind(kind)?2+wagons():kind==2?IV_N:kind==4?10:kind==5?8:kind==6?4:kind==7?7:kind==8?9:5;}
+double unit_length(int kind,int j){return freight_kind(kind)?(j<2?(kind==3?18.15:20.):14.6):kind==2?IV_CARS[j]:kind==4?(j==0||j==9?26.195:24.75):kind==5?(j==0||j==7?26.25:24.75):kind==6?PL_CARS[j]:kind==7?BY_CARS[j]:kind==8?UA_CARS[j]:ES_CARS[j];}
 double unit_back(int kind,int j){double s=unit_length(kind,j)*.5;for(int k=0;k<j;k++)s+=unit_length(kind,k);return s;}
 // Door centre from the outer coupling axis or the start of an intermediate unit.
 // Shared by visual stock and authority; door index increases in running direction.
 constexpr double HEAD_DOORS[]={9.03,19.62}, MID_DOORS[]={6.55,18.22};
 int sapsan_doors(int j){return j==0||j==9||j==4?1:j==5?0:2;}
-int door_count(int kind){return freight_kind(kind)?0:kind==4?15:kind==5?13:car_count(kind)*2;}
-double train_mass(int kind){return kind==5?510000.:kind==4?638000.:kind==3?601000.:kind==1?613000.:kind==2?342000.:260200.;}
-double train_length(int kind){return kind==5?201.0:kind==4?250.39:kind==3?109.3:kind==1?113.:kind==2?138.8:126.462;}
+int door_count(int kind){return freight_kind(kind)?0:kind==4?15:kind==5?13:kind==7?7:kind==8?16:car_count(kind)*2;}
+double train_mass(int kind){return kind==6?134300.:kind==7?285000.:kind==8?560000.:kind==5?510000.:kind==4?638000.:kind==3?601000.:kind==1?613000.:kind==2?342000.:260200.;}
+double train_length(int kind){return kind==6?75.250:kind==7?134.500:kind==8?227.722:kind==5?201.0:kind==4?250.39:kind==3?109.3:kind==1?113.:kind==2?138.8:126.462;}
+int passenger_capacity(int kind){return kind==4?604:kind==5?452:kind==6?423:kind==7?794:kind==8?609:360;}
+int regional_door_count(int kind,int j){return kind==7?1:kind==8&&(j==0||j==8)?1:2;}
+double regional_door_local(int kind,int j,int k){
+ double len=unit_length(kind,j);
+ if(kind==6){if(j==0)return k==0?10.10:17.02;if(j==3)return len-(k==0?17.02:10.10);return k==0?3.15:13.97;}
+ if(kind==7){constexpr double x[]={13.56,12.17,12.18,8.30,12.33,5.25,6.92};return x[j];}
+ // The head has a traction-equipment section ahead of its rear passenger room.
+ if(j==0)return len-6.02;if(j==8)return 6.02;return k==0?1.88:len-1.88;
+}
 double door_back(int n,int kind=0){
+ if(regional_kind(kind)){for(int j=0;j<car_count(kind);j++){int count=regional_door_count(kind,j);if(n>=count){n-=count;continue;}
+  return unit_back(kind,j)-unit_length(kind,j)*.5+regional_door_local(kind,j,n);}return -1.;}
  if(kind==4){for(int j=0;j<10;j++){int count=sapsan_doors(j);if(n>=count){n-=count;continue;}
   double base=unit_back(kind,j)-unit_length(kind,j)*.5;
   if(j==0)return base+8.83;
@@ -77,9 +92,17 @@ double davis_acc(int kind,double v){
  // Authored test consists in SI, A + B*v + C*v^2 / mass.
  if(kind==5)return .005+.00025*v+.000011*v*v;
  if(kind==4)return .006+.00032*v+.000020*v*v;
+ if(kind==6)return .014+.00092*v+.000103*v*v;
+ if(kind==7)return .011+.00070*v+.000070*v*v;
+ if(kind==8)return .007+.00039*v+.000035*v*v;
  return freight_kind(kind)?(.0145+.0009*v+.000065*v*v):(.0165+.00118*v+.00015*v*v);
 }
 double rated_force(int kind,int notch,double v){
+ // Regional game force curves use published nominal power and approximate
+ // starting acceleration, not copies of actual train protection equipment.
+ if(kind==6)return NTL[notch]*std::min(161000.,2.e6/std::max(1.,v))*clamp((44.444-v)/2.5,0.,1.);
+ if(kind==7)return NTL[notch]*std::min(300000.,3.9e6/std::max(1.,v))*clamp((55.556-v)/3.,0.,1.);
+ if(kind==8)return NTL[notch]*std::min(335000.,4.e6/std::max(1.,v))*clamp((44.444-v)/3.,0.,1.);
  // Retain the verified generic force-to-mass model as geometry/formation changes.
  if(kind==5){double fade=clamp((100.-v)/2.0,0.,1.);return NTL[notch]*std::min(350000.,10.e6/std::max(1.,v))*fade;}
  if(kind==4){double fade=clamp((69.444-v)/2.0,0.,1.);return NTL[notch]*std::min(328000.,8.e6/std::max(1.,v))*fade;}
@@ -113,7 +136,7 @@ double consist_mass(int n,int load,int kind=1){return (kind==3?276000.:288000.)+
 constexpr int D=300;
 int st_here(const Train&t){for(int j=0;j<active_stops;j++){double e=std::fabs(wrap(t.s-stations[j]+.5*L)-.5*L);if(e<=7.)return j;}return -1;}
 double signed_gap(double from,double to){return wrap(to-from+.5*L)-.5*L;}
-double platform_tail(){return is_highspeed(layout)?-285.:-145.;}
+double platform_tail(){return is_highspeed(layout)?-285.:layout==4?-250.:-145.;}
 int platform_for(const Train&t){
  for(int j=0;j<active_stops;j++){
    // On the branch the middle station has a platform on its outside.
@@ -190,7 +213,7 @@ void passengers_tick(){
  int k=platform_for(t);if(k<0||!(sim.stops&(1<<k)))continue;int slots=std::min(5,__builtin_popcount(unsigned(t.door_mask)));
  while(slots-->0){int &off=sim.riders[i][k];if(off){off--;sim.finished++;continue;}
  int to=k;for(int off=1;off<active_stops;off++){int cand=(k+off)%active_stops;if((sim.stops&(1<<cand))&&sim.queued[k][cand]){to=cand;break;}}
- if(!(sim.stops&(1<<to))||!sim.queued[k][to]||std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0)>=(t.kind==4?604:t.kind==5?452:360))break;
+ if(!(sim.stops&(1<<to))||!sim.queued[k][to]||std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0)>=passenger_capacity(t.kind))break;
  sim.queued[k][to]--;sim.riders[i][to]++;sim.boarded++;}
  t.mass=train_mass(t.kind)+75*std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0);
  }}
@@ -298,6 +321,12 @@ int64_t q(int64_t op,int64_t a){
  if(op==277)return is_highspeed(layout)?layout-HS_FIRST+1:0;
  if(op==278){if(sim.tick!=0||!is_highspeed(layout)||!highspeed_kind(int(a))||compatibility(int(a)))return 0;if(passenger_selection!=int(a)){passenger_selection=int(a);reset();}return 1;}
  if(op==279)return is_highspeed(layout)?passenger_selection:0;
+ if(op==280)return regional_default();
+ if(op==281)return regional_default()?passenger_selection:0;
+ if(op==282)return std::llround(platform_tail()*1000.);
+ if(op==283)return a>=0&&a<=8?door_count(int(a)):-1;
+ if(op==284)return regional_selectable(int(a));
+ if(op==285){if(sim.tick!=0||!regional_selectable(int(a)))return 0;if(passenger_selection!=int(a)){passenger_selection=int(a);reset();}return 1;}
  if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>HS_LAST||(is_custom(id)&&!customs[id-BASE_MAP].used))return 0;configure_world(id,adapt);reset();return 1;}
  if(op==234)return active_stops;if(op==235)return a>=0&&a<active_stops?station_nodes[a]:-1;
  if(op==236)return atlas_region;if(op==237)return atlas_gauge;if(op==238)return atlas_power;
@@ -350,7 +379,7 @@ int64_t q(int64_t op,int64_t a){
  occupy();return 1;}
  if(op==901){sim.tr[0].v=sim.tr[0].prev_v=a*.001;return 1;}
  if(op==902){auto&u=sim.tr[1];u.s=wrap(a);u.prev=u.s;u.side=false;occupy();return 1;}
- if(op==904){auto&t=sim.tr[0];t.kind=int(clamp(a,0,5));t.mass=train_mass(t.kind);t.len=train_length(t.kind);return 1;}
+ if(op==904){auto&t=sim.tr[0];t.kind=int(clamp(a,0,8));t.mass=train_mass(t.kind);t.len=train_length(t.kind);return 1;}
  if(op==907){auto&t=sim.tr[0];t.side=bool(a);return 1;}
  if(op==905){auto&u=sim.tr[1];u.v=u.prev_v=a*.001;u.atstop=false;u.brake=0;u.pressure=0;return 1;}
  if(op==906){auto&t=sim.tr[0];t.mass=a;return 1;}
@@ -358,9 +387,9 @@ int64_t q(int64_t op,int64_t a){
  #endif
  if(op==14)return std::llround(L*1000);if(op==15)return (a>=0&&a<active_stops)?std::llround(stations[a]*1000):-1;
  if(op==16)return std::llround(BL*1000);if(op==17)return NB;
- if(op==30)return a>=0&&a<=5?car_count(int(a)):-1;
- if(op==31||op==32){int kind=(a>>4)&15,j=a&15;if(kind>5||j>=car_count(kind))return -1;return std::llround((op==31?unit_length(kind,j):unit_back(kind,j))*1000);}
- if(op==33){int kind=(a>>8)&255,n=a&255;return a>=0&&kind<=5&&n<door_count(kind)?std::llround(door_back(n,kind)*1000):-1;}
+ if(op==30)return a>=0&&a<=8?car_count(int(a)):-1;
+ if(op==31||op==32){int kind=(a>>4)&15,j=a&15;if(kind>8||j>=car_count(kind))return -1;return std::llround((op==31?unit_length(kind,j):unit_back(kind,j))*1000);}
+ if(op==33){int kind=(a>>8)&255,n=a&255;return a>=0&&kind<=8&&n<door_count(kind)?std::llround(door_back(n,kind)*1000):-1;}
  if(op==18)return std::llround(bank((a>>1)*.001,bool(a&1))*1e6);
  switch(op){
  case 0:reset();return 1;

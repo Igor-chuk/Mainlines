@@ -134,7 +134,7 @@ func _ready():
 	_set_weather(0)
 	_menu_view()
 	_ui(0.)
-	if (Rail.q(249) or Rail.q(277)) and not get_tree().has_meta("rail_transfer") and not get_tree().has_meta("mcd_direct_used"):
+	if (Rail.q(249) or Rail.q(277) or Rail.q(280)) and not get_tree().has_meta("rail_transfer") and not get_tree().has_meta("mcd_direct_used"):
 		for opt in args:
 			if opt.begins_with("--station-node="):
 				var selected:=opt.get_slice("=",1).to_int()
@@ -155,6 +155,8 @@ func _ready():
 		var module=preload("res://expansion9_kestrel_test.gd");module.run.call_deferred(self);return
 	if args.has("--sapsan-test"):
 		var module=preload("res://expansion9_sapsan_test.gd");module.run.call_deferred(self);return
+	if args.has("--regional9-test"):
+		var module=preload("res://regional9_test.gd");module.run.call_deferred(self);return
 	if args.has("--expansion9-test"):
 		var module=preload("res://expansion9_test.gd");module.run.call_deferred(self);return
 	if args.has("--sound8-test") or args.has("--sound8-capture"):
@@ -269,17 +271,17 @@ func _signage():
 		if preload("res://material_slice.gd").refinement8():
 			for off in [-58.,2.]:
 				var text: String=("D%d  /  "%Rail.q(249) if Rail.q(249) else "")+NAMES[k].to_upper()
-				civil_sign8(text,Rail.pos(mark+off,-5.7,3.74),-Rail.yaw(mark)-PI*.50,clampf(text.length()*.214+.40,2.1,5.1),.47)
-				civil_sign8(NAMES[k].to_upper(),Rail.pos(mark+off,13.63,3.66),-Rail.yaw(mark)+PI*.50,clampf(NAMES[k].length()*.214+.40,2.1,5.1),.47)
-			var faces:=civil_sign8("MAINLINES",Rail.pos(mark-22.,-12.72,3.35),-Rail.yaw(mark)-PI*.50,4.2,.69,true)
+				civil_sign8(text,Rail.station_pos(mark+off,-5.7,3.74),-Rail.yaw(mark)-PI*.50,clampf(text.length()*.214+.40,2.1,5.1),.47)
+				civil_sign8(NAMES[k].to_upper(),Rail.station_pos(mark+off,13.63,3.66),-Rail.yaw(mark)+PI*.50,clampf(NAMES[k].length()*.214+.40,2.1,5.1),.47)
+			var faces:=civil_sign8("MAINLINES",Rail.station_pos(mark-22.,-12.72,3.35),-Rail.yaw(mark)-PI*.50,4.2,.69,true)
 			for n in faces:boards.append({"node":n,"station":k})
 			continue
 		for off in [-58.,2.]:
-			var label:=Label3D.new();label.text=("D%d  /  "%Rail.q(249) if Rail.q(249) else "")+NAMES[k].to_upper()+("  /  "+str(atlas.tag(Rail.q(231))).get_slice(" / ",0).to_upper() if Rail.q(231)>=2 else "");label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.pos(mark+off,-5.7,3.74);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
+			var label:=Label3D.new();label.text=("D%d  /  "%Rail.q(249) if Rail.q(249) else "")+NAMES[k].to_upper()+("  /  "+str(atlas.tag(Rail.q(231))).get_slice(" / ",0).to_upper() if Rail.q(231)>=2 else "");label.font_size=42;label.pixel_size=.013;label.outline_size=9;label.modulate=Color("#f5edd3");label.outline_modulate=Color("#283e43");label.double_sided=true;label.position=Rail.station_pos(mark+off,-5.7,3.74);label.rotation.y=-Rail.yaw(mark)-PI*.50;add_child(label)
 			var sign:=Label3D.new();sign.text=NAMES[k];sign.font_size=40;sign.pixel_size=.010;sign.outline_size=5;sign.modulate=Color("#e6d6aa")
-			sign.position=Rail.pos(mark+off,13.63,3.66);sign.rotation.y=-Rail.yaw(mark)+PI*.5;sign.double_sided=true;add_child(sign)
+			sign.position=Rail.station_pos(mark+off,13.63,3.66);sign.rotation.y=-Rail.yaw(mark)+PI*.5;sign.double_sided=true;add_child(sign)
 		var board:=Label3D.new();board.font_size=34;board.pixel_size=.006;board.outline_size=2;board.modulate=Color("#e0c47f");board.outline_modulate=Color("#263840");board.double_sided=true
-		board.position=Rail.pos(mark-22.,-12.72,3.35);board.rotation.y=-Rail.yaw(mark)-PI*.50;board.text="МЦД-%d  /  MAINLINES"%Rail.q(249) if Rail.q(249) else "MAINLINES";board.visibility_range_end=102.;add_child(board)
+		board.position=Rail.station_pos(mark-22.,-12.72,3.35);board.rotation.y=-Rail.yaw(mark)-PI*.50;board.text="МЦД-%d  /  MAINLINES"%Rail.q(249) if Rail.q(249) else "MAINLINES";board.visibility_range_end=102.;add_child(board)
 		boards.append({"node":board,"station":k})
 func _refresh_lights():
 	for sig in signals:
@@ -352,7 +354,7 @@ func _arrive_transfer(info:Dictionary):
 	var plan:Dictionary=desk.default_plan();plan.start=int(info.minute);plan.train="walk";start_role("walk",plan)
 	for i in Rail.q(234):
 		if Rail.q(235,i)==int(info.town):
-			platform=i;walk_s=Rail.q(15,i)*.001-12.;walk_l=-3.6;walk_level=1.47;yard.center(_focus());_update_cam(1.)
+			platform=i;walk_s=Rail.q(15,i)*.001-12.;walk_l=-3.6;walk_level=Rail.station_height();yard.center(_focus());_update_cam(1.)
 			panel.notice("Пересадка: "+NAMES[i]+" · "+route_name);return
 func sync_consist():
 	if fleet.size()!=3:return
@@ -368,9 +370,11 @@ func sync_consist():
 			Lighting6.adapt_interior(self,{"elevation":env.get_meta("lighting6_actual_state").elevation_deg})
 func start_role(mode:String,plan:Dictionary={}):
 	if link.mode!="solo":panel.notice("Заверши сетевую комнату перед сменой сценария");return
-	if (mode=="electric" and (Rail.freight(Rail.q(107,0)) or not Rail.q(241,0))) or (mode=="freight" and not Rail.freight(Rail.q(107,1))) or (mode=="ride" and not Rail.q(241,0)) or (mode=="freight" and not Rail.q(241,1)):
-		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
 	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
+	var regional_pax:int=int(use_plan.get("passenger_kind",Rail.q(280))) if Rail.q(280) else 0
+	var regional_valid:bool=Rail.q(280)!=0 and Rail.q(284,regional_pax)!=0
+	if (mode=="electric" and (Rail.freight(Rail.q(107,0)) or not Rail.q(241,0)) and not regional_valid) or (mode=="freight" and not Rail.freight(Rail.q(107,1))) or (mode=="ride" and not Rail.q(241,0) and not regional_valid) or (mode=="freight" and not Rail.q(241,1)):
+		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
 	use_plan.train=mode
 	if plan.is_empty() and not args.has("--sound8-test") and not args.has("--sound8-capture") and not test_mode and not simtest and not bench_mode and not args.has("--mcd-test") and not args.has("--stage3-test") and not args.has("--atlas-test") and not args.has("--transfer-test") and not args.has("--switch-test") and not args.has("--room-host-test") and not args.has("--vehicle-frames") and not args.has("--vehicle-poses"):
 		use_plan.conditions=3
@@ -402,7 +406,7 @@ func start_role(mode:String,plan:Dictionary={}):
 		role="platform"
 	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if not Rail.freight(Rail.q(107,current)) and not fleet[current].door_stops.is_empty() else 3.0)
 	walk_l=11.6 if platform==Rail.q(243) and bool(Rail.q(110,current)) else -3.6
-	walk_level=1.47
+	walk_level=Rail.station_height()
 	inside=float(fleet[current].door_stops[0]) if not Rail.freight(Rail.q(107,current)) and not fleet[current].door_stops.is_empty() else 3.0
 	inside_l=0.
 	yaw_look=0;pitch_look=0;outside=false
@@ -502,7 +506,7 @@ func _open_side(i:int,k:int)->float:return 1. if bool(Rail.q(110,i)) and k==Rail
 func _access():
 	if role=="driver":panel.notice("Сначала F: передать кабину ИИ");return
 	if role=="platform":
-		if absf(_floor_height()-1.47)>.05:panel.notice("Спустись на платформу к дверям");return
+		if absf(_floor_height()-Rail.station_height())>.05:panel.notice("Спустись на платформу к дверям");return
 		for i in 3:
 			if not Rail.q(241,i) or Rail.q(155,i)!=platform or Rail.q(102,i)>80:continue
 			if not Rail.freight(Rail.q(107,i)) and not Rail.q(105,i):continue
@@ -533,7 +537,7 @@ func _access():
 		if not ok:panel.notice("Подойди к двери вагона");return
 		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
 		if (walk_s-Rail.q(15,platform)*.001>=-124. and walk_s-Rail.q(15,platform)*.001<-92.75) or (walk_s-Rail.q(15,platform)*.001>=-84. and walk_s-Rail.q(15,platform)*.001<=-61.9):walk_l=-2.72 if walk_l<0. else 10.72
-		walk_level=1.47;role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
+		walk_level=Rail.station_height();role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
 func _physics_process(dt):
 	if loading_start or fleet.size()!=3:return
 	if paused_local:
@@ -552,7 +556,7 @@ func _physics_process(dt):
 			var mark:=Rail.q(15,platform)*.001
 			var sg:=signf(walk_l)
 			var mid:=12.1 if sg>0 else -4.1
-			var ns:=clampf(walk_s+fw,mark-(285. if Rail.q(277) else 145.),mark+29.)
+			var ns:=clampf(walk_s+fw,mark+Rail.platform_tail(),mark+29.)
 			var nl:=walk_l+lat
 			if _walk_step(walk_s,walk_l,ns,walk_l,mark,mid):
 				walk_level=walk_height(ns,walk_l,mark,mid,walk_level);walk_s=ns
@@ -578,7 +582,7 @@ func _walk_step(s0:float,x0:float,s:float,x:float,mark:float,mid:float)->bool:
 	return b>-900. and absf(a-b)<.26
 func _floor_height()->float:
 	var f:=walk_height(walk_s,walk_l,Rail.q(15,platform)*.001,(-4.1 if walk_l<0. else 12.1),walk_level)
-	return 1.47 if f< -900. else f
+	return Rail.station_height() if f< -900. else f
 func capture_frame():
 	if screenshot_busy:return
 	if DisplayServer.get_name()=="headless":
@@ -595,7 +599,7 @@ func capture_frame():
 	screenshot_busy=false
 func _focus()->float:
 	if role=="platform":return walk_s
-	if role=="passenger" and Rail.highspeed(Rail.q(107,current)):return fposmod(Rail.q(100,current)*.001-inside,Rail.q(14)*.001)
+	if role=="passenger" and (Rail.highspeed(Rail.q(107,current)) or Rail.regional(Rail.q(107,current))):return fposmod(Rail.q(100,current)*.001-inside,Rail.q(14)*.001)
 	return Rail.q(100,current)*.001
 func _update_cam(alpha:float):
 	if not started:_menu_view();return
@@ -610,7 +614,7 @@ func _update_cam(alpha:float):
 		if role=="platform":avatar.global_transform=Transform3D(Rail.basis_at(walk_s)*orient,Rail.pos(walk_s,walk_l,_floor_height()))
 		else:
 			var t=fleet[current];var j:int=t.car_at(inside)
-			avatar.global_transform=t.body_frames[j].global_transform*Transform3D(orient,Vector3(inside_l,1.762,inside-t.backs[j]))
+			avatar.global_transform=t.body_frames[j].global_transform*Transform3D(orient,Vector3(inside_l,t.interior_floor(inside),inside-t.backs[j]))
 		avatar.set_pose("walk" if player_motion>.001 else "idle",gait)
 	if role=="platform" and outside:
 		var target:Vector3=avatar.global_position+Vector3.UP*1.04
@@ -628,9 +632,13 @@ func _update_cam(alpha:float):
 		cam.global_position=center+Vector3(cos(ang)*zoom,zoom*(.28+pitch_look*.7)+1.4,sin(ang)*zoom)
 		cam.look_at(center,Vector3.UP);return
 	elif role=="passenger":
-		s-=inside;lateral=inside_l;y=3.31;b=Rail.basis_at(s,side)
+		s-=inside;lateral=inside_l;y=fleet[current].interior_floor(inside)+1.55 if Rail.regional(Rail.q(107,current)) else 3.31;b=Rail.basis_at(s,side)
 	else:
-		s-=3.57 if Rail.q(107,current)==0 else 4.25 if Rail.q(107,current)==2 else 6.25 if Rail.q(107,current)==5 else 4.20 if Rail.q(107,current)==4 else 2.7 if Rail.q(107,current)==3 else 2.95;y=3.45 if Rail.q(107,current)==5 else 3.35 if Rail.q(107,current)==4 else 3.31 if not Rail.freight(Rail.q(107,current)) else 3.56 if Rail.q(107,current)==3 else 3.59;lateral=0. if Rail.highspeed(Rail.q(107,current)) else .67 if not Rail.freight(Rail.q(107,current)) else .58;b=Rail.basis_at(s,side)
+		var k:=Rail.q(107,current)
+		if Rail.regional(k):
+			s-=Geom.REG.driver_back(k);y=float(Geom.REG.data(k).cab)+1.60;lateral=Geom.REG.driver_x(k);b=Rail.basis_at(s,side)
+		else:
+			s-=3.57 if k==0 else 4.25 if k==2 else 6.25 if k==5 else 4.20 if k==4 else 2.7 if k==3 else 2.95;y=3.45 if k==5 else 3.35 if k==4 else 3.31 if not Rail.freight(k) else 3.56 if k==3 else 3.59;lateral=0. if Rail.highspeed(k) else .67 if not Rail.freight(k) else .58;b=Rail.basis_at(s,side)
 	if role=="platform":
 		cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
 		return

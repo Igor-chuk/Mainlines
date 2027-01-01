@@ -45,7 +45,7 @@ func dispatch(scene):
 		ck(phase.ok,"arrived by actual train, not a city button")
 		ck(id==3 and Rail.q(237)==1520 and Rail.q(238)==2 and not Rail.q(240),"transfer to different gauge/power, strict profile")
 		ck(a.role=="platform" and Rail.q(235,a.platform)==3 and Rail.q(216)==int(phase.min),"same city and time after changing operator")
-		ck(Rail.q(107,0)==1 and Rail.q(241,0)==1,"diesel replacement on AC, no wrong ES2G")
+		ck(Rail.q(107,0)==7 and Rail.q(241,0)==1,"national compatible AC passenger stock, not wrong ES2G")
 		end("TRANSFER",{"town":a.NAMES[a.platform],"gauge":Rail.q(237),"start_minute":Rail.q(216)});return
 	ck(id>=2 and a.NAMES.size()==Rail.q(234),"native station graph used by GUI")
 	a.atlas.show();ck(a.atlas.picker.item_count==13 and a.atlas.panel.visible,"ordinary atlas lists all thirteen built-in worlds");a.atlas.hide()
@@ -77,6 +77,6 @@ func dispatch(scene):
 	ck(a.yard.failures==0 and a.yard.loaded_count>10 and a.yard.N==Rail.q(17) and sample_misses==0,"route streamed from real graph, not old 32 sectors")
 	ck(Rail.q(24)==0 and Rail.q(37)==0 and Rail.q(116,0)==0,"no conflicts or skipped stops")
 	var snapshot:=Rail.pack_world();ck(a.desk.save_world(),"atlas slot saved");Rail.q(1,120);ck(a.desk.load_world() and Rail.pack_world()==snapshot,"actual route and stock restored exactly")
-	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"stream_sample_misses":sample_misses,"max_sample_wait_ms":sample_wait_ms,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":["ES2G","diesel","EGE2Tv 3.0"][Rail.q(107,0)]})
+	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"stream_sample_misses":sample_misses,"max_sample_wait_ms":sample_wait_ms,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":Rail.model_name(Rail.q(107,0))})
 func end(title:String,data:Dictionary):
 	data["checks"]=passed;data["failed"]=failed;print("MAINLINES_"+title+" "+JSON.stringify(data));a.get_tree().quit(0 if failed.is_empty() else 31)

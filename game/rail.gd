@@ -15,10 +15,23 @@ static func end_geometry_worker()->Array:
 	geometry_points.clear();geometry_yaws.clear();return report
 static func freight(kind:int)->bool:return kind in [1,3]
 static func highspeed(kind:int)->bool:return kind in [4,5]
+static func regional(kind:int)->bool:return kind in [6,7,8]
+static func passenger_choice()->int:return q(279) if q(277) else q(281) if q(280) else 0
+static var station_deck:float=1.47
+static var station_tail:float=-145.
+static func platform_tail()->float:return station_tail
+static func station_height()->float:return station_deck
+static func station_pos(s:float,lateral:float=0.,up:float=0.,side:bool=false)->Vector3:
+	return pos(s,lateral,up+station_height()-1.47,side)
 static func model_name(kind:int)->String:
-	return ["ЭС2Г","2ТЭ25КМ","ЭГЭ2Тв Иволга 3.0","2ТЭ116","ЭВС2 Сапсан","Белый кречет (проект)"][kind] if kind>=0 and kind<=5 else "Неизвестный"
+	return ["ЭС2Г","2ТЭ25КМ","ЭГЭ2Тв Иволга 3.0","2ТЭ116","ЭВС2 Сапсан","Белый кречет (проект)","EN76 PESA ELF","ЭПм Stadler FLIRT 200","ЕКр1 Тарпан"][kind] if kind>=0 and kind<=8 else "Неизвестный"
 static func q(op:int, a:int=0) -> int:
-	return int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",op,a))
+	var result:=int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",op,a))
+	if op==230 and result:
+		var k:=int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",280,0))
+		station_deck=1.11 if k==6 else .95 if k==7 else 1.47
+		station_tail=float(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",282,0))*.001
+	return result
 
 static func point(s:float, side:bool=false) -> Vector3:
 	var t:int=(roundi(s*1000.0)<<1) | int(side)

@@ -6,10 +6,14 @@ const WALK_X:float=12.1
 static func stair_height(n:float)->float:
 	return 1.47+clampf(floorf((n+124.)/.48),0.,60.)*.125
 static func walkway(n:float,x:float,mid:float,reference:float=1.47)->float:
+	var offset:=Rail.station_height()-1.47
+	var result:=walkway_relative(n,x,mid,reference-offset)
+	return result+offset if result>-900. else result
+static func walkway_relative(n:float,x:float,mid:float,reference:float)->float:
 	# Two connected decks each have overlapping ground and raised/lowered
 	# walking surfaces. The current level selects the reachable one; walking
 	# straight along the platform no longer hits an invisible bridge wall.
-	var platform:=n>=(-285. if Rail.q(277) else -145.) and n<=29. and ((x>-6.03 and x<-2.17) or (x>10.17 and x<14.03))
+	var platform:=n>=Rail.platform_tail() and n<=29. and ((x>-6.03 and x<-2.17) or (x>10.17 and x<14.03))
 	if n>=-84. and n<-64.8 and (absf(x+4.1)<.82 or absf(x-WALK_X)<.82):
 		return 1.47-clampf(floorf((n+84.)/.48),0.,40.)*.117
 	if n>=-64.8 and n<=-61.9 and x>=-4.9 and x<=WALK_X+.8:
@@ -364,7 +368,7 @@ static func canopy_y(x:float,shape:int)->float:
 # Previously their world heights were constants that penetrated the low
 # cantilever face and produced flickering bright roof intersections.
 static func canopy_covers(n:float)->bool:
-	return (n>=(-272. if Rail.q(277) else -136.) and n<-128.) or (n>=-80. and n<22.)
+	return (n>=(Rail.platform_tail()+13. if Rail.q(282)<-145000 else -136.) and n<-128.) or (n>=-80. and n<22.)
 static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 	var key:="canopy_sheet_%d_%d"%[shape,int(metro)]
 	if G.saved.has(key):return G.saved[key]
