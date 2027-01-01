@@ -38,6 +38,9 @@ print("Renderer-reported texture/buffer bytes:",j.get("renderer_texture_bytes","
 if j.get("memory_study"):print("Validated derived cache statistics:",j.get("memory15_cache_stats",{}))
 if j.get("lighting6"):print("Stage 6 actual profile:",j.get("lighting6_profile",{}),"PBR5B",j.get("pbr5b",False))
 if j.get("lighting6_polish_publication"):print("Stage 6B main-thread publication timings (us; not GPU frame time):",j["lighting6_polish_publication"])
+if j.get("effects7"):
+ e=j["effects7"]
+ print("Stage 7 actual visual profile:", {k:e.get(k) for k in ("quality","real_backend","glow","grade","peak_active_particle_budget","actual_effect_on_ticks","field_updates","rejected_fields","actual_car_uploads","mean_tick_us","peak_tick_us","peak_worker_us")})
 if scale is not None and float(scale)<.999:print("Scaled QHD output; this is not a full native 2560×1440 shading qualification.")
 
 minimum_sectors=min(32,int(j.get("route_blocks",32)))
@@ -46,5 +49,5 @@ meets=(scale is not None and float(scale)>=.999 and metrics['seconds']>=899 and 
 print('Numeric gate:',('within proposed thresholds' if meets else 'does not establish thresholds') if environ else 'not applicable on this capture')
 if j.get("lighting6"):
  steady=meets and render_target==(2560,1440) and metrics["p95_ms"]<=16.667 and metrics["p99_ms"]<=16.667 and metrics["frames_over_33_334ms"]==0
- print("Strict Stage 6 native 60 FPS frame-time gate:",("within measured thresholds" if steady else "not established") if environ else "not applicable on this capture")
+ print("Strict Stage 7 native 60 FPS frame-time gate:" if j.get("effects7") else "Strict Stage 6 native 60 FPS frame-time gate:",("within measured thresholds" if steady else "not established") if environ else "not applicable on this capture")
 print('Smooth camera motion and station transitions also require player observation.')

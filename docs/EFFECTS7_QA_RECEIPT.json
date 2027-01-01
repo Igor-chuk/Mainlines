@@ -1,0 +1,3296 @@
+{
+  "candidate": "0.8.0-effects7",
+  "exact_accepted_base": "ed805bf574b753f62f256f8958618b6769358e931b39eee7826bf4ff917c90ae",
+  "pipeline": "actual CAGE 4.7.2 custom runtime",
+  "source_branch": "task/mainlines-effects",
+  "protected_base_files_sha256": {
+    "game/lighting6.gd": "6ad14fd98829e8e23ea4e05fe8e98ff1458f6d65c889e3822dbedefc27e2bf91",
+    "game/lighting6_polish_sky.gdshader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+    "game/pbr5b_surface.gdshader.txt": "4c315c7e9a1bee750ad6c7b4f7733081300d1991484d5799b3f966e3efe27c66",
+    "game/stock.gd": "8f086aaafcaf42a77e4da58f7b37b9d645738c4c0ebf7da6b772e4d71e78dedb",
+    "game/geometry_es2g.gd": "7fa28c2eb86f1cf7f6947dfdc46f661111fb4515247640c44a2b82e3aa8c2523",
+    "game/geometry_2te25km.gd": "55daa21e2c07ad6095e678d7a437235da1592ee0be8344a6aa92ef64d429cd62",
+    "game/geometry_ivolga8.gd": "25485faa01a413e3a579feb20afc18d5aa73596eb2c98091a79e03383990b9e4",
+    "native/core.cpp": "86099a1191020290789ed680310e93d0e7fc7a54c83ad61885e9ff8091b47bfc",
+    "native/state_wire.h": "95d8003a666d37856cc0d1c8a8fae150463a202003ae78ad2092f20fc2823f79",
+    "runtime/freecager-editor": "96741a168a24f4eb7b9a94e84c22783c6c6ead854f9687be25b88062f064533a",
+    "game/bin/libmainlines.so": "6335c7943f362b90e466ee7d57b147250bcd56e6bac67315ee91810a1172d0aa"
+  },
+  "native_core_tests": 43,
+  "entrypoint": {
+    "integration-final": {
+      "failed": [],
+      "live_sectors": 11,
+      "passed": 39,
+      "renderer": "headless",
+      "sector_instances": 22868,
+      "workers": 1
+    },
+    "old6b": {
+      "failed": [],
+      "live_sectors": 11,
+      "passed": 39,
+      "renderer": "headless",
+      "sector_instances": 22868,
+      "workers": 1
+    }
+  },
+  "actual_weather_transition_checks": {
+    "ordinary-final": {
+      "actual_deck_center_checks": 276,
+      "actual_pbr_weather_variants": 18,
+      "actual_roof_center_checks": 31,
+      "after_return": {
+        "active_emitters": 2,
+        "actual_car_uploads": 3,
+        "actual_effect_on_ticks": [
+          6990,
+          359,
+          6990,
+          0,
+          0
+        ],
+        "air": [
+          122.533348083496,
+          0.0020000000949949,
+          0.75,
+          0.550000011920929
+        ],
+        "car_count": 4,
+        "contrast": 1.04499995708466,
+        "deck_source_footprints": 276,
+        "exposure": 1.17999994754791,
+        "field_updates": 15,
+        "field_worker": 2584,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 47.1465669612508,
+        "peak_active_particle_budget": 3380,
+        "peak_car_update_us": 2806,
+        "peak_request_us": 324,
+        "peak_tick_us": 2844,
+        "peak_upload_us": 35,
+        "peak_worker_us": 5203,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 1.0,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694158207625151,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 1.0,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 15,
+        "roof_source_footprints": 32,
+        "saturation": 0.955999970436096,
+        "standard_glass_passes": 1,
+        "state": [
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "teleports": 3,
+        "weather_only_variants": 18
+      },
+      "body_interior_checks": 27,
+      "clear": {
+        "active_emitters": 0,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          6990,
+          359,
+          6990,
+          0,
+          0
+        ],
+        "air": [
+          121.266670227051,
+          0.506694316864014,
+          0.750236034393311,
+          0.320000022649765
+        ],
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 0.97029435634613,
+        "field_updates": 13,
+        "field_worker": 2768,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 47.0692593101553,
+        "peak_active_particle_budget": 3356,
+        "peak_car_update_us": 2806,
+        "peak_request_us": 324,
+        "peak_tick_us": 2844,
+        "peak_upload_us": 35,
+        "peak_worker_us": 5203,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694158207625151,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          0.0,
+          0.0,
+          5.05652870685935e-08,
+          0.000224816569243558
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      },
+      "deck_errors": 0,
+      "exposed_deck_checks": 18,
+      "failures": [],
+      "native_world_unchanged": true,
+      "ok": true,
+      "open_above_body_checks": 3,
+      "physical_GPU_FPS_not_verified": true,
+      "preserved_light_state_before_night": {
+        "actual_fog_scattered_rgb": [
+          0.611034214496613,
+          0.667106866836548,
+          0.696858048439026
+        ],
+        "actual_froxel_ambient_inject": 0.150000005960464,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3,
+        "cloudiness": 0.84375,
+        "daylight": 1.0,
+        "diffuse_level": 0.400449070057447,
+        "exposure": 1.02335000038147,
+        "fog": true,
+        "fog_density": 0.0011406228877604,
+        "froxel_density": 0.0010114957112819,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": true,
+        "ground_radiance": [
+          0.0842628180980682,
+          0.0920443162322044,
+          0.0728178024291992
+        ],
+        "photo_available": true,
+        "photo_scale": 0.84504319671108,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0189999993890524,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.0799999982118607,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 1,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2,
+        "solar_direction": [
+          -0.364847958087921,
+          0.629320442676544,
+          0.686179161071777
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": true,
+        "sun_chroma": [
+          1.0,
+          0.909199595451355,
+          0.775814712047577
+        ],
+        "sun_color": [
+          1.0,
+          0.958974778652191,
+          0.894113838672638
+        ],
+        "sun_energy": 0.533588945865631,
+        "sun_strength": 0.533588945865631,
+        "tone_mode": 2,
+        "twilight": 0.0,
+        "volumetric": true
+      },
+      "rain": {
+        "active_emitters": 2,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          6990,
+          359,
+          6990,
+          0,
+          0
+        ],
+        "air": [
+          113.266670227051,
+          0.400449067354202,
+          0.75,
+          0.550000011920929
+        ],
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 1.02335000038147,
+        "field_updates": 12,
+        "field_worker": 2796,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 49.0322200971017,
+        "peak_active_particle_budget": 3356,
+        "peak_car_update_us": 2806,
+        "peak_request_us": 324,
+        "peak_tick_us": 2844,
+        "peak_upload_us": 35,
+        "peak_worker_us": 5203,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      },
+      "roof_errors": 0,
+      "snow": {
+        "active_emitters": 1,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          6990,
+          359,
+          6990,
+          0,
+          0
+        ],
+        "air": [
+          117.266670227051,
+          0.455531865358353,
+          1.79976391792297,
+          0.320051729679108
+        ],
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 1.02335000038147,
+        "field_updates": 13,
+        "field_worker": 2768,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 48.1094216285349,
+        "peak_active_particle_budget": 3356,
+        "peak_car_update_us": 2806,
+        "peak_request_us": 324,
+        "peak_tick_us": 2844,
+        "peak_upload_us": 35,
+        "peak_worker_us": 5203,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          0.0,
+          1.0,
+          0.000224867268116213,
+          0.999775111675262
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      }
+    },
+    "mobile-final": {
+      "actual_deck_center_checks": 276,
+      "actual_pbr_weather_variants": 18,
+      "actual_roof_center_checks": 31,
+      "after_return": {
+        "active_emitters": 2,
+        "actual_car_uploads": 3,
+        "actual_effect_on_ticks": [
+          7440,
+          359,
+          7440,
+          0,
+          0
+        ],
+        "air": [
+          130.033340454102,
+          0.0020000000949949,
+          0.75,
+          0.550000011920929
+        ],
+        "car_count": 4,
+        "contrast": 1.04499995708466,
+        "deck_source_footprints": 276,
+        "exposure": 1.17999994754791,
+        "field_updates": 14,
+        "field_worker": 2897,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.150000005960464,
+        "glow_threshold": 0.879999995231628,
+        "grade": true,
+        "mean_tick_us": 52.8233183856502,
+        "peak_active_particle_budget": 1656,
+        "peak_car_update_us": 985,
+        "peak_request_us": 146,
+        "peak_tick_us": 2470,
+        "peak_upload_us": 168,
+        "peak_worker_us": 5392,
+        "programs": [
+          {
+            "amount": 1470,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 1.0,
+            "world_space": true
+          },
+          {
+            "amount": 1054,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694158207625151,
+            "world_space": true
+          },
+          {
+            "amount": 186,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 1.0,
+            "world_space": true
+          },
+          {
+            "amount": 74,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 88,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 0.49,
+        "real_backend": "mobile",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 15,
+        "roof_source_footprints": 32,
+        "saturation": 0.955999970436096,
+        "standard_glass_passes": 1,
+        "state": [
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "teleports": 3,
+        "weather_only_variants": 18
+      },
+      "body_interior_checks": 27,
+      "clear": {
+        "active_emitters": 0,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          7440,
+          359,
+          7440,
+          0,
+          0
+        ],
+        "air": [
+          128.766662597656,
+          0.506694316864014,
+          0.750236034393311,
+          0.320000022649765
+        ],
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 0.97029435634613,
+        "field_updates": 13,
+        "field_worker": 3505,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.150000005960464,
+        "glow_threshold": 0.879999995231628,
+        "grade": true,
+        "mean_tick_us": 53.1017212372201,
+        "peak_active_particle_budget": 1645,
+        "peak_car_update_us": 985,
+        "peak_request_us": 146,
+        "peak_tick_us": 2470,
+        "peak_upload_us": 168,
+        "peak_worker_us": 5392,
+        "programs": [
+          {
+            "amount": 1470,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 1054,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694158207625151,
+            "world_space": true
+          },
+          {
+            "amount": 186,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 74,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 88,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 0.49,
+        "real_backend": "mobile",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          0.0,
+          0.0,
+          5.05652870685935e-08,
+          0.000224816569243558
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      },
+      "deck_errors": 0,
+      "exposed_deck_checks": 18,
+      "failures": [],
+      "native_world_unchanged": true,
+      "ok": true,
+      "open_above_body_checks": 3,
+      "physical_GPU_FPS_not_verified": true,
+      "preserved_light_state_before_night": {
+        "actual_fog_scattered_rgb": [
+          0.611034214496613,
+          0.667106866836548,
+          0.696858048439026
+        ],
+        "actual_froxel_ambient_inject": 0.150000005960464,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 1.0,
+        "actual_ssil_radius": 5.0,
+        "actual_ssr_depth_tolerance": 0.5,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3,
+        "cloudiness": 0.84375,
+        "daylight": 1.0,
+        "diffuse_level": 0.400449070057447,
+        "exposure": 1.02335000038147,
+        "fog": true,
+        "fog_density": 0.0021521185990423,
+        "froxel_density": 0.0,
+        "froxel_length": 64.0,
+        "froxel_reprojection": 0.899999976158142,
+        "glow": true,
+        "ground_radiance": [
+          0.0842628180980682,
+          0.0920443162322044,
+          0.0728178024291992
+        ],
+        "photo_available": true,
+        "photo_scale": 0.84504319671108,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0189999993890524,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.0799999982118607,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 1,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2,
+        "solar_direction": [
+          -0.364847958087921,
+          0.629320442676544,
+          0.686179161071777
+        ],
+        "ssao": false,
+        "ssil": false,
+        "ssr": false,
+        "static_photo": true,
+        "sun_chroma": [
+          1.0,
+          0.909199595451355,
+          0.775814712047577
+        ],
+        "sun_color": [
+          1.0,
+          0.958974778652191,
+          0.894113838672638
+        ],
+        "sun_energy": 0.533588945865631,
+        "sun_strength": 0.533588945865631,
+        "tone_mode": 2,
+        "twilight": 0.0,
+        "volumetric": false
+      },
+      "rain": {
+        "active_emitters": 2,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          7440,
+          359,
+          7440,
+          0,
+          0
+        ],
+        "air": [
+          120.766670227051,
+          0.400449067354202,
+          0.75,
+          0.550000011920929
+        ],
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 1.02335000038147,
+        "field_updates": 11,
+        "field_worker": 5392,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.150000005960464,
+        "glow_threshold": 0.879999995231628,
+        "grade": true,
+        "mean_tick_us": 55.3463502138816,
+        "peak_active_particle_budget": 1645,
+        "peak_car_update_us": 985,
+        "peak_request_us": 146,
+        "peak_tick_us": 2470,
+        "peak_upload_us": 168,
+        "peak_worker_us": 5392,
+        "programs": [
+          {
+            "amount": 1470,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 1054,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 186,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 74,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 88,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 0.49,
+        "real_backend": "mobile",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      },
+      "roof_errors": 0,
+      "snow": {
+        "active_emitters": 1,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          7440,
+          359,
+          7440,
+          0,
+          0
+        ],
+        "air": [
+          124.766670227051,
+          0.455531865358353,
+          1.79976391792297,
+          0.320051729679108
+        ],
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 1.02335000038147,
+        "field_updates": 13,
+        "field_worker": 3505,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.150000005960464,
+        "glow_threshold": 0.879999995231628,
+        "grade": true,
+        "mean_tick_us": 54.2803526111927,
+        "peak_active_particle_budget": 1645,
+        "peak_car_update_us": 985,
+        "peak_request_us": 146,
+        "peak_tick_us": 2470,
+        "peak_upload_us": 168,
+        "peak_worker_us": 5392,
+        "programs": [
+          {
+            "amount": 1470,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 1054,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 186,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 74,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 88,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 0.49,
+        "real_backend": "mobile",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          0.0,
+          1.0,
+          0.000224867268116213,
+          0.999775111675262
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      }
+    },
+    "final-uniform-parity": {
+      "actual_deck_center_checks": 276,
+      "actual_pbr_weather_variants": 18,
+      "actual_roof_center_checks": 31,
+      "after_return": {
+        "active_emitters": 2,
+        "actual_car_uploads": 3,
+        "actual_effect_on_ticks": [
+          6836,
+          359,
+          6836,
+          0,
+          0
+        ],
+        "air": [
+          119.966682434082,
+          0.0020000000949949,
+          0.75,
+          0.550000011920929
+        ],
+        "base_postfx": {
+          "adjustment": false,
+          "brightness": 1.0,
+          "contrast": 1.0,
+          "exposure": 1.0,
+          "glow": false,
+          "saturation": 1.0,
+          "tone_mode": 2
+        },
+        "car_count": 4,
+        "contrast": 1.04499995708466,
+        "deck_source_footprints": 276,
+        "exposure": 1.17999994754791,
+        "field_updates": 14,
+        "field_worker": 2810,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 41.698652964866,
+        "peak_active_particle_budget": 3380,
+        "peak_car_update_us": 1692,
+        "peak_request_us": 149,
+        "peak_tick_us": 1734,
+        "peak_upload_us": 35,
+        "peak_worker_us": 3636,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 1.0,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694158207625151,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 1.0,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 15,
+        "roof_source_footprints": 32,
+        "saturation": 0.955999970436096,
+        "standard_glass_passes": 1,
+        "state": [
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "teleports": 3,
+        "weather_only_variants": 18
+      },
+      "body_interior_checks": 27,
+      "clear": {
+        "active_emitters": 0,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          6836,
+          359,
+          6836,
+          0,
+          0
+        ],
+        "air": [
+          118.699996948242,
+          0.506694316864014,
+          0.750236034393311,
+          0.320000022649765
+        ],
+        "base_postfx": {
+          "adjustment": false,
+          "brightness": 1.0,
+          "contrast": 1.0,
+          "exposure": 1.0,
+          "glow": false,
+          "saturation": 1.0,
+          "tone_mode": 2
+        },
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 0.97029435634613,
+        "field_updates": 13,
+        "field_worker": 2983,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 41.6886143478871,
+        "peak_active_particle_budget": 3356,
+        "peak_car_update_us": 1692,
+        "peak_request_us": 149,
+        "peak_tick_us": 1734,
+        "peak_upload_us": 35,
+        "peak_worker_us": 3636,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694158207625151,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          0.0,
+          0.0,
+          5.05652870685935e-08,
+          0.000224816569243558
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      },
+      "deck_errors": 0,
+      "exact_original_uniform_bindings": 210,
+      "exposed_deck_checks": 18,
+      "failures": [],
+      "native_world_unchanged": true,
+      "ok": true,
+      "open_above_body_checks": 3,
+      "physical_GPU_FPS_not_verified": true,
+      "preserved_light_state_before_night": {
+        "actual_fog_scattered_rgb": [
+          0.611034214496613,
+          0.667106866836548,
+          0.696858048439026
+        ],
+        "actual_froxel_ambient_inject": 0.150000005960464,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3,
+        "cloudiness": 0.84375,
+        "daylight": 1.0,
+        "diffuse_level": 0.400449070057447,
+        "exposure": 1.02335000038147,
+        "fog": true,
+        "fog_density": 0.0011406228877604,
+        "froxel_density": 0.0010114957112819,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": true,
+        "ground_radiance": [
+          0.0842628180980682,
+          0.0920443162322044,
+          0.0728178024291992
+        ],
+        "photo_available": true,
+        "photo_scale": 0.84504319671108,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0189999993890524,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.0799999982118607,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 1,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2,
+        "solar_direction": [
+          -0.364847958087921,
+          0.629320442676544,
+          0.686179161071777
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": true,
+        "sun_chroma": [
+          1.0,
+          0.909199595451355,
+          0.775814712047577
+        ],
+        "sun_color": [
+          1.0,
+          0.958974778652191,
+          0.894113838672638
+        ],
+        "sun_energy": 0.533588945865631,
+        "sun_strength": 0.533588945865631,
+        "tone_mode": 2,
+        "twilight": 0.0,
+        "volumetric": true
+      },
+      "rain": {
+        "active_emitters": 2,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          6836,
+          359,
+          6836,
+          0,
+          0
+        ],
+        "air": [
+          110.699996948242,
+          0.400449067354202,
+          0.75,
+          0.550000011920929
+        ],
+        "base_postfx": {
+          "adjustment": false,
+          "brightness": 1.0,
+          "contrast": 1.0,
+          "exposure": 1.0,
+          "glow": false,
+          "saturation": 1.0,
+          "tone_mode": 2
+        },
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 1.02335000038147,
+        "field_updates": 11,
+        "field_worker": 3572,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 43.2522956495559,
+        "peak_active_particle_budget": 3356,
+        "peak_car_update_us": 1692,
+        "peak_request_us": 149,
+        "peak_tick_us": 1734,
+        "peak_upload_us": 35,
+        "peak_worker_us": 3636,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      },
+      "roof_errors": 0,
+      "snow": {
+        "active_emitters": 1,
+        "actual_car_uploads": 1,
+        "actual_effect_on_ticks": [
+          6836,
+          359,
+          6836,
+          0,
+          0
+        ],
+        "air": [
+          114.699996948242,
+          0.455531865358353,
+          1.79976391792297,
+          0.320051729679108
+        ],
+        "base_postfx": {
+          "adjustment": false,
+          "brightness": 1.0,
+          "contrast": 1.0,
+          "exposure": 1.0,
+          "glow": false,
+          "saturation": 1.0,
+          "tone_mode": 2
+        },
+        "car_count": 4,
+        "contrast": 1.02499997615814,
+        "deck_source_footprints": 276,
+        "exposure": 1.02335000038147,
+        "field_updates": 13,
+        "field_worker": 2983,
+        "glow": true,
+        "glow_bloom": 0.0,
+        "glow_intensity": 0.189999997615814,
+        "glow_threshold": 1.54999995231628,
+        "grade": true,
+        "mean_tick_us": 42.5422054336772,
+        "peak_active_particle_budget": 3356,
+        "peak_car_update_us": 1692,
+        "peak_request_us": 149,
+        "peak_tick_us": 1734,
+        "peak_upload_us": 35,
+        "peak_worker_us": 3636,
+        "programs": [
+          {
+            "amount": 3000,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "Rain7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 2150,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": true,
+            "name": "Snow7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.993056952953339,
+            "world_space": true
+          },
+          {
+            "amount": 380,
+            "bounds": [
+              -48.0,
+              -15.0,
+              -48.0,
+              96.0,
+              48.0,
+              96.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "DeckSplash7",
+            "position": [
+              0.670000016689301,
+              1.0482497215271,
+              -162.416412353516
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.00694314669817686,
+            "world_space": true
+          },
+          {
+            "amount": 150,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "WheelSpray7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          },
+          {
+            "amount": 180,
+            "bounds": [
+              -15.0,
+              -5.0,
+              -15.0,
+              30.0,
+              15.0,
+              30.0
+            ],
+            "class": "GPUParticles3D",
+            "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+            "emitting": false,
+            "name": "SnowPowder7",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+            "ratio": 0.0,
+            "world_space": true
+          }
+        ],
+        "quality": 1.0,
+        "real_backend": "forward_plus",
+        "real_optical_variants": 1,
+        "rect": [
+          -64.0,
+          -232.0,
+          128.0,
+          1.0
+        ],
+        "rejected_fields": 0,
+        "restart_calls": 5,
+        "roof_source_footprints": 32,
+        "saturation": 0.990000009536743,
+        "standard_glass_passes": 1,
+        "state": [
+          0.0,
+          1.0,
+          0.000224867268116213,
+          0.999775111675262
+        ],
+        "teleports": 1,
+        "weather_only_variants": 18
+      }
+    }
+  },
+  "d1_stage6b_baseline_cpu": {
+    "bounce22_created": 16,
+    "bounce22_live": 0,
+    "bounce22_max_step_us": 2110,
+    "bounce22_released": 16,
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "lighting6_street_job_peak_us": 559,
+    "lighting6_street_jobs": 13256,
+    "lighting6_street_update_peak_us": 3,
+    "loaded": 79,
+    "max_commit_ms": 20.436,
+    "max_initial_voxel_us": 265,
+    "max_job_ms": 19.177,
+    "max_job_name": "roads",
+    "max_worker_ms": 3626.772,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 136574,
+    "polish6_publication_setup_peak_us": 286,
+    "polish6_station_lamp_jobs": 14,
+    "polish6_station_lamp_peak_us": 60,
+    "polish6_station_sign_jobs": 2,
+    "polish6_station_sign_peak_us": 3782,
+    "polish6_station_sign_warm_us": 11292,
+    "polish6_worker_plan_jobs": 49388,
+    "polish6_worker_plan_peak_us": 14611,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "station_probe21_created": 4,
+    "station_probe21_live": 0,
+    "station_probe21_released": 4,
+    "tile_builds": 649,
+    "visited": 33,
+    "wall_s": 72.921086
+  },
+  "d1_stage7_600s_high_cpu": {
+    "bounce22_created": 16,
+    "bounce22_live": 0,
+    "bounce22_max_step_us": 2763,
+    "bounce22_released": 16,
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "lighting6_street_job_peak_us": 1831,
+    "lighting6_street_jobs": 13448,
+    "lighting6_street_update_peak_us": 2,
+    "loaded": 80,
+    "max_commit_ms": 16.031,
+    "max_initial_voxel_us": 2013,
+    "max_job_ms": 14.359,
+    "max_job_name": "relief27_hall__relief27_plaza",
+    "max_worker_ms": 3699.383,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 136574,
+    "polish6_publication_setup_peak_us": 2044,
+    "polish6_station_lamp_jobs": 14,
+    "polish6_station_lamp_peak_us": 154,
+    "polish6_station_sign_jobs": 2,
+    "polish6_station_sign_peak_us": 4509,
+    "polish6_station_sign_warm_us": 13127,
+    "polish6_worker_plan_jobs": 50088,
+    "polish6_worker_plan_peak_us": 14893,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "station_probe21_created": 4,
+    "station_probe21_live": 0,
+    "station_probe21_released": 4,
+    "tile_builds": 655,
+    "visited": 33,
+    "wall_s": 80.049025
+  },
+  "weather7_600s_actual": {
+    "active_emitters": 2,
+    "actual_car_uploads": 21449,
+    "actual_effect_on_ticks": [
+      12119,
+      12000,
+      12119,
+      8323,
+      9886
+    ],
+    "air": [
+      1186.43334960938,
+      0.45553183555603,
+      1.79999911785126,
+      0.319999992847443
+    ],
+    "car_count": 5,
+    "contrast": 1.02499997615814,
+    "deck_source_footprints": 258,
+    "exposure": 1.02334725856781,
+    "field_updates": 464,
+    "field_worker": 4032,
+    "glow": true,
+    "glow_bloom": 0.0,
+    "glow_intensity": 0.189999997615814,
+    "glow_threshold": 1.54999995231628,
+    "grade": true,
+    "mean_tick_us": 43.6785182479701,
+    "peak_active_particle_budget": 3506,
+    "peak_car_update_us": 3080,
+    "peak_request_us": 3197,
+    "peak_tick_us": 4841,
+    "peak_upload_us": 1624,
+    "peak_worker_us": 38073,
+    "programs": [
+      {
+        "amount": 3000,
+        "bounds": [
+          -48.0,
+          -15.0,
+          -48.0,
+          96.0,
+          48.0,
+          96.0
+        ],
+        "class": "GPUParticles3D",
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": false,
+        "name": "Rain7",
+        "position": [
+          5182.88916015625,
+          5.45401000976562,
+          -2331.81860351562
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.00694314017891884,
+        "world_space": true
+      },
+      {
+        "amount": 2150,
+        "bounds": [
+          -48.0,
+          -15.0,
+          -48.0,
+          96.0,
+          48.0,
+          96.0
+        ],
+        "class": "GPUParticles3D",
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": true,
+        "name": "Snow7",
+        "position": [
+          5182.88916015625,
+          5.45401000976562,
+          -2331.81860351562
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.993056952953339,
+        "world_space": true
+      },
+      {
+        "amount": 380,
+        "bounds": [
+          -48.0,
+          -15.0,
+          -48.0,
+          96.0,
+          48.0,
+          96.0
+        ],
+        "class": "GPUParticles3D",
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": false,
+        "name": "DeckSplash7",
+        "position": [
+          5182.88916015625,
+          5.45401000976562,
+          -2331.81860351562
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.00694314017891884,
+        "world_space": true
+      },
+      {
+        "amount": 150,
+        "bounds": [
+          -15.0,
+          -5.0,
+          -15.0,
+          30.0,
+          15.0,
+          30.0
+        ],
+        "class": "GPUParticles3D",
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": false,
+        "name": "WheelSpray7",
+        "position": [
+          5184.41796875,
+          5.52200031280518,
+          -2338.29443359375
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.000452121719717979,
+        "world_space": true
+      },
+      {
+        "amount": 180,
+        "bounds": [
+          -15.0,
+          -5.0,
+          -15.0,
+          30.0,
+          15.0,
+          30.0
+        ],
+        "class": "GPUParticles3D",
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": true,
+        "name": "SnowPowder7",
+        "position": [
+          5184.41796875,
+          5.52200031280518,
+          -2338.29443359375
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.390788733959198,
+        "world_space": true
+      }
+    ],
+    "quality": 1.0,
+    "real_backend": "forward_plus",
+    "real_optical_variants": 1,
+    "rect": [
+      5108.0,
+      -2404.0,
+      128.0,
+      1.0
+    ],
+    "rejected_fields": 0,
+    "restart_calls": 5,
+    "roof_source_footprints": 28,
+    "saturation": 0.990000009536743,
+    "standard_glass_passes": 0,
+    "state": [
+      0.0,
+      1.0,
+      0.0,
+      0.999999165534973
+    ],
+    "teleports": 1,
+    "weather_only_variants": 59
+  },
+  "actual_loopback_host": {
+    "ai_mm": 501,
+    "commands": 8,
+    "failed": [],
+    "guest_mm": 2657,
+    "passed": 8,
+    "snapshots": 94
+  },
+  "actual_loopback_client": {
+    "ai_mm": 517,
+    "failed": [],
+    "guest_mm": 2682,
+    "passed": 11,
+    "snapshots": 94
+  },
+  "authoritative_wet_snow_visual_host": {
+    "native_snow": 1,
+    "native_weather": 2,
+    "native_wet": 1000,
+    "state": [
+      1.0,
+      0.00100000004749745,
+      0.900326728820801,
+      0.0996716991066933
+    ]
+  },
+  "authoritative_wet_snow_visual_client": {
+    "native_snow": 331,
+    "native_weather": 2,
+    "native_wet": 912,
+    "snapshots": 94,
+    "state": [
+      0.912000000476837,
+      0.331000000238419,
+      8.77205197369335e-10,
+      0.999998331069946
+    ]
+  },
+  "actual_native_framebuffer_comparisons": {
+    "snow": {
+      "ok": true,
+      "exact_source_geometry_draws": 176,
+      "exact_material_surfaces": 180,
+      "exact_instance_buffers": 94,
+      "exact_local_light_mounts": 17,
+      "source_mode": "actual_pbr5b_exterior",
+      "independent_accepted_6b_baseline": false,
+      "baseline_original_shader_checks": 0,
+      "real_weather_material_surfaces": 146,
+      "weather_state": [
+        0.0,
+        1.0,
+        0.0,
+        1.0
+      ],
+      "native_bounds": [
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "Rain7"
+        },
+        {
+          "actual_capture_aabb": [
+            -24.3961791992188,
+            -4.62669515609741,
+            -24.9023742675781,
+            51.9211578369141,
+            20.3018417358398,
+            50.3834915161133
+          ],
+          "emitting": true,
+          "finite_active_bounds": true,
+          "name": "Snow7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "DeckSplash7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "WheelSpray7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "SnowPowder7"
+        }
+      ],
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "renderer": "forward_plus",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "old_raw_sha256": "5549a1c182fea5e5765663c07b4271f912aa5788218e315ddac958dea28c2ba8",
+      "new_raw_sha256": "8fde4b9d683140e28d5106f06fd27ec8e32e750898470ec51337c7dab0af9321",
+      "old_source_sha256": "9dfd4ab03f36658c8367a2dd679c1c4c4a6a15e3541a0cdd61ef7d8def89c96f",
+      "new_source_sha256": "9dfd4ab03f36658c8367a2dd679c1c4c4a6a15e3541a0cdd61ef7d8def89c96f",
+      "mean_abs_rgb_delta_255": 10.960707465277778,
+      "pixels_max_rgb_over_5_pct": 15.181857638888888,
+      "not_hardware_fps": true
+    },
+    "rain-cab": {
+      "ok": true,
+      "exact_source_geometry_draws": 131,
+      "exact_material_surfaces": 142,
+      "exact_instance_buffers": 88,
+      "exact_local_light_mounts": 11,
+      "source_mode": "actual_pbr5b_cab",
+      "independent_accepted_6b_baseline": false,
+      "baseline_original_shader_checks": 0,
+      "real_weather_material_surfaces": 113,
+      "weather_state": [
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "native_bounds": [
+        {
+          "actual_capture_aabb": [
+            -24.5653877258301,
+            -7.99269962310791,
+            -24.5232467651367,
+            50.1071815490723,
+            23.6081027984619,
+            49.5472526550293
+          ],
+          "emitting": true,
+          "finite_active_bounds": true,
+          "name": "Rain7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "Snow7"
+        },
+        {
+          "actual_capture_aabb": [
+            -18.9270782470703,
+            -1.0,
+            -18.9086093902588,
+            37.8985443115234,
+            3.24679279327393,
+            37.6611404418945
+          ],
+          "emitting": true,
+          "finite_active_bounds": true,
+          "name": "DeckSplash7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "WheelSpray7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "SnowPowder7"
+        }
+      ],
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "renderer": "forward_plus",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "old_raw_sha256": "cf642443aa26888ebfdc7b4c95600e1bb58f76b6cd12949af7eab333d961d089",
+      "new_raw_sha256": "41981bb518a1eba04a8b238b67cf9e0609cd6eb5ec3d55022f73212f0ae960e7",
+      "old_source_sha256": "f661768078f039d1dc40ece70347cecde7b0e2db969327d1ae2d284a36d47af2",
+      "new_source_sha256": "f661768078f039d1dc40ece70347cecde7b0e2db969327d1ae2d284a36d47af2",
+      "mean_abs_rgb_delta_255": 1.9327473958333334,
+      "pixels_max_rgb_over_5_pct": 4.445746527777778,
+      "not_hardware_fps": true
+    },
+    "night": {
+      "ok": true,
+      "exact_source_geometry_draws": 167,
+      "exact_material_surfaces": 171,
+      "exact_instance_buffers": 81,
+      "exact_local_light_mounts": 17,
+      "source_mode": "actual_pbr5b_close",
+      "independent_accepted_6b_baseline": false,
+      "baseline_original_shader_checks": 0,
+      "real_weather_material_surfaces": 137,
+      "weather_state": [
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "native_bounds": [
+        {
+          "actual_capture_aabb": [
+            -24.5653877258301,
+            -7.99504613876343,
+            -24.5232467651367,
+            50.4612312316895,
+            23.6104488372803,
+            50.4795188903809
+          ],
+          "emitting": true,
+          "finite_active_bounds": true,
+          "name": "Rain7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "Snow7"
+        },
+        {
+          "actual_capture_aabb": [
+            -18.9270782470703,
+            -1.0,
+            -18.9086093902588,
+            37.8985443115234,
+            3.37818717956543,
+            37.6611404418945
+          ],
+          "emitting": true,
+          "finite_active_bounds": true,
+          "name": "DeckSplash7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "WheelSpray7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "SnowPowder7"
+        }
+      ],
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "renderer": "forward_plus",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "old_raw_sha256": "7a068b12d9c1fdfdc664dd80189e9537ad57eb297f59fb7cb0cccf862f884781",
+      "new_raw_sha256": "5eb289623710587e467ac91b55ce7d5ac1d17de23210a1b062e4fde85e315b80",
+      "old_source_sha256": "32345493f4ef012a4c7787ff16bcc7fd03f3559a024d989c3838da71e0a04e9d",
+      "new_source_sha256": "32345493f4ef012a4c7787ff16bcc7fd03f3559a024d989c3838da71e0a04e9d",
+      "mean_abs_rgb_delta_255": 2.374301215277778,
+      "pixels_max_rgb_over_5_pct": 10.44704861111111,
+      "not_hardware_fps": true
+    },
+    "es": {
+      "ok": true,
+      "exact_source_geometry_draws": 54,
+      "exact_material_surfaces": 54,
+      "exact_instance_buffers": 23,
+      "exact_local_light_mounts": 14,
+      "source_mode": "actual_pbr5b_legacy_exterior",
+      "independent_accepted_6b_baseline": true,
+      "baseline_original_shader_checks": 44,
+      "real_weather_material_surfaces": 44,
+      "weather_state": [
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "native_bounds": [
+        {
+          "actual_capture_aabb": [
+            -24.5940608978271,
+            -7.995041847229,
+            -24.5233917236328,
+            50.4985809326172,
+            23.6104431152344,
+            49.5472106933594
+          ],
+          "emitting": true,
+          "finite_active_bounds": true,
+          "name": "Rain7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "Snow7"
+        },
+        {
+          "actual_capture_aabb": [
+            -18.9270763397217,
+            -1.0,
+            -18.9086151123047,
+            37.8985404968262,
+            2.0,
+            37.6611480712891
+          ],
+          "emitting": true,
+          "finite_active_bounds": true,
+          "name": "DeckSplash7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "WheelSpray7"
+        },
+        {
+          "actual_capture_aabb": [],
+          "emitting": false,
+          "finite_active_bounds": true,
+          "name": "SnowPowder7"
+        }
+      ],
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "renderer": "forward_plus",
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "old_raw_sha256": "2a65f5ff08ea5e94b5b92104c8ff02aeb67d9b71c179c1faf03a373c498ff373",
+      "new_raw_sha256": "20292791a98ddd240c1ef08267f3c2a81c99ecceacebbb052109baf22a9f6292",
+      "old_source_sha256": "41cdf9d315c736f431ce8c2c3d455b0ffd740c4128171693624c8d8984c99657",
+      "new_source_sha256": "5bac7ee4675555fd6f47fb4f1ca5b6d5bdeff4e08aecbddb3760c56232a03c18",
+      "mean_abs_rgb_delta_255": 6.547265625,
+      "pixels_max_rgb_over_5_pct": 57.62413194444444,
+      "not_hardware_fps": true
+    }
+  },
+  "cab_particle_only_ablation": {
+    "same_scene": "f661768078f039d1dc40ece70347cecde7b0e2db969327d1ae2d284a36d47af2",
+    "same_render_postfx": {
+      "adjustment": true,
+      "brightness": 1.0,
+      "contrast": 1.02499997615814,
+      "exposure": 1.04893374443054,
+      "glow": true,
+      "saturation": 0.990000009536743,
+      "tone_mode": 4
+    },
+    "active_raw_sha256": "41981bb518a1eba04a8b238b67cf9e0609cd6eb5ec3d55022f73212f0ae960e7",
+    "particles_off_raw_sha256": "36071bd010ae32b2a29097cbc85bf2a62f32bfd533e4fab09bcf30339f07466a",
+    "mean_abs_rgb_255": 0.009072627314814815,
+    "dashboard_roi_y200_to360_mean_abs_rgb_255": 0.002731119791666667,
+    "dashboard_roi_pct_over5": 0.017578125,
+    "window_roi_y0_to170_mean_abs_rgb_255": 0.012956495098039216
+  },
+  "night_optical_emission_sources": [
+    {
+      "actual_emission": 3.00799989700317,
+      "actual_weather_pass": "",
+      "identity": {
+        "preserved_original_uniforms": true,
+        "role": "real_emissive_head",
+        "source_energy": 1.27999997138977,
+        "weather_only": false
+      },
+      "node": "SourceDraw_55",
+      "surface": 0
+    },
+    {
+      "actual_emission": 3.00799989700317,
+      "actual_weather_pass": "",
+      "identity": {
+        "preserved_original_uniforms": true,
+        "role": "real_emissive_head",
+        "source_energy": 1.27999997138977,
+        "weather_only": false
+      },
+      "node": "SourceDraw_56",
+      "surface": 0
+    },
+    {
+      "actual_emission": 3.00799989700317,
+      "actual_weather_pass": "",
+      "identity": {
+        "preserved_original_uniforms": true,
+        "role": "real_emissive_head",
+        "source_energy": 1.27999997138977,
+        "weather_only": false
+      },
+      "node": "SourceDraw_57",
+      "surface": 0
+    },
+    {
+      "actual_emission": 3.00799989700317,
+      "actual_weather_pass": "",
+      "identity": {
+        "preserved_original_uniforms": true,
+        "role": "real_emissive_head",
+        "source_energy": 1.27999997138977,
+        "weather_only": false
+      },
+      "node": "SourceDraw_105",
+      "surface": 0
+    }
+  ],
+  "night_physical_sun_energy": 0.0,
+  "failed_wide_software_attempt": {
+    "source_draws": 326,
+    "surface_count": 373,
+    "exit_code": 137,
+    "observed_max_system_used_kib": 9117644,
+    "valid_frame": false,
+    "fallback_used": 176
+  },
+  "physical_a770_qhd60_verified": false,
+  "actual_native_taa": {
+    "raw": "9cf20ef5d7a3f4fb4c07cd2ce6a8e3743e211dc53cd4f569bec251ba49055fd6",
+    "samples": [
+      {
+        "bytes": 691200,
+        "frame": 6,
+        "sha256": "82b10bcbb0b4fd6dc629a1cb5968fb22586b2417c4ef7e64aa40ef1b7c896c1d"
+      },
+      {
+        "bytes": 691200,
+        "frame": 7,
+        "sha256": "8802fb20ce165d57451340c3dc4812ac1fbec238affb78f00419f783a16aae45"
+      },
+      {
+        "bytes": 691200,
+        "frame": 8,
+        "sha256": "c0c04f254f5dec0c8e4e4115e98fd1866f6a24412f6c420e0144a9dc4d0e333b"
+      }
+    ],
+    "frame_to_frame_abs_rgb_delta_255": [
+      0.5732262731481481,
+      0.34796730324074077
+    ],
+    "renderer": "forward_plus",
+    "same_camera": [
+      0.605185866355896,
+      0.0,
+      -0.796084225177765,
+      -0.235411331057549,
+      0.955277323722839,
+      -0.178960487246513,
+      0.760481178760529,
+      0.295711606740952,
+      0.578120291233063,
+      7.16475439071655,
+      5.60599994659424,
+      -152.553329467773
+    ],
+    "native_scale": 1.0
+  },
+  "actual_native_mobile": {
+    "raw": "3b25e3b1c48d3a75508e26db56961b5128a1020ee8bb71f8d729235bacba2b8f",
+    "source_scene": "a7d0735d0c09d8e1112996c9458a0ca8408ba4bc4bc6ba8dcb1eb936de9ff262",
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "viewport": [
+      640,
+      360
+    ],
+    "native_scale": 1.0,
+    "quality": 0.49,
+    "gpu_programs": [
+      {
+        "amount": 1470.0,
+        "bounds": [
+          -48.0,
+          -15.0,
+          -48.0,
+          96.0,
+          48.0,
+          96.0
+        ],
+        "class": "GPUParticles3D",
+        "diagnostic_preprocess_s": 2.2,
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": true,
+        "name": "Rain7",
+        "position": [
+          7.16475439071655,
+          2.60599994659424,
+          -152.553329467773
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.993056952953339,
+        "world_space": true
+      },
+      {
+        "amount": 1054.0,
+        "bounds": [
+          -48.0,
+          -15.0,
+          -48.0,
+          96.0,
+          48.0,
+          96.0
+        ],
+        "class": "GPUParticles3D",
+        "diagnostic_preprocess_s": 0.0,
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": false,
+        "name": "Snow7",
+        "position": [
+          7.16475439071655,
+          2.60599994659424,
+          -152.553329467773
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.0,
+        "world_space": true
+      },
+      {
+        "amount": 186.0,
+        "bounds": [
+          -48.0,
+          -15.0,
+          -48.0,
+          96.0,
+          48.0,
+          96.0
+        ],
+        "class": "GPUParticles3D",
+        "diagnostic_preprocess_s": 2.2,
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": true,
+        "name": "DeckSplash7",
+        "position": [
+          7.16475439071655,
+          2.60599994659424,
+          -152.553329467773
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.993056952953339,
+        "world_space": true
+      },
+      {
+        "amount": 74.0,
+        "bounds": [
+          -15.0,
+          -5.0,
+          -15.0,
+          30.0,
+          15.0,
+          30.0
+        ],
+        "class": "GPUParticles3D",
+        "diagnostic_preprocess_s": 0.0,
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": false,
+        "name": "WheelSpray7",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.0,
+        "world_space": true
+      },
+      {
+        "amount": 88.0,
+        "bounds": [
+          -15.0,
+          -5.0,
+          -15.0,
+          30.0,
+          15.0,
+          30.0
+        ],
+        "class": "GPUParticles3D",
+        "diagnostic_preprocess_s": 0.0,
+        "draw_shader": "52664f10e170342f9dcfc68c34b2efd6c799c76bbb8747b759616e116e9435ce",
+        "emitting": false,
+        "name": "SnowPowder7",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "process_shader": "0b47799ac042034a8643be1e378f87186cd50cbb91010ec03c246b7c74fc15f9",
+        "ratio": 0.0,
+        "world_space": true
+      }
+    ],
+    "actual_bounds": [
+      {
+        "actual_capture_aabb": [
+          -24.1775588989258,
+          -7.99974346160889,
+          -24.5005035400391,
+          50.2277984619141,
+          23.6645736694336,
+          50.08984375
+        ],
+        "emitting": true,
+        "finite_active_bounds": true,
+        "name": "Rain7"
+      },
+      {
+        "actual_capture_aabb": [],
+        "emitting": false,
+        "finite_active_bounds": true,
+        "name": "Snow7"
+      },
+      {
+        "actual_capture_aabb": [
+          -18.5908489227295,
+          -1.0,
+          -18.6801605224609,
+          37.4534606933594,
+          2.0,
+          37.4611358642578
+        ],
+        "emitting": true,
+        "finite_active_bounds": true,
+        "name": "DeckSplash7"
+      },
+      {
+        "actual_capture_aabb": [],
+        "emitting": false,
+        "finite_active_bounds": true,
+        "name": "WheelSpray7"
+      },
+      {
+        "actual_capture_aabb": [],
+        "emitting": false,
+        "finite_active_bounds": true,
+        "name": "SnowPowder7"
+      }
+    ],
+    "actual_source_volumetric_fog": false,
+    "actual_source_ssao": false,
+    "actual_source_ssil": false,
+    "actual_source_ssr": false
+  }
+}
