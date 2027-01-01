@@ -12,6 +12,11 @@ static var source_variants:Dictionary={}
 static var optical_variants:Dictionary={}
 static var glass_passes:Dictionary={}
 static var shaders:Dictionary={}
+# Exact source-string key, including rejected fragment bounds. Avoid
+# the same GDScript character scan for each streamed mesh/material.
+static var fragment_cache10:Dictionary={}
+static var fragment_cache_hits10:=0
+static var fragment_cache_misses10:=0
 var app
 var root:Node3D
 var emitters:Array[GPUParticles3D]=[]
@@ -90,6 +95,11 @@ static func shader_for(path:String,with_car:bool=false)->Shader:
 # Find the true fragment closure. Preserve existing light functions,
 # derivative-based normal maps and all other original shader source bytes.
 static func fragment_bounds(code:String)->Vector2i:
+ if Rail.material10 and fragment_cache10.has(code):fragment_cache_hits10+=1;return fragment_cache10[code]
+ var result:=fragment_bounds_uncached(code)
+ if Rail.material10:fragment_cache10[code]=result;fragment_cache_misses10+=1
+ return result
+static func fragment_bounds_uncached(code:String)->Vector2i:
  var i:=code.find("void fragment")
  if i<0:return Vector2i(-1,-1)
  var left:=code.find("{",i);var depth:=0

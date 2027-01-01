@@ -21,9 +21,11 @@ var cached_head10:=INF
 var cached_side10:=false
 var cached_pitch10:=INF
 var cached_tilt10:=PackedFloat64Array()
+var detail_ticks10:=PackedInt64Array([0,0,0,0,0,0,0,0])
 var pose_reuses10:=0
 var door_reuses10:=0
 var control_reuses10:=0
+static var readout_warm10:Dictionary={}
 var last_posture:=-100
 var last_driver_brake:=-100
 var pilot_pose_refined:=false
@@ -251,8 +253,39 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				if visual.layers!=4 and not (preload("res://material_slice.gd").platform22() and visual.layers==10):visual.layers=2
 			for visual_label in car.find_children("*","Label3D",true,false):visual_label.layers=2
 	door_stops.sort()
+static func speed_mesh10(kind:int,speed:int)->ArrayMesh:
+	return Geo.REG.speed(kind,speed) if Rail.regional(kind) else Geo.KES.speed(speed) if kind==5 else Geo.SAP.speed(speed) if kind==4 else Geo.T116.speed(speed) if kind==3 else Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
+static func speed_key10(kind:int,speed:int)->String:
+	return (["speed_1_","speed_0_","iv_speed_","te116_speed_","sapsan_speed_","kestrel_speed_","en76_speed_","epm_speed_","tarpan_speed_"][kind]+str(speed))
+static func warm_roster10(stock:Array):
+	if not Rail.readout10:return
+	var active:Array[int]=[]
+	for t in stock:
+		if not t.readouts.is_empty() and not active.has(t.kind):active.append(t.kind)
+	# Only the disposable generated display meshes for inactive series
+	# leave the cache. Car meshes, controls, textures and user files do not.
+	for k in readout_warm10.keys():
+		if active.has(k):continue
+		for key in readout_warm10[k].keys_:Geo.saved.erase(key)
+		readout_warm10.erase(k)
+	for k in active:
+		if readout_warm10.has(k):continue
+		var started:=Time.get_ticks_usec();var bytes:=0;var keys_:Array[String]=[];var prepared:=-1
+		var max_speed:int=[180,180,160,100,250,360,160,200,160][k]
+		for v in max_speed+1:
+			var key:=speed_key10(k,v);var mesh:=speed_mesh10(k,v)
+			# Bound per-family retained geometry before initial gameplay.
+			# 28B is position/normal/color source-attribute estimate, NOT VRAM.
+			var count:=0
+			for i in mesh.get_surface_count():count+=mesh.surface_get_array_len(i)
+			bytes+=count*28;keys_.append(key);prepared=v
+			if bytes>=16777216:break
+		readout_warm10[k]={"keys_":keys_,"prepared_through_kmh":prepared,"source_attribute_bytes_estimate":bytes,"wall_us":Time.get_ticks_usec()-started}
+		if OS.get_cmdline_user_args().has("--perf10-profile"):print("MAINLINES_PERF10_READOUT_PREWARM kind=",k," through=",prepared," estimated_source_attribute_bytes=",bytes," wall_us=",readout_warm10[k].wall_us)
 func update(alpha:float):
 	if not Rail.q(241,train_id):return
+	var prof:RefCounted=Rail.profiler10 if Rail.profiler10!=null and Rail.profiler10.active else null
+	if prof:detail_ticks10[0]=prof.cpu()
 	var head:=Rail.lead_s(train_id,alpha)
 	var side:=bool(Rail.q(110,train_id))
 	var tick:=Rail.q(20)
@@ -289,6 +322,7 @@ func update(alpha:float):
 			var s:float=head-b.back
 			b.frame.transform=Transform3D(Rail.rail_basis(s,side).scaled_local(Vector3(gauge,1.,1.)),Rail.point(s,side))
 	cached_head10=head;cached_side10=side;cached_pitch10=pitch_value
+	if prof:detail_ticks10[1]=prof.cpu()
 	var move:=Rail.motion(train_id,alpha)
 	# -Z is forward: top of a rolling wheel must move forward too.
 	if move[0]!=last_motion:
@@ -301,6 +335,7 @@ func update(alpha:float):
 			var length:=a.distance_to(b)
 			var bar:=drawbars[j]
 			bar.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,(b-a).normalized())).scaled_local(Vector3(1.,length,1.)),(a+b)*.5)
+	if prof:detail_ticks10[2]=prof.cpu()
 	var notch_i:=Rail.q(103,train_id);var brake_i:=Rail.q(104,train_id)
 	var notch:=notch_i/8.;var brake:=brake_i/7.
 	var applied:=clampf(Rail.q(119,train_id)*.001,0.,1.)
@@ -324,9 +359,13 @@ func update(alpha:float):
 		var value:float=clampf(float(speed)/160.,0.,1.) if meter.type==0 else applied
 		if not cache or float(meter.get("value10",INF))!=value:meter.node.quaternion=Quaternion(Vector3(0,.15,1).normalized(),-deg_to_rad(218.)*value);meter.value10=value
 		else:control_reuses10+=1
-	if speed!=last_speed:
-		for m in readouts:m.mesh=Geo.REG.speed(kind,speed) if Rail.regional(kind) else Geo.KES.speed(speed) if kind==5 else Geo.SAP.speed(speed) if kind==4 else Geo.T116.speed(speed) if kind==3 else Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
+	if prof:detail_ticks10[3]=prof.cpu()
+	var speed_change:=speed!=last_speed
+	if speed_change:
+		var speed_mesh:=speed_mesh10(kind,speed)
+		for m in readouts:m.mesh=speed_mesh
 		last_speed=speed
+	if prof:detail_ticks10[4]=prof.cpu()
 	var n:=notch_i
 	if driver and (n!=last_posture or (pilot_pose_refined and brake_i!=last_driver_brake)):
 		pose_driver(notch,brake);last_posture=n;last_driver_brake=brake_i
@@ -338,6 +377,7 @@ func update(alpha:float):
 	if riders!=last_riders:
 		for j in seats.size():seats[j].visible=j<riders
 		last_riders=riders
+	if prof:detail_ticks10[5]=prof.cpu()
 	var mask:=Rail.q(156,train_id)
 	if mask==0 and (Rail.q(159,train_id)>0 or (Rail.net_active and move[1]>0.)):mask=Rail.q(158,train_id)
 	var platform:=Rail.q(155,train_id)
@@ -352,6 +392,13 @@ func update(alpha:float):
 		d.obj.position.x=float(d.local_lr)*(float(d.closed_x)+.119*plug)
 		d.obj.position.z=d.base+d.dir*float(d.slide)*slide
 		if d.collider.position!=d.obj.position:d.collider.position=d.obj.position
+	if prof:
+		detail_ticks10[6]=prof.cpu()
+		var cpu_us:=detail_ticks10[6]-detail_ticks10[0]
+		if cpu_us>=1250:
+			var phases:Array=[];var names:=["pose","wheels_drawbars","controls","speed_mesh","driver_riders","doors"]
+			for i in 6:phases.append([names[i],detail_ticks10[i+1]-detail_ticks10[i]])
+			prof.outlier("stock",{"kind":kind,"train":train_id,"tick":tick,"speed":speed,"speed_change":speed_change,"pose_dirty":pose_dirty,"cpu_us":cpu_us,"phase_cpu_us":phases})
 func door_is_open(index:int)->bool:
 	if index<0 or index>=door_stops.size():return false
 	return Rail.q(102,train_id)<=80 and Rail.q(160,train_id)==54 and Rail.q(159,train_id)==0 and bool(Rail.q(156,train_id)&(1<<index))

@@ -529,11 +529,14 @@ func pump():
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		var job:Dictionary=installing.jobs[installing.index];var job_timer:=Time.get_ticks_usec()
 		var job_cpu:int=perf10.cpu() if perf10!=null else -1
+		if perf10!=null and perf10.detail:perf10.job_begin()
 		_install_job(installing.node,installing.entry,job)
 		var job_us:=Time.get_ticks_usec()-job_timer
 		if perf10!=null:
 			var tag:String=String(job.key) if job.kind=="surface" else String(job.rawkey).get_slice("__",0).get_slice("_",0) if job.kind=="instances" else String(job.kind)
-			perf10.add("publish_job/"+tag,job_us,perf10.delta_cpu(job_cpu,perf10.cpu()))
+			var cpu_job:int=perf10.delta_cpu(job_cpu,perf10.cpu())
+			perf10.add("publish_job/"+tag,job_us,cpu_job)
+			if perf10.detail:perf10.job_done(job,installing.entry,job_us,cpu_job)
 		if job_us>longest_job_us:longest_job_us=job_us;longest_job_name=String(job.get("rawkey",job.get("key","?")))
 		installing.index+=1
 	var spent:=Time.get_ticks_usec()-timer
@@ -1714,20 +1717,33 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		return
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
-		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
+		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar)
+		var chosen:Material=Assets.material()
+		if not Rail.material10:m.surface_set_material(0,chosen)
+		if perf10!=null and perf10.detail:perf10.job_cut("arraymesh_upload")
 		if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"] and preload("res://material_slice.gd").active():
-			m.surface_set_material(0,preload("res://material_slice.gd").material(16 if key=="civic17_stone" else 18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2))
+			chosen=preload("res://material_slice.gd").material(16 if key=="civic17_stone" else 18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2)
+			if not Rail.material10:m.surface_set_material(0,chosen)
 		if preload("res://material_slice.gd").civic18() and (key=="civic17_stone" or (key=="beds" and not scenery.civic17_receipts.is_empty())):
-			# Only the authored actual Kuntsev forecourt gets the new local
-			# finish. Shared stations, rail bed, other routes stay unchanged.
-			m.surface_set_material(0,preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1))
-		if key in ["district24_stone","district24_soil"]:m.surface_set_material(0,S22.district24_surface(0 if key=="district24_stone" else 1))
-		if key in ["relief27_masonry","relief27_earth"]:m.surface_set_material(0,S22.relief27_surface(0 if key=="relief27_masonry" else 1))
-		if preload("res://pbr5b.gd").enabled() and key!="water":preload("res://pbr5b.gd").bind_mesh(m,key)
+			# Same previously accepted physical civic material priority.
+			chosen=preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1)
+			if not Rail.material10:m.surface_set_material(0,chosen)
+		if key in ["district24_stone","district24_soil"]:
+			chosen=S22.district24_surface(0 if key=="district24_stone" else 1)
+			if not Rail.material10:m.surface_set_material(0,chosen)
+		if key in ["relief27_masonry","relief27_earth"]:
+			chosen=S22.relief27_surface(0 if key=="relief27_masonry" else 1)
+			if not Rail.material10:m.surface_set_material(0,chosen)
+		if Rail.material10:
+			if preload("res://pbr5b.gd").enabled() and key!="water":chosen=preload("res://pbr5b.gd").civil_bound10(chosen,key)
+			m.surface_set_material(0,chosen)
+		elif preload("res://pbr5b.gd").enabled() and key!="water":preload("res://pbr5b.gd").bind_mesh(m,key)
+		if perf10!=null and perf10.detail:perf10.job_cut("material_bind")
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
 		if key=="verge16":
 			node.name="Verge16_"+str(part);node.set_meta("mainlines_verge16",{"actual_source_vertices":ar[Mesh.ARRAY_VERTEX].size(),"key":key})
 		parent.add_child(node)
+		if perf10!=null and perf10.detail:perf10.job_cut("node_attach")
 		if key in ["water","verge16"]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return
 	var rawkey:String=job.rawkey;var low:int=job.low;var is_lod:bool=job.lod
@@ -1735,11 +1751,15 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
 	var mesh:Mesh=preload("res://relief27_props.gd").mesh_for(model_key) if model_key.begins_with("relief27_") else Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else preload("res://platform20_assets.gd").deck(model_key.ends_with("_well")) if model_key.begins_with("platform20_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_soffit19() if model_key=="concourse19_soffit" else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	if perf10!=null and perf10.detail:perf10.job_cut("model_lookup")
 	if not mesh:failures+=1;return
 	if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").bind_mesh(mesh,model_key)
+	if perf10!=null and perf10.detail:perf10.job_cut("material_bind")
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
+	if perf10!=null and perf10.detail:perf10.job_cut("multimesh_buffer")
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if perf10!=null and perf10.detail:perf10.job_cut("node_attach")
 	if Effects7.enabled() and low==0:
 		var cover_kind:=Effects7.source_kind(model_key)
 		if cover_kind>0:

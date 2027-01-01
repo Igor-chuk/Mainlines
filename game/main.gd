@@ -99,7 +99,8 @@ func _ready():
 	Rail.configure10(args)
 	if args.has("--perf10-profile"):
 		perf10_clock=load("res://perf10_clock.gd").new()
-		perf10=preload("res://perf10_profile.gd").new(perf10_clock)
+		perf10=preload("res://perf10_profile.gd").new(perf10_clock,args.has("--perf10-detail"))
+	Rail.profiler10=perf10 if args.has("--perf10-detail") else null
 	Rail.q(230,0);atlas.read_data();workshop.attach_catalog(atlas)
 	var map_arg:=int(args.has("--moscow-route"))
 	for opt in args:
@@ -129,6 +130,7 @@ func _ready():
 		t.build(self,i,yard.voxel)
 		fleet.append(t)
 		t.update(1.)
+	Stock.warm_roster10(fleet)
 	_signage()
 	cam=Camera3D.new();cam.near=.10;cam.far=1700. if preload("res://material_slice.gd").balanced12() else 3500.;cam.fov=65;add_child(cam)
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
@@ -397,7 +399,7 @@ func start_role(mode:String,plan:Dictionary={}):
 	last_incident_count=0;last_cargo_phase=0
 	if mode=="freight" and bool(use_plan.get("cargo_job",false)):
 		Rail.q(260,(1 if not Rail.freight(Rail.q(107,0)) else 0)|((int(use_plan.get("destination",-1))+1)<<8))
-	sync_consist()
+	sync_consist();Stock.warm_roster10(fleet)
 	_set_weather(Rail.q(22))
 	current=1 if mode=="freight" and not Rail.freight(Rail.q(107,0)) else 0
 	if mode in ["ride","walk"] and not (Rail.q(217)&1):current=2
@@ -865,12 +867,12 @@ func _exit_tree():
 	if weather7:weather7.close()
 	_drain_profile(true)
 func _finish_tour():
-	var ok:bool=yard.failures==0 and Rail.q(24)==0 and center_miss==0 and not overflow and Rail.q(116,current)==0
+	var ok:bool=yard.failures==0 and Rail.q(24)==0 and center_miss==0 and not overflow and Rail.q(116,current)==0 and preload("res://pbr5b.gd").civil_bind_errors10==0
 	if preload("res://material_slice.gd").civic17():ok=ok and not civic17_prefetch_receipt.is_empty() and civic17_prefetch_receipt.actual_resident==civic17_prefetch_receipt.actual_initial_wanted and civic17_prefetch_receipt.actual_initial_wanted>3
 	if auto_minutes>=20.:
 		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1
-	if perf10!=null:print("MAINLINES_PERF10 ",JSON.stringify({"version":BLOCK,"profile":perf10.receipt(),"render_scale_3d":get_viewport().scaling_3d_scale,"renderer":RenderingServer.get_current_rendering_method(),"display":DisplayServer.get_name(),"native":"actual engine process/thread CPU","kernel_ticks":Rail.q(20),"distance_m":Rail.q(114,current)*.001,"scope":"same actual route; optimized native and stock paths independently selectable","legacy":args.has("--perf10-legacy"),"fast_native":Rail.native10!=null,"exact_pose_cache":bool(Rail.q(287,-1)),"stock_noop_cache":Rail.stock10,"args":args}))
+	if perf10!=null:print("MAINLINES_PERF10 ",JSON.stringify({"version":BLOCK,"profile":perf10.receipt(),"render_scale_3d":get_viewport().scaling_3d_scale,"renderer":RenderingServer.get_current_rendering_method(),"display":DisplayServer.get_name(),"native":"actual engine process/thread CPU","kernel_ticks":Rail.q(20),"distance_m":Rail.q(114,current)*.001,"scope":"same actual route; optimized native and stock paths independently selectable","legacy":args.has("--perf10-legacy"),"fast_native":Rail.native10!=null,"exact_pose_cache":bool(Rail.q(287,-1)),"stock_noop_cache":Rail.stock10,"material_cache":preload("res://pbr5b.gd").material_receipt10(),"readout_warm":Stock.readout_warm10.keys(),"audio_exact_cache":Rail.audio10,"stock_reuses":fleet.map(func(t):return {"kind":t.kind,"pose":t.pose_reuses10,"door":t.door_reuses10,"control":t.control_reuses10}),"args":args}))
 	if weather7:print("MAINLINES_EFFECTS7_TOUR ",JSON.stringify(weather7.audit()))
 	if sound8:print("MAINLINES_SOUND8_TOUR ",JSON.stringify(sound8.audit()))
 	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"max_commit_ms":yard.longest_commit_us*.001,"max_job_ms":yard.longest_job_us*.001,"max_job_name":yard.longest_job_name,"lighting6_street_job_peak_us":yard.lighting6_street_job_peak_us,"lighting6_street_jobs":yard.lighting6_street_jobs,"polish6_worker_plan_peak_us":yard.polish6_worker_plan_peak_us,"polish6_worker_plan_jobs":yard.polish6_worker_plan_jobs,"polish6_publication_setup_peak_us":yard.polish6_publication_setup_peak_us,"max_initial_voxel_us":yard.longest_voxel_us,"polish6_station_sign_warm_us":yard.polish6_station_sign_warm_us,"polish6_station_lamp_jobs":yard.polish6_station_lamp_jobs,"polish6_station_lamp_peak_us":yard.polish6_station_lamp_peak_us,"polish6_station_sign_jobs":yard.polish6_station_sign_jobs,"polish6_station_sign_peak_us":yard.polish6_station_sign_peak_us,"lighting6_street_update_peak_us":yard.lighting6_street_update_peak_us,"max_worker_ms":yard.longest_build_us*.001,"peak_live_instances_lod_included":yard.peak_instances,"tile_builds":yard.committed_tiles,"station_probe21_created":yard.station_probe21_created,"station_probe21_released":yard.station_probe21_released,"station_probe21_live":int(is_instance_valid(yard.station_probe21)),"bounce22_created":yard.bounce22_created,"bounce22_released":yard.bounce22_released,"bounce22_live":yard.bounce22_lights.size(),"bounce22_max_step_us":yard.bounce22_max_step_us,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))

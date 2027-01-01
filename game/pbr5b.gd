@@ -1,6 +1,7 @@
 extends RefCounted
 # Optional Stage 5B. Material-resource changes ONLY. Existing .32 world,
 # light, camera, textures, animation, geometry and old launchers are retained.
+const Rail=preload("res://rail.gd")
 static var _enabled=-1
 static var profiles:Dictionary={}
 static var patched:Dictionary={}
@@ -9,7 +10,15 @@ static var bound:Dictionary={}
 static var stats:Dictionary={}
 static var asset_means:Dictionary={}
 static var audit:=false
+static var parity10:=false
 static var atlas_maps:Dictionary={}
+# Exact final civil material by immutable original material and full
+# semantic key. No material shader, uniform, source or texture change.
+static var civil_bind_cache10:Dictionary={}
+static var civil_bind_hits10:=0
+static var civil_bind_misses10:=0
+static var civil_bind_checks10:=0
+static var civil_bind_errors10:=0
 const MAPS={
  0:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
  1:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
@@ -26,7 +35,7 @@ const MAPS={
  12:[["paint5b","road","concrete_detail","wood_detail"],[.32,3.,1.,2.]],
 }
 static func enabled()->bool:
- if _enabled<0:_enabled=int(OS.get_cmdline_user_args().has("--pbr5b"));audit=OS.get_cmdline_user_args().has("--pbr5b-test")
+ if _enabled<0:_enabled=int(OS.get_cmdline_user_args().has("--pbr5b"));audit=OS.get_cmdline_user_args().has("--pbr5b-test");parity10=OS.get_cmdline_user_args().has("--perf10-material-parity")
  return _enabled==1
 static func note(key:String,kind:String):
  if not audit:return
@@ -296,6 +305,32 @@ static func calibrate_existing(old:Material,key:String)->Material:
   # already use true PBR with exact physical map scale. Preserve them.
   return old
  return old
+static func civil_uncached10(old:Material,key:String)->Material:
+ var value:Material=old if old and old.has_meta("mainlines_pbr5b") else calibrate_existing(old,key)
+ return preload("res://effects7.gd").material(value,key,-1)
+static func civil_bound10(old:Material,key:String)->Material:
+ if not old:return old
+ var already:=old.has_meta("mainlines_pbr5b")
+ var source_code:String=old.shader.code if old is ShaderMaterial and old.shader else ""
+ var id:=str(old.get_instance_id())+":"+key
+ var row:Dictionary=civil_bind_cache10.get(id,{})
+ var result:Material
+ if not row.is_empty() and row.source.get_ref()==old and row.code==source_code:
+  result=row.result;civil_bind_hits10+=1
+ else:
+  result=civil_uncached10(old,key);civil_bind_misses10+=1
+  if civil_bind_cache10.size()>=4096:civil_bind_cache10.clear()
+  civil_bind_cache10[id]={"source":weakref(old),"code":source_code,"result":result}
+ if parity10:
+  civil_bind_checks10+=1
+  # Original resolver already reuses its own material variants. Compare
+  # the actual resource identity, not merely a shader name or count.
+  if civil_uncached10(old,key)!=result:civil_bind_errors10+=1;printerr("FAIL_PERF10_MATERIAL ",key)
+ if not already:note(key,"changed" if result!=old else "retained")
+ return result
+static func material_receipt10()->Dictionary:
+ var fx=preload("res://effects7.gd")
+ return {"civil_bind_hits":civil_bind_hits10,"civil_bind_misses":civil_bind_misses10,"actual_cache_entries":civil_bind_cache10.size(),"independent_checks":civil_bind_checks10,"errors":civil_bind_errors10,"exact_fragment_cache_hits":fx.fragment_cache_hits10,"exact_fragment_cache_misses":fx.fragment_cache_misses10}
 static func bind_mesh(mesh:Mesh,key:String,stock_kind:int=-1):
  if not enabled()||not mesh:return
  var actual_key:String=String(mesh.get_meta("mainlines_pbr_key",key))
@@ -308,6 +343,10 @@ static func bind_mesh(mesh:Mesh,key:String,stock_kind:int=-1):
  if shared:bound[cache_key]=true
  for i in mesh.get_surface_count():
   var old:Material=mesh.surface_get_material(i)
+  if Rail.material10 and stock_kind<0:
+   var value:Material=civil_bound10(old,actual_key)
+   if value!=old:mesh.surface_set_material(i,value)
+   continue
   if old&&old.has_meta("mainlines_pbr5b"):
    var weather_variant:=preload("res://effects7.gd").material(old,actual_key,stock_kind)
    if weather_variant!=old:mesh.surface_set_material(i,weather_variant)

@@ -50,6 +50,11 @@ var sample_accum:=0.
 var context:="exterior"
 var wind_air:=0.
 var bus_master_gate:=0.
+var master_db10:=INF
+var filters10:=PackedFloat64Array([INF,INF,INF,INF,INF])
+var reverb_wet10:=INF
+var reverb_room10:=INF
+var writes_saved10:=0
 var closing:=false
 var trace_cap:AudioEffectCapture
 var trace_items:Array=[]
@@ -127,7 +132,11 @@ func db(v:float)->float:return maxf(-80.,linear_to_db(maxf(.0001,v)))
 func update_gains():
  for i in range(1,buses.size()):AudioServer.set_bus_volume_db(buses[i],db(volumes[i]));AudioServer.set_bus_mute(buses[i],volumes[i]<=.0001)
  AudioServer.set_bus_mute(buses[0],mute or volumes[0]<=.0001)
- AudioServer.set_bus_volume_db(buses[0],db(volumes[0]*bus_master_gate))
+ apply_master10()
+func apply_master10():
+ var value:=db(volumes[0]*bus_master_gate)
+ if not Rail.audio10 or master_db10!=value:AudioServer.set_bus_volume_db(buses[0],value);master_db10=value
+ else:writes_saved10+=1
 func set_gain(index:int,value:float,persist:bool=true):
  volumes[index]=clampf(value,0.,1.);update_gains()
  if persist:save_settings()
@@ -174,10 +183,16 @@ func loop_source(s:Dictionary,key:String,level:float,pitch:float,at:Vector3=Vect
  # Smooth gain/rpm rather than abruptly restarting a sample on a notch.
  var coef:=1.-exp(-dt/.145)
  s.amp=lerpf(float(s.amp),level,coef);s.pitch=lerpf(float(s.pitch),clampf(pitch,.30,3.8),1.-exp(-dt/.23))
- p.pitch_scale=s.pitch;p.volume_db=db(s.amp)
+ var pitch_value:float=s.pitch;var gain_db:=db(s.amp)
+ if not Rail.audio10 or float(s.get("pitch10",INF))!=pitch_value:p.pitch_scale=pitch_value;s.pitch10=pitch_value
+ else:writes_saved10+=1
+ if not Rail.audio10 or float(s.get("gain10",INF))!=gain_db:p.volume_db=gain_db;s.gain10=gain_db
+ else:writes_saved10+=1
  if p is AudioStreamPlayer3D:
-  p.global_position=at;p.attenuation_filter_cutoff_hz=filter_hz
-  s.pos=at
+  if not Rail.audio10 or s.pos!=at:p.global_position=at;s.pos=at
+  else:writes_saved10+=1
+  if not Rail.audio10 or float(s.get("filter10",INF))!=filter_hz:p.attenuation_filter_cutoff_hz=filter_hz;s.filter10=filter_hz
+  else:writes_saved10+=1
  if level>.0018:
   s.idle=0.
   if s.key!=key or not p.playing:
@@ -501,7 +516,7 @@ func tick(delta:float):
  var paused:bool=app.paused_local or app.loading_start or not app.started
  var target_gate:=0. if paused else 1.
  bus_master_gate=lerpf(bus_master_gate,target_gate,1.-exp(-minf(delta,.25)/.10))
- AudioServer.set_bus_volume_db(buses[0],db(volumes[0]*bus_master_gate))
+ apply_master10()
  # During initial scenic prefetch and ordinary pause there is no
  # audible simulation. Do not spend per-train 20Hz updates in that
  # interval. Keep the master fade, then stop once; resume resyncs.
@@ -544,13 +559,16 @@ func tick(delta:float):
  var occlusion:float=maxf(own_enclosure,.35 if shelter else 0.)
  # Physical separation of air/rolling/interior acoustics rather than a
  # single lowpass on the whole game, so in-cab controls stay crisp.
- filters[0].cutoff_hz=lerpf(19000.,6900.,occlusion)
- filters[1].cutoff_hz=lerpf(19000.,5100.,occlusion)
- filters[2].cutoff_hz=lerpf(19000.,2700.,own_enclosure)
- filters[3].cutoff_hz=17000.
- filters[4].cutoff_hz=lerpf(19000.,11800.,own_enclosure)
- reverb.wet=.095 if context=="underpass" else lerpf(.022,.055,own_enclosure)
- reverb.room_size=.56 if context=="underpass" else .19
+ var cutoff:Array[float]=[lerpf(19000.,6900.,occlusion),lerpf(19000.,5100.,occlusion),lerpf(19000.,2700.,own_enclosure),17000.,lerpf(19000.,11800.,own_enclosure)]
+ for i in cutoff.size():
+  if not Rail.audio10 or filters10[i]!=cutoff[i]:filters[i].cutoff_hz=cutoff[i];filters10[i]=cutoff[i]
+  else:writes_saved10+=1
+ var wet_value:=.095 if context=="underpass" else lerpf(.022,.055,own_enclosure)
+ var room_value:=.56 if context=="underpass" else .19
+ if not Rail.audio10 or reverb_wet10!=wet_value:reverb.wet=wet_value;reverb_wet10=wet_value
+ else:writes_saved10+=1
+ if not Rail.audio10 or reverb_room10!=room_value:reverb.room_size=room_value;reverb_room10=room_value
+ else:writes_saved10+=1
  var weather:=Rail.q(22);var wet:=Rail.q(256)*.001;var snow:=Rail.q(257)*.001
  active_voices=0
  for i in 3:
@@ -602,7 +620,7 @@ func audit()->Dictionary:
  var amb:Dictionary={}
  for k in ambient:
   var a:Dictionary=ambient[k];amb[k]={"gain":a.amp,"target":a.want,"playing":a.node.playing}
- return {"trains":train,"ambient":amb,"state":profile_state,"loaded":audio.size(),"missing":absent_assets,"events":count.duplicate(true),"resets":reset_count,"ticks":ticks,"peak_voices":max_voices,"peak_tick_us":peak_tick_us,"mean_tick_us":float(tick_total_us)/maxi(1,ticks),"peak_loop_start_us":peak_loop_start_us,"peak_train_us":peak_train_us,"peak_train_index":peak_train_index,"peak_env_us":peak_env_us,"skipped_inactive_frames":skipped_inactive,"skipped_far_train_ticks":skipped_far,"buses":NAMES,"volumes":volumes,"mute":mute,"audio_driver":AudioServer.get_driver_name(),"mix_rate":AudioServer.get_mix_rate()}
+ return {"trains":train,"ambient":amb,"state":profile_state,"loaded":audio.size(),"missing":absent_assets,"events":count.duplicate(true),"resets":reset_count,"ticks":ticks,"peak_voices":max_voices,"peak_tick_us":peak_tick_us,"exact_redundant_audio_writes_avoided":writes_saved10,"mean_tick_us":float(tick_total_us)/maxi(1,ticks),"peak_loop_start_us":peak_loop_start_us,"peak_train_us":peak_train_us,"peak_train_index":peak_train_index,"peak_env_us":peak_env_us,"skipped_inactive_frames":skipped_inactive,"skipped_far_train_ticks":skipped_far,"buses":NAMES,"volumes":volumes,"mute":mute,"audio_driver":AudioServer.get_driver_name(),"mix_rate":AudioServer.get_mix_rate()}
 func close():
  if closing:return
  closing=true;stop_events()
