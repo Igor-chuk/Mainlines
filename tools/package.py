@@ -21,7 +21,7 @@ for f in root.iterdir():
  if f.suffix in ('.md','.sh') and f.is_file():entries[f.name]=f
 for name in ['game','native','docs','tools','tests','examples']:
  for f in (root/name).rglob('*'):
-  if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt','.mlmesh','.mlhuman','.mlkit','.hdr','.png','.webp','.gdshader']:
+  if f.is_file() and all(s not in ['.godot','__pycache__'] for s in f.parts) and f.suffix in ['.gd','.tscn','.gdextension','.godot','.json','.so','.cpp','.h','.py','.sh','.md','.txt','.mlmesh','.mlhuman','.mlkit','.hdr','.png','.webp','.gdshader','.ogg']:
    entries[f.relative_to(root).as_posix()]=f
 if args.evidence and not args.reuse_runtime:
  for f in args.evidence.iterdir():
@@ -269,9 +269,18 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_LIGHTING6_POLISH=1' in body:body=body.replace(b'MAINLINES_BENCH_LIGHTING6_POLISH=1',b'MAINLINES_BENCH_LIGHTING6_POLISH=1 MAINLINES_BENCH_EFFECTS7=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.8.0-effects7','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-effects','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 7 opt-in restrained HDR bloom, profile-preserving camera grade, local GPU rain/snow/splash/wheel spray, shelter-aware reversible weather response. Accepted geometry/PBR/light, gameplay and old launchers retained. Bounded software native framebuffer is not physical GPU FPS. See docs/EFFECTS7_REVIEW.md.'},indent=2)+'\n').encode()
+# Stage 8 sound is available regardless of visual profile; these convenient
+# launchers select the accepted Stage 7 graphics and the independent mix.
+entries['Играть_Звук8.sh']=entries['Играть_Эффекты7.sh']
+entries['Играть_Звук8_Balanced.sh']=entries['Играть_Эффекты7_Balanced.sh']
+entries['Играть_Звук8_Mobile.sh']=entries['Играть_Эффекты7_Mobile.sh']
+entries['Проверить_Звук8_A770.sh']=entries['Проверить_Эффекты7_A770.sh']
+entries['Играть_Без_Звука.sh']=entries['Играть_Эффекты7.sh'].replace(b'--effects7',b'--effects7 --sound8-off')
+for name,body in list(entries.items()):
+ if '_Effects7' in name and name.endswith('.sh'):entries[name.replace('_Effects7','_Sound8')]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.9.0-sound8','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-sound','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 8 original, continuous speed/load/pressure/door/route/weather-driven spatial sound for ES2G, 2TE25KM and Ivolga; K settings, B local horn, --sound8-off. All accepted Stage 7 visual files, mechanics and native engine unchanged. Actual native Master audio evidence; not calibrated recordings or physical Arc FPS. See docs/SOUND8_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.8.0/'
+folder='Mainlines-0.9.0/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

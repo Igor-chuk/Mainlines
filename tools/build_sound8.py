@@ -5,7 +5,7 @@ Designed to be controlled continuously by actual game state; not a measured trai
 from pathlib import Path
 import numpy as np
 from scipy import signal
-import subprocess, hashlib, json
+import subprocess, hashlib, json, os, copy
 R=32000
 out=Path(__file__).resolve().parents[1]/'game/assets/sound8'
 out.mkdir(parents=True,exist_ok=True)
@@ -32,6 +32,9 @@ def emit(name,t,a,loop,target=.20):
         n=min(int(.009*R),len(a)//4);a[:n]*=np.linspace(0,1,n);a[-n:]*=np.linspace(1,0,n)
     pcm=np.round(a*32767).astype('<i2').tobytes()
     f=out/(name+'.ogg')
+    only=os.environ.get('SOUND8_ONLY','')
+    if only and name!=only:
+        manifest[name]=json.loads((out/'manifest.json').read_text())['assets'][name];return
     subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','s16le','-ac','1','-ar',str(R),'-i','pipe:0','-c:a','libvorbis','-q:a','2','-map_metadata','-1','-fflags','+bitexact',str(f)],input=pcm,check=True)
     manifest[name]={'file':f.name,'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'bytes':f.stat().st_size,'duration':len(t)/R,'loop':loop,'rms_lin':round(float(np.sqrt(np.mean(a*a))),6),'peak_lin':round(float(np.max(np.abs(a))),6)}
 def periodic(name,sec,fn,target=.18):
@@ -83,10 +86,29 @@ periodic('snow_wind',12,lambda t:wobble(t,.36,.48)*(.7*noise(t,35,330)+.30*noise
 periodic('station_air',15,lambda t:wobble(t,.29,.26)*(.55*noise(t,40,350)+.25*noise(t,350,1400)+.14*res(t,noise(t,500,2500),730,5)),.13)
 # Nonverbal, indistinct crowd texture (not a fabricated announcement/voice).
 def crowd(t):
-    a=.35*noise(t,130,2000)
+    # Preserve the precise old RNG position for every following cue;
+    # revision of one asset cannot silently replace the rest of the bank.
+    prior=copy.deepcopy(seed.bit_generator.state)
+    _=noise(t,130,2000)
     for i in range(11):
-        f=seed.integers(93,220);p=seed.uniform(0,6.28)
-        a+=.07*(.5+.5*wave(t,round(seed.uniform(.4,2.1)*t.size/R)/(t.size/R),p))*(wave(t,f,p)+.3*wave(t,2*f)+.17*wave(t,3*f))
+        _=seed.integers(93,220);_=seed.uniform(0,6.28);_=seed.uniform(.4,2.1)
+    after=copy.deepcopy(seed.bit_generator.state)
+    seed.bit_generator.state=prior
+    a=.20*noise(t,130,2200)
+    for i in range(155):
+        # Aperiodic murmur, no intelligible words; individual short
+        # formant-like resonances and breath/noise bursts.
+        ix=seed.integers(len(t));sec=seed.uniform(.14,.52)
+        n=int(R*sec);z=np.arange(n)/R
+        f0=seed.uniform(95,235);shape=np.sin(np.pi*z/sec)**1.25
+        phase=2*np.pi*(f0*z+seed.uniform(-40,40)*z*z)
+        glottal=sum(np.sin(k*phase+seed.uniform(0,6.28))/(k**1.25) for k in range(1,17))
+        f=np.fft.rfftfreq(n,1/R)
+        form=.2*np.exp(-.5*((f-seed.uniform(280,760))/160)**2)+.32*np.exp(-.5*((f-seed.uniform(850,1900))/400)**2)+.12*np.exp(-.5*((f-seed.uniform(1950,2800))/500)**2)
+        voice=np.fft.irfft(np.fft.rfft(glottal)*form,n=n)
+        v=shape*(voice/(np.std(voice)+1e-8)*.16+noise(z,750,4500)*.05)
+        a[(np.arange(n)+ix)%len(t)]+=v*seed.uniform(.3,1)
+    seed.bit_generator.state=after
     return a
 periodic('crowd',12,crowd,.12)
 def transient(name,sec,fn,target=.17):

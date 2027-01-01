@@ -202,12 +202,12 @@
     },
     "crowd": {
       "file": "crowd.ogg",
-      "sha256": "1c90144aadc4cf95b22089270a808e46a437fdbe23921fb73a734c265a6e7ffe",
-      "bytes": 85168,
+      "sha256": "03f2bf0bff9b1e2c02a79bcc112540adad74ccf73cb4174442c563bb3d70c2fb",
+      "bytes": 85075,
       "duration": 12.0,
       "loop": true,
-      "rms_lin": 0.11787,
-      "peak_lin": 0.490717
+      "rms_lin": 0.117748,
+      "peak_lin": 0.531172
     },
     "joint0": {
       "file": "joint0.ogg",

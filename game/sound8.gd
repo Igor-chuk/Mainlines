@@ -88,8 +88,10 @@ func setup(a):
   AudioServer.add_bus_effect(buses[j],low);filters.append(low)
  reverb=AudioEffectReverb.new();reverb.room_size=.20;reverb.damping=.69;reverb.wet=.035;reverb.dry=1.;reverb.predelay_msec=11.;AudioServer.add_bus_effect(buses[4],reverb)
  for i in 3:sets.append(make_set(i))
- for k in ["wind","rain_air","rain_shell","snow_wind","station_air","crowd"]:
-  ambient[k]=make_local(k,3 if k!="rain_shell" else 4)
+ for k in ["wind","rain_air","rain_shell","snow_wind","crowd_onboard"]:
+  ambient[k]=make_local(k,4 if k in ["rain_shell","crowd_onboard"] else 3)
+ ambient.station_air=make_spatial("Sound8Station",3,24.,150.)
+ ambient.crowd=make_spatial("Sound8PlatformPeople",3,18.,115.)
  for i in 12:
   var p:=AudioStreamPlayer3D.new();p.name="Sound8Event_%02d"%i;p.bus=NAMES[5];p.unit_size=8.;p.max_distance=180.;p.attenuation_filter_cutoff_hz=4500.;p.attenuation_filter_db=-16.;p.max_polyphony=1;root.add_child(p);events.append(p)
  for i in 5:
@@ -177,7 +179,7 @@ func nearest_car(stock,eye:Vector3,motor:bool,old:int=-1)->int:
  if motor:
   if stock.kind==1:picks=[0,1]
   elif stock.kind==2:picks=[1,3,4]
-  else:picks=[1,3] # actual stock power equipment
+  else:picks=[0,stock.cars.size()-1] # ES2G powered end cars, central compressor per component manufacturer diagram
  else:
   for k in stock.cars.size():picks.append(k)
  var best:=-1;var dist:=INF
@@ -194,6 +196,33 @@ func nearest_bogie(stock,eye:Vector3,prior:int)->int:
   if j==prior:q*=.72
   if q<dist:dist=q;best=j
  return best
+# Segment intersection against actual other stock shells. The box is a
+# conservative acoustic obstruction proxy, never a new physics collider.
+static func segment_shell(eye:Vector3,source:Vector3,body:Transform3D,car_len:float,kind:int)->bool:
+ var inv:=body.affine_inverse()
+ var p:=inv*eye;var d:=inv*source-p
+ var width:float=[1.74,1.66,1.72][kind];var top:float=[4.93,5.36,4.61][kind]
+ var lower:=Vector3(-width,1.4,-car_len*.5+.32)
+ var upper:=Vector3(width,top,car_len*.5-.32)
+ var low:=0.;var high:=1.
+ for axis in 3:
+  if absf(d[axis])<.00001:
+   if p[axis]<lower[axis] or p[axis]>upper[axis]:return false
+   continue
+  var s0:float=(lower[axis]-p[axis])/d[axis];var s1:float=(upper[axis]-p[axis])/d[axis]
+  low=maxf(low,minf(s0,s1));high=minf(high,maxf(s0,s1))
+  if high<=low:return false
+ return low<.985 and high>.015 and (high-low)*d.length()>.36
+func obstructed(source_train:int,eye:Vector3,source:Vector3)->bool:
+ if eye.distance_squared_to(source)>195.*195.:return false
+ for j in 3:
+  if j==source_train:continue
+  var stock=app.fleet[j]
+  for k in stock.body_frames.size():
+   var body:Node3D=stock.body_frames[k]
+   if Geometry3D.get_closest_point_to_segment(body.global_position,eye,source).distance_squared_to(body.global_position)>pow(float(stock.lengths[k])*.52+5.,2.):continue
+   if segment_shell(eye,source,body.global_transform,stock.lengths[k],stock.kind):return true
+ return false
 func one_shot(key:String,at:Vector3,level:float,pitch:float=1.,local:bool=false):
  if not active or level<=.001:return
  var stream:=asset(key)
@@ -252,11 +281,21 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  var rail_pos:=bogie.global_position+Vector3.UP*.50
  var body:Node3D=stock.body_frames[c]
  var at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,1.0,0.)
- var other_motor: int=1-motor if s.kind==1 else (3 if motor==1 else 1)
- other_motor=clampi(other_motor,0,stock.cars.size()-1)
+ var picks:Array=[0,1] if s.kind==1 else [0,stock.cars.size()-1] if s.kind==0 else [1,3,4]
+ var other_motor: int=motor;var other_dist:=INF
+ for j in picks:
+  if j==motor or j>=stock.cars.size():continue
+  var dst:float=stock.cars[j].global_position.distance_squared_to(eye)
+  if dst<other_dist:other_dist=dst;other_motor=j
  var other_at:Vector3=stock.body_frames[other_motor].global_transform*Vector3(0.,1.04,0.)
- var body_at:=body.global_transform*Vector3(0.,2.8,0.)
+ var body_at:Vector3=body.global_transform*Vector3(0.,2.8,0.)
  var equip_at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,(3.9 if s.kind==1 else 4.15),0.)
+ var compressor_at:Vector3=stock.body_frames[2 if s.kind==0 and stock.cars.size()>2 else motor].global_transform*Vector3(0.,1.24,0.)
+ if s.kind!=1:
+  var ma:Vector3=stock.bogies[motor*2].frame.global_position;var mb:Vector3=stock.bogies[motor*2+1].frame.global_position
+  at=(ma if ma.distance_squared_to(eye)<mb.distance_squared_to(eye) else mb)+Vector3.UP*.86
+  ma=stock.bogies[other_motor*2].frame.global_position;mb=stock.bogies[other_motor*2+1].frame.global_position
+  other_at=(ma if ma.distance_squared_to(eye)<mb.distance_squared_to(eye) else mb)+Vector3.UP*.86
  if s.kind==1:
   at=stock.body_frames[motor].global_transform*Vector3(0,3.0,.8)
   other_at=stock.body_frames[other_motor].global_transform*Vector3(0,3.0,.8)
@@ -278,6 +317,10 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  var audible:float=1. if visible_audio and nearest<195. else 0.
  var closed:float=own_enclosure if own else 0.
  var block:float=own_enclosure if not own else 0.
+ var barrier:bool=not own and audible>0. and block<.75 and obstructed(i,eye,at)
+ if barrier:block=maxf(block,.62)
+ if context=="underpass" and not own:block=maxf(block,.68)
+ d.obstructed=barrier;d.outside_barrier=block
  # One listener enclosure, separate local-car structure transmission and
  # foreign-train barrier. All emitters are attached to current actual poses.
  var external_gain:float=lerpf(1.,.28,block)
@@ -334,7 +377,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  if pd<-.12:d.compressor=minf(1.,float(d.compressor)+dt*(.65+.65*absf(pd)))
  else:d.compressor=maxf(0.,float(d.compressor)-dt*.082)
  loop_source(sources.air,"air_hiss",audible*external_gain*.34*float(d.air_activity),.88 if pd>0. else 1.13,body_at-Vector3.UP*1.1,dt,filter)
- loop_source(sources.compressor,"compressor",audible*external_gain*.23*float(d.compressor),(.82+.18*float(d.compressor))*pitch_d,equip_at-Vector3.UP*2.7,dt,filter)
+ loop_source(sources.compressor,"compressor",audible*external_gain*.23*float(d.compressor),(.82+.18*float(d.compressor))*pitch_d,compressor_at,dt,filter)
  var door_at:=body_at
  if s.kind!=1:
   door_at=door_event_source(stock,i,s,d,eye)
@@ -356,7 +399,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
    one_shot("pa_notice",door_at,.23,1.);show_count("arrival_pa")
   if s.kind==1 and speed>.1 and p.acc*s.acc<0. and absf(float(p.acc)-float(s.acc))>.22 and elapsed-float(d.slack)>1.5:
    one_shot("coupler",body_at-Vector3.UP*1.35,.27,pitch_d);d.slack=elapsed
-  if s.kind!=1 and float(p.notch)==0. and powered:
+  if s.kind!=1 and not bool(d.get("powered",false)) and powered:
    one_shot("contact",at,.19,pitch_d)
   # Actual joint plates occur every six of the game's 3.7m rail
   # subdivisions. Use track-space crossing of the nearest actual bogie,
@@ -364,17 +407,21 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
   var sector_m:=Rail.q(16)*.001
   var cell:=floori(fposmod(bs,Rail.q(14)*.001)/sector_m)
   var part:=fposmod(bs,sector_m);var segments:=ceili(sector_m/3.7)
-  var joint_step:=sector_m/segments*6.
-  var joint_i:=floori((part+joint_step*.5)/joint_step)
+  var segment:=sector_m/segments
+  var joint_step:=segment*6.
+  # Plate centers at (j+.5)*segment with j%6==0. A sector
+  # boundary alone is not a joint. Handle the actual loop seam.
+  var joint_i:=floori((part-segment*.5)/joint_step)
   var mark:=cell*1000+joint_i
-  if int(d.joint_mark)!=-1 and mark!=int(d.joint_mark) and speed>.7 and float(s.odo)-float(d.last_odo)<maxf(2.5,speed*.3) and int(d.get("prev_bogie",-1))==mi:
+  var crossed:bool=int(d.get("joint_cell",-1))==cell and mark!=int(d.joint_mark) or int(d.get("joint_cell",-1))!=cell and joint_i>=0
+  if int(d.joint_mark)!=-1 and crossed and speed>.7 and float(s.odo)-float(d.last_odo)<maxf(2.5,speed*.3) and int(d.get("prev_bogie",-1))==mi:
    var joint_level:=.12+.18*vfac
    if Rail.q(247,s.block) or s.side and (s.block==Rail.q(232) or s.block==Rail.q(233)):joint_level*=1.33
    one_shot("joint"+str(rng.randi_range(0,2)),rail_pos,audible*hi_gain*joint_level,clampf(pitch_d*rng.randf_range(.88,1.15),.75,1.25))
    show_count("track_crossing")
-  d.joint_mark=mark
+  d.joint_mark=mark;d.joint_cell=cell
  d.prev_bogie=mi;d.previous=s;d.last_odo=s.odo;d.last_speed=speed
- d.near_distance=nearest;d.own=own
+ d.near_distance=nearest;d.own=own;d.motor_car=motor;d.second_motor_car=other_motor
  d.last_pressure_derivative=pd
  d.powered=powered
 func horn():
@@ -448,14 +495,16 @@ func tick(delta:float):
  loop_source(ambient.rain_shell,"rain_shell",audible*(.09+.20*own_enclosure+.12*float(shelter)) if weather==1 else 0.,.92+.19*runwind,Vector3.ZERO,dt)
  loop_source(ambient.snow_wind,"snow_wind",audible*outdoor*.19 if weather==2 else 0.,.90,Vector3.ZERO,dt)
  var s_here:int=Rail.q(155,app.current) if app.role!="platform" else app.platform
- var station_gain:=0.
+ var station_gain:=0.;var ground:=eye
  if s_here>=0:
-  var ground:Vector3=Rail.pos(Rail.q(15,s_here)*.001-28.,-4.1,2.7)
+  var sg:float=1. if app.role=="platform" and app.walk_l>0. else -1.
+  ground=Rail.pos(Rail.q(15,s_here)*.001-28.,12.1 if sg>0. else -4.1,2.7)
   station_gain=1.-smoothstep(35.,132.,eye.distance_to(ground))
  var near_crowd:=float(Rail.q(219,s_here)) if s_here>=0 else 0.
  var onboard:=float(Rail.q(218,app.current)) if app.role=="passenger" and not app.outside else 0.
- loop_source(ambient.station_air,"station_air",audible*outdoor*station_gain*.14,1.,Vector3.ZERO,dt)
- loop_source(ambient.crowd,"crowd",audible*(outdoor*station_gain*.13*smoothstep(0.,30.,near_crowd)+.10*smoothstep(0.,40.,onboard)),.94,Vector3.ZERO,dt)
+ loop_source(ambient.station_air,"station_air",audible*outdoor*station_gain*.22,1.,ground,dt,6000. if shelter else 15000.)
+ loop_source(ambient.crowd,"crowd",audible*outdoor*station_gain*.24*smoothstep(0.,30.,near_crowd),.94,ground+Vector3(0.,0.,5.),dt,6500.)
+ loop_source(ambient.crowd_onboard,"crowd",audible*.15*smoothstep(0.,40.,onboard),.94,Vector3.ZERO,dt)
  walking(dt,reset or role_changed,snow)
  for p in events:
   if p.playing:active_voices+=1
@@ -473,7 +522,7 @@ func audit()->Dictionary:
   for k in d.sources:
    var z:Dictionary=d.sources[k];var p=z.node
    src[k]={"key":z.key,"gain":z.amp,"target":z.want,"pitch":z.pitch,"playing":p.playing,"position":[p.global_position.x,p.global_position.y,p.global_position.z]}
-  train.append({"kind":d.kind,"feedback":d.previous,"load":d.load,"rpm_proxy":d.rpm,"doppler":d.doppler,"near_m":d.get("near_distance",0.),"curvature":d.last_curve,"pressure_delta":d.get("last_pressure_derivative",0.),"compressor_proxy":d.compressor,"sources":src})
+  train.append({"kind":d.kind,"feedback":d.previous,"load":d.load,"rpm_proxy":d.rpm,"doppler":d.doppler,"near_m":d.get("near_distance",0.),"curvature":d.last_curve,"motor_car":d.get("motor_car",-1),"second_motor_car":d.get("second_motor_car",-1),"other_stock_occludes":d.get("obstructed",false),"outside_barrier":d.get("outside_barrier",0.),"pressure_delta":d.get("last_pressure_derivative",0.),"compressor_proxy":d.compressor,"sources":src})
  var amb:Dictionary={}
  for k in ambient:
   var a:Dictionary=ambient[k];amb[k]={"gain":a.amp,"target":a.want,"playing":a.node.playing}

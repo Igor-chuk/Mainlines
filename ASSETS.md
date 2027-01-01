@@ -16,3 +16,8 @@
 
 ### Persistent 7: physical wood surfaces
 Poly Haven `bark_brown_02`, Rob Tuytel, CC0, https://polyhaven.com/a/bark_brown_02 . Shipped 1K albedo and 768px normal + ARM; exact source and shipped checksums in `docs/TSW3_ITER7_BARK_SOURCES.json`; original source tree positions/indices, independent opaque wood and leaf surfaces. All station, civic furniture and path meshes are original procedural geometry; reference photos are not distributed.
+
+
+## Stage 8 original non-musical audio
+
+`game/assets/sound8/` contains 46 newly authored procedural mono Ogg Vorbis effects. No external sound recordings, protected music, sample-library material, or extracted Train Sim World assets. `manifest.json` records each exact shipped SHA-256, size, duration, nominal RMS and loop role. The source recipe is `tools/build_sound8.py` (Python/Numpy/SciPy/ffmpeg); signal synthesis is deterministic by seed, container serials may vary between Vorbis muxer invocations. These are original project assets for Mainlines; all published product and component references are factual architectural guidance, not copied sound bytes. See `docs/SOUND8_REVIEW.md`.

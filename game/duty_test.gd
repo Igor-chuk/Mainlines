@@ -53,6 +53,11 @@ func dispatch(scene):
 			await wait_frames(3)
 			ck(absf(a.weather7.state.x-Rail.q(256)*.001)<.025 and absf(a.weather7.state.y-Rail.q(257)*.001)<.025 and a.weather7.state.w>0.,"host effects read actual native wet/snow state")
 			print("MAINLINES_ROOM_EFFECTS7_HOST ",JSON.stringify({"state":[a.weather7.state.x,a.weather7.state.y,a.weather7.state.z,a.weather7.state.w],"native_wet":Rail.q(256),"native_snow":Rail.q(257),"native_weather":Rail.q(22)}))
+		if live and a.sound8:
+			await wait_frames(8)
+			var ac:Dictionary=a.sound8.audit()
+			ck(absf(float(ac.state.wet)-Rail.q(256)*.001)<.04 and ac.state.weather==2,"host sound follows actual native weather")
+			print("MAINLINES_ROOM_SOUND8_HOST ",JSON.stringify({"state":ac.state,"trains":ac.trains.map(func(z):return z.feedback),"driver":ac.audio_driver}))
 		ck(Rail.q(21)==0 and Rail.q(224)==1 and Rail.q(106,2)==1,"host / guest / third AI distinct")
 		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>(10000 if Rail.q(249) else 500),35000),"guest and AI moved in host world")
 		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2)
@@ -87,6 +92,12 @@ func dispatch(scene):
 				await wait_frames(3)
 				ck(absf(a.weather7.state.x-Rail.q(256)*.001)<.025 and absf(a.weather7.state.y-Rail.q(257)*.001)<.025 and a.weather7.state.w>0.,"guest visual effects read replicated native wet/snow state")
 				print("MAINLINES_ROOM_EFFECTS7_CLIENT ",JSON.stringify({"state":[a.weather7.state.x,a.weather7.state.y,a.weather7.state.z,a.weather7.state.w],"native_wet":Rail.q(256),"native_snow":Rail.q(257),"native_weather":Rail.q(22),"snapshots":a.link.received}))
+		if a.args.has("--room-live-conditions") and a.sound8:
+			await wait_frames(8)
+			var ac:Dictionary=a.sound8.audit()
+			var aud:Dictionary=ac.trains[1].feedback
+			ck(ac.state.weather==Rail.q(22) and absf(float(ac.state.wet)-Rail.q(256)*.001)<.045 and absf(float(ac.state.snow)-Rail.q(257)*.001)<.045 and aud.kind==Rail.q(107,1) and absf(float(aud.speed)-Rail.q(102,1)*.001)<1.5,"guest sound reads authoritative replicated weather, stock and speed")
+			print("MAINLINES_ROOM_SOUND8_CLIENT ",JSON.stringify({"state":ac.state,"trains":ac.trains.map(func(z):return z.feedback),"driver":ac.audio_driver,"snapshots":a.link.received}))
 		ck(not a.desk.save_world(),"client cannot overwrite host world")
 		var dist:=Rail.q(114,1);var ai:=Rail.q(114,2);var n:int=a.link.received
 		a.link.leave(false);end("ROOM_CLIENT",{"guest_mm":dist,"ai_mm":ai,"snapshots":n})
