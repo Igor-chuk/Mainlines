@@ -87,7 +87,7 @@ static func configure(app):
 		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED
 		vp.use_taa=true
 	else:
-		vp.msaa_3d=Viewport.MSAA_2X
+		vp.msaa_3d=Viewport.MSAA_DISABLED if OS.get_cmdline_user_args().has("--review-mobile-no-msaa17") and OS.get_cmdline_user_args().has("--environment-frames") else Viewport.MSAA_2X
 		vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA
 	# Native visual diagnosis only. Explicit ablations do not change the
 	# regular comparison preset or the default gameplay renderer.

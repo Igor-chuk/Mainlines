@@ -207,6 +207,19 @@ func center(s:float):
 				control_fragment16_full_wanted=ordered.size()
 				control_fragment16_count=mini(ordered.size(),clampi(String(arg).get_slice("=",1).to_int(),3,12))
 				ordered.resize(control_fragment16_count)
+			elif String(arg).begins_with("--review-control-ids17="):
+				# Review only: select actual live ordinary wanted cells by
+				# measured terrain-ownership coverage instead of proximity
+				# order. Both A/B runs must use the exact same IDs.
+				var requested:Array[int]=[]
+				for token in String(arg).get_slice("=",1).split(","):
+					if token.is_valid_int() and not requested.has(token.to_int()):requested.append(token.to_int())
+				if not requested.has(focus):continue
+				var valid:=requested.size()>=6 and requested.size()<=8
+				for id in requested:
+					if not ordered.has(id):valid=false
+				if not valid:push_error("Review17 selection is not a valid subset of actual wanted cells");get_tree().quit(17);return
+				control_fragment16_full_wanted=ordered.size();control_fragment16_count=requested.size();ordered=requested
 	wanted.clear()
 	for k in ordered:wanted[k]=true
 	if not installing.is_empty() and not wanted.has(installing.id):

@@ -309,7 +309,15 @@ func dispatch(scene,nmode:bool):
 
 	# Existing cells have committed only after _ready. Include prior buffer
 	# exports where available rather than adding replacement props.
-	if app.args.has("--review-green14-walk"):
+	if app.args.has("--review-civic17"):
+		# Same physical public plaza camera in actual station scene.
+		# Ownership probe picks a connected foreground/background set,
+		# not the first N route cells. No replacement scenery in review.
+		var eye:=Rail.pos(st-34.,-43.,0.);eye.y=app.yard.land.ground_at(eye)+.18+1.73
+		# Precisely the source-ownership coverage verified to420m.
+		app.cam.far=420.
+		await record_view("civic17_station_eye",st,eye,Rail.pos(st-20.,-12.,4.0),54.)
+	elif app.args.has("--review-green14-walk"):
 		# Diagnostic eye-height camera on a genuine connected world
 		# pavement ribbon; not a claim that the old station-only avatar
 		# controller already supports free off-station city walking.
