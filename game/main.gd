@@ -106,7 +106,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
-	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test") or args.has("--relief27-audit") or args.has("--relief27-test")
+	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test") or args.has("--relief27-audit") or args.has("--relief27-test") or args.has("--district28-test")
 	add_child(yard)
 	yard.boot()
 	if args.has("--contact26-bake-export"):
@@ -145,6 +145,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--district28-test"):
+		var module=preload("res://district28_test.gd");module.run.call_deferred(self);return
 	if args.has("--relief27-audit") or args.has("--relief27-test"):
 		var module=preload("res://relief27_test.gd");module.run.call_deferred(self);return
 	if args.has("--contact26-test"):

@@ -92,6 +92,8 @@ var peak_queue:=0
 var peak_ready:=0
 var failures:=0
 var longest_build_us:=0
+var district28_build_timing:Array=[]
+var district28_station_timing:Array=[]
 var voxel:BoxMesh
 var map_id:=0
 var gauge_m:=1.52
@@ -460,9 +462,13 @@ func _worker():
 		route_civic17_stone=PackedFloat32Array();route_civic17_receipts=[]
 		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[]
 		route_relief27_masonry=PackedFloat32Array();route_relief27_earth=PackedFloat32Array();route_relief27_receipts=[]
-		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear()
+		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear();land.district28_ground_cache.clear();land.district28_ground_hits=0;land.district28_ground_misses=0
+		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var times:=[];var tick:=Time.get_ticks_usec()
+		if land.district28_worker_optimized:Rail.begin_geometry_worker();S22.begin_config_worker()
 		var data:=_build(id,d)
+		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		var scenery:Dictionary=land.generate(id)
+		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		if not civic17_footprints.is_empty():
 			var clipped:Dictionary=Forecourt17.clip_roads(scenery.roads,civic17_footprints);scenery.roads=clipped.arrays
 			scenery["civic17_road_clip"]={"intersected":clipped.intersected,"before":clipped.before,"after":clipped.after}
@@ -489,11 +495,19 @@ func _worker():
 		for key in current_groups:
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
-		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan)
+		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan,land.district28_worker_optimized)
+		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		if not contact26_roofs.is_empty():scenery["contact26_platform"]=Contact26Platform.bake(scenery,contact26_roofs)
+		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		scenery.groups=partition_groups(scenery.groups)
+		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		scenery.chunks={}
 		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil","relief27_masonry","relief27_earth"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
+		times.append(Time.get_ticks_usec()-tick)
+		var rail_stats:=Rail.end_geometry_worker() if land.district28_worker_optimized else []
+		if land.district28_worker_optimized:S22.end_config_worker()
+		if audit:print("MAINLINES_WORKER28 ",JSON.stringify({"id":id,"total_us":Time.get_ticks_usec()-t,"build_land_merge_ambient_contact_partition_split_us":times,"tiles":scenery.tiles,"foundation":land.district28_timing,"ground_cache":[land.district28_ground_hits,land.district28_ground_misses],"rail_cache":rail_stats,"build_rails_sleepers_road_station_electric_us":district28_build_timing,"station_ground_structure_plaza_tail_us":district28_station_timing}))
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -722,6 +736,7 @@ func shoulder_apron(s:float,e:float,side:bool,a:Array,b:Array):
 				Land.tri(route_apron,last[band+1],row[band+1],row[band],c1,c1,c0)
 			last=row;last_allowed=allowed
 func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
+	district28_build_timing=[];district28_station_timing=[];var tick:=Time.get_ticks_usec()
 	var a:=PackedFloat32Array()
 	var u:float=unit
 	var s0:float=id*u
@@ -762,6 +777,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 					stripe(a,Rail.track_pos(s,off,profile[0],side),Rail.track_pos(e,off,profile[0],side),profile[1],profile[2],profile[3])
 				if j%6==0:
 					box(a,Rail.track_pos(m,off+signf(off)*.037,.255,side),Vector3(.067,.10,.46),Rail.yaw(m,side),Color("#5a5953"))
+	district28_build_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	# Consistent sleeper spacing and fasteners independent of simulation sector length.
 	var step_count:=ceili(u/.64)
 	for j in step_count:
@@ -859,6 +875,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 						box(a,p+b*Vector3(sign_*rail_half+side_*.102,.235,0),Vector3(.054,.045,.089),yaw,Color("#4a4b49"),-cant)
 				if j%2==0 and sign_==1:Land.inst(current_groups,"stone",p+b*Vector3(1.7,.035,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
 				if j%2==0 and sign_<0:Land.inst(current_groups,"stone",p+b*Vector3(-1.7,.035,0),Vector3(.91,.70,.91),-yaw+(j%4)*PI*.5)
+	district28_build_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	# Civilian landscaped fence/footpath along selected urban cuttings.
 	# This is a fictional scenery feature and does not model any signal
 	# protection or operational boundary.
@@ -946,12 +963,14 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 			if j%7==0:
 				var pos:Vector3=p+Rail.basis_at(s).x*sign_*4.1
 				box(a,pos+Vector3.UP*.34,Vector3(.095,.68,.095),Rail.yaw(s),Color("#c1bba8"))
+	district28_build_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	# Platform, building, train motion and sector subdivisions use the same metre coordinate.
 	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
 		if mark>=s0 and mark<end:
 			var ang:float=Rail.yaw(mark)
 			_build_station(a,k,mark,ang)
+	district28_build_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	# Fictional power-line appearance. No electrical/operating parameters added.
 	if not (map_id>=2 and Rail.q(248,id)==0):
 		var poles:=maxi(1,ceili(u/33.))
@@ -978,6 +997,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 					stripe(a,Rail.pos(u0,loc0,y,side),Rail.pos(u1,loc1,y,side),.028,.028,Color("#4f5653"))
 					stripe(a,Rail.pos(u0,0,y+.61-.40*f0,side),Rail.pos(u1,0,y+.61-.40*f1,side),.021,.021,Color("#5b605a"))
 					if z%2==1:stripe(a,Rail.pos(u0,loc0,y,side),Rail.pos(u0,0,y+.61-.40*f0,side),.018,.018,Color("#535b59"))
+	district28_build_timing.append(Time.get_ticks_usec()-tick)
 	return a
 
 # Fill the visual dirt/gravel median in the actual fictional station
@@ -1009,9 +1029,11 @@ func station_ground8(mark:float):
 				var pp:=Rail.pos(s+1.,(x0+x1)*.5,0.);pp.y=land.ground_at(pp)+.02
 				Land.inst(current_groups,"nature_sward_%d__station8margin"%(k%3),pp,Vector3(.32,.22,.46),-Rail.yaw(s))
 func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
+	var tick:=Time.get_ticks_usec()
 	var typ:=Station.family(Rail.q(235,k),k,map_id,preload("res://material_slice.gd").vertical())
 	var perspective23:=map_id==17 and S22.perspective23()
 	if map_id==17 and preload("res://material_slice.gd").refinement8():station_ground8(mark)
+	district28_station_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ%6]
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
 	if map_id>=17:
@@ -1244,6 +1266,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		box(a,Rail.pos(mark+n,-27.1,3.35),Vector3(.12,3.75,.12),ang,steel)
 		box(a,Rail.pos(mark+n,-26.7,5.22),Vector3(.77,.12,.30),ang,Color("#e2ddcc"))
 
+	district28_station_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	# Public-facing forecourt, taxi parking and paved connector towards
 	# the town, continuous with the existing stair bottom. Keep every
 	# playable station doorway and gangway unchanged.
@@ -1327,6 +1350,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			for v in plaza_path:
 				if not land.river_hit(v).is_empty():clear=false
 			if clear:route_public_walks.append({"points":plaza_path,"offset":.185,"kind":"plaza"})
+	district28_station_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	# Vehicle lay-by at station exterior: paved surface, bays, shelter,
 	# and static civilian transport props. Not part of train operations.
 	for n in range(13,42,3):
@@ -1360,6 +1384,8 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			p.y=land.ground_at(p)+.24;q.y=land.ground_at(q)+.24;u.y=land.ground_at(u)+.24;v.y=land.ground_at(v)+.24
 			var c:=Color("#6a6d65")
 			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
+
+	district28_station_timing.append(Time.get_ticks_usec()-tick)
 
 # Same exact LOD visibility centre for every alternative. The two
 # actual Model AABBs can otherwise have a slightly different centre,

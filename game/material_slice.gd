@@ -17,75 +17,120 @@ static var opaque_foliage_shader:Shader
 static var bark_materials:Dictionary={}
 static var bark_source_shader:Shader
 static var civic18_surface_shader:Shader
+# Fixed route/command-line visual switches are immutable over one sector
+# build. Avoid re-evaluating the full 18-level dependency chain for each
+# mineral flag and garden vertex. The worker-only cache is reset every
+# sector; no rendering, control or simulation state is cached.
+static var config_worker_id:int=-1
+static var config_worker:Dictionary={}
+static func begin_config_worker():
+	config_worker_id=-1
+	config_worker={"active":active(),"cinematic":cinematic(),"vertical":vertical(),"refinement8":refinement8(),"refinement9":refinement9(),"refinement10":refinement10(),"refinement11":refinement11(),"light12":light12(),"balanced12":balanced12(),"draw13":draw13(),"draw_lod13":draw_lod13(),"green14":green14(),"ambient14":ambient14(),"light14":light14(),"composition14":composition14(),"verge16":verge16(),"civic17":civic17(),"civic18":civic18(),"civic19":civic19(),"platform20":platform20(),"platform21":platform21(),"reflection21":reflection21(),"platform22":platform22(),"bounce22":bounce22(),"perspective23":perspective23(),"district24":district24(),"daylight25":daylight25(),"contact26":contact26(),"relief27":relief27(),"district28":district28()}
+	config_worker_id=OS.get_thread_caller_id()
+static func end_config_worker():
+	config_worker_id=-1;config_worker.clear()
+
 static func active()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["active"]
 	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
 static func cinematic()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["cinematic"]
 	return OS.get_cmdline_user_args().has("--tsw3-cinematic-slice") and Rail.q(231) in [5,17]
 # The previous complete 0.5.9 comparison remains available as an exact
 # reversible baseline. Ordinary play uses neither experimental pass.
 static func vertical()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["vertical"]
 	return cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-vertical")
 static func refinement8()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["refinement8"]
 	return vertical() and not OS.get_cmdline_user_args().has("--native-legacy-iter8")
 static func refinement9()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["refinement9"]
 	return refinement8() and not OS.get_cmdline_user_args().has("--native-legacy-iter9")
 static func refinement10()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["refinement10"]
 	return refinement9() and not OS.get_cmdline_user_args().has("--native-legacy-iter10")
 static func refinement11()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["refinement11"]
 	return refinement10() and not OS.get_cmdline_user_args().has("--native-legacy-iter11")
 # Explicit separate physical-light study. Existing presets and ordinary
 # gameplay remain the exact previous comparison, including the default.
 static func light12()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["light12"]
 	return refinement11() and OS.get_cmdline_user_args().has("--tsw3-lighting-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter12")
 static func balanced12()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["balanced12"]
 	return light12() and OS.get_cmdline_user_args().has("--tsw3-forward-balanced")
 # Separate opt-in draw-budget experiment: old complete atmosphere remains
 # independently available, and ordinary gameplay still uses neither study.
 static func draw13()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["draw13"]
 	return light12() and OS.get_cmdline_user_args().has("--tsw3-draw-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter13")
 static func draw_lod13()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["draw_lod13"]
 	return draw13() and not OS.get_cmdline_user_args().has("--native-legacy-drawlod13")
 static func green14()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["green14"]
 	return draw13() and OS.get_cmdline_user_args().has("--tsw3-greenbelt-study") and not OS.get_cmdline_user_args().has("--native-legacy-iter14")
 static func ambient14()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["ambient14"]
 	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-ambient14")
 static func light14()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["light14"]
 	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-light14")
 static func composition14()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["composition14"]
 	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-green14")
 static func verge16()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["verge16"]
 	return Rail.q(231)==17 and green14() and OS.get_cmdline_user_args().has("--tsw3-natural-verge16") and not OS.get_cmdline_user_args().has("--native-legacy-verge16")
 # Local fictional D1 suburban transition. Derive a separating band
 # from the installed game route's west-end and next town centers. The
 # new profile reaches its exact old endpoint before the next urban zone.
 static func civic17()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["civic17"]
 	return verge16() and OS.get_cmdline_user_args().has("--tsw3-civic-study17") and not OS.get_cmdline_user_args().has("--native-legacy-civic17")
 static func civic18()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["civic18"]
 	return civic17() and OS.get_cmdline_user_args().has("--tsw3-civic-material18") and not OS.get_cmdline_user_args().has("--native-legacy-civic18")
 static func civic19()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["civic19"]
 	return civic18() and OS.get_cmdline_user_args().has("--tsw3-civic-station19") and not OS.get_cmdline_user_args().has("--native-legacy-civic19")
 static func platform20()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["platform20"]
 	return civic19() and OS.get_cmdline_user_args().has("--tsw3-platform-study20") and not OS.get_cmdline_user_args().has("--native-legacy-platform20")
 static func platform21()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["platform21"]
 	return platform20() and OS.get_cmdline_user_args().has("--tsw3-envelope-study21") and not OS.get_cmdline_user_args().has("--native-legacy-envelope21")
 static func reflection21()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["reflection21"]
 	return platform21() and not OS.get_cmdline_user_args().has("--native-legacy-reflection21")
 static func platform22()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["platform22"]
 	return platform21() and OS.get_cmdline_user_args().has("--tsw3-reflection-study22") and not OS.get_cmdline_user_args().has("--native-legacy-reflection22")
 static func bounce22()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["bounce22"]
 	return platform22() and not OS.get_cmdline_user_args().has("--native-legacy-bounce22")
 static func perspective23()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["perspective23"]
 	return platform22() and OS.get_cmdline_user_args().has("--tsw3-perspective-study23") and not OS.get_cmdline_user_args().has("--native-legacy-perspective23")
 static func district24()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["district24"]
 	return perspective23() and OS.get_cmdline_user_args().has("--tsw3-district-study24") and not OS.get_cmdline_user_args().has("--native-legacy-district24")
 # Calibrated direct/diffuse HDR and physical mineral joints; exact .27
 # remains available alongside all earlier profiles.
 static func daylight25()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["daylight25"]
 	return district24() and OS.get_cmdline_user_args().has("--tsw3-daylight-study25") and not OS.get_cmdline_user_args().has("--native-legacy-daylight25")
 static func contact26()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["contact26"]
 	return daylight25() and OS.get_cmdline_user_args().has("--tsw3-contact-study26") and not OS.get_cmdline_user_args().has("--native-legacy-contact26")
 static func relief27()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["relief27"]
 	return contact26() and OS.get_cmdline_user_args().has("--tsw3-civic-relief27") and not OS.get_cmdline_user_args().has("--native-legacy-relief27")
+static func district28()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["district28"]
+	return relief27() and OS.get_cmdline_user_args().has("--tsw3-district-plan28") and not OS.get_cmdline_user_args().has("--native-legacy-district28")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]

@@ -4,6 +4,7 @@ const Moscow=preload("res://moscow_places.gd")
 const City=preload("res://environment_city.gd")
 const Corridor11=preload("res://corridor11_assets.gd")
 const Relief27=preload("res://civic_relief27.gd")
+const District28=preload("res://district28.gd")
 const SIZE:=128.
 const GRID:=16
 var tile_plan:Dictionary={}
@@ -28,6 +29,15 @@ var green14:=false
 var perspective23:=false
 var district24:=false
 var relief27:=false
+var district28_timing:=[0,0,0,0]
+var district28:=false
+var district28_plan:Dictionary={}
+var district28_receipts:Array=[]
+var district28_reserves:Array=[]
+var district28_ground_cache:Dictionary={}
+var district28_worker_optimized:=false
+var district28_ground_hits:=0
+var district28_ground_misses:=0
 var relief27_public_footprints:Array=[]
 var relief27_masonry:=PackedFloat32Array()
 var relief27_earth:=PackedFloat32Array()
@@ -54,6 +64,8 @@ func setup():
 	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();verge16=map_id==17 and preload("res://material_slice.gd").verge16();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	perspective23=map_id==17 and preload("res://material_slice.gd").perspective23();district24=map_id==17 and preload("res://material_slice.gd").district24()
 	relief27=map_id==17 and preload("res://material_slice.gd").relief27()
+	district28=map_id==17 and preload("res://material_slice.gd").district28()
+	district28_worker_optimized=(district28 or OS.get_cmdline_user_args().has("--district28-worker-only")) and not OS.get_cmdline_user_args().has("--native-legacy-worker28")
 	if relief27:relief27_public_footprints=Relief27.footprints()
 	if verge16:verge_bounds16=preload("res://material_slice.gd").verge16_bounds()
 	for i in Rail.q(234):
@@ -157,6 +169,19 @@ func setup():
 	if relief27:
 		relief27_frontage_plan=plan_relief27_frontage()
 		print("MAINLINES_RELIEF27_FRONTAGE_PLAN ",relief27_frontage_plan.size())
+	if district28:
+		# q27 built an actual dedicated station hall and public court.
+		# Its older generic off-site modern pavilion duplicated those
+		# functions and its radial reservation blocked two street blocks.
+		# Retain the already-established civil ground grade, but retire
+		# the redundant decorative building/forecourt only in this profile.
+		for item in landmarks:
+			if item.node in [18,19]:item["district28_replaced"]=true
+		vertex_cache.clear();micro_cache.clear();fine_cache.clear();micro_pick_cache.clear();soil12_cache.clear();district28_ground_cache.clear()
+		district28_plan=District28.plan(self,relief27_frontage_plan)
+		for lot in district28_plan.lots:district28_reserves.append(lot.rect);district28_reserves.append(lot.access)
+		for court in district28_plan.courts:district28_reserves.append(court.rect);district28_reserves.append(court.access)
+		print("MAINLINES_DISTRICT28_PLAN ",district28_plan.lots.size()," parcels / ",district28_plan.blocks.size()," blocks / ",district28_plan.courts.size()," shared courts, rejected ",district28_plan.rejected)
 # An ordinary public garden on the exterior sides of two fictional
 # suburban stations. The real game station modules and their unchanged
 # bridge, hall, plaza and platform envelopes define the reserved plan.
@@ -227,6 +252,7 @@ func street_half(p:Vector3)->float:
 	return 7.15 if to[1]==4 or (to[1]>=18 and to[1] not in [18,25,26,34,35,42,43,44,47]) else 5.35 if to[1] in [0,7,9,10,12,13,15] else 3.1 if to[1] in [1,2,6,14] else 4.1
 func reserved(p:Vector3,margin:float=0.)->bool:
 	for m in landmarks:
+		if m.get("district28_replaced",false):continue
 		if Vector2(p.x-m.p.x,p.z-m.p.z).length()<m.radius+margin:return true
 	return false
 func river_hit(p:Vector3,wide:bool=false)->Dictionary:
@@ -618,6 +644,13 @@ func detail_height(ix:int,iz:int,half:int,w0:float,w1:float,w2:float)->float:
 	var w:=[w0,w1,w2];var a:float=w[edge]-m;var b:float=w[(edge+1)%3]-m
 	return h+3.*maxf(0.,minf(a,minf(b,3.*m)))*fine_deltas(ix,iz,half)[edge]
 func ground_at(p:Vector3)->float:
+	if not district28_worker_optimized or OS.get_thread_caller_id()==OS.get_main_thread_id():return ground_uncached(p)
+	var key:=Vector2(p.x,p.z)
+	if district28_ground_cache.has(key):district28_ground_hits+=1;return district28_ground_cache[key]
+	var result:=ground_uncached(p);district28_ground_misses+=1
+	if district28_ground_cache.size()<160000:district28_ground_cache[key]=result
+	return result
+func ground_uncached(p:Vector3)->float:
 	var x0:=floorf(p.x/8.)*8.;var z0:=floorf(p.z/8.)*8.
 	var dx:float=(p.x-x0)/8.;var dz:float=(p.z-z0)/8.
 	var ix:=roundi(x0/8.);var iz:=roundi(z0/8.)
@@ -2033,8 +2066,44 @@ func place_relief27_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Ar
 			if not occupied.has(rect):occupied.append(rect)
 		relief27_frontage_receipts.append({"model":model,"type":plan.type,"center":[p.x,p.y,p.z],"rect":[own.position.x,own.position.y,own.size.x,own.size.y],"actual_paved_frontage":connected,"actual_new_paths":paths.size()-before,"actual_public_overlap":Relief27.overlap_area(own,relief27_public_footprints)})
 
+func place_district28(groups:Dictionary,roads:PackedFloat32Array,paths:Array,occupied:Array,key:Vector2i):
+	var tile_rect:=Rect2(Vector2(key.x*SIZE,key.y*SIZE),Vector2.ONE*SIZE)
+	for rect in district28_reserves:
+		if rect.intersects(tile_rect):occupied.append(rect)
+	for lot in district28_plan.lots:
+		if lot.tile!=key:continue
+		var p:Vector3=lot.pos;var base_p:=p;base_p.y=lot.low-.12;var foot:Vector2=Vector2(lot.dim.y,lot.dim.x) if absf(sin(lot.angle))>.7 else lot.dim
+		foot=foot.min(lot.foot)
+		# House dimensions return the exact transformed source AABB;
+		# its foundation retains the real high-detail Relief27 masonry.
+		if lot.high-lot.low>.15:relief27_foundation(groups,base_p,p,Vector3(foot.x,lot.high-lot.low+.15,foot.y),"district28",true)
+		inst(groups,lot.model+"__district28_lot",p,Vector3.ONE,lot.angle)
+		var link:=District28.install_link(self,roads,paths,lot)
+		var r:Rect2=lot.rect;var row={"model":lot.model,"center":[p.x,p.y,p.z],"rect":[r.position.x,r.position.y,r.size.x,r.size.y],"band":lot.distance_band,"block":[lot.block.x,lot.block.y],"world_root":true,"actual_public_overlap":Relief27.overlap_area(r,relief27_public_footprints),"link":link,"height":lot.height,"mark":lot.mark}
+		district28_receipts.append(row)
+	for court in district28_plan.courts:
+		if court.tile!=key:continue
+		var center:Vector3=court.pos;var side:Vector3=court.side;var out:=(Vector3(court.end)-center).normalized();out.y=0.
+		var link:=District28.install_link(self,roads,paths,court)
+		var roots:=[]
+		# Human-scale court planting beside the linked actual walk,
+		# with open centre and two asymmetric tree crowns in the gap.
+		for i in [-1,1]:
+			var p:Vector3=center+side*float(i)*2.95-out*(1.55 if i<0 else -1.05);p.y=ground_at(p)
+			inst(groups,"tree_%d__district28_court"%posmod(court.block.x+court.block.y+i,3),p,Vector3.ONE*(.53 if i<0 else .63),float(i)*.78)
+			roots.append([p.x,p.y,p.z])
+			for j in 3:
+				var q:=p+out*(float(j)-1.)*.92+side*float(i)*.68;q.y=ground_at(q)
+				inst(groups,"shrub_%d__district28_court"%(j%2),q,Vector3.ONE*(.49+.12*j),j*.85)
+				roots.append([q.x,q.y,q.z])
+		var r:Rect2=court.rect
+		district28_receipts.append({"model":"shared_green_court","center":[center.x,ground_at(center),center.z],"rect":[r.position.x,r.position.y,r.size.x,r.size.y],"band":court.band,"block":[court.block.x,court.block.y],"link":link,"roots":roots,"mark":court.mark,"actual_public_overlap":Relief27.overlap_area(r,relief27_public_footprints)})
+
 func relief27_blocked_lot(rect:Rect2,kind:String)->bool:
 	if not relief27:return false
+	if district28:
+		for r in district28_reserves:
+			if rect.intersects(r):return true
 	var intersect:=Relief27.overlap_area(rect,relief27_public_footprints)
 	if intersect<=.0001 and not Relief27.blocked(rect,relief27_public_footprints):return false
 	relief27_rejections.append({"family":kind,"bounds":[rect.position.x,rect.position.y,rect.size.x,rect.size.y],"actual_public_overlap_m2":intersect})
@@ -2042,7 +2111,9 @@ func relief27_blocked_lot(rect:Rect2,kind:String)->bool:
 func relief27_foundation(groups:Dictionary,base_p:Vector3,pos:Vector3,dim:Vector3,kind:String,eligible:bool):
 	if relief27 and eligible:
 		var footprint:=Vector2(dim.x,dim.z)
+		var tick:=Time.get_ticks_usec()
 		var r:=Relief27.foundation(self,relief27_masonry,pos,footprint,pos.y-.015,base_p.y,kind)
+		district28_timing[0]+=Time.get_ticks_usec()-tick;district28_timing[1]+=1
 		relief27_lots.append(r)
 	else:inst(groups,"streetprop_7",base_p,dim,0.)
 
@@ -2142,6 +2213,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						inst(groups,"streetprop_4",pos,Vector3(.92,.9,.80),PI*.5)
 		if map_id==17 and preload("res://material_slice.gd").refinement8():urban8_streets(roads,street_start)
 		var corridor_lots:Array=[]
+		if district28:place_district28(groups,roads,paths,corridor_lots,key)
 		if relief27:place_relief27_frontage(groups,roads,paths,corridor_lots,refs,key);tile_lots.append_array(corridor_lots)
 		if corridor11 and to[1] in [18,19] and near[0]<136.:
 			corridor11_houses(groups,roads,field,paths,base,key,corridor_lots,refs)
@@ -2656,7 +2728,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	# Skyline meshes have their own immutable world lots and don't pop
 	# up at a special review position. The same city is visible while driving.
 	for item in landmarks:
-		if item.tile!=key:continue
+		if item.tile!=key or item.get("district28_replaced",false):continue
 		var p:Vector3=item.p;p.y=ground_at(p)
 		inst(groups,"landmark_%d_%d"%[item.node,item.variant],p,Vector3.ONE,item.rot)
 		var rad:float=item.radius
@@ -2684,7 +2756,9 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	if relief27 and relief27_lots.size()>relief27_first:
 		for idx in range(relief27_first,relief27_lots.size()):
 			var rr:Dictionary=relief27_lots[idx]
+			var tick:=Time.get_ticks_usec()
 			var result:Dictionary=Relief27.aprons(self,relief27_earth,relief27_masonry,groups,tile_lots,paths,refs,key,rr)
+			district28_timing[2]+=Time.get_ticks_usec()-tick;district28_timing[3]+=1
 			rr["apron"]=result
 			for rect in result.get("apron_bounds",[]):tile_lots.append(rect)
 	if green14 and urban and to[1] in [18,19] and near[0]<123.:green14_planting(groups,roads,paths,base,key,tile_lots,refs)
@@ -2792,12 +2866,20 @@ func green14_clear_walk_cover(groups:Dictionary,paths:Array):
 
 
 func generate(id:int)->Dictionary:
+	district28_timing=[0,0,0,0]
+	district28_receipts=[]
 	relief27_masonry=PackedFloat32Array();relief27_earth=PackedFloat32Array();relief27_lots=[];relief27_rejections=[];relief27_frontage_receipts=[]
 	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[];var field:=PackedFloat32Array()
 	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths,field)
 	if green14:green14_clear_walk_cover(groups,paths)
 	var cleared:Dictionary=Relief27.clear_generic_intrusions(groups,relief27_public_footprints) if relief27 else {}
-	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths,"relief27_masonry":mesh_arrays(relief27_masonry),"relief27_earth":mesh_arrays(relief27_earth),"relief27_receipts":relief27_lots,"relief27_rejections":relief27_rejections,"relief27_cleared_generic":cleared,"relief27_frontage_receipts":relief27_frontage_receipts}
+	var local_reserves:Array=[]
+	if district28:
+		for r in district28_reserves:
+			for k in owned.get(id,[]):
+				if r.intersects(Rect2(Vector2(k.x*SIZE,k.y*SIZE),Vector2.ONE*SIZE)):local_reserves.append(r);break
+		if not local_reserves.is_empty():cleared["district28_incidental_roots_removed"]=District28.clear_intrusions(groups,local_reserves)
+	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths,"relief27_masonry":mesh_arrays(relief27_masonry),"relief27_earth":mesh_arrays(relief27_earth),"relief27_receipts":relief27_lots,"relief27_rejections":relief27_rejections,"relief27_cleared_generic":cleared,"relief27_frontage_receipts":relief27_frontage_receipts,"district28_receipts":district28_receipts}
 static func mesh_arrays(data:PackedFloat32Array)->Array:
 	if data.is_empty():return []
 	var count:=data.size()/10

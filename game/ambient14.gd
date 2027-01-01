@@ -12,8 +12,8 @@ const SURFACES:=["land","field","roads","ballast","apron","verge16","beds","stat
 
 static func transform_at(b:PackedFloat32Array,i:int)->Transform3D:
 	return Transform3D(Basis(Vector3(b[i],b[i+4],b[i+8]),Vector3(b[i+1],b[i+5],b[i+9]),Vector3(b[i+2],b[i+6],b[i+10])),Vector3(b[i+3],b[i+7],b[i+11]))
-static func cell(p:Vector3)->Vector2i:
-	return Vector2i(floori(p.x/CELL),floori(p.z/CELL))
+static func cell(p:Vector3,side:float=CELL)->Vector2i:
+	return Vector2i(floori(p.x/side),floori(p.z/side))
 static func model_box(mesh:Mesh,family:String)->Dictionary:
 	# Measured source bounds, not guessed per-family world dimensions.
 	# Leaves are porous and are not represented as fully opaque solids.
@@ -74,19 +74,20 @@ static func wall_occlusion(p:Vector3,v:Dictionary)->float:
 	# Cosine-weighted hemisphere obstructed by a wall of this measured
 	# height and projected horizontal angle. Taper only outside reach.
 	return clampf(span/TAU*sine*sine*float(v.opacity)*(1.-smoothstep(local_reach*.65,local_reach,distance)),0.,.46)
-static func edge_fade(p:Vector3,owner:int,plan:Dictionary)->float:
+static func edge_fade(p:Vector3,owner:int,plan:Dictionary,optimized:bool=false)->float:
 	# Separate streamed sector ownership must not create hard AO seams.
 	# For a tile boundary belonging to a different owner, return to open
 	# ambient smoothly across the final 4m. Same-owner tile edges stay
 	# continuous; no reliance on a neighbor that might be unloaded.
 	var t:=Vector2i(floori(p.x/128.),floori(p.z/128.));var x:=fposmod(p.x,128.);var z:=fposmod(p.z,128.);var f:=1.
 	if int(plan.get(t,{}).get("id",-1))!=owner:return 0.
+	if optimized and x>=4. and x<=124. and z>=4. and z<=124.:return 1.
 	for data in [[Vector2i(-1,0),x],[Vector2i(1,0),128.-x],[Vector2i(0,-1),z],[Vector2i(0,1),128.-z]]:
 		if float(data[1])>=4.:continue
 		if int(plan.get(t+data[0],{}).get("id",-1))!=owner:f=minf(f,smoothstep(0.,4.,float(data[1])))
 	return f
-static func sample(p:Vector3,bins:Dictionary,volumes:Array)->float:
-	var ids:PackedInt32Array=bins.get(cell(p),PackedInt32Array())
+static func sample(p:Vector3,bins:Dictionary,volumes:Array,side:float=CELL)->float:
+	var ids:PackedInt32Array=bins.get(cell(p,side),PackedInt32Array())
 	if ids.is_empty():return 1.
 	var result:=1.
 	for i in ids:
@@ -97,8 +98,8 @@ static func sample(p:Vector3,bins:Dictionary,volumes:Array)->float:
 		result*=1.-occlusion
 		if result<FLOOR:return FLOOR
 	return maxf(FLOOR,result)
-static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary)->Dictionary:
-	var start:=Time.get_ticks_usec()
+static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,optimized:bool=false)->Dictionary:
+	var start:=Time.get_ticks_usec();var side:=6. if optimized else CELL
 	var volumes:Array=[];var bins:Dictionary={};var families:Dictionary={}
 	for k in scenery.groups:
 		var key:=String(k).get_slice("__",0)
@@ -112,7 +113,7 @@ static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary)
 			if float(plan.get(tile,{}).get("score",1.e9))>240.*240.:continue
 			var v:=occluder(m.box,xf,m.family)
 			var box:AABB=v.box
-			var lo:=cell(box.position-Vector3(REACH,0,REACH));var hi:=cell(box.end+Vector3(REACH,0,REACH))
+			var lo:=cell(box.position-Vector3(REACH,0,REACH),side);var hi:=cell(box.end+Vector3(REACH,0,REACH),side)
 			var index:=volumes.size();volumes.append(v)
 			for z in range(lo.y,hi.y+1):
 				for x in range(lo.x,hi.x+1):
@@ -130,14 +131,14 @@ static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary)
 			# Actual shared vertices are evaluated once, independent of
 			# mesh chunks. Sub-millimetre key removes duplicate triangles.
 			var p:=pos[i];var alpha:=1.
-			if bins.has(cell(p)):
+			if bins.has(cell(p,side)):
 				var q:=Vector3i(roundi(p.x*1000.),roundi(p.y*1000.),roundi(p.z*1000.))
 				if cache.has(q):alpha=cache[q]
 				else:
-					alpha=lerpf(1.,sample(p,bins,volumes),edge_fade(p,owner,plan));cache[q]=alpha
+					alpha=lerpf(1.,sample(p,bins,volumes,side),edge_fade(p,owner,plan,optimized));cache[q]=alpha
 			var c:=col[i];c.a=alpha;col[i]=c
 			if alpha<.995:changed+=1;touched+=1
 			minimum=minf(minimum,alpha);low=minf(low,alpha);sum_+=alpha;total+=1
 		ar[Mesh.ARRAY_COLOR]=col;scenery[key]=ar
 		keys[key]={"vertices":pos.size(),"changed":touched,"minimum":low}
-	return {"volumes":volumes.size(),"families":families,"spatial_bins":bins.size(),"unique_samples":cache.size(),"vertices":total,"changed_vertices":changed,"minimum":minimum,"mean":sum_/maxi(1,total),"surface_counts":keys,"bake_us":Time.get_ticks_usec()-start,"method":"actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI"}
+	return {"volumes":volumes.size(),"families":families,"spatial_bins":bins.size(),"unique_samples":cache.size(),"vertices":total,"changed_vertices":changed,"minimum":minimum,"mean":sum_/maxi(1,total),"surface_counts":keys,"bake_us":Time.get_ticks_usec()-start,"bin_side_m":side,"method":"actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI"}

@@ -233,6 +233,8 @@ func capture(r,station:float)->bool:
 		civic_path_point=Rail.pos(s0,x0,floor);civic_kind="existing_player_terrace";path_delta=0.
 		eye=Rail.pos(s0,x0,floor+1.71);target=Rail.pos(lead-38.,-64.,0.);target.y=eye.y-.52
 	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=60. if wide23 else 57.;app.cam.far=64. if district_civic24 else 78. if wide23 else 28. if focus20 else 36. if compact else 44.
+	var wider28:bool=wide23 and app.args.has("--review-district28-wide")
+	if wider28:app.cam.far=108.;app.cam.fov=64.
 	var sector:int=app.yard.focus;var coverage:Dictionary=Proof.ownership(app,eye,target,app.cam.far,app.cam.fov)
 	var selected_cells:Array=coverage.cells
 	if not selected_cells.has(sector):selected_cells.append(sector);selected_cells.sort()
@@ -252,7 +254,7 @@ func capture(r,station:float)->bool:
 		var photo25:ShaderMaterial=app.env.sky.sky_material
 		summary.daylight25_actual_lighting["calibrated"]=photo25.get_shader_parameter("calibrated_daylight25")
 		summary.daylight25_actual_lighting["direct_normal"]=photo25.get_shader_parameter("direct_normal25")
-	summary["source_relief27"]=S.relief27();summary["source_district24"]=S.district24();summary["district_civic24"]=district_civic24;summary["source_perspective23"]=S.perspective23();summary["source_reflection22"]=S.platform22();summary["actual_bounce22_lights"]=[];summary["actual_bounce22_source"]={}
+	summary["source_district28"]=S.district28();summary["wider28"]=wider28;summary["source_relief27"]=S.relief27();summary["source_district24"]=S.district24();summary["district_civic24"]=district_civic24;summary["source_perspective23"]=S.perspective23();summary["source_reflection22"]=S.platform22();summary["actual_bounce22_lights"]=[];summary["actual_bounce22_source"]={}
 	if S.reflection21():
 		# Normal actual game probe lifecycle, after the actual source
 		# wanted cells settled. Capture the very same probe properties.
@@ -286,6 +288,8 @@ func capture(r,station:float)->bool:
 			summary.source_selection="actual existing player-walkable station terrace, eye 1.71m, real 64m civic district perspective including all visible source urban/ground/nature/props and existing dynamic draws; whole-world and probe faces outside camera omitted; local probe independently disabled"
 			summary["actual_civic_walk_point"]=Proof.vector3(civic_path_point);summary["actual_civic_walk_kind"]=civic_kind;summary["physical_eye_height_m"]=1.71
 
+	if wider28:
+		summary.scope_kind="actual_district28_wider";summary.source_selection="same actual playable platform eye and orientation, 64 degree vertical FOV and 108m far plane, exact visible source cells, original mesh tiers, actual live formations and contact shadows; bounded local native export, no replacement horizon"
 	if allface22:
 		if probe_far<=0.:root.free();printerr("All-face proof requires actual active source probe");return false
 		# Enumerate all actual installed resident source cells, not only

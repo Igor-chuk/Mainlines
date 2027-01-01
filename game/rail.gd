@@ -1,14 +1,34 @@
 extends RefCounted
 # Small typed facade on top of FreeCager native static calls. Integer wire units.
+# Exact per-sector static geometry memo, used by one active scenery worker
+# only. Runtime simulation/controls and ordinary main-thread calls are
+# unchanged; no dynamic native state is memoized.
+static var geometry_worker_id:int=-1
+static var geometry_points:Dictionary={}
+static var geometry_yaws:Dictionary={}
+static var geometry_hits:=[0,0,0,0]
+static func begin_geometry_worker():
+	geometry_points.clear();geometry_yaws.clear();geometry_hits=[0,0,0,0]
+	geometry_worker_id=OS.get_thread_caller_id()
+static func end_geometry_worker()->Array:
+	geometry_worker_id=-1;var report:=geometry_hits.duplicate()
+	geometry_points.clear();geometry_yaws.clear();return report
 static func q(op:int, a:int=0) -> int:
 	return int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",op,a))
 
 static func point(s:float, side:bool=false) -> Vector3:
 	var t:int=(roundi(s*1000.0)<<1) | int(side)
+	if geometry_worker_id!=-1 and OS.get_thread_caller_id()==geometry_worker_id:
+		if geometry_points.has(t):geometry_hits[0]+=1;return geometry_points[t]
+		var p:=Vector3(q(10,t),q(11,t),q(12,t))*.001;geometry_hits[1]+=1;geometry_points[t]=p;return p
 	return Vector3(q(10,t),q(11,t),q(12,t))*.001
 
 static func yaw(s:float, side:bool=false) -> float:
-	return q(13,(roundi(s*1000.0)<<1)|int(side))*.000001
+	var t:=(roundi(s*1000.0)<<1)|int(side)
+	if geometry_worker_id!=-1 and OS.get_thread_caller_id()==geometry_worker_id:
+		if geometry_yaws.has(t):geometry_hits[2]+=1;return geometry_yaws[t]
+		var a:=q(13,t)*.000001;geometry_hits[3]+=1;geometry_yaws[t]=a;return a
+	return q(13,t)*.000001
 
 static func basis_at(s:float, side:bool=false) -> Basis:
 	var front:Vector3=(point(s+.6,side)-point(s-.6,side)).normalized()
