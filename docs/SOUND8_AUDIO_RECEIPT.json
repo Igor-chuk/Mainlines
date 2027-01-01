@@ -1,0 +1,2055 @@
+{
+  "bank_count": 46,
+  "bank_bytes": 1758408,
+  "bank_all_sha_verified": true,
+  "loop_seam_max_relative_p95": 1.9023528099060059,
+  "bank": [
+    {
+      "name": "diesel_exhaust",
+      "sha256": "3e3d80e1d3e836f3b59be4728aebd9558aa11e334b0174c880cba229f0f6615f",
+      "byte_size": 49228,
+      "duration_s": 8.0,
+      "loop": true,
+      "decoded_peak_dbfs": -4.2406560568507174,
+      "seam_to_internal_p95": 1.9023528099060059
+    },
+    {
+      "name": "diesel_block",
+      "sha256": "4f82bc3436d82eb9e322d87bafc3bd687ab71ab19fbeb3408079f5ff057dde92",
+      "byte_size": 52914,
+      "duration_s": 7.0,
+      "loop": true,
+      "decoded_peak_dbfs": -4.103449515606403,
+      "seam_to_internal_p95": 0.4283927083015442
+    },
+    {
+      "name": "turbo",
+      "sha256": "c3aeac0b7ba4626a70321454b808c493fab6f44ed0aeda3906c9033843ea8642",
+      "byte_size": 65439,
+      "duration_s": 9.0,
+      "loop": true,
+      "decoded_peak_dbfs": -4.262133186273158,
+      "seam_to_internal_p95": 0.2368609756231308
+    },
+    {
+      "name": "es_motor",
+      "sha256": "d8fd00ce4a8ad553671a0adafc8db5e4b821c6ef51761bcd6e2ad9ee92cb8c4d",
+      "byte_size": 51097,
+      "duration_s": 7.0,
+      "loop": true,
+      "decoded_peak_dbfs": -3.906509685079284,
+      "seam_to_internal_p95": 0.9385480284690857
+    },
+    {
+      "name": "iv_motor",
+      "sha256": "79ffc0633f0bfcd8a8c8e3f8603701aca703663cf101c8a6fa09943f5b25c255",
+      "byte_size": 51071,
+      "duration_s": 7.0,
+      "loop": true,
+      "decoded_peak_dbfs": -3.602343034642268,
+      "seam_to_internal_p95": 0.3723902404308319
+    },
+    {
+      "name": "es_inverter",
+      "sha256": "d4632ba0bde5a77ec2b7ccd3c013284effce3e2aa10a5ce9de1108bfcfb90103",
+      "byte_size": 66825,
+      "duration_s": 9.0,
+      "loop": true,
+      "decoded_peak_dbfs": -7.348220298175667,
+      "seam_to_internal_p95": 1.3283026218414307
+    },
+    {
+      "name": "iv_inverter",
+      "sha256": "f90f8b19d69607f3c19814b32a634e9b8ab143cf1d629124649b87a02046dbc5",
+      "byte_size": 65559,
+      "duration_s": 9.0,
+      "loop": true,
+      "decoded_peak_dbfs": -7.393274997412704,
+      "seam_to_internal_p95": 1.0561072826385498
+    },
+    {
+      "name": "gear",
+      "sha256": "57c6418245d9d7dfbc1e8bbf03d2b632e58637bbadc4c2e663e4edf0c65bd7ef",
+      "byte_size": 59497,
+      "duration_s": 8.0,
+      "loop": true,
+      "decoded_peak_dbfs": -3.5190607408002315,
+      "seam_to_internal_p95": 0.0771293044090271
+    },
+    {
+      "name": "roll_low",
+      "sha256": "debfba44495b2da33732c5bba52e81525fc02ec75acb3bd388a9c93f03fd3dd5",
+      "byte_size": 57737,
+      "duration_s": 11.0,
+      "loop": true,
+      "decoded_peak_dbfs": -2.7699527473166867,
+      "seam_to_internal_p95": 1.156752109527588
+    },
+    {
+      "name": "roll_high",
+      "sha256": "695feab7060a62d5586f6948c1fc44c3be692eae11f02b9880a8ee8e75fee9be",
+      "byte_size": 97938,
+      "duration_s": 13.0,
+      "loop": true,
+      "decoded_peak_dbfs": -1.9946111222191518,
+      "seam_to_internal_p95": 0.05034170672297478
+    },
+    {
+      "name": "freight_rattle",
+      "sha256": "c11386ee3f952d64d80fcad77865a5ecccff4dc7aaed8e1bb34894e00dc49b7d",
+      "byte_size": 73563,
+      "duration_s": 10.0,
+      "loop": true,
+      "decoded_peak_dbfs": -2.559992483993978,
+      "seam_to_internal_p95": 0.23390056192874908
+    },
+    {
+      "name": "flange",
+      "sha256": "68e00c46389e5587f12c1e30c24f0e33ff584ac3edc719f5a33fd34fdbd2c8d0",
+      "byte_size": 54416,
+      "duration_s": 7.0,
+      "loop": true,
+      "decoded_peak_dbfs": -3.9639254685752197,
+      "seam_to_internal_p95": 0.028608767315745354
+    },
+    {
+      "name": "brake_drag",
+      "sha256": "90f4242f9c99f995334e5eda6cfe7f75eace9d40b10ad36c8d1e4f6682a0391f",
+      "byte_size": 65164,
+      "duration_s": 9.0,
+      "loop": true,
+      "decoded_peak_dbfs": -3.1832129087221013,
+      "seam_to_internal_p95": 1.535413146018982
+    },
+    {
+      "name": "blower",
+      "sha256": "7bd26205b177c872c13085592a45fd37308167c63a5754012d3d24a42c2575fc",
+      "byte_size": 79508,
+      "duration_s": 11.0,
+      "loop": true,
+      "decoded_peak_dbfs": -3.9974408613066714,
+      "seam_to_internal_p95": 0.4261987507343292
+    },
+    {
+      "name": "compressor",
+      "sha256": "f9902b6a1f7e4263dbca7e66c9541f82c21ca0cc7db1da0b508bfc29b5af4067",
+      "byte_size": 58072,
+      "duration_s": 8.0,
+      "loop": true,
+      "decoded_peak_dbfs": -2.2027533096994882,
+      "seam_to_internal_p95": 0.7213799953460693
+    },
+    {
+      "name": "air_hiss",
+      "sha256": "3e69ab74495460a57b32b35c3b81facb85bf95790958a83104f0466c75792e68",
+      "byte_size": 54149,
+      "duration_s": 7.0,
+      "loop": true,
+      "decoded_peak_dbfs": -2.3856242768983744,
+      "seam_to_internal_p95": 0.26665055751800537
+    },
+    {
+      "name": "door_slide",
+      "sha256": "c4fef0d9651d62d1b4db7745e88883cd19bf1189ca7e8599ff7c7bbb54be3f6e",
+      "byte_size": 38529,
+      "duration_s": 5.0,
+      "loop": true,
+      "decoded_peak_dbfs": -4.32153956150862,
+      "seam_to_internal_p95": 0.06614958494901657
+    },
+    {
+      "name": "wind",
+      "sha256": "43302c86b0c588bcc6860484dd59f26a39a398561fd7f0ce0c9f076de1da2577",
+      "byte_size": 97294,
+      "duration_s": 13.0,
+      "loop": true,
+      "decoded_peak_dbfs": -2.665309914730407,
+      "seam_to_internal_p95": 0.10677257180213928
+    },
+    {
+      "name": "rain_air",
+      "sha256": "3aaaeafd3eb69c48e0942f8ba5a6d0c46c69b3a8be65971b7b585684b993a20f",
+      "byte_size": 106432,
+      "duration_s": 14.0,
+      "loop": true,
+      "decoded_peak_dbfs": -3.0241168062349706,
+      "seam_to_internal_p95": 1.215761423110962
+    },
+    {
+      "name": "rain_shell",
+      "sha256": "b934896a24c966b40a7fe35fedc8573b807a48e2fbd0e1e597266418ce851029",
+      "byte_size": 95677,
+      "duration_s": 12.0,
+      "loop": true,
+      "decoded_peak_dbfs": -0.9827620487510185,
+      "seam_to_internal_p95": 0.31421729922294617
+    },
+    {
+      "name": "snow_wind",
+      "sha256": "ce6ab13579dbdbad433ddbb9f756f1f6eb2fc3158e49161da8f3f0fdc3abbd60",
+      "byte_size": 86081,
+      "duration_s": 12.0,
+      "loop": true,
+      "decoded_peak_dbfs": -5.401851581909845,
+      "seam_to_internal_p95": 0.9174376130104065
+    },
+    {
+      "name": "station_air",
+      "sha256": "7d8e6689fc9931b87b77335daa261ce0bd5c191a9b61fa33676746f6ddcb85b6",
+      "byte_size": 99713,
+      "duration_s": 15.0,
+      "loop": true,
+      "decoded_peak_dbfs": -4.978971945417627,
+      "seam_to_internal_p95": 0.026733260601758957
+    },
+    {
+      "name": "crowd",
+      "sha256": "03f2bf0bff9b1e2c02a79bcc112540adad74ccf73cb4174442c563bb3d70c2fb",
+      "byte_size": 85075,
+      "duration_s": 12.0,
+      "loop": true,
+      "decoded_peak_dbfs": -4.951074675637383,
+      "seam_to_internal_p95": 0.6826496720314026
+    },
+    {
+      "name": "joint0",
+      "sha256": "78e1bb0db376560025af2065083bc76d64cf2f49f864c39c01dc7e4240e4263d",
+      "byte_size": 4356,
+      "duration_s": 0.156,
+      "loop": false,
+      "decoded_peak_dbfs": -2.396259294946785
+    },
+    {
+      "name": "step_hard0",
+      "sha256": "8af25132bf895444d348d0b83342408bec4cfd81dc2d5a8606268c89a265e6fc",
+      "byte_size": 5608,
+      "duration_s": 0.316,
+      "loop": false,
+      "decoded_peak_dbfs": -3.7043880478402547
+    },
+    {
+      "name": "step_car0",
+      "sha256": "5fbb8fd8240cddc3e61a5f2c83ecb7715a35ed7080726e9229a8802e10b975fe",
+      "byte_size": 5318,
+      "duration_s": 0.296,
+      "loop": false,
+      "decoded_peak_dbfs": -3.603666992955344
+    },
+    {
+      "name": "step_snow0",
+      "sha256": "45ad95632171e869dff042cca39da063f80e432d79810fa53499e10c37e4adf2",
+      "byte_size": 5460,
+      "duration_s": 0.336,
+      "loop": false,
+      "decoded_peak_dbfs": -3.9851116612703565
+    },
+    {
+      "name": "joint1",
+      "sha256": "479b43d7cdea5605b5c370a91dee52fe66768482d789564d7945511b8648fd5e",
+      "byte_size": 4344,
+      "duration_s": 0.156,
+      "loop": false,
+      "decoded_peak_dbfs": -3.306587945001465
+    },
+    {
+      "name": "step_hard1",
+      "sha256": "8a236f7cdb02d3cf784eb64151ac787ca27fa3f3bf331ba7e8ac28be4a69422e",
+      "byte_size": 5600,
+      "duration_s": 0.316,
+      "loop": false,
+      "decoded_peak_dbfs": -4.582646017337916
+    },
+    {
+      "name": "step_car1",
+      "sha256": "d789b5e498edf8f58762571065f6c8ed0a835bdc0cba66cfe275fbb278517273",
+      "byte_size": 5351,
+      "duration_s": 0.296,
+      "loop": false,
+      "decoded_peak_dbfs": -4.394413840259729
+    },
+    {
+      "name": "step_snow1",
+      "sha256": "b7eb1c77583c781f4238400fa4e72175ecff8262efd81856f3126e6401de3d96",
+      "byte_size": 5439,
+      "duration_s": 0.336,
+      "loop": false,
+      "decoded_peak_dbfs": -4.184932702848314
+    },
+    {
+      "name": "joint2",
+      "sha256": "86bfeae7b845b51de60956a4302d6a9cff83207bd225840fb14b5e3cb7f19b18",
+      "byte_size": 4360,
+      "duration_s": 0.156,
+      "loop": false,
+      "decoded_peak_dbfs": -3.2986643287549686
+    },
+    {
+      "name": "step_hard2",
+      "sha256": "92ed84a921c961e615f4880af1dbf4c6f4e531e1e491f294db0f137bcc5b325b",
+      "byte_size": 5538,
+      "duration_s": 0.316,
+      "loop": false,
+      "decoded_peak_dbfs": -3.392731441926265
+    },
+    {
+      "name": "step_car2",
+      "sha256": "471f24d5d8a78a1b482b28ada4f1eaf055583dc87dac25732d56e52b4197c605",
+      "byte_size": 5350,
+      "duration_s": 0.296,
+      "loop": false,
+      "decoded_peak_dbfs": -4.205685846288729
+    },
+    {
+      "name": "step_snow2",
+      "sha256": "efaf4bcc08e2bb22c776c8faaf01ebd5a78d6b075e596f2b81b1a052666630a1",
+      "byte_size": 5524,
+      "duration_s": 0.336,
+      "loop": false,
+      "decoded_peak_dbfs": -4.521328533355909
+    },
+    {
+      "name": "plug_latch",
+      "sha256": "b5837ffd9c716e8d9396244a466e186044704db7f2adf66252cddef7b71a0a5b",
+      "byte_size": 6021,
+      "duration_s": 0.356,
+      "loop": false,
+      "decoded_peak_dbfs": -2.1111785639001073
+    },
+    {
+      "name": "coupler",
+      "sha256": "23086150f1701c1ecccaa2458dba37470616c0f68784a953083e4b2a252d0ad3",
+      "byte_size": 7190,
+      "duration_s": 0.516,
+      "loop": false,
+      "decoded_peak_dbfs": -1.7658842041866092
+    },
+    {
+      "name": "lever",
+      "sha256": "e08bd188a8181d7e9724e0284cb68fc250f0c9f7f9f1a8bdca839009dfef4bac",
+      "byte_size": 4366,
+      "duration_s": 0.136,
+      "loop": false,
+      "decoded_peak_dbfs": -4.1822425384388575
+    },
+    {
+      "name": "contact",
+      "sha256": "eb58481588678ad15794a86ab0b4fb497c71953d5867727e77ec8b435dc4d5b6",
+      "byte_size": 5336,
+      "duration_s": 0.266,
+      "loop": false,
+      "decoded_peak_dbfs": -2.685368937277
+    },
+    {
+      "name": "door_warning_es",
+      "sha256": "e18eacd0d98044b17a3abab9c7c4f85acc58b3fc9c8a877c74dde38d6e02c43d",
+      "byte_size": 4404,
+      "duration_s": 0.616,
+      "loop": false,
+      "decoded_peak_dbfs": -11.19539492929847
+    },
+    {
+      "name": "door_warning_iv",
+      "sha256": "5d19a52a0223fa1188032e1459c1c82dc65b5d9d87673068eeb0ac59ecc55a79",
+      "byte_size": 4936,
+      "duration_s": 0.71,
+      "loop": false,
+      "decoded_peak_dbfs": -11.119217772065554
+    },
+    {
+      "name": "cab_alarm",
+      "sha256": "27e52ec96a7bf00d49eeb5a38badf5e74df6ae6d5a0585f45c86c4cf94599909",
+      "byte_size": 5175,
+      "duration_s": 0.946,
+      "loop": false,
+      "decoded_peak_dbfs": -9.286050038612345
+    },
+    {
+      "name": "pa_notice",
+      "sha256": "197ed185305dbdbde8578cded1206b34e154668c8a17c7f7311912ae559835b7",
+      "byte_size": 4406,
+      "duration_s": 0.69,
+      "loop": false,
+      "decoded_peak_dbfs": -12.56554004445247
+    },
+    {
+      "name": "horn_es",
+      "sha256": "9fe4014e9254494e29a750dbaa1d5cd802522a409848605ef33624d2ece25f1d",
+      "byte_size": 13584,
+      "duration_s": 1.45,
+      "loop": false,
+      "decoded_peak_dbfs": -5.01373486665909
+    },
+    {
+      "name": "horn_iv",
+      "sha256": "e51ebf32a82cad662502022cc0425e23cdfd95db0d84dbdb6ea9412a7ebf2dfb",
+      "byte_size": 13651,
+      "duration_s": 1.45,
+      "loop": false,
+      "decoded_peak_dbfs": -4.710605758430361
+    },
+    {
+      "name": "horn_diesel",
+      "sha256": "d48d8185d271d0cccc2a7fa21ad9d1fd4ced0b81108dcdd027b86e8ab9f547dc",
+      "byte_size": 16113,
+      "duration_s": 1.8,
+      "loop": false,
+      "decoded_peak_dbfs": -4.084166705504137
+    }
+  ],
+  "mixes": [
+    {
+      "file": "es-final.wav",
+      "wav_sha256": "88182f9c9d4d28746a37808b20973585db2a1a3cef5d55f3c052cf72ec75f4d2",
+      "timeline_sha256": "77963ace47f8197fd91053dc1b817373a1b5e7ce098f8201c220a46a3386eb87",
+      "actual_mixed_frames": 2039808,
+      "rate": 44100,
+      "channels": 2,
+      "engine": "4.7.2-stable (custom_build)",
+      "driver": "Dummy",
+      "display": "headless",
+      "marker_overflow": 0,
+      "frames_capture_minus_record": 53248,
+      "full": {
+        "seconds": 46.25414965986395,
+        "peak_dbfs": -3.5112287547194176,
+        "rms_dbfs": -21.794668575419163,
+        "clipped_samples": 0,
+        "left_right_difference_rms": 0.01776842811545446,
+        "nonzero_samples": 3939509
+      },
+      "max_speed_kmh": 60.1848,
+      "segments": [
+        {
+          "label": "station_idle",
+          "frame": 0,
+          "end_frame": 73728,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.899,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.6718367346938776,
+            "peak_dbfs": -26.237463199634906,
+            "rms_dbfs": -39.04839310460688,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0013210179691104324,
+            "nonzero_samples": 147132
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 1.00010988913348,
+            "curvature": 0.0,
+            "pressure_delta": -0.28,
+            "near_m": 2.69913983345032,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 0.908517040965222
+          }
+        },
+        {
+          "label": "door_close",
+          "frame": 73728,
+          "end_frame": 147456,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.732,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.6718367346938776,
+            "peak_dbfs": -12.827483794733661,
+            "rms_dbfs": -30.116118322979926,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.006551423964296087,
+            "nonzero_samples": 147266
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 0.999993105758528,
+            "curvature": 0.0,
+            "pressure_delta": -0.0400160064025611,
+            "near_m": 2.69280505180359,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 0.999999807928858
+          }
+        },
+        {
+          "label": "brake_release",
+          "frame": 147456,
+          "end_frame": 212992,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.716,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.486077097505669,
+            "peak_dbfs": -16.037507943752964,
+            "rms_dbfs": -36.64483454485212,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.001361301696190208,
+            "nonzero_samples": 130814
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 0.999999109073349,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.69404911994934,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 0.999999999999559
+          }
+        },
+        {
+          "label": "notch4",
+          "frame": 212992,
+          "end_frame": 634880,
+          "speed_kmh": 0.0,
+          "notch": 4,
+          "pressure": 0.08,
+          "weather": 0,
+          "actual": {
+            "seconds": 9.566621315192744,
+            "peak_dbfs": -9.745710310704961,
+            "rms_dbfs": -22.59493697622497,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.01679877964775161,
+            "nonzero_samples": 843480
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 0.999964062571395,
+            "curvature": 0.0,
+            "pressure_delta": -0.12,
+            "near_m": 2.72324180603027,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "notch8",
+          "frame": 634880,
+          "end_frame": 1019904,
+          "speed_kmh": 7.146,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 8.730702947845804,
+            "peak_dbfs": -5.360827460762967,
+            "rms_dbfs": -18.85970529703566,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.024473348651842933,
+            "nonzero_samples": 769887
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 0.499999999998008,
+            "rpm_proxy": 0.553746,
+            "doppler": 1.00003382910292,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.74204730987549,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "es_motor",
+            "motor_gain": 0.157521743455399,
+            "rolling_gain": 0.0973726237283887,
+            "enclosure": 1.0
+          },
+          "band_power_share": [
+            0.12118,
+            0.41823,
+            0.29809,
+            0.14671,
+            0.01546,
+            0.00033
+          ]
+        },
+        {
+          "label": "game_horn",
+          "frame": 1019904,
+          "end_frame": 1105920,
+          "speed_kmh": 40.716,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.9504761904761905,
+            "peak_dbfs": -3.5112287547194176,
+            "rms_dbfs": -16.496129695660173,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.03237008185841058,
+            "nonzero_samples": 172007
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 0.999999999977285,
+            "rpm_proxy": 1.46838,
+            "doppler": 1.00031107044386,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.77965116500854,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "es_motor",
+            "motor_gain": 0.317228017358174,
+            "rolling_gain": 0.288606906708742,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "exterior_camera",
+          "frame": 1105920,
+          "end_frame": 1318912,
+          "speed_kmh": 47.34,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 4.829750566893424,
+            "peak_dbfs": -11.879431091680557,
+            "rms_dbfs": -26.41685681587777,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.014763646119693925,
+            "nonzero_samples": 425744
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 0.999999999999882,
+            "rpm_proxy": 1.647328,
+            "doppler": 1.00028971501038,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.77188897132874,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "es_motor",
+            "motor_gain": 0.334015322360282,
+            "rolling_gain": 0.314923575204192,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "coast",
+          "frame": 1318912,
+          "end_frame": 1490944,
+          "speed_kmh": 60.1848,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 3.900952380952381,
+            "peak_dbfs": -12.56115431975742,
+            "rms_dbfs": -28.87108230863832,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.010190242505943347,
+            "nonzero_samples": 343803
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 1.0,
+            "rpm_proxy": 1.997384,
+            "doppler": 1.00014930417199,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.7388849258423,
+            "other_stock_occludes": false,
+            "outside_barrier": 1.92533092672143e-17,
+            "key": "es_motor",
+            "motor_gain": 0.427736387952287,
+            "rolling_gain": 0.416767236276915,
+            "enclosure": 1.92533092672143e-17
+          }
+        },
+        {
+          "label": "rain",
+          "frame": 1490944,
+          "end_frame": 1662976,
+          "speed_kmh": 59.292,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 3.900952380952381,
+            "peak_dbfs": -12.041199826559248,
+            "rms_dbfs": -25.859870117845357,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.009980645012975822,
+            "nonzero_samples": 343879
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 2.65003263813143e-05,
+            "rpm_proxy": 1.974256,
+            "doppler": 0.999977127116463,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.7335453033447,
+            "other_stock_occludes": false,
+            "outside_barrier": 8.1e-31,
+            "key": "es_motor",
+            "motor_gain": 0.000945746062620692,
+            "rolling_gain": 0.415516016024682,
+            "enclosure": 8.1e-31
+          }
+        },
+        {
+          "label": "back_to_cab",
+          "frame": 1662976,
+          "end_frame": 1662976,
+          "speed_kmh": 57.9096,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {},
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 7.10772081321163e-10,
+            "rpm_proxy": 1.936722,
+            "doppler": 0.999980690230815,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.7284994125366,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "es_motor",
+            "motor_gain": 2.10167053023213e-06,
+            "rolling_gain": 0.413080053275486,
+            "enclosure": 0.0
+          }
+        },
+        {
+          "label": "service_brake",
+          "frame": 1662976,
+          "end_frame": 1916928,
+          "speed_kmh": 57.9096,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 5.758548752834467,
+            "peak_dbfs": -6.288160788340761,
+            "rms_dbfs": -19.691340048673066,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.020688617027577447,
+            "nonzero_samples": 507780
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 7.10772081321163e-10,
+            "rpm_proxy": 1.936722,
+            "doppler": 0.999980690230815,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.7284994125366,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "es_motor",
+            "motor_gain": 2.10167053023213e-06,
+            "rolling_gain": 0.413080053275486,
+            "enclosure": 0.0
+          }
+        },
+        {
+          "label": "muted",
+          "frame": 1916928,
+          "end_frame": 1998848,
+          "speed_kmh": 44.5824,
+          "notch": 0,
+          "pressure": 0.714,
+          "weather": 1,
+          "actual": {
+            "seconds": 1.8575963718820863,
+            "peak_dbfs": -9.744896301085502,
+            "rms_dbfs": -25.190396369536142,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.011175455978829458,
+            "nonzero_samples": 65516
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 9.46115838594483e-17,
+            "rpm_proxy": 1.57569,
+            "doppler": 0.999793479942932,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.7038733959198,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "es_motor",
+            "motor_gain": 0.0561432844486165,
+            "rolling_gain": 0.305101146583221,
+            "enclosure": 1.0
+          },
+          "central_muted_part": {
+            "seconds": 0.7,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "paused",
+          "frame": 1998848,
+          "end_frame": 2039808,
+          "speed_kmh": 40.1904,
+          "notch": 0,
+          "pressure": 0.714,
+          "weather": 1,
+          "actual": {
+            "seconds": 0.9287981859410431,
+            "peak_dbfs": -14.178616017580257,
+            "rms_dbfs": -34.8240474159081,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0032803626102919266,
+            "nonzero_samples": 42201
+          },
+          "source": {
+            "kind": 0,
+            "motor_car": 0,
+            "second_motor_car": 4,
+            "load": 6.3748783754449e-19,
+            "rpm_proxy": 1.45613,
+            "doppler": 0.999804371815794,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.70427680015564,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "es_motor",
+            "motor_gain": 0.0541478459686512,
+            "rolling_gain": 0.286599488887316,
+            "enclosure": 1.0
+          }
+        }
+      ],
+      "audition_clip": {
+        "name": "Mainlines-0.9.0-ES2G-Actual-Mix-R2.mp3",
+        "sha256": "ea9c61a10bbcf9b1c98857952df8b9b10d3af96976673b9e5f47a35ebfe8c011",
+        "bytes": 696363,
+        "from_frame": 0,
+        "to_frame_exclusive": 1916928,
+        "native_unchanged_gain": true
+      }
+    },
+    {
+      "file": "diesel-final.wav",
+      "wav_sha256": "1021d83843fa33b5dd8b9f0ffb67eee1da6da38ff4ea39483ec7cbbcc212a1fc",
+      "timeline_sha256": "293148d350a1a953e2474161d14869e6f2af5b2d4f0b18c4f2c9844ea912438d",
+      "actual_mixed_frames": 1974272,
+      "rate": 44100,
+      "channels": 2,
+      "engine": "4.7.2-stable (custom_build)",
+      "driver": "Dummy",
+      "display": "headless",
+      "marker_overflow": 0,
+      "frames_capture_minus_record": 8192,
+      "full": {
+        "seconds": 44.76807256235828,
+        "peak_dbfs": -2.919486418827702,
+        "rms_dbfs": -21.895835664039428,
+        "clipped_samples": 0,
+        "left_right_difference_rms": 0.009852856838074176,
+        "nonzero_samples": 3810576
+      },
+      "max_speed_kmh": 30.9564,
+      "segments": [
+        {
+          "label": "station_idle",
+          "frame": 0,
+          "end_frame": 73728,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.966,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.6718367346938776,
+            "peak_dbfs": -18.348517252510565,
+            "rms_dbfs": -28.193818343926417,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0020266403574165405,
+            "nonzero_samples": 147356
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.0,
+            "rpm_proxy": 0.78,
+            "doppler": 0.999973340859406,
+            "curvature": 0.0,
+            "pressure_delta": -0.1,
+            "near_m": 3.60956978797913,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.229729634974425,
+            "rolling_gain": 0.0,
+            "enclosure": 0.877350000557184
+          }
+        },
+        {
+          "label": "brake_release",
+          "frame": 73728,
+          "end_frame": 143360,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.838,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.5789569160997732,
+            "peak_dbfs": -13.908912563028,
+            "rms_dbfs": -26.902843311895758,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.002235976111222326,
+            "nonzero_samples": 139199
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.0,
+            "rpm_proxy": 0.78,
+            "doppler": 1.00000139341096,
+            "curvature": 0.0,
+            "pressure_delta": -0.0400074680607047,
+            "near_m": 3.60423469543457,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.22410000803753,
+            "rolling_gain": 0.0,
+            "enclosure": 0.999999824890413
+          }
+        },
+        {
+          "label": "notch4",
+          "frame": 143360,
+          "end_frame": 569344,
+          "speed_kmh": 0.0,
+          "notch": 4,
+          "pressure": 0.427,
+          "weather": 0,
+          "actual": {
+            "seconds": 9.659501133786849,
+            "peak_dbfs": -11.99783639096395,
+            "rms_dbfs": -23.56056153186981,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.002672007006740309,
+            "nonzero_samples": 851678
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.0,
+            "rpm_proxy": 0.78,
+            "doppler": 1.00000558948895,
+            "curvature": 0.0,
+            "pressure_delta": -0.18,
+            "near_m": 3.6122772693634,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.224100000000036,
+            "rolling_gain": 0.0,
+            "enclosure": 0.999999999999209
+          }
+        },
+        {
+          "label": "notch8",
+          "frame": 569344,
+          "end_frame": 950272,
+          "speed_kmh": 2.3184,
+          "notch": 8,
+          "pressure": 0.007,
+          "weather": 0,
+          "actual": {
+            "seconds": 8.6378231292517,
+            "peak_dbfs": -7.931804791002623,
+            "rms_dbfs": -20.007569817690516,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.006155140463515936,
+            "nonzero_samples": 761660
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.499944079233683,
+            "rpm_proxy": 1.56679478839484,
+            "doppler": 1.00004149420044,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 3.62630844116211,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.381782362590304,
+            "rolling_gain": 0.0146447588179007,
+            "enclosure": 1.0
+          },
+          "band_power_share": [
+            0.12056,
+            0.56972,
+            0.22724,
+            0.06908,
+            0.01328,
+            0.00011
+          ]
+        },
+        {
+          "label": "game_horn",
+          "frame": 950272,
+          "end_frame": 1036288,
+          "speed_kmh": 17.6112,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.9504761904761905,
+            "peak_dbfs": -2.919486418827702,
+            "rms_dbfs": -15.068673954901431,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.03382477698947092,
+            "nonzero_samples": 172003
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.999863235804383,
+            "rpm_proxy": 2.17855054994328,
+            "doppler": 1.00018362667791,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 3.63797330856323,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.539456864572702,
+            "rolling_gain": 0.213987942562672,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "exterior_camera",
+          "frame": 1036288,
+          "end_frame": 1249280,
+          "speed_kmh": 21.42,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 4.829750566893424,
+            "peak_dbfs": -10.6445944062323,
+            "rms_dbfs": -23.305654814355066,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.012059814946892225,
+            "nonzero_samples": 425826
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.999977798737601,
+            "rpm_proxy": 2.17971885366707,
+            "doppler": 1.00017957309983,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 3.63787341117859,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.539492997721839,
+            "rolling_gain": 0.242475616407488,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "coast",
+          "frame": 1249280,
+          "end_frame": 1421312,
+          "speed_kmh": 30.8196,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 3.900952380952381,
+            "peak_dbfs": -11.892971062681275,
+            "rms_dbfs": -26.39125940427373,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.007829003838157784,
+            "nonzero_samples": 343886
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.999999764283054,
+            "rpm_proxy": 2.17999579789651,
+            "doppler": 0.999938413186669,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.6033353805542,
+            "other_stock_occludes": false,
+            "outside_barrier": 1.98168319269442e-17,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.649999910427561,
+            "rolling_gain": 0.374800371073502,
+            "enclosure": 1.98168319269442e-17
+          }
+        },
+        {
+          "label": "rain",
+          "frame": 1421312,
+          "end_frame": 1593344,
+          "speed_kmh": 30.9564,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 3.900952380952381,
+            "peak_dbfs": -12.534179485536507,
+            "rms_dbfs": -25.806627160162133,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0057051138477705226,
+            "nonzero_samples": 343917
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.0251808587925965,
+            "rpm_proxy": 0.992289443383162,
+            "doppler": 1.00000336220421,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.60435962677,
+            "other_stock_occludes": false,
+            "outside_barrier": 5.9e-31,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.279568726341187,
+            "rolling_gain": 0.376469005125034,
+            "enclosure": 5.9e-31
+          }
+        },
+        {
+          "label": "back_to_cab",
+          "frame": 1593344,
+          "end_frame": 1593344,
+          "speed_kmh": 30.5712,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {},
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.000663561295346121,
+            "rpm_proxy": 0.794173379635313,
+            "doppler": 0.99998797377705,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.6135349273682,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.270252153292232,
+            "rolling_gain": 0.373249229300982,
+            "enclosure": 0.0
+          }
+        },
+        {
+          "label": "service_brake",
+          "frame": 1593344,
+          "end_frame": 1848320,
+          "speed_kmh": 30.5712,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 5.7817687074829935,
+            "peak_dbfs": -6.94494376234174,
+            "rms_dbfs": -20.96504985231526,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.009738755815570148,
+            "nonzero_samples": 509817
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 0.000663561295346121,
+            "rpm_proxy": 0.794173379635313,
+            "doppler": 0.99998797377705,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 14.6135349273682,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.270252153292232,
+            "rolling_gain": 0.373249229300982,
+            "enclosure": 0.0
+          }
+        },
+        {
+          "label": "muted",
+          "frame": 1848320,
+          "end_frame": 1933312,
+          "speed_kmh": 23.6268,
+          "notch": 0,
+          "pressure": 0.684,
+          "weather": 1,
+          "actual": {
+            "seconds": 1.9272562358276644,
+            "peak_dbfs": -9.11621593271986,
+            "rms_dbfs": -25.145270610154014,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0066339490596701,
+            "nonzero_samples": 73700
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 2.83855170369814e-06,
+            "rpm_proxy": 0.780182216678701,
+            "doppler": 0.999716385133117,
+            "curvature": 0.000663166666666668,
+            "pressure_delta": 0.0200008000320013,
+            "near_m": 3.59107613563538,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.224100895279207,
+            "rolling_gain": 0.259624303222415,
+            "enclosure": 1.0
+          },
+          "central_muted_part": {
+            "seconds": 0.7,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "paused",
+          "frame": 1933312,
+          "end_frame": 1974272,
+          "speed_kmh": 20.6316,
+          "notch": 0,
+          "pressure": 0.703,
+          "weather": 1,
+          "actual": {
+            "seconds": 0.9287981859410431,
+            "peak_dbfs": -19.28243893911744,
+            "rms_dbfs": -38.636868265283766,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0013912012273750406,
+            "nonzero_samples": 41534
+          },
+          "source": {
+            "kind": 1,
+            "motor_car": 0,
+            "second_motor_car": 1,
+            "load": 4.82216350815902e-07,
+            "rpm_proxy": 0.780042974830506,
+            "doppler": 0.99971216250985,
+            "curvature": 0.000620833333333332,
+            "pressure_delta": 0.0,
+            "near_m": 3.59028172492981,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "diesel_exhaust",
+            "motor_gain": 0.224100152091037,
+            "rolling_gain": 0.236942647920895,
+            "enclosure": 1.0
+          }
+        }
+      ],
+      "audition_clip": {
+        "name": "Mainlines-0.9.0-2TE25KM-Actual-Mix-R2.mp3",
+        "sha256": "d4c2c1ed0f9e66ac777e47ae4420b688ed904b36e3bde18c049e4f5995efd685",
+        "bytes": 671703,
+        "from_frame": 0,
+        "to_frame_exclusive": 1848320,
+        "native_unchanged_gain": true
+      }
+    },
+    {
+      "file": "iv-final.wav",
+      "wav_sha256": "467fc112a9b726e9ddb0bb6ef95a92424aa60569c346e19b0cf340c7da185683",
+      "timeline_sha256": "7ff702ae255e430d4a5b4e668b07e0063bf3be3ee39f91d2ef2d17f47828a687",
+      "actual_mixed_frames": 2043904,
+      "rate": 44100,
+      "channels": 2,
+      "engine": "4.7.2-stable (custom_build)",
+      "driver": "Dummy",
+      "display": "headless",
+      "marker_overflow": 0,
+      "frames_capture_minus_record": 8192,
+      "full": {
+        "seconds": 46.34702947845805,
+        "peak_dbfs": -4.918739814836032,
+        "rms_dbfs": -24.23652754286577,
+        "clipped_samples": 0,
+        "left_right_difference_rms": 0.020755745185614613,
+        "nonzero_samples": 3938370
+      },
+      "max_speed_kmh": 59.8608,
+      "segments": [
+        {
+          "label": "station_idle",
+          "frame": 0,
+          "end_frame": 69632,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.904,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.5789569160997732,
+            "peak_dbfs": -25.61359279597603,
+            "rms_dbfs": -37.524396156308896,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0018242111406275214,
+            "nonzero_samples": 139005
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 0.999970691815334,
+            "curvature": 0.0,
+            "pressure_delta": -0.252890407672306,
+            "near_m": 2.8617262840271,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 0.901579398126478
+          }
+        },
+        {
+          "label": "door_close",
+          "frame": 69632,
+          "end_frame": 143360,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.733,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.6718367346938776,
+            "peak_dbfs": -14.465368776200782,
+            "rms_dbfs": -31.21883648099585,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.004820335235099156,
+            "nonzero_samples": 147260
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 1.00000127754862,
+            "curvature": 0.0,
+            "pressure_delta": -0.0200160128102482,
+            "near_m": 2.85553693771362,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 0.999999739295153
+          }
+        },
+        {
+          "label": "brake_release",
+          "frame": 143360,
+          "end_frame": 212992,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.716,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.5789569160997732,
+            "peak_dbfs": -15.14590625984656,
+            "rms_dbfs": -35.33160635781515,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.001847435952701227,
+            "nonzero_samples": 139029
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 1.00000017329928,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.85681676864624,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 0.999999999999613
+          }
+        },
+        {
+          "label": "notch4",
+          "frame": 212992,
+          "end_frame": 634880,
+          "speed_kmh": 0.0,
+          "notch": 4,
+          "pressure": 0.078,
+          "weather": 0,
+          "actual": {
+            "seconds": 9.566621315192744,
+            "peak_dbfs": -15.493852233038947,
+            "rms_dbfs": -33.535302894709474,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.006342830748265908,
+            "nonzero_samples": 842687
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 0.0,
+            "rpm_proxy": 0.4,
+            "doppler": 1.00000655603902,
+            "curvature": 0.0,
+            "pressure_delta": -0.12,
+            "near_m": 2.88476991653442,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "",
+            "motor_gain": 0.0,
+            "rolling_gain": 0.0,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "notch8",
+          "frame": 634880,
+          "end_frame": 1019904,
+          "speed_kmh": 6.6708,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 8.730702947845804,
+            "peak_dbfs": -8.0743415669724,
+            "rms_dbfs": -23.61403251332286,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.025071450600560617,
+            "nonzero_samples": 769742
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 0.499999999998068,
+            "rpm_proxy": 0.540908,
+            "doppler": 1.00007161147228,
+            "curvature": 0.0,
+            "pressure_delta": 0.0,
+            "near_m": 2.90134239196777,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "iv_motor",
+            "motor_gain": 0.157201079875962,
+            "rolling_gain": 0.0891796105506301,
+            "enclosure": 1.0
+          },
+          "band_power_share": [
+            0.3346,
+            0.36424,
+            0.19927,
+            0.08273,
+            0.01907,
+            0.0001
+          ]
+        },
+        {
+          "label": "game_horn",
+          "frame": 1019904,
+          "end_frame": 1102336,
+          "speed_kmh": 36.7164,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.8692063492063493,
+            "peak_dbfs": -4.918739814836032,
+            "rms_dbfs": -17.735554597879684,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.04138852594575452,
+            "nonzero_samples": 164825
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 0.999999999977296,
+            "rpm_proxy": 1.359502,
+            "doppler": 1.00033079439386,
+            "curvature": 0.000470999999999999,
+            "pressure_delta": 0.0,
+            "near_m": 2.93538904190063,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "iv_motor",
+            "motor_gain": 0.305952372844247,
+            "rolling_gain": 0.269961947696215,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "exterior_camera",
+          "frame": 1102336,
+          "end_frame": 1318912,
+          "speed_kmh": 43.56,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 4.911020408163266,
+            "peak_dbfs": -11.13772103475501,
+            "rms_dbfs": -26.92918780162374,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0148410336975683,
+            "nonzero_samples": 432896
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 0.999999999999883,
+            "rpm_proxy": 1.544232,
+            "doppler": 1.00032611229619,
+            "curvature": 0.000418333333333335,
+            "pressure_delta": 0.0,
+            "near_m": 2.93497705459595,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "iv_motor",
+            "motor_gain": 0.324676697714449,
+            "rolling_gain": 0.300477160710723,
+            "enclosure": 1.0
+          }
+        },
+        {
+          "label": "coast",
+          "frame": 1318912,
+          "end_frame": 1490944,
+          "speed_kmh": 59.8608,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 3.900952380952381,
+            "peak_dbfs": -14.493446672440482,
+            "rms_dbfs": -29.031596251817415,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.009017519397300434,
+            "nonzero_samples": 343815
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 1.0,
+            "rpm_proxy": 1.986898,
+            "doppler": 1.0001691202406,
+            "curvature": 0.000279499999999988,
+            "pressure_delta": 0.0,
+            "near_m": 14.2698583602905,
+            "other_stock_occludes": false,
+            "outside_barrier": 1.98168319269442e-17,
+            "key": "iv_motor",
+            "motor_gain": 0.42735710685633,
+            "rolling_gain": 0.416223979755767,
+            "enclosure": 1.98168319269442e-17
+          }
+        },
+        {
+          "label": "rain",
+          "frame": 1490944,
+          "end_frame": 1662976,
+          "speed_kmh": 59.1264,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 3.900952380952381,
+            "peak_dbfs": -11.995726629078895,
+            "rms_dbfs": -25.841094772307788,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.008649037903553832,
+            "nonzero_samples": 343899
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 2.35244930755924e-05,
+            "rpm_proxy": 1.969552,
+            "doppler": 0.999898662673695,
+            "curvature": 0.000128333333333323,
+            "pressure_delta": 0.0,
+            "near_m": 14.2910995483398,
+            "other_stock_occludes": false,
+            "outside_barrier": 5.9e-31,
+            "key": "iv_motor",
+            "motor_gain": 0.000882212833626453,
+            "rolling_gain": 0.415237943284689,
+            "enclosure": 5.9e-31
+          }
+        },
+        {
+          "label": "back_to_cab",
+          "frame": 1662976,
+          "end_frame": 1662976,
+          "speed_kmh": 57.6576,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {},
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 6.31222211373341e-10,
+            "rpm_proxy": 1.929666,
+            "doppler": 0.999927642475297,
+            "curvature": 1.54999999999831e-05,
+            "pressure_delta": 0.0,
+            "near_m": 14.3104515075684,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "iv_motor",
+            "motor_gain": 1.96021240234488e-06,
+            "rolling_gain": 0.412567461679665,
+            "enclosure": 0.0
+          }
+        },
+        {
+          "label": "service_brake",
+          "frame": 1662976,
+          "end_frame": 1916928,
+          "speed_kmh": 57.6576,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 5.758548752834467,
+            "peak_dbfs": -5.221904858131028,
+            "rms_dbfs": -19.38409093486437,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.037469656768473136,
+            "nonzero_samples": 507770
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 6.31222211373341e-10,
+            "rpm_proxy": 1.929666,
+            "doppler": 0.999927642475297,
+            "curvature": 1.54999999999831e-05,
+            "pressure_delta": 0.0,
+            "near_m": 14.3104515075684,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "iv_motor",
+            "motor_gain": 1.96021240234488e-06,
+            "rolling_gain": 0.412567461679665,
+            "enclosure": 0.0
+          }
+        },
+        {
+          "label": "muted",
+          "frame": 1916928,
+          "end_frame": 1998848,
+          "speed_kmh": 44.082,
+          "notch": 0,
+          "pressure": 0.714,
+          "weather": 1,
+          "actual": {
+            "seconds": 1.8575963718820863,
+            "peak_dbfs": -7.935108541237602,
+            "rms_dbfs": -24.033020490006752,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.023479054164778298,
+            "nonzero_samples": 65520
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 8.77354828221079e-17,
+            "rpm_proxy": 1.562166,
+            "doppler": 0.99976307838852,
+            "curvature": 0.000180666666666681,
+            "pressure_delta": 0.0,
+            "near_m": 2.86302089691162,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "iv_motor",
+            "motor_gain": 0.0559272698130465,
+            "rolling_gain": 0.303135660909363,
+            "enclosure": 1.0
+          },
+          "central_muted_part": {
+            "seconds": 0.7,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "paused",
+          "frame": 1998848,
+          "end_frame": 2043904,
+          "speed_kmh": 39.4956,
+          "notch": 0,
+          "pressure": 0.714,
+          "weather": 1,
+          "actual": {
+            "seconds": 1.0216780045351475,
+            "peak_dbfs": -14.874310191458973,
+            "rms_dbfs": -35.08759728360962,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.006448666799101813,
+            "nonzero_samples": 41922
+          },
+          "source": {
+            "kind": 2,
+            "motor_car": 1,
+            "second_motor_car": 3,
+            "load": 5.1837971046391e-19,
+            "rpm_proxy": 1.436236,
+            "doppler": 0.999766724098479,
+            "curvature": 0.000205166666666664,
+            "pressure_delta": 0.0,
+            "near_m": 2.86320757865906,
+            "other_stock_occludes": false,
+            "outside_barrier": 0.0,
+            "key": "iv_motor",
+            "motor_gain": 0.0537998722227176,
+            "rolling_gain": 0.283288658272157,
+            "enclosure": 1.0
+          }
+        }
+      ],
+      "audition_clip": {
+        "name": "Mainlines-0.9.0-Ivolga-3.0-Actual-Mix-R2.mp3",
+        "sha256": "aca278ba06b702aa0de6179c71ebe7320df5e6755bcaf642bbe3b6a69ebffeae",
+        "bytes": 696363,
+        "from_frame": 0,
+        "to_frame_exclusive": 1916928,
+        "native_unchanged_gain": true
+      }
+    },
+    {
+      "file": "es-off.wav",
+      "wav_sha256": "6529445580840d821359e1c819311fd41b2dc70bd23ce57bb509867c509212fb",
+      "timeline_sha256": "589ed4a09d1c347cfc7054a302fab1ff92b7f8b1fdc1d68e136372f969a8b14b",
+      "actual_mixed_frames": 1105920,
+      "rate": 44100,
+      "channels": 2,
+      "engine": "4.7.2-stable (custom_build)",
+      "driver": "Dummy",
+      "display": "headless",
+      "marker_overflow": 0,
+      "frames_capture_minus_record": 4096,
+      "full": {
+        "seconds": 25.077551020408162,
+        "peak_dbfs": -200.0,
+        "rms_dbfs": -200.0,
+        "clipped_samples": 0,
+        "left_right_difference_rms": 0.0,
+        "nonzero_samples": 0
+      },
+      "max_speed_kmh": 28.3752,
+      "segments": [
+        {
+          "label": "station_idle",
+          "frame": 0,
+          "end_frame": 77824,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.899,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.7647165532879818,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "door_close",
+          "frame": 77824,
+          "end_frame": 151552,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.732,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.6718367346938776,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "brake_release",
+          "frame": 151552,
+          "end_frame": 221184,
+          "speed_kmh": 0.0,
+          "notch": 0,
+          "pressure": 0.716,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.5789569160997732,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "notch4",
+          "frame": 221184,
+          "end_frame": 356352,
+          "speed_kmh": 0.0,
+          "notch": 4,
+          "pressure": 0.078,
+          "weather": 0,
+          "actual": {
+            "seconds": 3.0650340136054424,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "notch8",
+          "frame": 356352,
+          "end_frame": 487424,
+          "speed_kmh": 1.7604,
+          "notch": 8,
+          "pressure": 0.001,
+          "weather": 0,
+          "actual": {
+            "seconds": 2.972154195011338,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "game_horn",
+          "frame": 487424,
+          "end_frame": 577536,
+          "speed_kmh": 12.2508,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 2.043356009070295,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "exterior_camera",
+          "frame": 577536,
+          "end_frame": 667648,
+          "speed_kmh": 20.1096,
+          "notch": 8,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 2.043356009070295,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "coast",
+          "frame": 667648,
+          "end_frame": 753664,
+          "speed_kmh": 27.9324,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 0,
+          "actual": {
+            "seconds": 1.9504761904761905,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "rain",
+          "frame": 753664,
+          "end_frame": 843776,
+          "speed_kmh": 28.3752,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 2.043356009070295,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "back_to_cab",
+          "frame": 843776,
+          "end_frame": 843776,
+          "speed_kmh": 27.8244,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {}
+        },
+        {
+          "label": "service_brake",
+          "frame": 843776,
+          "end_frame": 974848,
+          "speed_kmh": 27.8244,
+          "notch": 0,
+          "pressure": 0.0,
+          "weather": 1,
+          "actual": {
+            "seconds": 2.972154195011338,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "muted",
+          "frame": 974848,
+          "end_frame": 1060864,
+          "speed_kmh": 21.6828,
+          "notch": 0,
+          "pressure": 0.713,
+          "weather": 1,
+          "actual": {
+            "seconds": 1.9504761904761905,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        },
+        {
+          "label": "paused",
+          "frame": 1060864,
+          "end_frame": 1105920,
+          "speed_kmh": 17.1936,
+          "notch": 0,
+          "pressure": 0.714,
+          "weather": 1,
+          "actual": {
+            "seconds": 1.0216780045351475,
+            "peak_dbfs": -200.0,
+            "rms_dbfs": -200.0,
+            "clipped_samples": 0,
+            "left_right_difference_rms": 0.0,
+            "nonzero_samples": 0
+          }
+        }
+      ],
+      "actual_sound_off_zero": true
+    }
+  ]
+}
