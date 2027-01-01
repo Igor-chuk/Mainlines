@@ -30,6 +30,7 @@ var route_beds:=PackedFloat32Array()
 var route_station_ground:=PackedFloat32Array()
 var route_ballast:=PackedFloat32Array()
 var route_apron:=PackedFloat32Array()
+var route_verge16:=PackedFloat32Array()
 var route_public_walks:Array=[]
 
 var N:=32
@@ -246,7 +247,7 @@ func pump():
 		ins.hide();add_child(ins)
 		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
 		var jobs:Array=[]
-		for key in ["land","field","water","roads","ballast","apron","beds","station_ground"]:
+		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground"]:
 			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
@@ -309,6 +310,7 @@ func _worker():
 		route_station_ground=PackedFloat32Array()
 		route_ballast=PackedFloat32Array()
 		route_apron=PackedFloat32Array()
+		route_verge16=PackedFloat32Array()
 		route_public_walks=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear()
 		var data:=_build(id,d)
@@ -316,6 +318,7 @@ func _worker():
 		scenery.public_walks.append_array(route_public_walks)
 		scenery["ballast"]=Land.mesh_arrays(route_ballast)
 		scenery["apron"]=Land.mesh_arrays(route_apron)
+		scenery["verge16"]=Land.mesh_arrays(route_verge16)
 		scenery["beds"]=Land.mesh_arrays(route_beds)
 		scenery["station_ground"]=Land.mesh_arrays(route_station_ground)
 		var room:=Land.mesh_arrays(route_road)
@@ -330,7 +333,7 @@ func _worker():
 		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan)
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
-		for key in ["land","field","water","roads","ballast","apron","beds","station_ground"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
+		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -449,7 +452,64 @@ func apron_row(at:float,sg:float,side:bool,inner:Vector3)->Array:
 	middle.y=land.ground_at(middle)+.048+.018*sin(at*.89+sg*2.1)
 	outer.y=land.ground_at(outer)+.022
 	return [inner,middle,outer]
+func apron16_safe_width(at:float,sg:float,side:bool)->float:
+	var target:=4.68+.54*sin(at*.19+sg*2.7)+.27*cos(at*.67-sg*1.6)+.13*sin(at*1.61+sg)
+	target=clampf(target,3.54,5.62)
+	for i in 16:
+		var w:=maxf(3.05,target-i*.18);var clear:=true
+		for fraction in [0.,.31,.64,1.]:
+			var p:=Rail.track_pos(at,sg*lerpf(3.05,w,fraction),0.,side)
+			if not land.corridor11_soft_station_clear(p) or land.reserved(p,.22) or near_other_game_lane(at,p,side,3.80) or not land.river_hit(p).is_empty():clear=false;break
+		if clear:return w
+		if w<=3.0501:break
+	return 3.05
+func apron16_color(p:Vector3)->Color:
+	var tile:=Vector2i(floori(p.x/Land.SIZE),floori(p.z/Land.SIZE))
+	var refs:Array=land.tile_plan.get(tile,{}).get("refs",[])
+	var pick:Array=land.nearest(p,refs)
+	return land.color(p,pick,land.ground_at(p),land.town_at(p))
+func apron16_row(at:float,sg:float,side:bool,inner:Vector3)->Dictionary:
+	var w:=apron16_safe_width(at,sg,side)
+	if w<=3.055:return {"open":false,"points":[inner,inner,inner,inner],"width":w}
+	var mid:=Rail.track_pos(at,sg*lerpf(3.05,w,.31),0.,side)
+	var join:=Rail.track_pos(at,sg*lerpf(3.05,w,.64),0.,side)
+	var outer:=Rail.track_pos(at,sg*w,0.,side)
+	mid.y=land.ground_at(mid)+.065+.026*sin(at*.91+sg*2.1)
+	join.y=land.ground_at(join)+.034+.012*sin(at*.57+sg)
+	outer.y=land.ground_at(outer)+.012
+	return {"open":true,"points":[inner,mid,join,outer],"width":w}
+func apron16_triangle(buf:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color):
+	if (b-a).cross(c-a).length_squared()<1.e-10:return
+	Land.tri(buf,a,b,c,ca,cb,cc)
+func shoulder_apron16(s:float,e:float,side:bool,a:Array,b:Array):
+	for sg in [-1.,1.]:
+		var k:=0 if sg<0. else a.size()-1
+		var last:=apron16_row(s,sg,side,a[k])
+		for j in range(1,7):
+			var t:=float(j)/6.;var at:=lerpf(s,e,t)
+			var row:=apron16_row(at,sg,side,a[k].lerp(b[k],t))
+			if not last.open or not row.open:last=row;continue
+			var lap:Array=last.points;var now:Array=row.points
+			# Check actual triangle edge midpoints as well as deterministic
+			# row boundaries. Never inject soil into a platform/other lane.
+			var center:Vector3=(lap[3]+now[3]+lap[0]+now[0])*.25
+			if not land.corridor11_soft_station_clear(center) or land.reserved(center,.18) or near_other_game_lane(at,center,side,3.74) or not land.river_hit(center).is_empty():last=row;continue
+			var gravel:=Color("#716e60")
+			var worn:=Color("#83795d").lerp(Color("#6d654e"),.48+.38*sin(at*.61+sg*2.))
+			var toe:=Color("#647f43")
+			var before:=[gravel,worn,toe];var after:=[gravel,worn.lightened(.025*sin(at*.89)),toe]
+			for band in 2:
+				apron16_triangle(route_apron,lap[band],lap[band+1],now[band],before[band],before[band+1],after[band])
+				apron16_triangle(route_apron,lap[band+1],now[band+1],now[band],before[band+1],after[band+1],after[band])
+			# Outer weathered soil shares the exact actual land PBR
+			# material; it reaches the canonical ground with a small
+			# non-overlapping height margin and an irregular boundary.
+			var ca:=apron16_color(lap[2]);var cb:=apron16_color(lap[3]);var cc:=apron16_color(now[2]);var cd:=apron16_color(now[3])
+			apron16_triangle(route_verge16,lap[2],lap[3],now[2],ca,cb,cc)
+			apron16_triangle(route_verge16,lap[3],now[3],now[2],cb,cd,cc)
+			last=row
 func shoulder_apron(s:float,e:float,side:bool,a:Array,b:Array):
+	if land.verge16:shoulder_apron16(s,e,side,a,b);return
 	for sg in [-1.,1.]:
 		var k:=0 if sg<0. else a.size()-1
 		var middle_at:=(s+e)*.5
@@ -1148,10 +1208,13 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
-		if key in ["land","field","roads","ballast","apron","beds","station_ground"] and preload("res://material_slice.gd").active():
-			m.surface_set_material(0,preload("res://material_slice.gd").material(18 if key=="beds" else 0 if key in ["land","field"] else 1 if key in ["ballast","apron","station_ground"] else 2))
-		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m;parent.add_child(node)
-		if key=="water":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground"] and preload("res://material_slice.gd").active():
+			m.surface_set_material(0,preload("res://material_slice.gd").material(18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2))
+		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
+		if key=="verge16":
+			node.name="Verge16_"+str(part);node.set_meta("mainlines_verge16",{"actual_source_vertices":ar[Mesh.ARRAY_VERTEX].size(),"key":key})
+		parent.add_child(node)
+		if key in ["water","verge16"]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return
 	var rawkey:String=job.rawkey;var low:int=job.low;var is_lod:bool=job.lod
 	var buf:PackedFloat32Array=scenery.groups[rawkey]

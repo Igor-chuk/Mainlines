@@ -318,10 +318,13 @@ func dispatch(a):
 						if delta<-.018:apron_sunken+=1
 						for k in 3:
 							if c[3*j+k].g-c[3*j+k].r>.05:
-								toe_checks+=1;toe_error=maxf(toe_error,absf(v[3*j+k].y-a.yard.land.ground_at(v[3*j+k])-.022))
+								toe_checks+=1
+								var height:float=v[3*j+k].y-a.yard.land.ground_at(v[3*j+k])
+								var error:float=maxf(0.,absf(height-.034)-.012) if Slice.verge16() else absf(height-.022)
+								toe_error=maxf(toe_error,error)
 				for raw in entry.scenery.groups:
 					# The new separately audited meadow has its own physically rooted .012m offset and explicit platform-side exclusion. Preserve the old verge gate for its original family.
-					if String(raw).contains("__green14"):continue
+					if String(raw).contains("__green14") or String(raw).contains("__verge16"):continue
 					var is_verge:bool=String(raw).begins_with("verge_");var is_grove:bool=String(raw).begins_with("tree_") and String(raw).contains("__grove")
 					var is_flank:bool=String(raw).begins_with("tree_") and String(raw).contains("__flank")
 					if not is_verge and not is_grove and not is_flank:continue
@@ -1066,6 +1069,12 @@ func dispatch(a):
 			var lm14:Dictionary=a.env.get_meta("mainlines_light14",{})
 			ck(not lm14.is_empty() and absf(a.env.ambient_light_energy-.325)<.001 and absf(a.sun.light_energy-2.27)<.001 and absf(a.sun.rotation_degrees.y+28.)<.01 and absf(a.sun.shadow_normal_bias-.071)<.001,"actual new side-light, physical environment and closer shadow cascade")
 			modes["light14"]=lm14
+		if Slice.verge16() and Rail.q(231)==17:
+			var verge16:Dictionary=preload("res://verge16_test.gd").audit(a);modes["verge16"]=verge16
+			ck(verge16.geometry_bad==0 and verge16.actual_installed_verge16_vertices==verge16.source_verge16_vertices and verge16.source_verge16_vertices>1000 and verge16.maximum_game_edge_m-verge16.minimum_game_edge_m>1.0,"actual irregular physical shoulder skirt, exact installed land material and canonical ground clearance")
+			ck(verge16.grass_bad==0 and verge16.actual_grass_roots==verge16.source_grass_roots and verge16.actual_grass_roots>100 and verge16.actual_grass_groups==verge16.source_grass_groups and verge16.grass_models.size()==3 and verge16.grass_horizontal_scale[0]>1.0 and verge16.grass_vertical_scale[1]<1.2,"actual rooted variable short grass clusters on clear fictional terrain, all exact publication buffers")
+			ck(verge16.actual_ground_samples>100 and verge16.actual_ground_relief_range_m[1]-verge16.actual_ground_relief_range_m[0]>.25 and verge16.actual_pigment_spread>.07,"actual varied canonical ground relief and pigment around the natural verge")
+			print("MAINLINES_VERGE16 ",JSON.stringify(verge16))
 		if preload("res://texture_budget15.gd").enabled():
 			var Mem=preload("res://texture_memory15.gd")
 			var memory15:Dictionary=preload("res://texture_budget15.gd").audit(a,true);modes["texture_budget15"]=memory15

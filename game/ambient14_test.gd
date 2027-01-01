@@ -17,7 +17,7 @@ static func audit(app)->Dictionary:
 			var vv:PackedVector3Array=source[Mesh.ARRAY_VERTEX];var cc:PackedColorArray=source[Mesh.ARRAY_COLOR]
 			var offset:=0;var part:=0
 			while offset<vv.size():
-				var name:String=String(key).capitalize()+("" if part==0 else "_"+str(part))
+				var name:String="Verge16_"+str(part) if key=="verge16" else String(key).capitalize()+("" if part==0 else "_"+str(part))
 				var n:=app.yard.cells[id].get_node_or_null(NodePath(name)) as MeshInstance3D
 				if not n or not n.mesh:bad+=1;break
 				var ar:Array=n.mesh.surface_get_arrays(0);var pos:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var col:PackedColorArray=ar[Mesh.ARRAY_COLOR]

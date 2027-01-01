@@ -184,7 +184,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 				write_buffer(key,b);data.mm.append({"key":"cube","buffer":key})
 			if old:continue
 			var entry:Dictionary=app.yard.audit_scene[id]
-			for region in ["land","field","water","roads","ballast","apron","beds","station_ground"]:
+			for region in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground"]:
 				if entry.scenery[region].is_empty():continue
 				var k:=dump_arrays(name+"_"+region+str(id),entry.scenery[region])
 				data.objects.append({"mesh":k,"x":xf(Transform3D.IDENTITY)})

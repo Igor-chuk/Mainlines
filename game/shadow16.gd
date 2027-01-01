@@ -10,7 +10,7 @@ static func safe(m:Material)->bool:
 	if not m:return true
 	if m is BaseMaterial3D:
 		if m.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or m.billboard_mode!=BaseMaterial3D.BILLBOARD_DISABLED:return false
-		if m.grow_enabled or m.get_flag(BaseMaterial3D.FLAG_FIXED_SIZE):return false
+		if m.grow or m.get_flag(BaseMaterial3D.FLAG_FIXED_SIZE):return false
 		return true
 	if m is ShaderMaterial and m.shader:
 		var code:String=m.shader.code

@@ -8,7 +8,7 @@ extends RefCounted
 const CELL:=12.
 const REACH:=9.
 const FLOOR:=.44
-const SURFACES:=["land","field","roads","ballast","apron","beds","station_ground"]
+const SURFACES:=["land","field","roads","ballast","apron","verge16","beds","station_ground"]
 
 static func transform_at(b:PackedFloat32Array,i:int)->Transform3D:
 	return Transform3D(Basis(Vector3(b[i],b[i+4],b[i+8]),Vector3(b[i+1],b[i+5],b[i+9]),Vector3(b[i+2],b[i+6],b[i+10])),Vector3(b[i+3],b[i+7],b[i+11]))

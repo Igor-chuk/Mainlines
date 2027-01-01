@@ -24,6 +24,7 @@ var ecological_land:=false
 var corridor11:=false
 var light12:=false
 var green14:=false
+var verge16:=false
 var map_id:=0
 var count:=0
 var unit:=0.
@@ -38,7 +39,7 @@ func setup():
 	richer_land=preload("res://material_slice.gd").cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-land")
 	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
-	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
+	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();verge16=map_id==17 and preload("res://material_slice.gd").verge16();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
 		if map_id==1 and t<0:t=9
@@ -239,6 +240,24 @@ func town_at(p:Vector3)->Array:
 		var d:=Vector2(p.x-t.centre.x,p.z-t.centre.z).length_squared()
 		if d<best:best=d;node=t.node;reg=t.region
 	return [sqrt(best),node,reg]
+func verge16_ecology(p:Vector3,pick:Array)->Vector3:
+	var d:float=pick[0]
+	var broad:=.50+.32*sin(p.x*.109+p.z*.073+1.6*sin(p.z*.037))+.18*cos(p.z*.214-p.x*.081)
+	var finer:=.5+.5*sin(p.x*.63+1.35*sin(p.z*.28))*cos(p.z*.51-p.x*.13)
+	var cover:=smoothstep(.29,.72,clampf(broad*.74+finer*.26,0.,1.))
+	cover*=smoothstep(3.45,6.0,d)
+	var wet:=smoothstep(.28,.78,.5+.30*cos(p.x*.183-p.z*.149)+.20*sin(p.z*.47+p.x*.081))
+	var dry:=smoothstep(.38,.77,.5+.5*sin(p.x*.21+p.z*.33+1.4*sin(p.x*.071)))
+	return Vector3(cover,wet,dry)
+func verge16_clear(p:Vector3,pick:Array,margin:float=.36)->bool:
+	return pick[0]>3.65 and pick[0]<32. and corridor11_soft_station_clear(p) and not reserved(p,margin+.4) and not road_reserve(pick,4.6+margin) and river_hit(p).is_empty()
+func verge16_ground_color(p:Vector3,pick:Array,base:Color)->Color:
+	var d:float=pick[0];var e:=verge16_ecology(p,pick)
+	var dry:=Color("#a29465").lerp(Color("#6d654f"),e.y*.75)
+	var thick:=Color("#466c36").lerp(Color("#8a8b48"),e.z*.31)
+	var tone:=dry.lerp(thick,e.x)
+	var weight:=smoothstep(3.2,5.25,d)*(1.-smoothstep(24.,37.,d))*.91
+	return base.lerp(tone,weight)
 func hill(p:Vector3,pick:Array)->float:
 	var x:=p.x;var z:=p.z;var node:int=pick[2];var d:float=pick[0]
 	var town_here:=town_at(p);node=town_here[1]
@@ -305,6 +324,13 @@ func hill(p:Vector3,pick:Array)->float:
 			var wave:=.55+.45*sin(x*.053+z*.039+1.4*sin(z*.021))
 			var hollow:=smoothstep(13.,17.,d)*(1.-smoothstep(19.,24.,d))
 			relief+=crown*(.35+1.28*wave)-.30*hollow
+	if verge16 and verge16_clear(p,pick) and d>4.5 and d<26.:
+		var e:=verge16_ecology(p,pick)
+		# Rounded soil bank and discontinuous shallow moist hollows
+		# outside the unchanged fictional game track envelope.
+		var toe:=smoothstep(4.5,7.3,d)*(1.-smoothstep(11.,16.8,d))
+		var outer:=smoothstep(8.4,12.,d)*(1.-smoothstep(18.,26.,d))
+		relief+=toe*(.11+.32*e.x-.22*e.y)+outer*(.12+.40*e.x)
 	var river:=river_hit(p,true)
 	if not river.is_empty():
 		var edge_:float=river.edge
@@ -335,6 +361,8 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 			var mask:=green14_mask(p,pick)
 			col=col.lerp(Color("#527043"),mask*.68)
 			col=col.lerp(Color("#897c5b"),(1.-smoothstep(.17,.43,mask))*.18*smoothstep(6.,12.,pick[0])*(1.-smoothstep(26.,38.,pick[0])))
+		if verge16 and track_dist>3.2 and track_dist<37. and not reserved(p,.40) and not road_reserve(pick,4.4):
+			col=verge16_ground_color(p,pick,col)
 		return col
 	var crop:=sin(p.x*.008+p.z*.019)*sin(p.x*.018-p.z*.011)
 	var base:Color=Color("#82965c") if r==0 else Color("#768d58") if r==1 else Color("#a5a36b") if r==2 else Color("#76905e")
@@ -412,6 +440,15 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 	var p:=Vector3((ix+(1./3. if half==0 else 2./3.))*8.,0.,(iz+(1./3. if half==0 else 2./3.))*8.)
 	var tile:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
 	var t:=town_at(p)
+	if verge16 and t[1] in [18,19]:
+		var refs16:Array=tile_plan.get(tile,{}).get("refs",[])
+		var pick16:=nearest(p,refs16);micro_pick_cache[key]=pick16
+		if pick16[0]>4.8 and pick16[0]<30. and verge16_clear(p,pick16) and flank_street_clear(p,refs16):
+			var eco:=verge16_ecology(p,pick16)
+			var n:=.56*sin(p.x*.53+1.2*sin(p.z*.29))+.28*cos(p.z*.83-p.x*.34)+.16*sin(p.x*1.05+p.z*.61)
+			var amp:float=(.16+.19*eco.x)*smoothstep(4.8,7.4,pick16[0])*(1.-smoothstep(23.,30.,pick16[0]))
+			var delta:=n*amp-.085*eco.y
+			micro_cache[key]=delta;return delta
 	if light12 and t[1] in [18,19]:
 		var refs12:Array=tile_plan.get(tile,{}).get("refs",[])
 		var pick12:=nearest(p,refs12);micro_pick_cache[key]=pick12
@@ -451,6 +488,17 @@ func fine_deltas(ix:int,iz:int,half:int)->Vector3:
 	var refs:Array=meta.refs;var near_:Array=micro_pick_cache.get(key,[])
 	if near_.is_empty():near_=nearest(center,refs)
 	var t:=town_at(center)
+	if verge16 and t[1] in [18,19]:
+		var r16:=Vector3.ZERO
+		for j in 3:
+			var q:Vector3=(corner[j]+corner[(j+1)%3]+center)/3.
+			var pick16:=nearest(q,refs)
+			if pick16[0]<4.9 or pick16[0]>29. or not verge16_clear(q,pick16) or not flank_street_clear(q,refs):continue
+			var eco:=verge16_ecology(q,pick16)
+			var n:=.51*sin(q.x*1.19+.7*sin(q.z*.84))+.32*cos(q.z*1.63-q.x*.56)+.17*sin(q.x*.91-q.z*1.28)
+			r16[j]=n*(.095+.12*eco.x)*smoothstep(4.9,7.8,pick16[0])-.05*eco.y
+		if r16.length_squared()>1.e-10:
+			fine_cache[key]=r16;return r16
 	if light12 and t[1] in [18,19] and soil12_patch(ix,iz,half,refs):
 		var relief:=Vector3.ZERO
 		for j in 3:
@@ -1727,12 +1775,39 @@ func green14_garden(groups:Dictionary,roads:PackedFloat32Array,paths:Array,base:
 			occupied.append(Rect2(Vector2(p.x-7.5,p.z-7.5),Vector2(15.,15.)))
 			return true
 	return false
+func verge16_planting(groups:Dictionary,paths:Array,base:Vector3,key:Vector2i,occupied:Array,refs:Array):
+	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*768941+key.y*925213+160017)
+	var count_:=0
+	# Irregular clustered rosettes from the same world-space ecology.
+	# A fixed per-tile budget, mixed footprint and short actual leaves.
+	var offset:=rng.randi_range(0,3599)
+	for candidate in 3600:
+		if count_>=112:return
+		# Co-prime permutation avoids a row-biased cap at tile edges.
+		var index:=posmod(candidate*997+offset,3600)
+		var x:=index%60;var z:=index/60
+		var p:=base+Vector3((x+.10+.78*rng.randf())*SIZE/60.,0.,(z+.10+.78*rng.randf())*SIZE/60.)
+		var nr:=nearest(p,refs);var d:float=nr[0]
+		if d<4.65 or d>12.85:continue
+		var eco:=verge16_ecology(p,nr)
+		if eco.x<.30 or rng.randf()>eco.x*.87:continue
+		for i in 2:
+			if count_>=112:return
+			var a:=rng.randf()*TAU;var r:=rng.randf_range(.15,.83)
+			var q:=p+Vector3(cos(a)*r,0,sin(a)*r)
+			if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or not green14_plant_clear(q,refs,occupied,paths,.34,true):continue
+			q.y=ground_at(q)+.013
+			var width:=rng.randf_range(1.10,1.84);var h:=rng.randf_range(.58,1.16)
+			var v:=2 if eco.z>.70 else posmod(x+z+i,2)
+			inst(groups,"verge_%d__verge16"%v,q,Vector3(width,h,width*.92),a,Color.WHITE.darkened(.05+.13*eco.y))
+			count_+=1
 func green14_planting(groups:Dictionary,roads:PackedFloat32Array,paths:Array,base:Vector3,key:Vector2i,occupied:Array,refs:Array):
 	var roots:=green14_roots(groups,base)
 	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*812197+key.y*730031+140009)
 	# Connected sculpted public pocket is generated before the new grove,
 	# and becomes a real occupied extent for all ensuing planting.
 	green14_garden(groups,roads,paths,base,key,occupied,refs,roots)
+	if verge16:verge16_planting(groups,paths,base,key,occupied,refs)
 	var patches:=0;var trees:=0
 	for z in 23:
 		for x in 23:
@@ -1749,6 +1824,7 @@ func green14_planting(groups:Dictionary,roads:PackedFloat32Array,paths:Array,bas
 				if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or not green14_plant_clear(q,refs,occupied,paths,.32,true):continue
 				q.y=ground_at(q)+.012;var a:=rng.randf()
 				var model:="verge_%d"%posmod(x+z+j,3) if dist<6.8 or a<(.72 if dist<12.5 else .50) else ("nature_fern_b" if a<.85 else "nature_nettle_a")
+				if verge16 and nearest(q,refs)[0]<5.65:model="verge_%d"%posmod(x+z+j,3)
 				var scale_:float=rng.randf_range(.85,1.48)*size_
 				inst(groups,model+"__green14_meadow",q,Vector3(scale_,scale_*rng.randf_range(.85,1.38),scale_),ang)
 				patches+=1
