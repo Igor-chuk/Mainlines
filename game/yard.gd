@@ -1276,6 +1276,10 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
 		if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"] and preload("res://material_slice.gd").active():
 			m.surface_set_material(0,preload("res://material_slice.gd").material(16 if key=="civic17_stone" else 18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2))
+		if preload("res://material_slice.gd").civic18() and (key=="civic17_stone" or (key=="beds" and not scenery.civic17_receipts.is_empty())):
+			# Only the authored actual Kuntsev forecourt gets the new local
+			# finish. Shared stations, rail bed, other routes stay unchanged.
+			m.surface_set_material(0,preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1))
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
 		if key=="verge16":
 			node.name="Verge16_"+str(part);node.set_meta("mainlines_verge16",{"actual_source_vertices":ar[Mesh.ARRAY_VERTEX].size(),"key":key})

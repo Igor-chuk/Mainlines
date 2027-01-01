@@ -35,7 +35,7 @@ static func audit(a)->Dictionary:
 			var actual:=own.get_node_or_null(name_) as MeshInstance3D
 			if not actual or not actual.mesh:stone_bad+=1;break
 			var mesh:Mesh=actual.mesh;var vr:PackedVector3Array=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX];actual_stones+=vr.size()
-			if vr!=vs.slice(offset,offset+vr.size()) or mesh.surface_get_material(0)!=Slice.material(16):stone_bad+=1
+			if vr!=vs.slice(offset,offset+vr.size()) or mesh.surface_get_material(0)!=(Slice.civic18_surface(0) if Slice.civic18() else Slice.material(16)):stone_bad+=1
 			offset+=vr.size();part+=1
 		var pavers:=indexed(ar);var subbase:=indexed(sc.roads);var soil:=indexed(sc.beds)
 		var rows:Array=[]

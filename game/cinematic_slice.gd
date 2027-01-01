@@ -176,6 +176,12 @@ static func configure(app):
 		sun.shadow_normal_bias=.060;sun.shadow_bias=.013
 		sun.shadow_blur=1.08;sun.light_angular_distance=.46
 		e.set_meta("mainlines_light17",{"ambient":.245,"sun_energy":2.38,"fixed_day_sun_yaw":-130.,"shadow_normal_bias":.060,"actual_geometry_ambient":preload("res://material_slice.gd").ambient14(),"forward_plus":high})
+		if preload("res://material_slice.gd").civic18():
+			# Exact isolated native source control confirmed under-biased
+			# self-shadow acne. Preserve real directional shadows; the
+			# slightly larger bias removes false high-frequency bands.
+			sun.shadow_normal_bias=.160;sun.shadow_bias=.028
+			e.set_meta("mainlines_light18",{"shadow_normal_bias":.160,"shadow_bias":.028,"real_shadows_retained":true,"native_local_probe":true})
 	if high and flags.has("--native-ablate-taa"):
 		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
 	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssil_enabled=false

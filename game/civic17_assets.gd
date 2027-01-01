@@ -3,6 +3,7 @@ const G=preload("res://environment_assets.gd")
 const Slice=preload("res://material_slice.gd")
 static var cached:Dictionary={}
 static var leaf_mat:StandardMaterial3D
+static var leaf18_mat:ShaderMaterial
 static func surface(m:ArrayMesh,b:G.Builder,key:String,material:Material):
 	var one:=b.finalize(key)
 	if one.get_surface_count()==0:return
@@ -25,8 +26,9 @@ static func bench()->ArrayMesh:
 		var h:=.62+i*.102
 		for j in 10:
 			var z:float=-1.24+(j+.50)*.248;var q:=.047*(1.-pow(z/1.30,2.));G.beveled(wood,Vector3(-.31-.042*i+q,h,z),Vector3(.072,.093,.244),.009,timber.lightened(.039*cos(j*2.1+i)))
-	var m:=ArrayMesh.new();surface(m,stone,"civic17_bench_stone",Slice.material(16));surface(m,frame,"civic17_bench_frame",Slice.material(17));surface(m,wood,"civic17_bench_wood",Slice.material(13));m.set_meta("mainlines_civic17_bench",{"surfaces":3,"width":.9,"length":2.48,"actual_slat_pieces":120});cached.bench=m;return m
+	var m:=ArrayMesh.new();surface(m,stone,"civic17_bench_stone",Slice.civic18_surface(0) if Slice.civic18() else Slice.material(16));surface(m,frame,"civic17_bench_frame",Slice.material(17));surface(m,wood,"civic17_bench_wood",Slice.material(13));m.set_meta("mainlines_civic17_bench",{"surfaces":3,"width":.9,"length":2.48,"actual_slat_pieces":120});cached.bench=m;return m
 static func leaves(v:int)->ArrayMesh:
+	if Slice.civic18():return leaves18(v)
 	var key:="civic17_leaf_%d"%v
 	if cached.has(key):return cached[key]
 	var b:=G.Builder.new();var rng:=RandomNumberGenerator.new();rng.seed=170087+v*9127
@@ -49,6 +51,48 @@ static func leaves(v:int)->ArrayMesh:
 	if leaf_mat==null:
 		leaf_mat=StandardMaterial3D.new();leaf_mat.vertex_color_use_as_albedo=true;leaf_mat.cull_mode=BaseMaterial3D.CULL_DISABLED;leaf_mat.roughness=.74;leaf_mat.metallic=0.
 	var m:=b.finalize(key);m.surface_set_material(0,leaf_mat);m.set_meta("mainlines_civic17_leaf",{"variant":v,"physical_leaves":15,"length":.67,"not_card":true});cached[key]=m;return m
+static func leaf18_tri(indices:PackedInt32Array,v:PackedVector3Array,n:PackedVector3Array,a:int,b:int,c:int):
+	var cross:Vector3=(v[c]-v[a]).cross(v[b]-v[a])
+	if cross.length_squared()<1.e-12:return
+	if cross.dot(n[a]+n[b]+n[c])<0.:indices.append_array(PackedInt32Array([a,c,b]))
+	else:indices.append_array(PackedInt32Array([a,b,c]))
+static func leaves18(variant:int)->ArrayMesh:
+	var key:="civic18_leaf_%d"%variant
+	if cached.has(key):return cached[key]
+	var v:=PackedVector3Array();var n:=PackedVector3Array();var colors:=PackedColorArray();var uv:=PackedVector2Array();var indices:=PackedInt32Array()
+	var rng:=RandomNumberGenerator.new();rng.seed=180390+variant*9811
+	var palette:=[Color("#385b2b"),Color("#4d6c30"),Color("#294f31")]
+	const ROWS=13;const COLS=7
+	for leaf in 15:
+		var start:=v.size();var az:=leaf*2.399+rng.randf_range(-.30,.30);var along:=Vector3(cos(az),0,sin(az));var lateral:=Vector3(-along.z,0,along.x)
+		var length:=rng.randf_range(.33,.72)*(1.08 if variant==2 else 1.);var half:=rng.randf_range(.045,.100)*(1.36 if variant==1 else 1.)
+		var arch:=rng.randf_range(.24,.57);var twist:=rng.randf_range(-.19,.19);var wobble:=rng.randf_range(-.06,.06)
+		var base:Color=palette[variant].lightened(rng.randf_range(-.06,.13))
+		for j in ROWS:
+			var t:=float(j)/(ROWS-1);var width:=pow(maxf(0.,sin(PI*t)),.80)*half*(1.+.13*sin(j*2.62+leaf*.68))
+			var center:=along*length*t+lateral*(wobble*sin(t*PI)*sin(t*3.1))+Vector3.UP*(.012+arch*sin(t*PI*.88)+.055*t)
+			for k in COLS:
+				var across:=float(k)/(COLS-1)*2.-1.;var edge:=absf(across)
+				var shape:=width*across*(1.+.09*across*sin(t*7.+leaf*.71))
+				var fold:float=(.024*(1.-edge*edge)-.015*pow(edge,3.)+.014*sin(t*6.4+leaf)*edge*edge+twist*across*.065)*sin(PI*t)
+				v.append(center+lateral*shape+Vector3.UP*fold)
+				var tone:=.055*sin(t*7.9+leaf*.71)+.03*cos(across*2.3+t*4.)+.055*(1.-edge)-.043*edge
+				colors.append(base.lightened(maxf(0.,tone)).darkened(maxf(0.,-tone)));uv.append(Vector2(float(k)/(COLS-1),t))
+		for j in ROWS:
+			for k in COLS:
+				var d1:=v[start+mini(ROWS-1,j+1)*COLS+k]-v[start+maxi(0,j-1)*COLS+k]
+				var d2:=v[start+j*COLS+mini(COLS-1,k+1)]-v[start+j*COLS+maxi(0,k-1)]
+				if d2.length_squared()<1.e-12:d2=lateral
+				var normal:=d2.cross(d1).normalized();n.append(normal if normal.length_squared()>.3 else Vector3.UP)
+		for j in ROWS-1:
+			for k in COLS-1:
+				var a:=start+j*COLS+k;var b:=a+1;var c:=a+COLS;var d:=c+1
+				leaf18_tri(indices,v,n,a,b,c);leaf18_tri(indices,v,n,b,d,c)
+	var arrays:Array=[];arrays.resize(Mesh.ARRAY_MAX);arrays[Mesh.ARRAY_VERTEX]=v;arrays[Mesh.ARRAY_NORMAL]=n;arrays[Mesh.ARRAY_COLOR]=colors;arrays[Mesh.ARRAY_TEX_UV]=uv;arrays[Mesh.ARRAY_INDEX]=indices
+	var mesh:=ArrayMesh.new();mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	if not leaf18_mat:
+		leaf18_mat=ShaderMaterial.new();var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://civic18_leaf.gdshader");leaf18_mat.shader=sh;leaf18_mat.set_meta("mainlines_civic18_leaf",{"linear_pigment":true,"smooth_mesh":true,"physical_vein_uv":true})
+	mesh.surface_set_material(0,leaf18_mat);mesh.set_meta("mainlines_civic17_leaf",{"variant":variant,"physical_leaves":15,"length":.72,"not_card":true,"civic18_smooth":true,"vertices":v.size(),"triangles":indices.size()/3});cached[key]=mesh;return mesh
 static func model(key:String)->Mesh:
 	if key=="civic17_bench":return bench()
 	if key.begins_with("civic17_leaf_"):return leaves(key.get_slice("_",2).to_int())

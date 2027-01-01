@@ -740,7 +740,7 @@ func dispatch(a):
 				ck(urban_count>0 and urban_families.size()>=2 and urban_shop>3 and urban_errors==0,"resident varied suburban tower/frontage families use real recessed modules and actual LOD inside reserved parcels")
 				modes["iv8_actual_urban"]={"instances":urban_count,"families":urban_families.keys(),"shopfronts":urban_shop,"unique_mesh_triangles":urban_tri,"bad":urban_errors}
 				var env_meta:Dictionary=a.env.get_meta("mainlines_cinematic_slice")
-				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.060 if Slice.civic17() else .071 if Slice.light14() else .095 if Slice.light12() else .178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.041 if Slice.light14() else .055 if Slice.light12() else .041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
+				ck(env_meta.iter8_actual_lighting and absf(a.sun.shadow_normal_bias-(.160 if Slice.civic18() else .060 if Slice.civic17() else .071 if Slice.light14() else .095 if Slice.light12() else .178 if Slice.refinement9() else .185))<.001 and absf(a.sun.directional_shadow_split_1-(.041 if Slice.light14() else .055 if Slice.light12() else .041 if Slice.refinement9() else .051))<.001 and a.sun.shadow_enabled,"actual revised near shadow cascade/bias and atmosphere bound to gameplay environment")
 				if Slice.refinement9():
 					var actual_ground:Dictionary={};var gp_bad:=0;var gp_samples:=0;var glass9:=0;var opaque_windows9:=0;var proxy_glass9:=0;var pane_bad:=0;var lenses9:=0;var lights9:=0;var lighting_bad:=0
 					for section in a.yard.cells:
@@ -882,7 +882,7 @@ func dispatch(a):
 
 		if Slice.light12():
 			var lm:Dictionary=a.env.get_meta("mainlines_light12",{})
-			ck(not lm.is_empty() and absf(a.env.tonemap_exposure-(1.025 if Slice.civic17() else 1.015 if Slice.light14() else .985))<.001 and a.env.reflected_light_source==Environment.REFLECTION_SOURCE_SKY and absf(a.sun.shadow_bias-(.013 if Slice.civic17() else .015 if Slice.light14() else .017))<.001 and absf(a.sun.directional_shadow_max_distance-192.)<.001,"actual optional bounded physical lighting profile and sky reflections")
+			ck(not lm.is_empty() and absf(a.env.tonemap_exposure-(1.025 if Slice.civic17() else 1.015 if Slice.light14() else .985))<.001 and a.env.reflected_light_source==Environment.REFLECTION_SOURCE_SKY and absf(a.sun.shadow_bias-(.028 if Slice.civic18() else .013 if Slice.civic17() else .015 if Slice.light14() else .017))<.001 and absf(a.sun.directional_shadow_max_distance-192.)<.001,"actual optional bounded physical lighting profile and sky reflections")
 			ck(Slice.material(0).get_shader_parameter("ground_finish12") and Slice.material(1).get_shader_parameter("ground_finish12"),"actual optional matched physical lawn/soil/gravel normal and ARM material")
 			if not OS.get_cmdline_user_args().has("--native-legacy-uber12") and not OS.get_cmdline_user_args().has("--native-legacy-constant12"):
 				var actual_optical:Array=[0,1,2,3,4,5,7,8,9,10,13,14,18,20,21,22,23]
@@ -1072,7 +1072,7 @@ func dispatch(a):
 		if Slice.light14():
 			if Slice.civic17():
 				var lm17:Dictionary=a.env.get_meta("mainlines_light17",{})
-				ck(not lm17.is_empty() and absf(a.env.ambient_light_energy-.245)<.001 and absf(a.sun.light_energy-2.38)<.001 and absf(a.sun.rotation_degrees.y+130.)<.01 and absf(a.sun.shadow_normal_bias-.060)<.001,"actual new civic daylight with correct physical sun and closer contact shadow")
+				ck(not lm17.is_empty() and absf(a.env.ambient_light_energy-.245)<.001 and absf(a.sun.light_energy-2.38)<.001 and absf(a.sun.rotation_degrees.y+130.)<.01 and absf(a.sun.shadow_normal_bias-(.160 if Slice.civic18() else .060))<.001,"actual new civic daylight with correct physical sun and selected measured shadow bias")
 				modes["light17"]=lm17
 			else:
 				var lm14:Dictionary=a.env.get_meta("mainlines_light14",{})
@@ -1090,6 +1090,13 @@ func dispatch(a):
 			ck(cv.actual_rooted_plants>150 and cv.actual_rooted_plants==cv.source_rooted_plants and cv.root_bad==0 and cv.new_botanical_mesh_variants.size()==3 and cv.bench_count>0 and cv.bench_bad==0,"actual varied rooted botany and stone/timber seats on physical ground")
 			ck(cv.published_paths>=2 and cv.actual_path_ray_checks>75 and cv.path_bad==0 and cv.actual_walking_checks>200 and cv.walk_bad==0 and cv.paver_height_bad==0,"actual entrance stairs and connected playable plaza match real paver surfaces")
 			print("MAINLINES_CIVIC17 ",JSON.stringify(cv))
+			if Slice.civic18():
+				var q18:Dictionary=preload("res://civic18_test.gd").audit(a);modes["civic18"]=q18
+				ck(q18.local_actual_cells>=2 and q18.actual_mineral_nodes>0 and q18.actual_soil_nodes>0 and q18.material_bad==0 and q18.outside_scope_bad==0,"actual Civic18 material bindings confined to both real local forecourts")
+				ck(q18.actual_bound_physical_map_checks==12 and q18.bad_texture==0 and q18.actual_shadow_enabled and absf(q18.shadow_normal_bias-.16)<.001 and absf(q18.shadow_bias-.028)<.001,"actual filtered co-registered source textures and measured shadow repair retained")
+				ck(q18.soil_boundary_samples>=40 and q18.soil_boundary_bad==0 and q18.interior_soil_samples>50 and q18.soil_ray_bad==0 and q18.max_actual_relief_delta_m>.035 and q18.min_actual_relief_delta_m<.0,"actual continuous three-dimensional organic microrelief and unchanged curb boundary")
+				ck(q18.actual_smooth_botanical_variants.size()==3 and q18.leaf_normal_uv_triangle_bad==0,"actual curved indexed botanical geometry with smooth unit normals and UV")
+				print("MAINLINES_CIVIC18 ",JSON.stringify(q18))
 		if preload("res://texture_budget15.gd").enabled():
 			var Mem=preload("res://texture_memory15.gd")
 			var memory15:Dictionary=preload("res://texture_budget15.gd").audit(a,true);modes["texture_budget15"]=memory15

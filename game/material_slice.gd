@@ -15,6 +15,7 @@ static var foliage_materials:Dictionary={}
 static var opaque_foliage_materials:Dictionary={}
 static var opaque_foliage_shader:Shader
 static var bark_materials:Dictionary={}
+static var civic18_surface_shader:Shader
 static func active()->bool:
 	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
 static func cinematic()->bool:
@@ -58,6 +59,21 @@ static func verge16()->bool:
 # new profile reaches its exact old endpoint before the next urban zone.
 static func civic17()->bool:
 	return verge16() and OS.get_cmdline_user_args().has("--tsw3-civic-study17") and not OS.get_cmdline_user_args().has("--native-legacy-civic17")
+static func civic18()->bool:
+	return civic17() and OS.get_cmdline_user_args().has("--tsw3-civic-material18") and not OS.get_cmdline_user_args().has("--native-legacy-civic18")
+static func civic18_surface(kind:int)->ShaderMaterial:
+	var mode:=26+kind
+	if materials.has(mode):return materials[mode]
+	if not civic18_surface_shader:
+		civic18_surface_shader=Shader.new();civic18_surface_shader.code=FileAccess.get_file_as_string("res://civic18_surface.gdshader")
+	var m:=ShaderMaterial.new();m.shader=civic18_surface_shader;m.set_shader_parameter("surface_kind",kind)
+	var a:="concrete_detail" if kind==0 else "forest_detail";var b:="plaster_detail" if kind==0 else "ground"
+	var size_a:=.78 if kind==0 else .88;var size_b:=1.31 if kind==0 else .70
+	for field in ["albedo","normal","arm"]:
+		m.set_shader_parameter(field+"_a",texture(a+"_"+field));m.set_shader_parameter(field+"_b",texture(b+"_"+field))
+	m.set_shader_parameter("scale_a",size_a);m.set_shader_parameter("scale_b",size_b)
+	m.set_meta("mainlines_material_slice",{"mode":mode,"textures":[a,b,b],"scales":[size_a,size_b,size_b],"civic18_physical":true,"gradient_mip":true,"no_doubled_tile_grid":kind==0})
+	materials[mode]=m;return m
 static func verge16_bounds()->Vector2:
 	var suburban_max:float=-INF;var other_min:float=INF
 	if Rail.q(231)!=17:return Vector2(0.,1.)

@@ -60,7 +60,15 @@ func capture():
 	# stored geometry are otherwise unchanged. No world worker/fleet/UI.
 	root.msaa_3d=Viewport.MSAA_DISABLED;root.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA;root.use_taa=false;root.mesh_lod_threshold=1.55
 	root.add_child(scene);camera.current=true
-	print("MAINLINES_ISOLATED17_DRAW_BEGIN ",JSON.stringify({"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"source_sector":expected.source_sector,"actual_mesh_nodes":mesh_count,"actual_material_surfaces":source_materials,"exact_real_mm_readback":buffers,"instance_count":instance_count,"unchanged_actual_camera":expected.camera,"far":camera.far,"fov":camera.fov,"source_scene":expected.scene_sha256,"actual_sun_energy":sun.light_energy,"actual_ambient":environment.environment.ambient_light_energy,"world_fragment_not_game":true}))
+	var shadow_ablation:=OS.get_cmdline_user_args().has("--isolated-sector17-no-shadow-test")
+	if shadow_ablation:sun.shadow_enabled=false
+	var shadow_probe:=false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--isolated-sector17-test-shadow-normal-bias="):
+			sun.shadow_normal_bias=clampf(arg.get_slice("=",1).to_float(),.04,.40);shadow_probe=true
+		if arg.begins_with("--isolated-sector17-test-shadow-bias="):
+			sun.shadow_bias=clampf(arg.get_slice("=",1).to_float(),.005,.12);shadow_probe=true
+	print("MAINLINES_ISOLATED17_DRAW_BEGIN ",JSON.stringify({"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"source_sector":expected.source_sector,"actual_mesh_nodes":mesh_count,"actual_material_surfaces":source_materials,"exact_real_mm_readback":buffers,"instance_count":instance_count,"unchanged_actual_camera":expected.camera,"far":camera.far,"fov":camera.fov,"source_scene":expected.scene_sha256,"actual_sun_energy":sun.light_energy,"actual_ambient":environment.environment.ambient_light_energy,"world_fragment_not_game":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}))
 	for step in 2:await process_frame;await RenderingServer.frame_post_draw
 	var im:Image=root.get_texture().get_image()
 	if not im or im.is_empty():fail("no native framebuffer");return
@@ -68,5 +76,5 @@ func capture():
 	var bytes:=im.get_data();var mode:="RGBA" if im.get_format()==Image.FORMAT_RGBA8 else "RGB"
 	if bytes.size()!=im.get_width()*im.get_height()*(4 if mode=="RGBA" else 3):fail("native framebuffer byte count");return
 	DirAccess.make_dir_recursive_absolute(output);var file:=FileAccess.open(output+"/native-sector17.raw",FileAccess.WRITE);file.store_buffer(bytes);file.close()
-	var receipt:Dictionary={"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"width":im.get_width(),"height":im.get_height(),"mode":mode,"bytes":bytes.size(),"raw_sha256":FileAccess.get_sha256(output+"/native-sector17.raw"),"source_scene":expected.scene_sha256,"source_sector":expected.source_sector,"source_new_profile":expected.new_profile,"source_camera":expected.camera,"source_geometry_nodes":mesh_count,"same_source_material_surfaces":source_materials,"exact_real_mm_buffers":buffers,"source_sun_energy":expected.sun_energy,"world_fragment_not_game":true,"physical_gpu_fps_not_verified":true}
+	var receipt:Dictionary={"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"width":im.get_width(),"height":im.get_height(),"mode":mode,"bytes":bytes.size(),"raw_sha256":FileAccess.get_sha256(output+"/native-sector17.raw"),"source_scene":expected.scene_sha256,"source_sector":expected.source_sector,"source_new_profile":expected.new_profile,"source_material18":expected.get("source_material18",false),"source_camera":expected.camera,"source_geometry_nodes":mesh_count,"same_source_material_surfaces":source_materials,"exact_real_mm_buffers":buffers,"source_sun_energy":expected.sun_energy,"world_fragment_not_game":true,"physical_gpu_fps_not_verified":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}
 	Proof.write_json(output+"/native-sector17.json",receipt);print("MAINLINES_ISOLATED17_NATIVE ",JSON.stringify(receipt));quit(0)

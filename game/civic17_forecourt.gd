@@ -33,13 +33,18 @@ static func walkable(n:float,x:float)->bool:
 	return n>=N0+.35 and n<=N1-.35 and u>=.10 and u<=WIDTH-.35 and ((n>=-24.65 and n<=-19.35) or (u>=9.5 and u<=13.1)) and pave_clear(n,u)
 static func ground_point(land,mark:float,n:float,u:float,lift:float)->Vector3:
 	var p:=Rail.pos(mark+n,X0-u,0.);p.y=land.ground_at(p)+lift;return p
-static func surface(land,mark:float,n:float,u:float,bed:bool=false)->Vector3:
+static func surface(land,mark:float,n:float,u:float,bed:bool=false,refined_soil:bool=false)->Vector3:
 	if not bed:return ground_point(land,mark,n,u,PAVE)
 	var r:=row(n);var local:=0.;var w:=0.
 	for i in [1,3]:
 		if u>=r[i] and u<=r[i+1]:
 			w=r[i+1]-r[i];local=(u-(r[i]+r[i+1])*.5)/maxf(.001,w*.5);break
 	var rise:=smoothstep(.0,1.3,w)*maxf(0.,1.-local*local)*(.07+.035*sin(n*.83+u*.72))
+	if refined_soil:
+		# Real continuous low soil microrelief, zero at the curb/bed tip.
+		# All physical plants use this exact same height function.
+		var edge:=smoothstep(.0,.48,(1.-absf(local))*w*.5)*smoothstep(.15,.85,w)
+		rise+=edge*(.024+.029*sin(n*.93+u*.61)+.020*cos(n*1.72-u*1.36)+.012*sin(n*3.11+u*2.39))
 	return ground_point(land,mark,n,u,lerpf(PAVE,.285,smoothstep(0.,.75,w))+rise)
 static func tri(buf:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,co:Color):
 	if (b-a).cross(c-a).length_squared()>1.e-10:Land.tri(buf,a,b,c,co,co,co)
@@ -90,17 +95,24 @@ static func curb(land,mark:float,n0:float,n1:float,u0:float,u1:float,sign_:float
 static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFloat32Array,beds:PackedFloat32Array,stone:PackedFloat32Array,paths:Array)->Dictionary:
 	if not clear_land(land,mark):return {"ok":false}
 	var rng:=RandomNumberGenerator.new();rng.seed=170319+roundi(mark)
+	var soil18:=preload("res://material_slice.gd").civic18()
 	var slab_rows:=0;var bed_rows:=0;var roots:=0;var benches:=0
 	for j in 128:
 		var n0:=N0+j*.5;var n1:=n0+.5;var r0:=row(n0);var r1:=row(n1)
 		for i in 5:
 			if i in [1,3] and maxf(r0[i+1]-r0[i],r1[i+1]-r1[i])>.001:
 				# Real continuous mound, using four cross subdivisions.
-				for q in 4:
-					var f0:=q*.25;var f1:=(q+1)*.25
-					var a:=surface(land,mark,n0,lerpf(r0[i],r0[i+1],f0),true);var b:=surface(land,mark,n0,lerpf(r0[i],r0[i+1],f1),true)
-					var c:=surface(land,mark,n1,lerpf(r1[i],r1[i+1],f0),true);var d:=surface(land,mark,n1,lerpf(r1[i],r1[i+1],f1),true)
-					var co:=Color("#71694e").lerp(Color("#514636"),.42+.24*sin(j*.47+q));quad(beds,a,b,c,d,co)
+				var long_steps:=2 if soil18 else 1;var cross_steps:=8 if soil18 else 4
+				for step in long_steps:
+					var nn0:=lerpf(n0,n1,float(step)/long_steps);var nn1:=lerpf(n0,n1,float(step+1)/long_steps);var rr0:=row(nn0) if soil18 else r0;var rr1:=row(nn1) if soil18 else r1
+					for q in cross_steps:
+						var f0:=float(q)/cross_steps;var f1:=float(q+1)/cross_steps
+						var u0:=lerpf(rr0[i],rr0[i+1],f0);var u1:=lerpf(rr0[i],rr0[i+1],f1);var v0:=lerpf(rr1[i],rr1[i+1],f0);var v1:=lerpf(rr1[i],rr1[i+1],f1)
+						var a:=surface(land,mark,nn0,u0,true,soil18);var b:=surface(land,mark,nn0,u1,true,soil18)
+						var c:=surface(land,mark,nn1,v0,true,soil18);var d:=surface(land,mark,nn1,v1,true,soil18)
+						var co:=Color("#71694e").lerp(Color("#514636"),.42+.24*sin(j*.47+q))
+						if soil18:co=Color("#655843").lerp(Color("#493b2d"),.49+.26*sin(nn0*.84+u0*.38)+.11*cos(nn1*1.47-v1*.86))
+						quad(beds,a,b,c,d,co)
 				curb(land,mark,n0,n1,r0[i],r1[i],1.,r0[i+1]-r0[i],r1[i+1]-r1[i],stone)
 				curb(land,mark,n0,n1,r0[i+1],r1[i+1],-1.,r0[i+1]-r0[i],r1[i+1]-r1[i],stone);bed_rows+=1
 			else:
@@ -110,7 +122,7 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 	for n in [-45.,-36.,-8.,1.]:
 		var r:=row(n)
 		for bed in [1,3]:
-			var u:=lerpf(r[bed],r[bed+1],.43+.09*sin(n+bed));var p:=surface(land,mark,n,u,true)
+			var u:=lerpf(r[bed],r[bed+1],.43+.09*sin(n+bed));var p:=surface(land,mark,n,u,true,soil18)
 			var scale_:float=.87+.23*rng.randf();Land.inst(groups,"tree_%d__civic17tree"%posmod(roundi(n)+bed,4),p,Vector3(scale_,scale_*1.09,scale_),rng.randf()*TAU);roots+=1
 	for nidx in range(0,64):
 		var n:=N0+nidx+(.18+.64*rng.randf());var r:=row(n)
@@ -121,15 +133,15 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 			# Varied understory clumps, dense low broad leaves and grasses
 			# nearer the curved edge. Neither center aisle can be blocked.
 			if nidx%3==0:
-				var u:=center+rng.randf_range(-.37,.37)*half;var p:=surface(land,mark,n,u,true)
+				var u:=center+rng.randf_range(-.37,.37)*half;var p:=surface(land,mark,n,u,true,soil18)
 				var s:=rng.randf_range(.62,1.22);Land.inst(groups,"shrub_%d__civic17bed"%(nidx%2),p,Vector3(s,s*.87,s),rng.randf()*TAU,Color(.86,.95,.81));roots+=1
 			for side in [-1.,1.]:
-				var u:float=center+float(side)*half*rng.randf_range(.45,.72);var p:=surface(land,mark,n,u,true)
+				var u:float=center+float(side)*half*rng.randf_range(.45,.72);var p:=surface(land,mark,n,u,true,soil18)
 				var model:="civic17_leaf_%d"%posmod(nidx+bed+int(side),3) if nidx%3!=1 else "nature_fern_b"
 				var s:=rng.randf_range(.80,1.25) if model.begins_with("civic17") else rng.randf_range(.47,.80)
 				Land.inst(groups,model+"__civic17bed",p,Vector3(s,s,s),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(.01,.10)));roots+=1
 			if nidx%2==0:
-				var u:=center+rng.randf_range(-.55,.55)*half;var p:=surface(land,mark,n,u,true)
+				var u:=center+rng.randf_range(-.55,.55)*half;var p:=surface(land,mark,n,u,true,soil18)
 				var s:=rng.randf_range(.52,.98);Land.inst(groups,"verge_%d__civic17bed"%(nidx%3),p,Vector3(s,s*.75,s),rng.randf()*TAU);roots+=1
 	# Physical timber seating in the clear shoulder next to, not on, the
 	# accessible spine. Use actual paving heights and exact roots.
