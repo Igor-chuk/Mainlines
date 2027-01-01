@@ -557,7 +557,7 @@ static func metropolitan_hall()->ArrayMesh:
 	var slice=load("res://material_slice.gd");var station19:bool=slice.civic19()
 	var key:="stationfamily11_civic19" if station19 else "stationfamily11"
 	if G.saved.has(key):return G.saved[key]
-	var roof:=G.Builder.new();var stone:=G.Builder.new();var steel:=G.Builder.new();var glass:=G.Builder.new();var light:=G.Builder.new();var timber:=G.Builder.new()
+	var roof:=G.Builder.new();var stone:=G.Builder.new();var steel:=G.Builder.new();var glass:=G.Builder.new();var light:=G.Builder.new();var timber:=G.Builder.new();var soffit19:=G.Builder.new()
 	var graphite:=Color("#434c52");var frame:=Color("#35434a");var polished:=Color("#adbac0");var white:=Color("#d9ddda");var mineral:=Color("#a6aaa5");var darkstone:=Color("#747b7b")
 	stone.block(Vector3(0,.715,0),Vector3(6.40,1.43,36.32),mineral)
 	# True continuous terrazzo floor panels and the tactile/entrance
@@ -588,8 +588,8 @@ static func metropolitan_hall()->ArrayMesh:
 					var q0:=lerpf(metro7_eave(z1)+.07,-3.15,f0)+.013;var q1:=lerpf(metro7_eave(z1)+.07,-3.15,f1)-.013
 					if minf(p1-p0,q1-q0)<.025:continue
 					var A:=Vector3(p0,metro7_height(p0,z0)-.455,z0);var B:=Vector3(p1,metro7_height(p1,z0)-.455,z0);var C:=Vector3(q1,metro7_height(q1,z1)-.455,z1);var D:=Vector3(q0,metro7_height(q0,z1)-.455,z1)
-					var panel_col:=Color("#cad1d0").lightened(.025*sin(j*.91+panel));roof.quad(A,B,C,D,panel_col,Vector3.DOWN)
-					for edge in [[A,B],[B,C],[C,D],[D,A]]:roof.quad(edge[0],edge[1],edge[1]+Vector3.UP*.036,edge[0]+Vector3.UP*.036,panel_col.darkened(.12))
+					var panel_col:=Color("#cad1d0").lightened(.025*sin(j*.91+panel));soffit19.quad(A,B,C,D,panel_col,Vector3.DOWN)
+					for edge in [[A,B],[B,C],[C,D],[D,A]]:soffit19.quad(edge[0],edge[1],edge[1]+Vector3.UP*.036,edge[0]+Vector3.UP*.036,panel_col.darkened(.12))
 					soffit_panels+=1
 		for ends in [[a,d],[b,c]]:
 			var u:Vector3=ends[0];var v:Vector3=ends[1];roof.quad(u,v,v-Vector3.UP*.43,u-Vector3.UP*.43,graphite)
@@ -689,7 +689,8 @@ static func metropolitan_hall()->ArrayMesh:
 		steel.block(Vector3(0,2.85,z),Vector3(1.40,.11,.08),frame)
 		light.block(Vector3(0,3.38,z),Vector3(1.38,.42,.045),Color("#dfe3dd"))
 	var m:=ArrayMesh.new()
-	add_surface(m,stone,"v7_mineral",slice.material(16));add_surface(m,roof,"v7_roof",slice.material(15));add_surface(m,steel,"v7_steel",slice.material(17));add_surface(m,glass,"v7_glazing",metro7_glass());add_surface(m,light,"v7_emit",metro7_lights());add_surface(m,timber,"v7_wood",slice.material(13))
+	add_surface(m,stone,"v7_mineral",slice.civic18_surface(0) if station19 else slice.material(16));add_surface(m,roof,"v7_roof",slice.material(15));add_surface(m,steel,"v7_steel",slice.material(17));add_surface(m,glass,"v7_glazing",metro7_glass());add_surface(m,light,"v7_emit",metro7_lights());add_surface(m,timber,"v7_wood",slice.material(13))
+	if station19:add_surface(m,soffit19,"v19_matte_soffit",slice.material(21))
 	m.set_meta("mainlines_vertical_station",{"style":"Kuntsevskaya-inspired original fictional public hall","glazing_panes":panes,"side_bays":bays,"surfaces":m.get_surface_count(),"open_portals":2,"roof_extent":metro7_eave(0.),"height":metro7_height(metro7_eave(0.),0.),"playable_floor":1.47,"civic19":station19,"real_soffit_panels":soffit_panels,"raked_supports":raked_pillars,"deep_jambs":deep_jambs,"glass_recess_m":.155 if station19 else .042})
 	G.saved[key]=m;return m
 
@@ -705,6 +706,13 @@ static func metro7_hull()->ArrayMesh:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(j));m.surface_set_material(m.get_surface_count()-1,source.surface_get_material(j))
 	var meta:Dictionary=source.get_meta("mainlines_vertical_station").duplicate();meta["drawn_hull_surfaces"]=5;meta["separate_glazing"]=true
 	m.set_meta("mainlines_vertical_station",meta);G.saved[key]=m;return m
+static func metro7_separate_soffit19()->ArrayMesh:
+	var key:="concourse19_soffit"
+	if G.saved.has(key):return G.saved[key]
+	var source:=metropolitan_hall();var m:=ArrayMesh.new()
+	if source.get_surface_count()<7:return m
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(6));m.surface_set_material(0,source.surface_get_material(6))
+	m.set_meta("mainlines_civic19_soffit",{"actual_source_panels":source.get_meta("mainlines_vertical_station").real_soffit_panels,"actual_source_triangles":source.surface_get_array_index_len(6)/3,"matte_powder_finish":true,"roof_remains_shadow_caster":true});G.saved[key]=m;return m
 static func metro7_separate_glass()->ArrayMesh:
 	var key:="concourse7_glass_civic19" if preload("res://material_slice.gd").civic19() else "concourse7_glass"
 	if G.saved.has(key):return G.saved[key]

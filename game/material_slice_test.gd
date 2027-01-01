@@ -440,10 +440,10 @@ func dispatch(a):
 					if not mesh.has_meta("mainlines_vertical_station"):continue
 					hall_count+=node.multimesh.instance_count;hall_meta=mesh.get_meta("mainlines_vertical_station")
 					var a0:=vertical_portal_clear(mesh);hall_rays+=a0.rays;hall_blocked+=a0.blocked
-					if mesh.get_surface_count()!=(5 if separate else 6):material_ok=false;continue
+					if mesh.get_surface_count()!=(5 if separate else 7 if Slice.civic19() else 6):material_ok=false;continue
 					for j in [0,1,2]:
 						var mat:Material=mesh.surface_get_material(j)
-						if not mat is ShaderMaterial or mat.get_meta("mainlines_material_slice",{}).get("mode",-1)!=[16,15,17][j] or mat.get_shader_parameter("normal_a")==null or mat.get_shader_parameter("arm_a")==null:material_ok=false
+						if not mat is ShaderMaterial or mat.get_meta("mainlines_material_slice",{}).get("mode",-1)!=[26 if Slice.civic19() else 16,15,17][j] or mat.get_shader_parameter("normal_a")==null or mat.get_shader_parameter("arm_a")==null:material_ok=false
 					if not separate:
 						var gm:Material=mesh.surface_get_material(3)
 						if not gm is StandardMaterial3D or gm.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS or gm.roughness>.16:material_ok=false
@@ -1099,7 +1099,7 @@ func dispatch(a):
 				print("MAINLINES_CIVIC18 ",JSON.stringify(q18))
 				if Slice.civic19():
 					var q19:Dictionary=preload("res://civic19_test.gd").audit(a);modes["civic19"]=q19
-					ck(q19.actual_halls>=2 and q19.actual_glazing_instances==q19.actual_halls and q19.actual_soffit_panels>=120 and q19.actual_raked_supports==4*q19.actual_halls and q19.actual_deep_jambs>180 and q19.actual_roof_extent_x<-7.0 and q19.actual_soffit_panel_vertices>200 and q19.actual_support_roof_corner_checks>100 and q19.geometry_bad==0,"actual coherent raked station canopy, solid profiled soffit and recessed facade geometry")
+					ck(q19.actual_halls>=2 and q19.actual_glazing_instances==q19.actual_halls and q19.actual_soffit_panels>=120 and q19.actual_raked_supports==4*q19.actual_halls and q19.actual_deep_jambs>180 and q19.actual_roof_extent_x<-7.0 and q19.actual_soffit_panel_vertices>200 and q19.actual_separate_matte_soffit_instances==q19.actual_halls and q19.actual_support_roof_corner_checks>100 and q19.actual_coherent_mineral_station_parts>=8 and q19.geometry_bad==0,"actual coherent raked station canopy, solid profiled soffit and recessed facade geometry")
 					ck(q19.actual_deep_glass_vertices>200 and q19.glass_bad==0 and q19.actual_canopy_lamps==3*q19.actual_halls and q19.actual_environment_sky_reflections and q19.actual_shadows_retained,"actual deeper reflective transmissive station panes, physical canopy light sources and retained shadows")
 					ck(q19.actual_clustered_roots==q19.source_clustered_roots and q19.actual_clustered_roots>60 and q19.actual_mulch_clusters==q19.source_mulch_clusters and q19.actual_mulch_clusters>60 and q19.actual_mulch_mesh_variants.size()==3 and q19.root_bad==0 and q19.outside_scope_bad==0,"actual coherent local biological underplanting and organic relief clusters, rooted and scoped")
 					print("MAINLINES_CIVIC19 ",JSON.stringify(q19))

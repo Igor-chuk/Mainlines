@@ -1063,6 +1063,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	Land.inst(current_groups,"station_"+str(typ),Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==10:Land.inst(current_groups,"concourse_glass",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==11 and not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow"):Land.inst(current_groups,"concourse7_glass",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
+	if typ==11 and preload("res://material_slice.gd").civic19() and not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow"):Land.inst(current_groups,"concourse19_soffit",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if k==Rail.q(243):Land.inst(current_groups,"station_0",Rail.pos(mark-22.,17.35,0.),Vector3.ONE,-ang)
 	if typ==11:
 		Land.inst(current_groups,"civic7_deck",Rail.pos(mark-22.,-23.25,0.),Vector3.ONE,-ang)
@@ -1290,7 +1291,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_soffit19() if model_key=="concourse19_soffit" else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
@@ -1332,6 +1333,11 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			fixture.light_color=Color("#fbefdc");fixture.light_energy=.45;fixture.omni_range=5.6;fixture.omni_attenuation=1.2;fixture.shadow_enabled=false
 			fixture.distance_fade_enabled=true;fixture.distance_fade_begin=21.;fixture.distance_fade_length=9.;parent.add_child(fixture)
 	if model_key=="concourse7_glass":n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model_key=="concourse19_soffit":
+		# The continuous actual solid roof already casts the canopy shadow.
+		# Matte thin lower panel finish is a separate real draw, eliminating
+		# redundant close self-shadowing artifacts between two roof layers.
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key=="station_11":
 		for j in range(0,buf.size(),16):
 			var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))

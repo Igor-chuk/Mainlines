@@ -111,7 +111,7 @@ static func deck(connector:bool=false)->ArrayMesh:
 		G.beveled(b,Vector3(sg*(half_x-.035),1.423,0),Vector3(.14,.104,half_z*2.+.012),.012,coping)
 		G.beveled(b,Vector3(0,1.423,sg*(half_z-.035)),Vector3(half_x*2.+.012,.104,.14),.012,coping)
 	b.block(Vector3(0,1.399,0),Vector3(half_x*2.-.14,.095,half_z*2.-.14),coping)
-	var m:=ArrayMesh.new();surface(m,b,key,Slice.material(16));m.set_meta("mainlines_vertical_station_deck",{"kind":key,"width":half_x*2.,"depth":half_z*2.,"original_floor":1.47,"real_panel_rows":3});cached[key]=m;return m
+	var m:=ArrayMesh.new();surface(m,b,key,Slice.civic18_surface(0) if Slice.civic19() else Slice.material(16));m.set_meta("mainlines_vertical_station_deck",{"kind":key,"width":half_x*2.,"depth":half_z*2.,"original_floor":1.47,"real_panel_rows":3});cached[key]=m;return m
 static func approach_stairs()->ArrayMesh:
 	var key:="civic7_station_steps"
 	if cached.has(key):return cached[key]
@@ -126,4 +126,4 @@ static func approach_stairs()->ArrayMesh:
 			var h:float=1.47-float(j)*.145;var x:float=-j*.31
 			steel.cylinder(Vector3(x,h,z),Vector3(x,h+1.00,z),.041,trim,10)
 		G.pipe(steel,[Vector3(.10,2.47,z),Vector3(-1.28,1.89,z),Vector3(-3.48,.88,z)],[.045,.045,.045],trim,10)
-	var m:=ArrayMesh.new();surface(m,b,key,Slice.material(16));surface(m,steel,key+"_steel",Slice.material(17));m.set_meta("mainlines_vertical_station_deck",{"kind":key,"old_steps":12,"step_width":4.});cached[key]=m;return m
+	var m:=ArrayMesh.new();surface(m,b,key,Slice.civic18_surface(0) if Slice.civic19() else Slice.material(16));surface(m,steel,key+"_steel",Slice.material(17));m.set_meta("mainlines_vertical_station_deck",{"kind":key,"old_steps":12,"step_width":4.});cached[key]=m;return m
