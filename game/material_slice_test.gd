@@ -541,6 +541,7 @@ func dispatch(a):
 				var civic_paths:=0;var civic_path_checks:=0;var civic_path_bad:=0;var hall_paths:=0;var hall_path_checks:=0;var hall_path_bad:=0
 				var access_paths:=0;var access_samples:=0;var access_bad:=0
 				var urban_paths:=0;var urban_samples:=0;var urban_bad:=0;var urban_green:=0;var urban_front:=0
+				var roads28:Dictionary={};var district28_paths:=0;var district28_samples:=0;var district28_bad:=0
 				for section in a.yard.public_walks:
 					for row in a.yard.public_walks[section]:
 						var path:PackedVector3Array=row.points
@@ -562,6 +563,20 @@ func dispatch(a):
 									for k in range(1,row.sidewalk.size()-1,2):
 										var join:Vector3=row.sidewalk[k];urban_samples+=1
 										if absf(pavement_at(pavement,join)-join.y+.005)>.075:urban_bad+=1
+							continue
+						if row.get("district28",false) and row.kind=="district28_lot_access":
+							# District28 connectors are real graded walks into the
+							# existing sidewalk (not flat generic garden soil).
+							# Preserve the old generic .115m path gate verbatim;
+							# verify the new variable-height published path against
+							# its actual worker road triangles and real lot clearance.
+							district28_paths+=1
+							if path.size()<4 or row.offsets.size()!=path.size() or not row.connected or not a.yard.audit_scene.has(section):district28_bad+=1;continue
+							if not roads28.has(section):roads28[section]=preload("res://civic17_test.gd").indexed(a.yard.audit_scene[section].scenery.roads)
+							for j in path.size():
+								var pt:Vector3=path[j];district28_samples+=1
+								var hit:=preload("res://civic17_test.gd").at_height(roads28[section],pt)
+								if absf(hit-pt.y)>.075 or absf(pt.y-a.yard.land.ground_at(pt)-row.offsets[j])>.003 or not preload("res://district28.gd").legal(a.yard.land,pt,28.,true):district28_bad+=1
 							continue
 						if row.kind=="vertical_civic_link":
 							access_paths+=1
@@ -613,6 +628,9 @@ func dispatch(a):
 							if not a.yard.land.station_landscape_clear(point,.85) or a.yard.land.reserved(point,.8) or not a.yard.land.river_hit(point).is_empty() or absf(point.y-a.yard.land.ground_at(point)-.115)>.002:ok=false
 						if ok:paths_clear+=1
 				ck(actual_paths>0 and paths_clear==actual_paths,"real public garden paths published with resident terrain, clear of fictional station and water")
+				if Slice.district28():
+					ck(district28_paths>0 and district28_samples>0 and district28_bad==0,"actual District28 variable-height street links contact resident road triangles and keep real cleared paths")
+					modes["district28_street_paths"]={"paths":district28_paths,"actual_rays":district28_samples,"bad":district28_bad}
 				if district_paths>0:ck(district_samples>0 and district_bad==0,"actual new linked district public paths ray-verified on their authored mineral paving");modes["district24_public_paths"]={"paths":district_paths,"actual_rays":district_samples,"bad":district_bad}
 				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear;modes["physical_plaza_paths"]=plaza_paths;modes["garden_connectors"]=connectors;modes["garden_connectors_clear"]=connectors_clear
 				if a.yard.land.ecological_land:ck(connectors>0 and connectors==connectors_clear,"real garden links terminate at actual sidewalk ramp")
