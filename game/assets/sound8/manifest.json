@@ -211,12 +211,12 @@
     },
     "joint0": {
       "file": "joint0.ogg",
-      "sha256": "144cff1bdeeb123ede26edcbba2874b34123ebf9c4957cb311dc78665ce4164e",
-      "bytes": 5196,
-      "duration": 0.25,
+      "sha256": "78e1bb0db376560025af2065083bc76d64cf2f49f864c39c01dc7e4240e4263d",
+      "bytes": 4356,
+      "duration": 0.16,
       "loop": false,
-      "rms_lin": 0.121511,
-      "peak_lin": 0.606647
+      "rms_lin": 0.085803,
+      "peak_lin": 0.756219
     },
     "step_hard0": {
       "file": "step_hard0.ogg",
@@ -247,12 +247,12 @@
     },
     "joint1": {
       "file": "joint1.ogg",
-      "sha256": "2bf342712c1618414325113383ffeefa9d5631d96f2534c5b5422af8f4ed10f3",
-      "bytes": 5331,
-      "duration": 0.25,
+      "sha256": "479b43d7cdea5605b5c370a91dee52fe66768482d789564d7945511b8648fd5e",
+      "bytes": 4344,
+      "duration": 0.16,
       "loop": false,
-      "rms_lin": 0.120734,
-      "peak_lin": 0.710219
+      "rms_lin": 0.087105,
+      "peak_lin": 0.718754
     },
     "step_hard1": {
       "file": "step_hard1.ogg",
@@ -283,12 +283,12 @@
     },
     "joint2": {
       "file": "joint2.ogg",
-      "sha256": "5216d2adfffd3f2d3bac19d3448f10089127b1e43518568de7b199bc8700d3f9",
-      "bytes": 5135,
-      "duration": 0.25,
+      "sha256": "86bfeae7b845b51de60956a4302d6a9cff83207bd225840fb14b5e3cb7f19b18",
+      "bytes": 4360,
+      "duration": 0.16,
       "loop": false,
-      "rms_lin": 0.121404,
-      "peak_lin": 0.693299
+      "rms_lin": 0.084126,
+      "peak_lin": 0.701615
     },
     "step_hard2": {
       "file": "step_hard2.ogg",

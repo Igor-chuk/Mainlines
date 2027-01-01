@@ -29,11 +29,11 @@ def emit(name,t,a,loop,target=.20):
     # Soft peak shaping, ample mixer headroom. Transients deliberately finite.
     a=.88*np.tanh(a/.88)
     if not loop:
-        n=min(int(.009*R),len(a)//4);a[:n]*=np.linspace(0,1,n);a[-n:]*=np.linspace(1,0,n)
+        n=min(int(.009*R),len(a)//4);attack=min(int(.0018*R),n) if name.startswith('joint') else n;a[:attack]*=np.linspace(0,1,attack);a[-n:]*=np.linspace(1,0,n)
     pcm=np.round(a*32767).astype('<i2').tobytes()
     f=out/(name+'.ogg')
     only=os.environ.get('SOUND8_ONLY','')
-    if only and name!=only:
+    if only and name not in only.split(","):
         manifest[name]=json.loads((out/'manifest.json').read_text())['assets'][name];return
     subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','s16le','-ac','1','-ar',str(R),'-i','pipe:0','-c:a','libvorbis','-q:a','2','-map_metadata','-1','-fflags','+bitexact',str(f)],input=pcm,check=True)
     manifest[name]={'file':f.name,'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'bytes':f.stat().st_size,'duration':len(t)/R,'loop':loop,'rms_lin':round(float(np.sqrt(np.mean(a*a))),6),'peak_lin':round(float(np.max(np.abs(a))),6)}
@@ -115,8 +115,25 @@ def transient(name,sec,fn,target=.17):
     t=time(sec);emit(name,t,fn(t),False,target)
 def hit(t,f,decay):
     return np.exp(-t/decay)*(.48*wave(t,f,.3)+.27*wave(t,f*2.29)+.15*wave(t,f*3.8)+.32*noise(t,210,4700))
+def rail_contact(t,i):
+    # Preserve the old recipe's random sequence for the next non-joint
+    # effects; this is a targeted replacement of THREE files only.
+    prior=copy.deepcopy(seed.bit_generator.state)
+    q=time(.25);_=hit(q,102+i*14,.040);_=hit(q,170+i*9,.033)
+    after=copy.deepcopy(seed.bit_generator.state)
+    seed.bit_generator.state=prior
+    # Single wheel/rail contact: short broadband steel impact, several
+    # inharmonic quickly damped structural modes, a small body thud.
+    # No baked double wooden knock. The game places each axle crossing.
+    b=.57*np.exp(-t/.0085)*noise(t,650,7800,-.08)
+    modes=[(730+i*23,.021,.34),(1210-i*31,.017,.26),(1830+i*41,.014,.19),(2870+i*67,.010,.12)]
+    modal=sum(g*np.exp(-t/tau)*wave(t,f,.23+i*.51) for f,tau,g in modes)
+    thud=.16*np.exp(-t/.024)*noise(t,65,410)+.09*np.exp(-t/.023)*wave(t,116+i*13)
+    a=b+modal+thud
+    seed.bit_generator.state=after
+    return a
 for i in range(3):
-    transient('joint'+str(i),.25,lambda t,i=i:hit(t,102+i*14,.040)+.46*np.roll(hit(t,170+i*9,.033),int(.052*R))*(t>=.052),.15)
+    transient('joint'+str(i),.16,lambda t,i=i:rail_contact(t,i),.105)
     transient('step_hard'+str(i),.32,lambda t,i=i:np.exp(-t/.053)*(.45*noise(t,80,750)+.28*noise(t,500,3400)+.17*wave(t,105+i*14))+.27*np.exp(-((t-.12)/.05)**2)*noise(t,160,2400),.14)
     transient('step_car'+str(i),.30,lambda t,i=i:np.exp(-t/.056)*(.59*noise(t,55,500)+.16*wave(t,78+i*6)+.15*noise(t,500,1750))+.18*np.exp(-((t-.11)/.045)**2)*noise(t,150,2300),.13)
     transient('step_snow'+str(i),.34,lambda t:np.exp(-((t-.08)/.07)**2)*(.65*noise(t,450,4200)+.35*noise(t,100,650)),.12)

@@ -51,6 +51,18 @@ var context:="exterior"
 var wind_air:=0.
 var bus_master_gate:=0.
 var closing:=false
+var trace_cap:AudioEffectCapture
+var trace_items:Array=[]
+var trace_epoch_ms:=0
+var trace_enabled:=false
+var skipped_inactive:=0
+var skipped_far:=0
+var active_tick_total:=0
+var peak_loop_start_us:=0
+var peak_train_us:=0
+var peak_train_index:=-1
+var peak_env_us:=0
+var active_tick_count:=0
 static func enabled()->bool:return not OS.get_cmdline_user_args().has("--sound8-off")
 func asset(key:String,loop:bool=false)->AudioStreamOggVorbis:
  if audio.has(key):return audio[key]
@@ -155,6 +167,10 @@ func show_count(key:String):
 func loop_source(s:Dictionary,key:String,level:float,pitch:float,at:Vector3=Vector3.ZERO,dt:float=.05,filter_hz:float=18000.):
  var p=s.node
  s.want=level
+ # Inactive emitters are not updated on every audio tick. They retain
+ # their resource and position until genuinely audible again.
+ if level<=.0018 and float(s.amp)<.0018 and not p.playing:
+  s.amp=0.;return
  # Smooth gain/rpm rather than abruptly restarting a sample on a notch.
  var coef:=1.-exp(-dt/.145)
  s.amp=lerpf(float(s.amp),level,coef);s.pitch=lerpf(float(s.pitch),clampf(pitch,.30,3.8),1.-exp(-dt/.23))
@@ -165,11 +181,12 @@ func loop_source(s:Dictionary,key:String,level:float,pitch:float,at:Vector3=Vect
  if level>.0018:
   s.idle=0.
   if s.key!=key or not p.playing:
+   var started_us:=Time.get_ticks_usec()
    var stream:=asset(key,true)
    if not stream:return
    p.stop();p.stream=stream;s.key=key
    p.play(rng.randf_range(0.,maxf(0.,stream.get_length()-.35)));p.stream_paused=false
-   show_count("loop_"+key)
+   show_count("loop_"+key);peak_loop_start_us=maxi(peak_loop_start_us,Time.get_ticks_usec()-started_us)
   active_voices+=1
  else:
   s.idle=float(s.idle)+dt
@@ -236,6 +253,8 @@ func one_shot(key:String,at:Vector3,level:float,pitch:float=1.,local:bool=false)
  player.stream=stream;player.pitch_scale=clampf(pitch,.65,1.45);player.volume_db=db(level)
  if not local:player.global_position=at
  player.play();show_count(key)
+ if trace_enabled:
+  trace_items.append({"key":key,"mix_frame":trace_cap.get_frames_available() if trace_cap else -1,"elapsed_ms":Time.get_ticks_msec()-trace_epoch_ms,"native_tick":Rail.q(20),"speed_kmh":Rail.q(102,app.current)*.0036,"weather":Rail.q(22),"pitch":pitch,"gain":level,"local":local,"position":[at.x,at.y,at.z]})
 func stop_events():
  for p in events:p.stop()
  for p in local_events:p.stop()
@@ -268,11 +287,22 @@ func door_event_source(stock,i:int,s:Dictionary,data:Dictionary,eye:Vector3)->Ve
  if which.index>=0:data.near_door=which.index;data.door_pos=which.at
  return data.door_pos if data.near_door>=0 else stock.body_frames[0].global_position
 func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,snow:float,listener_v:Vector3):
- var d:Dictionary=sets[i];var stock=app.fleet[i];var s:=snapshot(i);var sources:Dictionary=d.sources
- if stock.cars.is_empty() or not Rail.q(241,i):
-  for k in sources:loop_source(sources[k],"",0.,1.,eye,dt)
-  d.previous={};return
+ var d:Dictionary=sets[i];var stock=app.fleet[i];var sources:Dictionary=d.sources
  var own:bool=i==app.current and app.role in ["passenger","driver"] and not app.outside
+ var closest:=INF
+ for c0 in stock.cars:closest=minf(closest,c0.global_position.distance_squared_to(eye))
+ # Outside all physical source ranges, do not continually poll and
+ # publish invisible emitters. Stop once, resync on reaching the range.
+ if stock.cars.is_empty() or not Rail.q(241,i) or not own and closest>215.*215.:
+  skipped_far+=1
+  if not d.previous.is_empty() or not bool(d.get("culled",false)):
+   for k in sources:
+    var z:Dictionary=sources[k];z.node.stop();z.amp=0.;z.want=0.;z.idle=2.
+   d.previous={};d.culled=true
+  d.kind=stock.kind;d.near_distance=sqrt(closest) if closest<INF else 100000.;d.own=false
+  return
+ d.culled=false
+ var s:=snapshot(i)
  var visible_audio:bool=active
  var c:=nearest_car(stock,eye,false)
  var motor:=nearest_car(stock,eye,true,int(d.near_motor));d.near_motor=motor
@@ -306,7 +336,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  var powered:bool=s.notch>0 and s.brake==0 and s.motion==0 and s.doors==0 and s.stop==0 and s.safety==0 and s.emergency==0
  var demand:float=float(s.notch)/8. if powered else 0.
  if Rail.q(258)==1 and Rail.q(259)==i:demand*=.78
- if first:d.load=demand;d.rpm=.78+.95*demand;d.joint_mark=-1;d.air_activity=0.;d.compressor=0.;d.slack=0.
+ if first:d.load=demand;d.rpm=.78+.95*demand;d.joint_mark=-1;d.joint_marks={};d.air_activity=0.;d.compressor=0.;d.slack=0.;d.contact_idle=2. if not powered else 0.;d.last_contact=-100.
  d.kind=s.kind
  d.load=lerpf(float(d.load),demand,1.-exp(-dt/(1.1 if s.kind==1 else .38)))
  d.speed=s.speed;d.target_v=s.speed
@@ -399,27 +429,43 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
    one_shot("pa_notice",door_at,.23,1.);show_count("arrival_pa")
   if s.kind==1 and speed>.1 and p.acc*s.acc<0. and absf(float(p.acc)-float(s.acc))>.22 and elapsed-float(d.slack)>1.5:
    one_shot("coupler",body_at-Vector3.UP*1.35,.27,pitch_d);d.slack=elapsed
-  if s.kind!=1 and not bool(d.get("powered",false)) and powered:
-   one_shot("contact",at,.19,pitch_d)
-  # Actual joint plates occur every six of the game's 3.7m rail
-  # subdivisions. Use track-space crossing of the nearest actual bogie,
-  # no events on every sleeper and none on a stopped/teleported stock.
+  # Debounce an acoustic contactor proxy over brief AI notch
+  # oscillations; only sustained idle-to-load changes can click.
+  if s.kind!=1 and not bool(d.get("powered",false)) and powered and float(d.get("contact_idle",0.))>=1.0 and elapsed-float(d.get("last_contact",-100.))>=3.0:
+   one_shot("contact",at,.13,pitch_d);d.last_contact=elapsed
+  # The nearest actual bogie's visible wheelset local Z offsets give
+  # the observed axle crossing rhythm (two or three independent axles).
+  # A single damped steel contact per axle: no prerecorded fixed interval.
+  if int(d.get("prev_bogie",-1))!=mi or not d.has("axle_offsets"):
+   var axles:Array=[]
+   for w in bogie.get_children():
+    if String(w.name).begins_with("Wheelset"):axles.append(float(w.position.z))
+   d.axle_offsets=axles;d.joint_marks={}
   var sector_m:=Rail.q(16)*.001
-  var cell:=floori(fposmod(bs,Rail.q(14)*.001)/sector_m)
-  var part:=fposmod(bs,sector_m);var segments:=ceili(sector_m/3.7)
+  var segments:=ceili(sector_m/3.7)
   var segment:=sector_m/segments
   var joint_step:=segment*6.
-  # Plate centers at (j+.5)*segment with j%6==0. A sector
-  # boundary alone is not a joint. Handle the actual loop seam.
-  var joint_i:=floori((part-segment*.5)/joint_step)
-  var mark:=cell*1000+joint_i
-  var crossed:bool=int(d.get("joint_cell",-1))==cell and mark!=int(d.joint_mark) or int(d.get("joint_cell",-1))!=cell and joint_i>=0
-  if int(d.joint_mark)!=-1 and crossed and speed>.7 and float(s.odo)-float(d.last_odo)<maxf(2.5,speed*.3) and int(d.get("prev_bogie",-1))==mi:
-   var joint_level:=.12+.18*vfac
-   if Rail.q(247,s.block) or s.side and (s.block==Rail.q(232) or s.block==Rail.q(233)):joint_level*=1.33
-   one_shot("joint"+str(rng.randi_range(0,2)),rail_pos,audible*hi_gain*joint_level,clampf(pitch_d*rng.randf_range(.88,1.15),.75,1.25))
-   show_count("track_crossing")
-  d.joint_mark=mark;d.joint_cell=cell
+  var axles:Array=d.get("axle_offsets",[])
+  var marks:Dictionary=d.get("joint_marks",{})
+  var valid_motion:bool=speed>.7 and float(s.odo)-float(d.last_odo)<maxf(2.5,speed*.3) and int(d.get("prev_bogie",-1))==mi
+  for j in axles.size():
+   var z:float=axles[j]
+   var track_at:=fposmod(bs-z,Rail.q(14)*.001)
+   var cell:=floori(track_at/sector_m)
+   var part:=fposmod(track_at,sector_m)
+   var joint_i:=floori((part-segment*.5)/joint_step)
+   var old_mark:Vector2i=marks.get(j,Vector2i(-1,-1))
+   var crossed:bool=old_mark.x==cell and old_mark.y!=joint_i or old_mark.x!=cell and joint_i>=0
+   if old_mark.x!=-1 and crossed and valid_motion:
+    var joint_level:=.075+.085*vfac
+    if s.kind==1:joint_level*=1.13
+    if Rail.q(247,s.block) or s.side and (s.block==Rail.q(232) or s.block==Rail.q(233)):joint_level*=1.20
+    var joint_at:Vector3=bogie.global_transform*Vector3(0.,.34,z)
+    one_shot("joint"+str(rng.randi_range(0,2)),joint_at,audible*hi_gain*joint_level,clampf(pitch_d*rng.randf_range(.91,1.10),.75,1.25))
+    show_count("track_crossing")
+   marks[j]=Vector2i(cell,joint_i)
+  d.joint_marks=marks
+ d.contact_idle=0. if powered else minf(10.,float(d.get("contact_idle",0.))+dt)
  d.prev_bogie=mi;d.previous=s;d.last_odo=s.odo;d.last_speed=speed
  d.near_distance=nearest;d.own=own;d.motor_car=motor;d.second_motor_car=other_motor
  d.last_pressure_derivative=pd
@@ -450,6 +496,23 @@ func tick(delta:float):
  var target_gate:=0. if paused else 1.
  bus_master_gate=lerpf(bus_master_gate,target_gate,1.-exp(-minf(delta,.25)/.10))
  AudioServer.set_bus_volume_db(buses[0],db(volumes[0]*bus_master_gate))
+ # During initial scenic prefetch and ordinary pause there is no
+ # audible simulation. Do not spend per-train 20Hz updates in that
+ # interval. Keep the master fade, then stop once; resume resyncs.
+ if paused:
+  skipped_inactive+=1;profile_state.master_gate=bus_master_gate;profile_state.paused=true
+  if active:
+   active=false;stop_events();previous_tick=-1;old_eye=Vector3.INF;sample_accum=0.
+  if bus_master_gate<.006:
+   for d in sets:
+    if bool(d.get("paused_stopped",false)):continue
+    for k in d.sources:
+     var z:Dictionary=d.sources[k];z.node.stop();z.amp=0.;z.want=0.;z.idle=2.
+    d.previous={};d.paused_stopped=true
+   for k in ambient:
+    var z:Dictionary=ambient[k]
+    if z.node.playing:z.node.stop();z.amp=0.;z.want=0.;z.idle=2.
+  return
  sample_accum+=delta
  # Sound state at 20Hz, independent of render rate. Engine mixes/resamples.
  if sample_accum<.049:return
@@ -484,7 +547,12 @@ func tick(delta:float):
  reverb.room_size=.56 if context=="underpass" else .19
  var weather:=Rail.q(22);var wet:=Rail.q(256)*.001;var snow:=Rail.q(257)*.001
  active_voices=0
- for i in 3:update_train(i,eye,dt,reset,weather,wet,snow,motion_eye)
+ for i in 3:
+  sets[i].paused_stopped=false
+  var t0:=Time.get_ticks_usec();update_train(i,eye,dt,reset,weather,wet,snow,motion_eye)
+  var train_us:=Time.get_ticks_usec()-t0
+  if train_us>peak_train_us:peak_train_us=train_us;peak_train_index=i
+ var env_t0:=Time.get_ticks_usec()
  var local_speed:=Rail.q(102,app.current)*.001 if app.role in ["driver","passenger"] else 0.
  var outdoor:=lerpf(1.,.14,own_enclosure)
  var runwind:=smoothstep(2.,33.,local_speed)
@@ -514,7 +582,9 @@ func tick(delta:float):
  previous_tick=tick_;old_eye=eye;previous_role=app.role;old_local_train=app.current;old_side=app.outside
  last_listener=eye
  profile_state={"weather":weather,"wet":wet,"snow":snow,"context":context,"shelter":shelter,"enclosure":own_enclosure,"voices":active_voices,"listener":[eye.x,eye.y,eye.z],"master_gate":bus_master_gate}
+ peak_env_us=maxi(peak_env_us,Time.get_ticks_usec()-env_t0)
  var us:=Time.get_ticks_usec()-now;tick_total_us+=us;ticks+=1;peak_tick_us=maxi(peak_tick_us,us)
+ active_tick_count+=1;active_tick_total+=us
 func audit()->Dictionary:
  var train:Array=[]
  for i in 3:
@@ -522,15 +592,29 @@ func audit()->Dictionary:
   for k in d.sources:
    var z:Dictionary=d.sources[k];var p=z.node
    src[k]={"key":z.key,"gain":z.amp,"target":z.want,"pitch":z.pitch,"playing":p.playing,"position":[p.global_position.x,p.global_position.y,p.global_position.z]}
-  train.append({"kind":d.kind,"feedback":d.previous,"load":d.load,"rpm_proxy":d.rpm,"doppler":d.doppler,"near_m":d.get("near_distance",0.),"curvature":d.last_curve,"motor_car":d.get("motor_car",-1),"second_motor_car":d.get("second_motor_car",-1),"other_stock_occludes":d.get("obstructed",false),"outside_barrier":d.get("outside_barrier",0.),"pressure_delta":d.get("last_pressure_derivative",0.),"compressor_proxy":d.compressor,"sources":src})
+  train.append({"kind":d.kind,"feedback":d.previous.duplicate(true) if not d.previous.is_empty() else snapshot(i),"load":d.load,"rpm_proxy":d.rpm,"doppler":d.doppler,"near_m":d.get("near_distance",0.),"curvature":d.last_curve,"motor_car":d.get("motor_car",-1),"second_motor_car":d.get("second_motor_car",-1),"other_stock_occludes":d.get("obstructed",false),"outside_barrier":d.get("outside_barrier",0.),"pressure_delta":d.get("last_pressure_derivative",0.),"compressor_proxy":d.compressor,"sources":src})
  var amb:Dictionary={}
  for k in ambient:
   var a:Dictionary=ambient[k];amb[k]={"gain":a.amp,"target":a.want,"playing":a.node.playing}
- return {"trains":train,"ambient":amb,"state":profile_state,"loaded":audio.size(),"missing":absent_assets,"events":count,"resets":reset_count,"ticks":ticks,"peak_voices":max_voices,"peak_tick_us":peak_tick_us,"mean_tick_us":float(tick_total_us)/maxi(1,ticks),"buses":NAMES,"volumes":volumes,"mute":mute,"audio_driver":AudioServer.get_driver_name(),"mix_rate":AudioServer.get_mix_rate()}
+ return {"trains":train,"ambient":amb,"state":profile_state,"loaded":audio.size(),"missing":absent_assets,"events":count.duplicate(true),"resets":reset_count,"ticks":ticks,"peak_voices":max_voices,"peak_tick_us":peak_tick_us,"mean_tick_us":float(tick_total_us)/maxi(1,ticks),"peak_loop_start_us":peak_loop_start_us,"peak_train_us":peak_train_us,"peak_train_index":peak_train_index,"peak_env_us":peak_env_us,"skipped_inactive_frames":skipped_inactive,"skipped_far_train_ticks":skipped_far,"buses":NAMES,"volumes":volumes,"mute":mute,"audio_driver":AudioServer.get_driver_name(),"mix_rate":AudioServer.get_mix_rate()}
 func close():
+ if closing:return
  closing=true;stop_events()
  for d in sets:
-  for k in d.sources:d.sources[k].node.stop()
- for k in ambient:ambient[k].node.stop()
- # Do not leave a global active bus after switching/reloading scene.
- if not buses.is_empty():AudioServer.set_bus_mute(buses[0],true)
+  for k in d.sources:
+   var p=d.sources[k].node
+   if is_instance_valid(p):p.stop();p.stream=null
+ for k in ambient:
+  var p=ambient[k].node
+  if is_instance_valid(p):p.stop();p.stream=null
+ for p in events:
+  if is_instance_valid(p):p.stream=null
+ for p in local_events:
+  if is_instance_valid(p):p.stream=null
+ # Scene reload/exit releases stream references and cleans the global
+ # sound effects. Other visual profiles and the system Master untouched.
+ if not buses.is_empty():
+  AudioServer.set_bus_mute(buses[0],true)
+  for ix in buses:
+   while AudioServer.get_bus_effect_count(ix)>0:AudioServer.remove_bus_effect(ix,0)
+ sets.clear();ambient.clear();events.clear();local_events.clear();audio.clear();filters.clear();reverb=null

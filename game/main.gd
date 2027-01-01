@@ -370,6 +370,7 @@ func start_role(mode:String,plan:Dictionary={}):
 		use_plan.conditions=3
 	if not desk.check(use_plan):panel.notice("Неверное расписание. Текущий рейс сохранён.");return
 	if recording:finish_record()
+	if sound8 and sound8.input_open:sound8.toggle_settings()
 	crowd.clear_motion();avatar.hide();player_motion=0.;gait=0.
 	automated_time=0.;elapsed_us=0;last_us=0
 	Rail.q(0)

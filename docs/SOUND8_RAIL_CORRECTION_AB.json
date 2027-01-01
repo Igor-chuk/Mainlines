@@ -1,0 +1,94 @@
+{
+  "source": "same real game scenario/camera exterior under dry conditions, actual native Master output; excerpt only, zero added gain; 0.65 s silence inserted between. Not generated comparison audio. Stems independently recorded actual buses; trace-window group metrics approximate nearest native audio block, not exact isolated event deconvolution.",
+  "per_part_duration_seconds": 8.330702947845804,
+  "groups": [
+    {
+      "label": "before",
+      "native_master_sha256": "36cab02d4038f08576511544276627b6afd94714acaf004cbe705487bb1c96b7",
+      "actual_frames": [
+        1127342,
+        1494726
+      ],
+      "start_speed_kmh": 47.3436,
+      "end_speed_kmh": 59.3316,
+      "dry_real_trace_joint_count": 7,
+      "channels": {
+        "master": {
+          "rms_dbfs": -27.325437716006356,
+          "peak_dbfs": -12.498342856977349
+        },
+        "Sound8Events": {
+          "rms_dbfs": -46.35795573132582,
+          "peak_dbfs": -22.405966857645407,
+          "median_trace_window_peak_rms_lowband": [
+            -22.57901937649262,
+            -37.165334986122005,
+            0.7658330553408603
+          ]
+        },
+        "Sound8Running": {
+          "rms_dbfs": -28.70254650560699,
+          "peak_dbfs": -14.500480346760687
+        },
+        "Sound8Weather": {
+          "rms_dbfs": -31.34407646392157,
+          "peak_dbfs": -18.65864101967014
+        },
+        "Sound8Interior": {
+          "rms_dbfs": -73.7956911420017,
+          "peak_dbfs": -45.10757078310867
+        },
+        "Sound8Traction": {
+          "rms_dbfs": -27.697959386844246,
+          "peak_dbfs": -12.527448842518677
+        }
+      },
+      "median_gain": 0.295605792535615
+    },
+    {
+      "label": "after",
+      "native_master_sha256": "88182f9c9d4d28746a37808b20973585db2a1a3cef5d55f3c052cf72ec75f4d2",
+      "actual_frames": [
+        1119150,
+        1486534
+      ],
+      "start_speed_kmh": 47.34,
+      "end_speed_kmh": 59.292,
+      "dry_real_trace_joint_count": 14,
+      "channels": {
+        "master": {
+          "rms_dbfs": -27.28720371708524,
+          "peak_dbfs": -11.879431088270309
+        },
+        "Sound8Events": {
+          "rms_dbfs": -57.547152252185484,
+          "peak_dbfs": -31.052145044165236,
+          "median_trace_window_peak_rms_lowband": [
+            -32.433763421685654,
+            -51.14735904537139,
+            0.26510107475999733
+          ]
+        },
+        "Sound8Running": {
+          "rms_dbfs": -28.72974750268286,
+          "peak_dbfs": -15.254204815458301
+        },
+        "Sound8Weather": {
+          "rms_dbfs": -31.340292520300785,
+          "peak_dbfs": -18.62689928378948
+        },
+        "Sound8Interior": {
+          "rms_dbfs": -74.87349221738295,
+          "peak_dbfs": -45.05997674905614
+        },
+        "Sound8Traction": {
+          "rms_dbfs": -27.66894045313693,
+          "peak_dbfs": -11.547614971444219
+        }
+      },
+      "median_gain": 0.15793435672675699
+    }
+  ],
+  "sha256": "4f67bf331cc038fd18457333c09afb96fbab72d0c1e5afdb3929be553ae3f0e5",
+  "bytes": 347472
+}

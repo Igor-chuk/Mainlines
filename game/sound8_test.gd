@@ -6,6 +6,7 @@ var passed:=0
 var receipt:Array=[]
 var rec:AudioEffectRecord
 var cap:AudioEffectCapture
+var stem_records:Array=[]
 var bus:=0
 var rec_idx:=-1
 var start_ms:=0
@@ -48,6 +49,12 @@ func capture():
  rec_idx=AudioServer.get_bus_effect_count(bus);AudioServer.add_bus_effect(bus,rec)
  cap=AudioEffectCapture.new();cap.buffer_length=85.;AudioServer.add_bus_effect(bus,cap);cap.clear_buffer()
  rec.set_recording_active(true);start_ms=Time.get_ticks_msec()
+ if a.sound8 and a.args.has("--sound8-capture-stems"):
+  a.sound8.trace_cap=cap;a.sound8.trace_epoch_ms=start_ms;a.sound8.trace_enabled=true
+  for k in ["Sound8Traction","Sound8Running","Sound8Weather","Sound8Interior","Sound8Events"]:
+   var ix:=AudioServer.get_bus_index(k);var r:=AudioEffectRecord.new();r.format=AudioStreamWAV.FORMAT_16_BITS
+   var j:=AudioServer.get_bus_effect_count(ix);AudioServer.add_bus_effect(ix,r);r.set_recording_active(true)
+   stem_records.append({"key":k,"index":ix,"slot":j,"rec":r})
  mark("station_idle")
  await wait_for(1.7)
  if kind!="diesel":key(KEY_O);mark("door_close");await wait_for(1.7)
@@ -79,12 +86,18 @@ func capture():
  if wav:
   var err:=wav.save_to_wav(target+".wav");ck(err==OK,"wrote actual native mixed audio")
   print("AUDIO8_PCM frames=",wav.data.size()/4," rate=",wav.mix_rate," stereo=",wav.stereo," bytes=",wav.data.size())
+ for item in stem_records:
+  var r:AudioEffectRecord=item.rec;r.set_recording_active(false);var stem:=r.get_recording()
+  if stem:stem.save_to_wav(target+"-"+String(item.key)+".wav")
+  AudioServer.remove_bus_effect(item.index,item.slot)
+ var traced:Array=a.sound8.trace_items.duplicate(true) if a.sound8 and a.sound8.trace_enabled else []
+ if a.sound8:a.sound8.trace_enabled=false;a.sound8.trace_cap=null
  var discarded:=cap.get_discarded_frames()
  var captured:=cap.get_frames_available()
  ck(discarded==0,"actual marker capture buffer never overflowed")
  AudioServer.remove_bus_effect(bus,rec_idx+1);AudioServer.remove_bus_effect(bus,rec_idx)
  var f:=FileAccess.open(target+".json",FileAccess.WRITE)
- f.store_string(JSON.stringify({"kind":kind,"driver":AudioServer.get_driver_name(),"engine":Engine.get_version_info().string,"mode":DisplayServer.get_name(),"marks":receipt,"marker_capture_frames":captured,"marker_dropped_frames":discarded,"passed":passed,"failed":failed,"closure":"actual game Master bus before hardware; dummy device, not synthesized offline"},"  "));f.close()
+ f.store_string(JSON.stringify({"kind":kind,"driver":AudioServer.get_driver_name(),"engine":Engine.get_version_info().string,"mode":DisplayServer.get_name(),"marks":receipt,"events_trace":traced,"marker_capture_frames":captured,"marker_dropped_frames":discarded,"passed":passed,"failed":failed,"closure":"actual game Master bus before hardware; dummy device, not synthesized offline"},"  "));f.close()
  end()
 func test_state():
  ck(a.sound8!=null,"sound graph exists")
