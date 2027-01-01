@@ -18,6 +18,9 @@ static func row(n:float)->Array:
 	# promenade, two smaller irregular gardens by the hall. Central cross
 	# axis remains wide and open; different plan from the older Kuntsevo.
 	var a:=maxf(lobe(n,-50.,-37.),lobe(n,-9.,4.));var b:=maxf(lobe(n,-53.,-27.),lobe(n,-17.,8.))
+	# An authored civic service terrace occupies one former planting
+	# lobe, while the rest of the woodland and existing cross axis stay.
+	if S.relief27():b*=1.-lobe(n,-50.2,-32.6)
 	var c1:=4.68+.54*sin(n*.121+.4);var c2:=18.13+1.02*sin(n*.092-.8)
 	return [0.,c1-a*(2.45+.22*cos(n*.32)),c1+a*(2.45+.22*cos(n*.32)),c2-b*(4.16+.38*sin(n*.18)),c2+b*(4.16+.38*sin(n*.18)),WIDTH]
 static func ground_point(land,mark:float,n:float,u:float,lift:float)->Vector3:
@@ -51,7 +54,7 @@ static func clear(land,mark:float)->bool:return F.clear_land(land,mark)
 static func access27(n:float,u:float)->bool:
 	# Two real side approach aisles connect civic rest / bike pockets to
 	# the original cross-axis and longitudinal promenade. No props inside.
-	return ((u>=6.8 and u<=8.4) and ((n>=-34.0 and n<=-24.35) or (n>=-19.75 and n<=-13.2))) or ((n>=-33.8 and n<=-31.9) or (n>=-15.15 and n<=-13.3)) and u>=6.8 and u<=10.5
+	return (n>=-42.4 and n<=-40.8 and u>=10.8 and u<=15.65) or ((u>=6.8 and u<=8.4) and ((n>=-34.0 and n<=-24.35) or (n>=-19.75 and n<=-13.2))) or ((n>=-33.8 and n<=-31.9) or (n>=-15.15 and n<=-13.3)) and u>=6.8 and u<=10.5
 static func walkable(n:float,x:float)->bool:
 	var u:=X0-x
 	if n<N0+.35 or n>N1-.35 or u<.1 or u>WIDTH-.35:return false
@@ -183,7 +186,7 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 # pads have closed skirts set into the original uneven paved course. Every
 # point is checked against the actual planted island and player walkable
 # footprints, and against other pad rectangles before any placement.
-static func pad27(land,mark:float,n:float,u:float,span:Vector2,stone:PackedFloat32Array,occupied:Array)->Dictionary:
+static func pad27(land,mark:float,n:float,u:float,span:Vector2,stone:PackedFloat32Array,occupied:Array,max_span:float=.43)->Dictionary:
 	var rect:=Rect2(Vector2(n-span.x*.5,u-span.y*.5),span)
 	for other in occupied:
 		if rect.grow(.35).intersects(other):return {}
@@ -193,7 +196,7 @@ static func pad27(land,mark:float,n:float,u:float,span:Vector2,stone:PackedFloat
 			var nn:=rect.position.x+span.x*j/float(ceili(span.x/.35));var uu:=rect.position.y+span.y*k/float(ceili(span.y/.35))
 			if nn<N0+.12 or nn>N1-.12 or uu<.12 or uu>WIDTH-.12 or bed_info(nn,uu)[0]!=0 or walkable(nn,X0-uu):return {}
 			var p:=ground_point(land,mark,nn,uu,PAVE);l=minf(l,p.y);h=maxf(h,p.y)
-	if h-l>.43:return {}
+	if h-l>max_span:return {}
 	var top:=h+.038;var nx:=ceili(span.x/.70);var nz:=ceili(span.y/.60)
 	for j in nx:
 		for k in nz:
@@ -212,14 +215,15 @@ static func public27(land,mark:float,ang:float,groups:Dictionary,stone:PackedFlo
 	# The layout repeats civic function, not an identical prop row: timber
 	# resting shelter, occupied bike parking across the plaza approach,
 	# low litter/recycling stations and subdued wayfinding bollards.
-	var modules:=[{"name":"relief27_pavilion","span":Vector2(5.2,2.40),"p":[Vector2(-42.0,13.50),Vector2(-45.,13.50),Vector2(-49.,13.50),Vector2(-40.,13.50),Vector2(-15.,23.0)]},
+	var modules:=[{"name":"relief27_hall","span":Vector2(8.7,5.30),"p":[Vector2(-41.6,18.42),Vector2(-41.5,19.1)]},
+		{"name":"relief27_pavilion","span":Vector2(5.2,2.40),"p":[Vector2(-42.0,13.50),Vector2(-45.,13.50),Vector2(-49.,13.50),Vector2(-40.,13.50),Vector2(-15.,23.0)]},
 		{"name":"civic7_pergola","span":Vector2(4.0,3.10),"p":[Vector2(-30.1,3.85),Vector2(-28.5,3.85),Vector2(-32.8,3.80),Vector2(-17.2,3.85)]},
 		{"name":"relief27_bikes","span":Vector2(2.50,2.50),"p":[Vector2(-16.1,3.75),Vector2(-14.6,3.70),Vector2(-30.,1.72),Vector2(-33.8,3.8)]},
 		{"name":"relief27_bins","span":Vector2(1.50,.90),"p":[Vector2(-26.6,2.0),Vector2(-25.8,4.35),Vector2(-14.1,1.30),Vector2(-16.55,5.55)]},
 		{"name":"relief27_bins","span":Vector2(1.50,.90),"p":[Vector2(-14.05,1.25),Vector2(-15.3,1.28),Vector2(-34.55,2.0),Vector2(-18.3,2.0)]}]
 	for module in modules:
 		for candidate in module.p:
-			var pad:=pad27(land,mark,candidate.x,candidate.y,module.span,stone,occupied)
+			var pad:=pad27(land,mark,candidate.x,candidate.y,module.span,stone,occupied,.85 if module.name=="relief27_hall" else .43)
 			if pad.is_empty():continue
 			Land.inst(groups,String(module.name)+"__relief27_plaza",pad.center,Vector3.ONE,-ang+PI*.5)
 			pad["kind"]=module.name;pad["n"]=candidate.x;pad["u"]=candidate.y;pads.append(pad);break
@@ -237,6 +241,9 @@ static func public27(land,mark:float,ang:float,groups:Dictionary,stone:PackedFlo
 		var p:=PackedVector3Array()
 		for j in 9:p.append(ground_point(land,mark,nn,lerpf(7.55,9.42,j/8.),.185))
 		paths.append({"points":p,"offset":.185,"kind":"relief27_access","district24":true,"relief27":true,"linked":true,"mark":mark});new_paths+=1
+	var hall_path:=PackedVector3Array()
+	for j in 17:hall_path.append(ground_point(land,mark,-41.6,lerpf(9.42,15.48,j/16.),.185))
+	paths.append({"points":hall_path,"offset":.185,"kind":"relief27_hall_approach","district24":true,"relief27":true,"linked":true,"mark":mark});new_paths+=1
 	# Composed understorey at real mound toes: irregular fern/short herb
 	# groups, not evenly spaced tree clones. Root height from actual bed.
 	var bed_roots:Array=[]

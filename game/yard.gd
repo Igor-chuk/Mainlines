@@ -141,7 +141,7 @@ func boot():
 		Civic17.bench()
 		for v in 3:Civic17.leaves(v)
 	if S22.relief27():
-		for key in ["relief27_bikes","relief27_bins","relief27_bollard","relief27_pavilion"]:preload("res://relief27_props.gd").mesh_for(key)
+		for key in ["relief27_bikes","relief27_bins","relief27_bollard","relief27_pavilion","relief27_hall"]:preload("res://relief27_props.gd").mesh_for(key)
 	if land.corridor11:
 		for j in 3:Corridor11.house(j)
 		Corridor11.garden_railing()

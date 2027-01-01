@@ -142,6 +142,16 @@ static func verify(a,fp:Array,old_overlaps:int,old_area:float):
 					prev=u
 		for path in sc.public_walks:
 			if not path.get("relief27",false):continue
+			if path.kind=="relief27_hall_approach":
+				var mk:float=path.mark
+				for station in Rail.q(234):
+					if absf(Rail.q(15,station)*.001-mk)<.001:a.platform=station;break
+				var prev:=9.42
+				for j in range(1,62):
+					var u:=lerpf(9.42,15.48,j/61.);var h:float=a.walk_height(mk-41.6,P.X0-u,mk,-4.1);data.actual_walking_steps+=1
+					if not a._walk_step(mk-41.6,P.X0-prev,mk-41.6,P.X0-u,mk,-4.1) or h< -900.:data.walking_bad+=1
+					prev=u
+
 			data.access_paths+=1
 			for p in path.points:
 				data.access_path_samples+=1
@@ -165,6 +175,6 @@ static func verify(a,fp:Array,old_overlaps:int,old_area:float):
 							data.plaza_prop_foot_bad+=1
 							if data.bad_examples.size()<12:data.bad_examples.append({"type":"prop_foot","key":key,"error":error})
 	a.platform=save_platform
-	data["pass"]=old_overlaps==0 and data.rejected_lots>0 and data.rejected_area>100. and data.actual_foundations>1 and data.station_decks>0 and data.station_floor_samples>20 and data.station_floor_bad==0 and data.frontage_buildings>=2 and data.frontage_connected>0 and data.frontage_path_samples>0 and data.frontage_path_bad==0 and data.frontage_bad==0 and data.foundation_overlaps==0 and data.actual_building_roots>30 and data.instance_buffer_bad==0 and data.actual_source_instance_buffers>30 and data.building_overlap==0 and data.actual_masonry_vertices>1000 and data.actual_earth_vertices>100 and data.surface_bad==0 and data.wall_rays>20 and data.wall_bad==0 and data.ground_anchor_bad==0 and data.banks>0 and data.bank_roots>0 and data.bank_bad==0 and data.bank_toe_bad==0 and data.plaza_pads>=3 and data.plaza_root_bad==0 and data.plaza_prop_foot_contacts>30 and data.plaza_prop_foot_bad==0 and data.mound_roots>10 and data.mound_bad==0 and data.access_paths>=4 and data.access_path_bad==0 and data.actual_walking_steps>100 and data.walking_bad==0
+	data["pass"]=old_overlaps==0 and data.rejected_lots>0 and data.rejected_area>100. and data.actual_foundations>1 and data.station_decks>0 and data.station_floor_samples>20 and data.station_floor_bad==0 and data.frontage_buildings>=2 and data.frontage_connected>0 and data.frontage_path_samples>0 and data.frontage_path_bad==0 and data.frontage_bad==0 and data.foundation_overlaps==0 and data.actual_building_roots>30 and data.instance_buffer_bad==0 and data.actual_source_instance_buffers>30 and data.building_overlap==0 and data.actual_masonry_vertices>1000 and data.actual_earth_vertices>100 and data.surface_bad==0 and data.wall_rays>20 and data.wall_bad==0 and data.ground_anchor_bad==0 and data.banks>0 and data.bank_roots>0 and data.bank_bad==0 and data.bank_toe_bad==0 and data.plaza_pads>=3 and data.plaza_prop_types.get("relief27_hall",0)>0 and data.plaza_root_bad==0 and data.plaza_prop_foot_contacts>30 and data.plaza_prop_foot_bad==0 and data.mound_roots>10 and data.mound_bad==0 and data.access_paths>=4 and data.access_path_bad==0 and data.actual_walking_steps>100 and data.walking_bad==0
 	print("MAINLINES_RELIEF27_TEST ",JSON.stringify(data))
 	a.get_tree().quit(0 if data.pass else 1)

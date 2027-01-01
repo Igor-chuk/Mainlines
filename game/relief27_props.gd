@@ -137,10 +137,69 @@ static func pavilion()->ArrayMesh:
 	var gm:=StandardMaterial3D.new();gm.vertex_color_use_as_albedo=true;gm.roughness=.18;gm.metallic=.16;gm.metallic_specular=.70
 	surface(m,glass,gm,"relief27_pavilion_glazing")
 	m.set_meta("mainlines_relief27_prop",{"kind":k,"opened_public_seating_bay":true,"physical_roof_pitch":true,"glass_reveal":true,"actual_outline_m":[5.03,2.32,2.98]});cache[k]=m;return m
+# Original civic garden / neighbourhood service hall. Real window
+# apertures, masonry reveals, roof construction, sheltered dual doors,
+# accessible outside approach. The actual module has a complete exterior.
+static func hall()->ArrayMesh:
+	var k:="relief27_hall";if cache.has(k):return cache[k]
+	var brick:=G.Builder.new();var stone_:=G.Builder.new();var wood:=G.Builder.new();var metal:=G.Builder.new();var glass:=G.Builder.new()
+	var wall:=Color("#985f42");var mortar:=Color("#b2a08c");var trim:=Color("#b7ad9c");var steel:=Color("#4c5c58");var oak:=Color("#907051")
+	G.beveled(stone_,Vector3(0,.085,0),Vector3(8.34,.17,4.90),.021,trim)
+	# Real perimeter brick piers and spandrels, not filled boxes behind
+	# glass. Doors and all twelve big windows are separate recessed volumes.
+	for face in 4:
+		var rot:=Basis(Vector3.UP,face*PI*.5);var w:=8. if face%2==0 else 4.65;var dep:=4.65 if face%2==0 else 8.;var span:=w/(4. if face%2==0 else 2.);var count:=4 if face%2==0 else 2
+		var z:=dep*.5;var b:=G.Builder.new();var st:=G.Builder.new();var me:=G.Builder.new();var gl:=G.Builder.new()
+		b.block(Vector3(0,3.54,z-.12),Vector3(w,.60,.25),mortar)
+		b.block(Vector3(0,.35,z-.12),Vector3(w,.35,.25),mortar)
+		for j in count:
+			var x:float=-w*.5+(j+.50)*span;var door:=face%2==0 and j==1
+			var aperture:=span-.49;var sill:=.18 if door else .73;var top:=2.91 if door else 2.91
+			for sg in [-1.,1.]:
+				var px:float=x+sg*(aperture*.5+.116)
+				# Individual staggered brick courses at exterior pier faces.
+				for c in 39:
+					var yy:float=.508+c*.072;var ww:=.231
+					G.beveled(b,Vector3(px+.014*sin(c*PI),yy,z-.105),Vector3(ww,.067,.268),.0025,wall.lightened(.055*sin(c*2.7+j*3.1+face)))
+			if not door:
+				b.block(Vector3(x,.58,z-.14),Vector3(aperture,.27,.25),wall)
+				G.beveled(st,Vector3(x,.74,z+.025),Vector3(aperture+.09,.099,.46),.012,trim)
+			b.block(Vector3(x,3.10,z-.14),Vector3(aperture,.37,.25),wall)
+			# Stepped jamb liners with a distinct physical 165mm recess.
+			for sg in [-1.,1.]:G.beveled(st,Vector3(x+sg*(aperture*.5-.035),(sill+top)*.5,z-.065),Vector3(.071,top-sill,.23),.008,trim.darkened(.07))
+			for yy in [sill,top]:G.beveled(me,Vector3(x,yy+.035,z-.135),Vector3(aperture,.067,.095),.005,steel)
+			for xx in [x-aperture*.5+.035,x,x+aperture*.5-.035]:G.beveled(me,Vector3(xx,(top+sill)*.5,z-.145),Vector3(.058,top-sill,.090),.006,steel)
+			if not door:G.beveled(me,Vector3(x,1.51,z-.145),Vector3(aperture,.047,.09),.005,steel)
+			for sg in [-1.,1.]:gl.block(Vector3(x+sg*aperture*.25,(sill+top)*.5,z-.21),Vector3(aperture*.5-.085,top-sill-.12,.030),Color("#8da09f") if door else Color("#768e93"))
+			if door:
+				for sg in [-1.,1.]:me.cylinder(Vector3(x+sg*.12,1.12,z-.05),Vector3(x+sg*.12,1.55,z-.05),.018,steel.lightened(.42),9)
+				G.beveled(st,Vector3(x,.171,z+.07),Vector3(aperture,.076,.35),.014,trim)
+		for dst_src in [[brick,b],[stone_,st],[metal,me],[glass,gl]]:
+			var dst:G.Builder=dst_src[0];var src:G.Builder=dst_src[1]
+			for ix in src.vertices.size():dst.vertices.append(rot*src.vertices[ix]);dst.normals.append(rot*src.normals[ix]);dst.colors.append(src.colors[ix])
+	# Structural lintel, projecting eaves, modest folded hipped metal roof.
+	G.beveled(stone_,Vector3(0,3.80,0),Vector3(8.27,.21,4.93),.026,trim)
+	var e1:=Vector3(-4.22,3.92,-2.53);var e2:=Vector3(4.22,3.92,-2.53);var e3:=Vector3(4.22,3.92,2.53);var e4:=Vector3(-4.22,3.92,2.53);var r1:=Vector3(-2.87,5.08,0);var r2:=Vector3(2.87,5.08,0)
+	metal.quad(e1,e2,r2,r1,steel);metal.quad(e3,e4,r1,r2,steel.lightened(.04));metal.tri(e4,e1,r1,steel);metal.tri(e2,e3,r2,steel)
+	for sg in [-1.,1.]:
+		for j in 21:
+			var x:float=-4.15+j*.415;var u:=clampf(x,-2.87,2.87)
+			metal.cylinder(Vector3(x,3.935,sg*2.51),Vector3(u,5.09,0),.010,steel.lightened(.12),6)
+		# Full long-face sill/gutter and downspouts, not floating faces.
+		G.beveled(metal,Vector3(0,3.885,sg*2.49),Vector3(8.42,.12,.12),.018,steel)
+		for x in [-3.88,3.88]:G.pipe(metal,[Vector3(x,3.90,sg*2.45),Vector3(x,3.53,sg*2.39),Vector3(x,.48,sg*2.38),Vector3(x,.23,sg*2.43)],[.045,.047,.047,.047],steel,9)
+		# Timber portal at an actual pair of main glass doors. Slat awning
+		# stays within the 5.3m module, outside the real entrance reveal.
+		for x in [-1.04,-.96]:G.beveled(wood,Vector3(x,3.045,sg*2.39),Vector3(2.12,.142,.19),.013,oak)
+	var m:=ArrayMesh.new();surface(m,brick,S.material(3),"relief27_hall_real_masonry");surface(m,stone_,S.material(3),"relief27_hall_reveal");surface(m,wood,S.material(13),"relief27_hall_oak");surface(m,metal,S.material(17),"relief27_hall_roof")
+	var gm:=StandardMaterial3D.new();gm.vertex_color_use_as_albedo=true;gm.roughness=.17;gm.metallic=.18;gm.metallic_specular=.70
+	surface(m,glass,gm,"relief27_hall_recessed_glazing")
+	m.set_meta("mainlines_relief27_prop",{"kind":k,"door_reveals":2,"actual_window_bays":10,"pitched_roof":true,"public_civic_facility":true,"actual_outline_m":[8.44,5.06,5.09]});cache[k]=m;return m
 static func mesh_for(k:String)->ArrayMesh:
 	match k:
 		"relief27_bikes":return rack()
 		"relief27_bins":return bins()
 		"relief27_bollard":return bollard()
 		"relief27_pavilion":return pavilion()
+		"relief27_hall":return hall()
 	return null

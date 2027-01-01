@@ -84,7 +84,15 @@ static func run(a):
 							var p1:=P.ground_point(land,mark,nn,u+width*.5,P.PAVE-.006)
 							var mid:=p0.lerp(p1,.5)
 							var hit:=Test17.at_height(stone,mid)
-							var error:=absf(hit-mid.y)
+							# An actual occupied civic pad supersedes only its own
+							# old mortar top. Verify the real pad top at full old
+							# tolerance; every other mortar remains tested.
+							var expected:=mid.y;var pad_hit:=false
+							for pad in receipt.get("civic27",{}).get("actual_pads",[]):
+								if pad.rect.has_point(Vector2(nn,u)):
+									expected=pad.top;pad_hit=true;break
+							if pad_hit:r["actual_pad_joint_rays"]=int(r.get("actual_pad_joint_rays",0))+1
+							var error:=absf(hit-expected)
 							r.actual_mortar_rays+=1;r.max_mortar_plane_error_m=maxf(r.max_mortar_plane_error_m,error)
 							if error>.003:
 								r.bad_mortar_rays+=1
