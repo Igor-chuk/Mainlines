@@ -114,6 +114,7 @@ var focus:int=-1
 var missed_visible:=0
 var loaded_count:=0
 var discarded:=0
+var perf10:RefCounted
 var longest_commit_us:=0
 var longest_job_us:=0
 var longest_job_name:=""
@@ -481,6 +482,7 @@ func pump():
 	# atomically only after its complete geometry exists. The worker can
 	# continue preparing the next section while we spend bounded draw time.
 	var timer:=Time.get_ticks_usec()
+	var pump_cpu:int=perf10.cpu() if perf10!=null else -1
 	if installing.is_empty():
 		mtx.lock()
 		var entry:Dictionary={} if ready_data.is_empty() else ready_data.pop_front()
@@ -523,16 +525,24 @@ func pump():
 			jobs=publication_plan(entry.scenery,Lighting6.enabled(),false,preload("res://material_slice.gd").cinematic(),OS.get_cmdline_user_args().has("--native-legacy-tree-lod"),preload("res://material_slice.gd").civic19())
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0,"bounce22":[],"weather7_sources":[]}
 		if Lighting6.polished():polish6_publication_setup_peak_us=maxi(polish6_publication_setup_peak_us,Time.get_ticks_usec()-timer)
+		if perf10!=null:perf10.add("publish_setup",Time.get_ticks_usec()-timer,perf10.delta_cpu(pump_cpu,perf10.cpu()))
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		var job:Dictionary=installing.jobs[installing.index];var job_timer:=Time.get_ticks_usec()
+		var job_cpu:int=perf10.cpu() if perf10!=null else -1
 		_install_job(installing.node,installing.entry,job)
 		var job_us:=Time.get_ticks_usec()-job_timer
+		if perf10!=null:
+			var tag:String=String(job.key) if job.kind=="surface" else String(job.rawkey).get_slice("__",0).get_slice("_",0) if job.kind=="instances" else String(job.kind)
+			perf10.add("publish_job/"+tag,job_us,perf10.delta_cpu(job_cpu,perf10.cpu()))
 		if job_us>longest_job_us:longest_job_us=job_us;longest_job_name=String(job.get("rawkey",job.get("key","?")))
 		installing.index+=1
 	var spent:=Time.get_ticks_usec()-timer
 	installing.peak_slice=maxi(installing.peak_slice,spent)
 	longest_commit_us=maxi(longest_commit_us,spent)
+	if perf10!=null:perf10.add("publish_slice",spent,perf10.delta_cpu(pump_cpu,perf10.cpu()))
 	if installing.index<installing.jobs.size():return
+	var finalize_w:=Time.get_ticks_usec() if perf10!=null else 0
+	var finalize_c:int=perf10.cpu() if perf10!=null else -1
 	var id:int=installing.id;var entry:Dictionary=installing.entry
 	var node:Node3D=installing.node
 	cells[id]=node;node.show()
@@ -547,6 +557,7 @@ func pump():
 	if S22.bounce22():bounce22_cells[id]=installing.bounce22
 	if timings.size()<120000:timings.append_array(PackedFloat32Array([float(entry.us),float(installing.peak_slice)]))
 	installing.clear()
+	if perf10!=null:perf10.add("publish_finalize",Time.get_ticks_usec()-finalize_w,perf10.delta_cpu(finalize_c,perf10.cpu()))
 
 func _worker():
 	while true:
@@ -562,6 +573,7 @@ func _worker():
 		building=id
 		mtx.unlock()
 		var t:=Time.get_ticks_usec()
+		var worker_c:int=perf10.cpu() if perf10!=null else -1
 		var d:Dictionary={}
 		if map_id>=2:
 			var town:=Rail.q(246,id)
@@ -587,12 +599,17 @@ func _worker():
 		route_relief27_masonry=PackedFloat32Array();route_relief27_earth=PackedFloat32Array();route_relief27_receipts=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear();land.district28_ground_cache.clear();land.district28_ground_hits=0;land.district28_ground_misses=0
 		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var parity:bool=OS.get_cmdline_user_args().has("--district28-worker-parity") and id in [1,121];var times:=[];var tick:=Time.get_ticks_usec()
+		var step_c:int=perf10.cpu() if perf10!=null else -1
 		if land.district28_worker_optimized:Rail.begin_geometry_worker();S22.begin_config_worker()
 		land.finish29_begin()
 		var data:=_build(id,d)
-		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		times.append(Time.get_ticks_usec()-tick)
+		if perf10!=null:perf10.add("worker/rail_station",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true);step_c=perf10.cpu()
+		tick=Time.get_ticks_usec()
 		var scenery:Dictionary=land.generate(id)
-		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		times.append(Time.get_ticks_usec()-tick)
+		if perf10!=null:perf10.add("worker/land",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true);step_c=perf10.cpu()
+		tick=Time.get_ticks_usec()
 		if not civic17_footprints.is_empty():
 			var clipped:Dictionary=Forecourt17.clip_roads(scenery.roads,civic17_footprints);scenery.roads=clipped.arrays
 			scenery["civic17_road_clip"]={"intersected":clipped.intersected,"before":clipped.before,"after":clipped.after}
@@ -620,18 +637,27 @@ func _worker():
 		for key in current_groups:
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
-		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		times.append(Time.get_ticks_usec()-tick)
+		if perf10!=null:perf10.add("worker/surface_merge",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true);step_c=perf10.cpu()
+		tick=Time.get_ticks_usec()
 		var geometry_sha:=worker28_digest(data,scenery) if parity else ""
 		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan,land.district28_worker_optimized,S22.finish29())
-		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		times.append(Time.get_ticks_usec()-tick)
+		if perf10!=null:perf10.add("worker/ambient",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true);step_c=perf10.cpu()
+		tick=Time.get_ticks_usec()
 		if not contact26_roofs.is_empty():scenery["contact26_platform"]=Contact26Platform.bake(scenery,contact26_roofs)
-		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		times.append(Time.get_ticks_usec()-tick)
+		if perf10!=null:perf10.add("worker/contact",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true);step_c=perf10.cpu()
+		tick=Time.get_ticks_usec()
 		if parity:print("MAINLINES_WORKER28_PARITY ",JSON.stringify({"id":id,"geometry_before_contact_sha256":geometry_sha,"geometry_after_contact_sha256":worker28_digest(data,scenery),"optimized":land.district28_worker_optimized}))
 		scenery.groups=partition_groups(scenery.groups)
-		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		times.append(Time.get_ticks_usec()-tick)
+		if perf10!=null:perf10.add("worker/partition",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true);step_c=perf10.cpu()
+		tick=Time.get_ticks_usec()
 		scenery.chunks={}
 		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil","relief27_masonry","relief27_earth"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		times.append(Time.get_ticks_usec()-tick)
+		if perf10!=null:perf10.add("worker/split",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true)
 		var rail_stats:=Rail.end_geometry_worker() if land.district28_worker_optimized else []
 		land.finish29_end()
 		if land.district28_worker_optimized:S22.end_config_worker()
@@ -644,6 +670,7 @@ func _worker():
 			prepared["polish6_jobs"]=publication_plan(scenery,true,true,polish6_plan_cinematic,polish6_plan_tree_legacy,polish6_plan_civic19)
 			prepared["polish6_plan_us"]=Time.get_ticks_usec()-plan_start
 			prepared["us"]=Time.get_ticks_usec()-t
+		if perf10!=null:perf10.add("worker/sector",Time.get_ticks_usec()-t,perf10.delta_cpu(worker_c,perf10.cpu()),true)
 		mtx.lock()
 		ready_data.append(prepared)
 		peak_ready=maxi(peak_ready,ready_data.size())

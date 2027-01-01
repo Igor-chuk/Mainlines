@@ -9,6 +9,12 @@
 #include <type_traits>
 #include <numeric>
 #include <functional>
+#include <ctime>
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
 namespace ml {
 constexpr double pi=3.141592653589793, A=1400.,R=260.,H=1./60., INF=1e12;
 constexpr int N=3,MAX_ST=24,MAX_BLOCKS=400;int NB=32;
@@ -313,7 +319,18 @@ void step(){
  contacts();occupy();passengers_tick();
 }
 #include "state_wire.h"
+// Diagnostic only: thread CPU time distinguishes actual work from scheduler stalls.
+int64_t thread_cpu_us(){
+#if defined(_WIN32)
+ FILETIME born{},dead{},kernel{},user{};if(!GetThreadTimes(GetCurrentThread(),&born,&dead,&kernel,&user))return -1;ULARGE_INTEGER k{},u{};k.LowPart=kernel.dwLowDateTime;k.HighPart=kernel.dwHighDateTime;u.LowPart=user.dwLowDateTime;u.HighPart=user.dwHighDateTime;return int64_t((k.QuadPart+u.QuadPart)/10);
+#elif defined(CLOCK_THREAD_CPUTIME_ID)
+ timespec ts{};if(clock_gettime(CLOCK_THREAD_CPUTIME_ID,&ts)!=0)return -1;return int64_t(ts.tv_sec)*1000000+ts.tv_nsec/1000;
+#else
+ return -1;
+#endif
+}
 int64_t q(int64_t op,int64_t a){
+ if(op==286)return thread_cpu_us();
  if(op>=250&&op<=253)return workshop_op(op,a);
  if(op>=254&&op<=273)return living_op(op,a);
  if(op==275){if(sim.tick!=0||!freight_kind(int(a))||a>3||a<1||(is_mcd(layout)||is_highspeed(layout))||(!adaptation&&compatibility(int(a))))return 0;if(freight_selection!=int(a)){freight_selection=int(a);reset();}return 1;}

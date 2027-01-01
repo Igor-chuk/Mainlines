@@ -85,6 +85,8 @@ var screenshot_busy:=false
 var args:PackedStringArray
 var elapsed_us:=0
 var next_hud:int=0
+var perf10:RefCounted
+var perf10_clock:RefCounted
 
 func _ready():
 	args=OS.get_cmdline_user_args()
@@ -94,6 +96,9 @@ func _ready():
 			printerr("No native rail class: ",status)
 			get_tree().quit(17)
 			return
+	if args.has("--perf10-profile"):
+		perf10_clock=load("res://perf10_clock.gd").new()
+		perf10=preload("res://perf10_profile.gd").new(perf10_clock)
 	Rail.q(230,0);atlas.read_data();workshop.attach_catalog(atlas)
 	var map_arg:=int(args.has("--moscow-route"))
 	for opt in args:
@@ -111,6 +116,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
+	yard.perf10=perf10
 	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test") or args.has("--relief27-audit") or args.has("--relief27-test") or args.has("--district28-test") or args.has("--finish29-test") or args.has("--pbr5b-test") or args.has("--lighting6-test")
 	add_child(yard)
 	yard.boot()
@@ -543,6 +549,8 @@ func _physics_process(dt):
 	if paused_local:
 		if link.mode=="host" and started:Rail.q(1,1)
 		return
+	var phys_w:=Time.get_ticks_usec() if perf10!=null else 0
+	var phys_c:int=perf10.cpu() if perf10!=null else -1
 	if link.mode!="client":Rail.q(1,1)
 	if role=="platform" or role=="passenger":
 		var was:=Vector2(walk_s,walk_l) if role=="platform" else Vector2(inside,inside_l)
@@ -568,6 +576,7 @@ func _physics_process(dt):
 			inside_l=clampf(inside_l+lat,-.34,.08)
 		var reached:=Vector2(walk_s,walk_l) if role=="platform" else Vector2(inside,inside_l)
 		player_motion=reached.distance_to(was);gait+=player_motion*TAU/1.26*(-1. if f<0. else 1.)
+	if perf10!=null:perf10.add("physics_step",Time.get_ticks_usec()-phys_w,perf10.delta_cpu(phys_c,perf10.cpu()))
 # Collision bounds for the original blocking platform, doorway and waiting hall in track space.
 func walk_height(s:float,x:float,mark:float,mid:float,reference:float=1.47)->float:
 	var old:=Station.walkway(s-mark,x,mid,reference)
@@ -672,6 +681,7 @@ func _process(delta):
 	var us:int=now-last_us if last_us!=0 else 0
 	last_us=now
 	frame_counter+=1
+	if perf10!=null:perf10.begin_frame(not paused_local and not loading_start and us>0,now,us)
 	if not paused_local and not loading_start and us>0:
 		recent_frames[frame_at]=us;frame_at=(frame_at+1)%recent_frames.size();frame_n=mini(frame_n+1,recent_frames.size())
 		if recording:
@@ -681,13 +691,19 @@ func _process(delta):
 		elapsed_us+=us
 		var alpha:=clampf(Engine.get_physics_interpolation_fraction(),0.,1.)
 		for t in fleet:t.update(alpha)
+		if perf10!=null:perf10.cut("stock_pose")
 		_update_cam(alpha)
 		yard.center(_focus())
 		visit[yard.focus]=true
+		if perf10!=null:perf10.cut("camera_stream_focus")
 	yard.pump()
+	if perf10!=null:perf10.cut("yard_pump")
 	if weather7:weather7.tick(delta)
+	if perf10!=null:perf10.cut("weather7")
 	if sound8:sound8.tick(delta)
+	if perf10!=null:perf10.cut("sound8")
 	civic_people.update(delta,self)
+	if perf10!=null:perf10.cut("civic_people")
 	if loading_start and not paused_local and initial_scene_ready():
 		loading_start=false;panel.loading.hide();last_us=0
 	if started and not loading_start and not paused_local and not yard.cells.has(yard.focus):center_miss+=1
@@ -708,12 +724,16 @@ func _process(delta):
 		_refresh_lights()
 		_ui(0.10)
 		next_hud=now+100000
+	if perf10!=null:perf10.cut("hud_and_entry")
 	if (simtest or bench_mode) and not paused_local and not loading_start:
 		automated_time+=float(us)*.000001 if bench_mode else delta
 		var state:int=mini(2,floori(3.*automated_time/(auto_minutes*60.)))
 		if state!=trip_weather:
 			_set_weather(state);trip_weather=state
-		if automated_time>=auto_minutes*60.:_finish_tour()
+		if automated_time>=auto_minutes*60.:
+			if perf10!=null:perf10.finish_frame()
+			_finish_tour();return
+	if perf10!=null:perf10.finish_frame()
 func _ui(dt):
 	var v:=Rail.q(102,current)*.0036
 	var mark:int=Rail.q(108,current)
@@ -847,6 +867,7 @@ func _finish_tour():
 	if auto_minutes>=20.:
 		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1
+	if perf10!=null:print("MAINLINES_PERF10 ",JSON.stringify({"version":BLOCK,"profile":perf10.receipt(),"render_scale_3d":get_viewport().scaling_3d_scale,"renderer":RenderingServer.get_current_rendering_method(),"display":DisplayServer.get_name(),"native":"actual engine process/thread CPU","kernel_ticks":Rail.q(20),"distance_m":Rail.q(114,current)*.001,"scope":"baseline instrumentation only"}))
 	if weather7:print("MAINLINES_EFFECTS7_TOUR ",JSON.stringify(weather7.audit()))
 	if sound8:print("MAINLINES_SOUND8_TOUR ",JSON.stringify(sound8.audit()))
 	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"max_commit_ms":yard.longest_commit_us*.001,"max_job_ms":yard.longest_job_us*.001,"max_job_name":yard.longest_job_name,"lighting6_street_job_peak_us":yard.lighting6_street_job_peak_us,"lighting6_street_jobs":yard.lighting6_street_jobs,"polish6_worker_plan_peak_us":yard.polish6_worker_plan_peak_us,"polish6_worker_plan_jobs":yard.polish6_worker_plan_jobs,"polish6_publication_setup_peak_us":yard.polish6_publication_setup_peak_us,"max_initial_voxel_us":yard.longest_voxel_us,"polish6_station_sign_warm_us":yard.polish6_station_sign_warm_us,"polish6_station_lamp_jobs":yard.polish6_station_lamp_jobs,"polish6_station_lamp_peak_us":yard.polish6_station_lamp_peak_us,"polish6_station_sign_jobs":yard.polish6_station_sign_jobs,"polish6_station_sign_peak_us":yard.polish6_station_sign_peak_us,"lighting6_street_update_peak_us":yard.lighting6_street_update_peak_us,"max_worker_ms":yard.longest_build_us*.001,"peak_live_instances_lod_included":yard.peak_instances,"tile_builds":yard.committed_tiles,"station_probe21_created":yard.station_probe21_created,"station_probe21_released":yard.station_probe21_released,"station_probe21_live":int(is_instance_valid(yard.station_probe21)),"bounce22_created":yard.bounce22_created,"bounce22_released":yard.bounce22_released,"bounce22_live":yard.bounce22_lights.size(),"bounce22_max_step_us":yard.bounce22_max_step_us,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
