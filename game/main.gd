@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.20-tsw3-iter17"
+const BLOCK="0.5.20.1-tsw3-iter17-streaming"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -73,6 +73,8 @@ var blended_cloud:=0.
 var blend_initialized:=false
 var prior_sky_code:=-1
 var loading_start:=false
+var civic17_prefetch_begin:=0
+var civic17_prefetch_receipt:Dictionary={}
 var center_miss:=0
 var screenshot_busy:=false
 var args:PackedStringArray
@@ -345,7 +347,7 @@ func start_role(mode:String,plan:Dictionary={}):
 	current=1 if mode=="freight" and Rail.q(107,0)!=1 else 0
 	if mode in ["ride","walk"] and not (Rail.q(217)&1):current=2
 	platform=Rail.q(242,current)
-	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear()
+	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear();civic17_prefetch_begin=0;civic17_prefetch_receipt.clear()
 	role=mode
 	if role=="electric" or role=="freight":
 		Rail.q(2,current)
@@ -588,6 +590,23 @@ func _update_cam(alpha:float):
 	var pose:Transform3D=train.body_frames[unit].global_transform
 	# Camera uses the exact body node world transform (including chord pose, cant and suspension).
 	cam.global_transform=Transform3D(pose.basis*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),pose*Vector3(lateral,y,pivot_s-s))
+func initial_scene_ready()->bool:
+	# A normal profile still uses the original three-cell readiness
+	# contract. The richer civic profile prepares its actual complete
+	# initial wanted set on the existing asynchronous worker before travel.
+	# This buys real streaming headroom without blocking the main thread,
+	# changing physics/tour clocks or masking a missing focus cell.
+	var basic:bool=yard.cells.has(yard.focus) and yard.cells.has(posmod(yard.focus-1,Rail.q(17))) and yard.cells.has(posmod(yard.focus+1,Rail.q(17)))
+	if not preload("res://material_slice.gd").civic17():return basic
+	if civic17_prefetch_begin==0:civic17_prefetch_begin=Time.get_ticks_msec()
+	var progress:="MAINLINES     /     Подготовка района…  %d / %d"%[yard.cells.size(),yard.wanted.size()]
+	if panel.loading_label.text!=progress:panel.loading_label.text=progress
+	if not basic:return false
+	for id in yard.wanted:
+		if not yard.cells.has(id):return false
+	civic17_prefetch_receipt={"actual_initial_wanted":yard.wanted.size(),"actual_resident":yard.cells.size(),"wait_ms":Time.get_ticks_msec()-civic17_prefetch_begin,"worker_still_asynchronous":true}
+	print("MAINLINES_CIVIC17_PREFETCH ",JSON.stringify(civic17_prefetch_receipt));civic17_prefetch_begin=0
+	return true
 func _process(delta):
 	_drain_profile()
 	if fleet.size()!=3:return
@@ -609,7 +628,7 @@ func _process(delta):
 		visit[yard.focus]=true
 	yard.pump()
 	civic_people.update(delta,self)
-	if loading_start and not paused_local and yard.cells.has(yard.focus) and yard.cells.has(posmod(yard.focus-1,Rail.q(17))) and yard.cells.has(posmod(yard.focus+1,Rail.q(17))):
+	if loading_start and not paused_local and initial_scene_ready():
 		loading_start=false;panel.loading.hide();last_us=0
 	if started and not loading_start and not paused_local and not yard.cells.has(yard.focus):center_miss+=1
 	if now>=next_hud:
@@ -740,6 +759,7 @@ func _exit_tree():
 	_drain_profile(true)
 func _finish_tour():
 	var ok:bool=yard.failures==0 and Rail.q(24)==0 and center_miss==0 and not overflow and Rail.q(116,current)==0
+	if preload("res://material_slice.gd").civic17():ok=ok and not civic17_prefetch_receipt.is_empty() and civic17_prefetch_receipt.actual_resident==civic17_prefetch_receipt.actual_initial_wanted and civic17_prefetch_receipt.actual_initial_wanted>3
 	if auto_minutes>=20.:
 		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1

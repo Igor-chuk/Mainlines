@@ -19,6 +19,7 @@ var toast:Label
 var toast_timer:=0.
 var bench_label:Label
 var loading:PanelContainer
+var loading_label:Label
 const INK=Color("#e8eade")
 const MUTED=Color("#aebbb4")
 const AMBER=Color("#efbd58")
@@ -136,7 +137,7 @@ func setup(owner):
 	loading=box(BG,26);main.add_child(loading)
 	loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center:=CenterContainer.new();loading.add_child(center)
-	center.add_child(label("MAINLINES     /     Подготовка участка…",25,AMBER))
+	loading_label=label("MAINLINES     /     Подготовка участка…",25,AMBER);center.add_child(loading_label)
 	loading.hide()
 	board.hide();helper.hide()
 func set_help(on:bool):
