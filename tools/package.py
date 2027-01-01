@@ -160,9 +160,19 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_ENVELOPE21=1' in body:body=body.replace(b'MAINLINES_BENCH_ENVELOPE21=1',b'MAINLINES_BENCH_ENVELOPE21=1 MAINLINES_BENCH_REFLECTION22=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.25-tsw3-iter22-reflection','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 22: actual separately curved bonded Ivolga optics, actual all-six-face bounded local station reflection source diagnosis, physically bounded first-bounce approximation from existing actual directly lit mineral deck patches. 278 actual source scene gates; original gameplay and old profiles retained. Actual local native Compatibility diagnostic, not full world or hardware FPS; TSW3 and Arc A770 1440p60 remain unverified. See docs/TSW3_ITER22_REVIEW.md.'},indent=2)+'\n').encode()
+# Preserve all old graphics profiles. Independently launch the new real
+# station composition from either ordinary D1 suburban station.
+for name,body in list(entries.items()):
+ if '_Reflection22' in name and name.endswith('.sh'):
+  new=name.replace('_Reflection22','_Perspective23')
+  if b'--tsw3-reflection-study22' in body:body=body.replace(b'--tsw3-reflection-study22',b'--tsw3-reflection-study22 --tsw3-perspective-study23')
+  elif b'MAINLINES_BENCH_REFLECTION22=1' in body:body=body.replace(b'MAINLINES_BENCH_REFLECTION22=1',b'MAINLINES_BENCH_REFLECTION22=1 MAINLINES_BENCH_PERSPECTIVE23=1')
+  else:continue
+  entries[new]=body
+  if 'Кунцевская' in new:entries[new.replace('Кунцевская','Одинцово')]=body.replace(b'--station-node=19',b'--station-node=18')
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.26-tsw3-iter23-perspective','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 23: actual open elevated platforms, single outer profiled canopy supports and open-air platform ends, restrained physical mineral coating, connected rooted station exterior greens and canonical terrain. 281 actual source scene gates; original gameplay and old profiles retained. 78m exact-camera isolated native Compatibility diagnostic, not full world or hardware FPS; TSW3 and Arc A770 1440p60 remain unverified. See docs/TSW3_ITER23_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.25/'
+folder='Mainlines-0.5.26/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

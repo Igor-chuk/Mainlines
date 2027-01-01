@@ -30,6 +30,7 @@ if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
       if [[ "${MAINLINES_BENCH_PLATFORM20:-0}" == 1 ]];then args+=(--tsw3-platform-study20);fi
       if [[ "${MAINLINES_BENCH_ENVELOPE21:-0}" == 1 ]];then args+=(--tsw3-envelope-study21);fi
       if [[ "${MAINLINES_BENCH_REFLECTION22:-0}" == 1 ]];then args+=(--tsw3-reflection-study22);fi
+      if [[ "${MAINLINES_BENCH_PERSPECTIVE23:-0}" == 1 ]];then args+=(--tsw3-perspective-study23);fi
     fi
     if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
   fi
