@@ -50,6 +50,10 @@ if [[ "${MAINLINES_BENCH_LIGHTING6:-0}" == 1 ]];then
   if [[ "${MAINLINES_BENCH_LIGHTING6_BALANCED:-0}" == 1 ]];then args+=(--lighting6-balanced);fi
   if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" != 1 ]];then render_args+=(--rendering-method forward_plus);fi
 fi
+if [[ "${MAINLINES_BENCH_EFFECTS7:-0}" == 1 ]];then
+  args+=(--effects7)
+  if [[ "${MAINLINES_BENCH_EFFECTS7_LOW:-0}" == 1 ]];then args+=(--effects7-low);fi
+fi
 bash "$root/mainlines.sh" "${render_args[@]}" --fullscreen --resolution 2560x1440 -- --benchmark "--minutes=$minutes" "${args[@]}" 2>&1 | tee "$log"
 report="$(sed -n 's/^MAINLINES_PROFILE .* file=//p' "$log" | tail -1)"
 if [[ -z "$report" || ! -f "$report" ]]; then echo "Рейс прерван либо профиль не сохранён. Лог: $log" >&2; exit 3; fi

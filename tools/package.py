@@ -255,9 +255,23 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_LIGHTING6=1' in body:body=body.replace(b'MAINLINES_BENCH_LIGHTING6=1',b'MAINLINES_BENCH_LIGHTING6=1 MAINLINES_BENCH_LIGHTING6_POLISH=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.7.1-lighting6b','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-lighting-polish','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 6B opt-in physically calibrated sun/sky/reflections, contact and existing lamp photometry; geometry, PBR, gameplay and old launchers retained. Bounded software native framebuffer is not physical GPU FPS. See docs/LIGHTING6_POLISH_REVIEW.md.'},indent=2)+'\n').encode()
+# Stage 7 independent visual profile: never overwrites previous launchers.
+entries['Играть_Эффекты7.sh']=entries['Играть_Свет6B.sh'].replace(b'--lighting6-polish',b'--lighting6-polish --effects7')
+entries['Играть_Эффекты7_Balanced.sh']=entries['Играть_Свет6B_Balanced.sh'].replace(b'--lighting6-polish',b'--lighting6-polish --effects7 --effects7-low')
+entries['Играть_Эффекты7_Mobile.sh']=entries['Играть_Свет6B_Mobile.sh'].replace(b'--lighting6-polish',b'--lighting6-polish --effects7 --effects7-low')
+entries['Проверить_Эффекты7_A770.sh']=entries['Проверить_Свет6B_A770.sh'].replace(b'MAINLINES_BENCH_LIGHTING6_POLISH=1',b'MAINLINES_BENCH_LIGHTING6_POLISH=1 MAINLINES_BENCH_EFFECTS7=1')
+for name,body in list(entries.items()):
+ if '_Lighting6B' in name and name.endswith('.sh'):
+  new=name.replace('_Lighting6B','_Effects7')
+  if b'--lighting6-polish' in body:
+   body=body.replace(b'--lighting6-polish',b'--lighting6-polish --effects7')
+   if 'Balanced' in new or 'Mobile' in new:body=body.replace(b'--effects7',b'--effects7 --effects7-low')
+  elif b'MAINLINES_BENCH_LIGHTING6_POLISH=1' in body:body=body.replace(b'MAINLINES_BENCH_LIGHTING6_POLISH=1',b'MAINLINES_BENCH_LIGHTING6_POLISH=1 MAINLINES_BENCH_EFFECTS7=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.8.0-effects7','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-effects','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 7 opt-in restrained HDR bloom, filmic camera grade, local GPU rain/snow/splash/wheel spray, shelter-aware reversible weather response. Accepted geometry/PBR/light, gameplay and old launchers retained. Bounded software native framebuffer is not physical GPU FPS. See docs/EFFECTS7_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.7.1/'
+folder='Mainlines-0.8.0/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

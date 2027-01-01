@@ -1,0 +1,25 @@
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffuse_burley;
+__COMMON__
+uniform float end_region=7.;
+varying vec3 local_p7;
+void vertex(){local_p7=VERTEX;}
+void fragment(){
+ // A thin optical weather-only pass, only for original stock glass
+ // using the standard material path. Actual partition glass excluded.
+ float exterior=max(step(1.38,abs(local_p7.x)),step(end_region,abs(local_p7.z)));
+ vec2 coords=vec2(abs(local_p7.x)>1.38?local_p7.z:local_p7.x,local_p7.y);
+ vec2 grid=coords*vec2(23.,17.);vec2 id=floor(grid);vec2 off=fract(grid)-vec2(.5,.53);
+ off-=vec2(weather7_hash(id+7.)-.5,weather7_hash(id+2.)-.5)*.51;
+ float r=length(off*vec2(1.,.80));float edge=max(fwidth(r),.018);
+ float wet=(1.-smoothstep(.15-edge,.15+edge,r))*step(1.-.49*weather7_state.x,weather7_hash(id+4.));
+ vec2 flow=vec2(coords.x*23.,(coords.y+weather7_air.x*.041)*17.);vec2 ff=fract(flow)-vec2(.5,.5);
+ float rivulet=(1.-smoothstep(.024,.068,abs(ff.x)))*(1.-smoothstep(.07,.38,abs(ff.y)))*step(.89,weather7_hash(floor(flow)+1.))*weather7_state.x;
+ float snow=(1.-smoothstep(.12,.25,r))*step(1.-.15*weather7_state.y,weather7_hash(id+11.))*weather7_state.y;
+ float alpha=exterior*(wet*.34+rivulet*.17+snow*.20);
+ if(alpha<.008)discard;
+ ALBEDO=mix(vec3(.18,.22,.24),vec3(.76,.80,.83),snow);
+ ROUGHNESS=.14;METALLIC=0.;SPECULAR=.5;
+ NORMAL=normalize(NORMAL+vec3(off.x*wet*.38,off.y*wet*.38,0.));
+ ALPHA=min(alpha,.56);
+}

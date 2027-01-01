@@ -19,9 +19,16 @@ func capture():
 	for part in parts:
 		var path:String=folder_+"/"+String(part.relative_path)
 		if FileAccess.get_sha256(path)!=part.sha256:fail("wrong exact source resource "+String(part.relative_path));return
+	var actual7_textures:Array=[];var actual7:Dictionary=expected.get("weather7",{})
+	if not actual7.is_empty():
+		actual7_textures=preload("res://effects7.gd").native_globals(folder_,actual7)
+		if actual7_textures.size()!=2:fail("exact weather field/car resource");return
 	var packed:=ResourceLoader.load(folder_+"/actual-sector17.scn","PackedScene",ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if not packed:fail("cannot load exact packed source");return
 	var scene:Node3D=packed.instantiate();var actual:Array=[];var failures:Array=[];var buffers:=0;var quantized_buffers:=0;var max_color_delta:=0.;var source_materials:=0;var mesh_count:=0;var instance_count:=0
+	if expected.has("weather7_material_receipt"):
+		var weather_mats:=preload("res://effects7.gd").material_receipt(scene)
+		if JSON.stringify(JSON.parse_string(JSON.stringify(weather_mats)))!=JSON.stringify(expected.weather7_material_receipt):scene.free();fail("exact weather-only material source bindings");return
 	var stream_audit:Dictionary={}
 	if not parts.is_empty():
 		stream_audit=preload("res://district24_stream_export.gd").new().verify_bindings(scene,folder_,parts)
@@ -121,6 +128,11 @@ func capture():
 			var angle:float=lamp.spot_angle if lamp is SpotLight3D else 0.
 			var attenuation:float=lamp.spot_attenuation if lamp is SpotLight3D else lamp.omni_attenuation
 			if (lamp is SpotLight3D)!=(receipt_.type=="spot") or absf(attenuation-receipt_.attenuation)>.00001 or absf(angle-receipt_.angle)>.00001 or lamp.shadow_enabled!=receipt_.shadow or absf(lamp.light_volumetric_fog_energy-receipt_.volumetric_energy)>.00001 or JSON.stringify(JSON.parse_string(JSON.stringify([lamp.light_color.r,lamp.light_color.g,lamp.light_color.b])))!=JSON.stringify(receipt_.color):failures.append([receipt_.node,"actual fixture photometry"])
+	var actual7_nodes:Array[GPUParticles3D]=[]
+	for info in actual7.get("programs",[]):
+		var p:=scene.get_node_or_null(NodePath(info.name)) as GPUParticles3D
+		if not p or p.amount!=int(info.amount) or absf(p.amount_ratio-float(info.ratio))>.00001 or p.emitting!=info.emitting or p.local_coords or p.process_material.shader.code.sha256_text()!=info.process_shader or p.draw_pass_1.material.shader.code.sha256_text()!=info.draw_shader or p.position.distance_to(Vector3(info.position[0],info.position[1],info.position[2]))>.0001:failures.append([info.name,"actual GPU precipitation source"])
+		else:actual7_nodes.append(p)
 	if not camera or not sun or not environment:fail("source world resources missing");scene.free();return
 	if JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(camera.transform))))!=JSON.stringify(expected.camera) or camera.fov!=expected.fov or camera.far!=expected.far:failures.append("exact camera")
 	if JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(sun.transform))))!=JSON.stringify(expected.sun_transform) or absf(sun.light_energy-expected.sun_energy)>.00001 or absf(environment.environment.ambient_light_energy-expected.ambient)>.00001:failures.append("exact ambient/sun")
@@ -173,6 +185,18 @@ func capture():
 	if diagnostic26_no_height:environment.environment.fog_height_density=0.
 	if diagnostic26_no_ao:environment.environment.ssao_enabled=false
 	print("MAINLINES_CONTACT26_ABLATION ",JSON.stringify({"no_air":diagnostic26_no_air,"no_froxel":diagnostic26_no_froxel,"no_aerial":diagnostic26_no_aerial,"no_height":diagnostic26_no_height,"no_ssao":diagnostic26_no_ao,"actual_source_air":original26_air,"actual_source_ssao":original26_ao,"diagnostic_air":[environment.environment.fog_enabled,environment.environment.volumetric_fog_enabled],"diagnostic_ssao":environment.environment.ssao_enabled}))
+	var weather7_off:=OS.get_cmdline_user_args().has("--isolated-effects7-off")
+	var weather7_particles_off:=OS.get_cmdline_user_args().has("--isolated-effects7-particles-off")
+	if not actual7.is_empty():
+		if weather7_off:
+			# True same-source optical ablation; reconstruct accepted 6B
+			# camera postprocessing, not a second fabricated scene.
+			var e:Environment=environment.environment;e.glow_enabled=false;e.adjustment_enabled=false;e.tonemap_exposure=1.
+			RenderingServer.global_shader_parameter_set("weather7_state",Vector4.ZERO)
+			preload("res://effects7.gd").disable_optical(scene)
+		if weather7_off or weather7_particles_off:
+			for p in actual7_nodes:p.emitting=false;p.visible=false;p.preprocess=0.
+		print("MAINLINES_EFFECTS7_NATIVE_SOURCE ",JSON.stringify({"off":weather7_off,"exact_GPU_nodes":actual7_nodes.size(),"state":actual7.state,"roof":actual7.roof_source_footprints,"deck":actual7.deck_source_footprints,"field_sha256":actual7.field_sha256}))
 	root.add_child(scene);camera.current=true
 	var shadow_ablation:=OS.get_cmdline_user_args().has("--isolated-sector17-no-shadow-test")
 	if shadow_ablation:sun.shadow_enabled=false
@@ -204,6 +228,19 @@ func capture():
 	receipt["actual_streamed_resource_bindings"]=stream_audit
 	receipt["diagnostic26_no_aerial"]=diagnostic26_no_aerial;receipt["diagnostic26_no_height"]=diagnostic26_no_height;receipt["diagnostic26_no_froxel"]=diagnostic26_no_froxel;receipt["diagnostic26_no_air"]=diagnostic26_no_air;receipt["diagnostic26_no_ssao"]=diagnostic26_no_ao;receipt["source_original26_fog"]=original26_air;receipt["source_original26_ssao"]=original26_ao;receipt["bounded_forward25"]=bounded_forward25;receipt["actual_source_ssao"]=environment.environment.ssao_enabled;receipt["actual_source_ssil"]=environment.environment.ssil_enabled;receipt["actual_source_ssr"]=environment.environment.ssr_enabled;receipt["actual_source_volumetric_fog"]=environment.environment.volumetric_fog_enabled;receipt["source_daylight25"]=expected.get("source_daylight25",false);receipt["daylight25_actual_lighting"]=expected.get("daylight25_actual_lighting",{});receipt["source_district28"]=expected.get("source_district28",false);receipt["wider28"]=expected.get("wider28",false);receipt["source_relief27"]=expected.get("source_relief27",false);receipt["source_district24"]=expected.get("source_district24",false);receipt["district_civic24"]=expected.get("district_civic24",false);receipt["actual_civic_walk_point"]=expected.get("actual_civic_walk_point",[]);receipt["source_perspective23"]=expected.get("source_perspective23",false);receipt["wide23"]=expected.get("wide23",false);receipt["wide23_local_probe_ablated"]=expected.get("wide23_local_probe_ablated",false);receipt["actual_other_visible_stock_draws"]=expected.get("actual_other_visible_stock_draws",0);receipt["actual_main_stock_draws"]=expected.get("actual_main_stock_draws",expected.get("actual_stock_draws",0))
 	receipt["all_face22"]=expected.get("all_face22",false);receipt["all_face_coverage"]=expected.get("all_face_coverage",{});receipt["actual_static_context_draws"]=expected.get("actual_static_context_draws",0);receipt["actual_platform_people_draws"]=expected.get("actual_platform_people_draws",0)
+	if not actual7.is_empty():
+		receipt["effects7"]=actual7;receipt["effects7_off"]=weather7_off;receipt["effects7_actual_gpu_nodes"]=actual7_nodes.size();receipt["effects7_actual_weather_material_surfaces"]=expected.get("weather7_material_receipt",[]).size();receipt["effects7_particles_off"]=weather7_particles_off
+		var particle_bounds:Array=[]
+		for p in actual7_nodes:
+			var values:Array=[]
+			var finite:=true
+			if p.emitting:
+				var a:=p.capture_aabb()
+				finite=a.position.is_finite() and a.size.is_finite()
+				if finite:values=[a.position.x,a.position.y,a.position.z,a.size.x,a.size.y,a.size.z]
+				if not finite or a.size.length()>160.:fail("actual emitting weather particle invalid/outside bounded volume "+String(p.name));return
+			particle_bounds.append({"name":String(p.name),"emitting":p.emitting,"actual_capture_aabb":values,"finite_active_bounds":finite})
+		receipt["effects7_native_particle_bounds"]=particle_bounds
 	receipt["source_lighting6"]=expected.get("source_lighting6",false);receipt["lighting6_actual"]=expected.get("lighting6_actual",{});receipt["lighting6_state"]=expected.get("lighting6_state",{});receipt["real_viewport_scale"]=root.scaling_3d_scale
 	if temporal6:
 		# Additional real readbacks, never a repeated/duplicated image.

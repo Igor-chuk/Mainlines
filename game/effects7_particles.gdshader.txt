@@ -11,15 +11,19 @@ void start(){
  uint s=RANDOM_SEED+NUMBER*131u;
  float a=random7(s+1u),b=random7(s+17u),c=random7(s+51u),d=random7(s+71u);
  vec3 at=EMISSION_TRANSFORM[3].xyz;
+ bool valid=true;
  TRANSFORM=mat4(1.);
  if(effect_kind<=2){
   // Scattered independent true world positions; not a 2D screen rain layer.
   vec2 shift=vec2(a*2.-1.,b*2.-1.)*radius;
+  // More samples in the near volume where individual drops resolve;
+  // still true world-space particles and a separate distant component.
+  if(effect_kind<=1&&random7(s+139u)<.58){shift*=.52;}
   vec3 p=at+vec3(shift.x,vertical_span*c,shift.y);
   if(effect_kind==2){
    vec2 heights=weather7_heights(p);
-   if(heights.y<-99990.||heights.x>heights.y+.25){ACTIVE=false;}
-   p.y=heights.y+.035;VELOCITY=vec3(0.);
+   if(heights.y<-99990.||heights.x>heights.y+.25){valid=false;}
+   p.y=valid?heights.y+.035:at.y;VELOCITY=vec3(0.);
   }else if(effect_kind==0){
    VELOCITY=vec3(weather7_air.z,-mix(7.,10.5,d),weather7_air.w);
   }else{
@@ -31,20 +35,21 @@ void start(){
   TRANSFORM[3].xyz=p;
   VELOCITY=travel*.57+vec3((a-.5)*1.6,.30+1.15*d,(b-.5)*1.6);
  }
- CUSTOM=vec4(0.,mix(.72,1.38,d),c,float(effect_kind));
- COLOR=vec4(1.);
+ CUSTOM=vec4(0.,mix(.72,1.38,d),c,valid?1.:0.);
+ COLOR=vec4(1.);if(!valid){ACTIVE=false;CUSTOM.w=0.;}
 }
 void process(){
+ if(CUSTOM.w<.5){ACTIVE=false;CUSTOM.w=0.;}
  CUSTOM.x+=DELTA/max(LIFETIME,.01);
  vec3 p=TRANSFORM[3].xyz;
  if(effect_kind<=1){
   if(effect_kind==1){VELOCITY.x=weather7_air.z*.42+.58*sin(TIME*1.12+CUSTOM.z*31.);VELOCITY.z=weather7_air.w*.42+.48*cos(TIME*1.49+CUSTOM.z*19.);}
-  if(weather7_blocked(p)||p.y<EMISSION_TRANSFORM[3].y-7.||distance(p.xz,EMISSION_TRANSFORM[3].xz)>radius*1.55){ACTIVE=false;}
-  float deck=weather7_heights(p).y;if(deck>-99990.&&p.y<deck){ACTIVE=false;}
+  if(weather7_blocked(p)||p.y<EMISSION_TRANSFORM[3].y-7.||distance(p.xz,EMISSION_TRANSFORM[3].xz)>radius*1.55){ACTIVE=false;CUSTOM.w=0.;}
+  float deck=weather7_heights(p).y;if(deck>-99990.&&p.y<deck){ACTIVE=false;CUSTOM.w=0.;}
  }else if(effect_kind==2){
-  if(weather7_blocked(p+vec3(0.,.12,0.))){ACTIVE=false;}
+  if(weather7_blocked(p+vec3(0.,.12,0.))){ACTIVE=false;CUSTOM.w=0.;}
  }else{
   VELOCITY*=exp(-DELTA*1.6);VELOCITY.y-=DELTA*.24;
-  if(weather7_blocked(p+vec3(0.,.16,0.))){ACTIVE=false;}
+  if(weather7_blocked(p+vec3(0.,.16,0.))){ACTIVE=false;CUSTOM.w=0.;}
  }
 }

@@ -283,10 +283,15 @@ func capture(r,station:float)->bool:
 	for id in selected_cells:
 		if not app.yard.cells.has(id) or not app.yard.audit_scene.has(id):printerr("Platform source cell absent ",id);return false
 	root=Node3D.new();root.name="ActualPlatform20WorldFragment"
+	var actual7:Dictionary={}
+	if app.weather7:
+		actual7=app.weather7.export_source(root,folder_)
+		if not actual7.get("ok",false):root.free();printerr("Actual weather7 source invalid ",actual7);return false
 	var env:=WorldEnvironment.new();env.environment=app.env;Proof.add_owned(root,env)
 	var sun:DirectionalLight3D=app.sun.duplicate();Proof.add_owned(root,sun);sun.transform=app.sun.global_transform
 	var camera:=Camera3D.new();camera.transform=app.cam.global_transform;camera.fov=app.cam.fov;camera.near=app.cam.near;camera.far=app.cam.far;camera.current=true;Proof.add_owned(root,camera)
 	summary={"source_version":app.BLOCK,"source_sector":sector,"world_fragment_not_game":true,"actual_source_cells":app.yard.cells.keys(),"camera":Proof.transform_array(app.cam.global_transform),"fov":app.cam.fov,"far":app.cam.far,"near":app.cam.near,"material_light_origin":"actual frozen game scene resources","sun_transform":Proof.transform_array(app.sun.global_transform),"sun_energy":app.sun.light_energy,"ambient":app.env.ambient_light_energy,"geometry":[],"source_buffer_mismatch":[],"source_selection":"actual platform/track/canopy, true root section buffers, actual station public furniture, local ground and stone, actual live initial train; compact 36m view omits off-platform city/road/garden groups, distant vegetation and other trains" if compact else "actual visible station/track/canopy, root section voxel buffers, selected true source world meshes/groups and real live initial train; bounded 44m view, no far-world worker, other trains outside selected view","scope_kind":"actual_platform20_focus" if focus20 else "actual_platform20_compact" if compact else "actual_platform20","actual_exported_sectors":selected_cells,"terrain_ownership_coverage":coverage,"lights":[],"labels":[],"new_profile":S.civic17(),"source_material18":S.civic18(),"source_station19":S.civic19(),"source_platform20":S.platform20(),"renderer_target":"Mobile software Vulkan, diagnostic no MSAA; not gameplay settings/FPS","actual_stock_draws":0,"actual_stock_id":actual_id,"actual_stock_kind":train.kind,"actual_stock_car_count":train.cars.size(),"actual_stock_lead_m":lead,"actual_stock_initial_speed_mm_s":Rail.q(102,actual_id),"actual_stock_tick":Rail.q(20),"actual_stock_transforms":[],"actual_root_section_count":0}
+	if not actual7.is_empty():summary["weather7"]=actual7
 	summary["source_envelope21"]=S.platform21();summary["source_reflection21"]=S.reflection21();summary["actual_station_probes"]=[]
 	summary["all_face22"]=allface22;summary["wide23"]=wide23;summary["wide23_local_probe_ablated"]=wide23 and not allface22;summary["actual_static_context_draws"]=0;summary["actual_platform_people_draws"]=0
 	summary["source_daylight25"]=S.daylight25() and not preload("res://lighting6.gd").enabled()
@@ -446,6 +451,7 @@ func capture(r,station:float)->bool:
 		preload("res://architecture_kit.gd").catalog.clear();preload("res://architecture_kit.gd").nature_cache.clear()
 		preload("res://urban8.gd").cached.clear()
 		print("MAINLINES_DISTRICT24_EXPORT_PACK ",summary.geometry.size())
+	if not actual7.is_empty():summary["weather7_material_receipt"]=preload("res://effects7.gd").material_receipt(root)
 	var status:=OK
 	if app.args.has("--review-district24-stream-resources"):
 		var result:Dictionary=preload("res://district24_stream_export.gd").new().export_scene(root,folder_)

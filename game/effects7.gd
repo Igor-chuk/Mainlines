@@ -8,6 +8,8 @@ const NO_HEIGHT=-100000.
 static var _enabled=-1
 static var _registered=false
 static var variants:Dictionary={}
+static var optical_variants:Dictionary={}
+static var glass_passes:Dictionary={}
 static var shaders:Dictionary={}
 var app
 var root:Node3D
@@ -30,6 +32,8 @@ var quality:=1.
 var particles_requested:=true
 var actual_backend:=""
 var wet_ready:=false
+var prior_glass_active:=false
+var prior_passes:=-1
 var target_exposure:=1.
 var worker:=Thread.new()
 var mutex:=Mutex.new()
@@ -52,6 +56,13 @@ var field_roof_sources:=0
 var field_deck_sources:=0
 var actual_active_emitters:=0
 var reset_count:=0
+var active_counts:=[0,0,0,0,0]
+var peak_active_particles:=0
+var prior_cars:PackedFloat32Array
+var prior_car_count:=-1
+var actual_car_uploads:=0
+var weather_ticks:=0
+var weather_tick_total_us:=0
 var grade_bloom:Dictionary={}
 static func enabled()->bool:
  if _enabled<0:
@@ -92,6 +103,27 @@ static func material(old:Material,key:String,stock_kind:int)->Material:
  var k:=key.to_lower()
  if stock_kind>=0 and (k.contains("inside")||k.contains("interior")||k.contains("power")||k.contains("brake")||k.contains("speed")||k.contains("needle")||k.contains("visual_meter")||k.contains("lens")||k.contains("optical_covers")):return old
  var glass:=stock_kind>=0&&(k.contains("glass"))
+ if old is StandardMaterial3D:
+  # Source optical luminaires only, never a new light node, overbright
+  # wall or diffuse material. The original Stage 6B material remains
+  # byte-identical and the actual lamp photometry is unchanged.
+  if old.emission_enabled and (k.contains("lamp")||k.contains("concourse")||k.contains("lightguide")):
+   var opt_key:=str(old.get_instance_id())+":real_emissive"
+   if optical_variants.has(opt_key):return optical_variants[opt_key]
+   var luminous:=old.duplicate() as StandardMaterial3D
+   luminous.emission_energy_multiplier=clampf(old.emission_energy_multiplier*2.35,2.1,3.05)
+   luminous.set_meta("mainlines_effects7",{"role":"real_emissive_head","source_energy":old.emission_energy_multiplier,"preserved_original_uniforms":true,"weather_only":false})
+   optical_variants[opt_key]=luminous;return luminous
+  if glass and old.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED and not old.next_pass:
+   var glass_key:=str(old.get_instance_id())+":standard_glass"
+   if optical_variants.has(glass_key):return optical_variants[glass_key]
+   var pane:=old.duplicate() as StandardMaterial3D
+   var pass_:=ShaderMaterial.new();pass_.shader=shader_for("res://effects7_glass_pass.gdshader.txt")
+   pass_.set_shader_parameter("end_region",7. if stock_kind==1 else 9.)
+   pane.set_meta("mainlines_effects7",{"role":"actual_standard_glass_weather_pass","preserved_original_uniforms":true,"weather_only":true})
+   optical_variants[glass_key]=pane;glass_passes[pane.get_instance_id()]={"pane":pane,"pass":pass_}
+   return pane
+  return old
  # Existing PBR UV materials of buildings and props remain intact. The
  # actual dominant civil terrain/rail, stock and vegetation shader
  # families use the same maps with a reversible optical tail.
@@ -101,7 +133,7 @@ static func material(old:Material,key:String,stock_kind:int)->Material:
  if not glass and (code.contains("ALPHA=")||code.contains("ALPHA =")) and not (k.contains("tree")||k.contains("grass")||k.contains("lawn")||k.contains("shrub")||k.contains("nature")||k.contains("verge")):return old
  var bounds:=fragment_bounds(code)
  if bounds.x<0:return old
- var role:="glass" if glass else "stock" if stock_kind>=0 else "rail" if k=="voxel"||k.contains("track10")||k.contains("sleeper") else "roof" if k.begins_with("canopy")||k.contains("roof") else "ground" if k in ["land","field","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil","relief27_earth","relief27_masonry"]||k.contains("platform")||k.contains("paver")||k.contains("deck")||k.contains("tactile") else "foliage" if k.contains("tree")||k.contains("nature")||k.contains("grass")||k.contains("verge")||k.contains("lawn")||k.contains("shrub")||k.contains("forest") else "civil"
+ var role:="glass" if glass else "stock" if stock_kind>=0 else "rail" if k=="voxel"||k.contains("track10")||k.contains("sleeper") else "roof" if k.begins_with("canopy")||k.contains("roof") else "paved" if k in ["roads","civic17_stone","district24_stone"]||k.contains("platform")||k.contains("paver")||k.contains("deck")||k.contains("tactile") else "porous" if k in ["land","field","ballast","apron","verge16","beds","station_ground","district24_soil","relief27_earth","relief27_masonry"] else "foliage" if k.contains("tree")||k.contains("nature")||k.contains("grass")||k.contains("verge")||k.contains("lawn")||k.contains("shrub")||k.contains("forest") else "civil"
  var id:=str(old.get_instance_id())+":"+role
  if variants.has(id):return variants[id]
  var tail:=""
@@ -123,7 +155,8 @@ static func material(old:Material,key:String,stock_kind:int)->Material:
   var wet:=.77 if role=="stock" else .70 if role=="foliage" else .56 if role=="civil" else 1.
   var snow:=.88 if role=="roof" else .74 if role=="stock" else .76 if role=="foliage" else .62 if role=="civil" else .95
   var cover:="1." if role in ["stock","roof"] else "weather7_shelter(w7p)"
-  tail=FileAccess.get_file_as_string("res://effects7_surface.txt").replace("__COVER__",cover).replace("__WET_FACTOR__",str(wet)).replace("__SNOW_FACTOR__",str(snow)).replace("__PUDDLE_FACTOR__","0.86" if role=="ground" else "0.12" if role=="rail" else "0.0")
+  var porous:=role in ["porous","foliage","civil"];var rough_floor:=.56 if porous else .085;var coat_gain:=.035 if porous else .18
+  tail=FileAccess.get_file_as_string("res://effects7_surface.txt").replace("__COVER__",cover).replace("__WET_FACTOR__",str(wet)).replace("__SNOW_FACTOR__",str(snow)).replace("__PUDDLE_FACTOR__","0.76" if role=="paved" else "0.0").replace("__ROUGH_FLOOR__",str(rough_floor)).replace("__COAT_GAIN__",str(coat_gain))
   code=code.insert(bounds.y,tail);code=code.insert(bounds.x,common()+"\n")
  var shader_key:=code.sha256_text()
  var sh:Shader=shaders.get(shader_key)
@@ -158,9 +191,9 @@ func setup(owner):
  # threshold. Zero indiscriminate bloom; only locally bright highlights.
  e.glow_enabled=grade_bloom.glow
  e.glow_bloom=0.;e.glow_normalized=true;e.glow_blend_mode=Environment.GLOW_BLEND_MODE_SCREEN
- e.glow_hdr_threshold=1.38 if actual_backend=="forward_plus" else .88
+ e.glow_hdr_threshold=1.55 if actual_backend=="forward_plus" else .88
  e.glow_hdr_scale=1.45 if actual_backend=="forward_plus" else 1.10
- e.glow_intensity=.21 if actual_backend=="forward_plus" else .15;e.glow_strength=.66;e.glow_hdr_luminance_cap=8.
+ e.glow_intensity=.19 if actual_backend=="forward_plus" else .15;e.glow_strength=.66;e.glow_hdr_luminance_cap=8.
  for i in 7:e.set_glow_level(i,[0.,.80,.20,0.,0.,0.,0.][i])
  e.adjustment_enabled=grade_bloom.grade
  # Filmic remains the accepted tonemapper. Restrained camera response,
@@ -171,7 +204,7 @@ func setup(owner):
  worker.start(field_worker)
 func make_emitter(i:int):
  var p:=GPUParticles3D.new();p.name=["Rain7","Snow7","DeckSplash7","WheelSpray7","SnowPowder7"][i]
- p.amount=maxi(1,roundi([2350,1900,380,150,180][i]*quality))
+ p.amount=maxi(1,roundi([3000,2150,380,150,180][i]*quality))
  p.amount_ratio=0.;p.emitting=false;p.local_coords=false;p.fixed_fps=30;p.interpolate=true;p.fract_delta=true
  p.lifetime=[2.6,7.8,.46,1.3,1.6][i];p.preprocess=0.;p.explosiveness=0.;p.randomness=.25
  p.visibility_aabb=AABB(Vector3(-48.,-15.,-48.),Vector3(96.,48.,96.)) if i<=2 else AABB(Vector3(-15.,-5.,-15.),Vector3(30.,15.,30.))
@@ -291,8 +324,10 @@ func cars(eye:Vector3):
   car_data[a]=p.x;car_data[a+1]=p.z;car_data[a+2]=p.y+roof+.14;car_data[a+3]=float(item.length)*.5+.09
   car_data[b]=z.x;car_data[b+1]=z.y;car_data[b+2]=width;car_data[b+3]=p.y+1.12
   car_count+=1
- car_texture.update(Image.create_from_data(CAR_CAP,2,false,Image.FORMAT_RGBAF,car_data.to_byte_array()))
- RenderingServer.global_shader_parameter_set("weather7_car_count",car_count)
+ if prior_car_count!=car_count or prior_cars!=car_data:
+  car_texture.update(Image.create_from_data(CAR_CAP,2,false,Image.FORMAT_RGBAF,car_data.to_byte_array()))
+  RenderingServer.global_shader_parameter_set("weather7_car_count",car_count)
+  prior_cars=car_data.duplicate();prior_car_count=car_count;actual_car_uploads+=1
  peak_car_update_us=maxi(peak_car_update_us,Time.get_ticks_usec()-begin)
 func emission(i:int,ratio:float,p:Vector3,travel:=Vector3.ZERO,reset:=false):
  if i>=emitters.size():return
@@ -305,7 +340,7 @@ func emission(i:int,ratio:float,p:Vector3,travel:=Vector3.ZERO,reset:=false):
  if reset:e.restart(true);reset_count+=1
  if e.emitting!=on:e.emitting=on
  e.visible=on
- if on:actual_active_emitters+=1
+ if on:actual_active_emitters+=1;active_counts[i]+=1
 func tick(dt:float,force:=false):
  var begin:=Time.get_ticks_usec()
  if not is_instance_valid(app.cam):return
@@ -327,6 +362,11 @@ func tick(dt:float,force:=false):
   app.env.adjustment_saturation=lerpf(.956,.99,smoothstep(-9.,18.,elev))
   app.env.adjustment_contrast=lerpf(1.045,1.025,smoothstep(-8.,18.,elev))
  var active:=maxf(maxf(state.x,state.y),maxf(state.z,state.w))>.008
+ var glass_active:=maxf(state.x,state.y)>.008
+ if glass_active!=prior_glass_active or prior_passes!=glass_passes.size():
+  for item in glass_passes.values():
+   item.pane.next_pass=item["pass"] if glass_active else null
+  prior_glass_active=glass_active;prior_passes=glass_passes.size()
  var reset:=previous_eye==Vector3.INF||eye.distance_to(previous_eye)>35.
  if reset:
   teleports+=1;valid_field=false;rect.w=0.;request_origin=Vector2.INF;previous_loaded=-1
@@ -339,7 +379,7 @@ func tick(dt:float,force:=false):
    request_field(eye);next_request=.13
   var uv:=Vector2(eye.x,eye.z)-Vector2(rect.x,rect.y)
   if not valid_field||minf(uv.x,uv.y)<28.||maxf(uv.x,uv.y)>N-28.:rect.w=0.;valid_field=false
-  if state.z>.008||state.w>.008||force:cars(eye)
+  cars(eye)
  actual_active_emitters=0
  if not emitters.is_empty():
   var center:=eye+Vector3(0.,-3.,0.)
@@ -359,13 +399,19 @@ func tick(dt:float,force:=false):
      best=d;speed=velocity;spray=node.global_transform*Vector3(1.18,.38,0.)
      travel=node.global_basis.z.normalized()*minf(6.,velocity*.17)
   var strength:=smoothstep(2.1,18.,speed)*float(best<27.*27.)*coverage
-  emission(3,state.x*rain*strength,spray,travel,reset);emission(4,state.y*snowing*strength,spray,travel,reset)
+  emission(3,state.x*strength,spray,travel,reset);emission(4,state.y*strength,spray,travel,reset)
  # Keep the canonical material state from the real save/co-op kernel;
  # shelter suppresses overhead deposition, not the weather itself.
  RenderingServer.global_shader_parameter_set("weather7_state",state)
  RenderingServer.global_shader_parameter_set("weather7_air",air)
  RenderingServer.global_shader_parameter_set("weather7_field_rect",rect)
- peak_tick_us=maxi(peak_tick_us,Time.get_ticks_usec()-begin)
+ var tick_us:=Time.get_ticks_usec()-begin
+ weather_ticks+=1;weather_tick_total_us+=tick_us
+ peak_tick_us=maxi(peak_tick_us,tick_us)
+ var active_particle_budget:=0
+ for p in emitters:
+  if p.emitting:active_particle_budget+=roundi(p.amount*p.amount_ratio)
+ peak_active_particles=maxi(peak_active_particles,active_particle_budget)
 func field_height(p:Vector3)->Vector2:
  if not valid_field:return Vector2(NO_HEIGHT,NO_HEIGHT)
  var u:=Vector2(p.x-rect.x,p.z-rect.y)
@@ -377,7 +423,76 @@ func audit()->Dictionary:
  for p in emitters:
   list.append({"name":String(p.name),"class":p.get_class(),"amount":p.amount,"ratio":p.amount_ratio,"emitting":p.emitting,"world_space":not p.local_coords,"bounds":[p.visibility_aabb.position.x,p.visibility_aabb.position.y,p.visibility_aabb.position.z,p.visibility_aabb.size.x,p.visibility_aabb.size.y,p.visibility_aabb.size.z],"process_shader":p.process_material.shader.code.sha256_text(),"draw_shader":p.draw_pass_1.material.shader.code.sha256_text(),"position":[p.global_position.x,p.global_position.y,p.global_position.z]})
  var e:Environment=app.env
- return {"state":[state.x,state.y,state.z,state.w],"air":[air.x,air.y,air.z,air.w],"rect":[rect.x,rect.y,rect.z,rect.w],"car_count":car_count,"field_updates":field_updates,"rejected_fields":rejected_fields,"roof_source_footprints":field_roof_sources,"deck_source_footprints":field_deck_sources,"field_worker":last_field_info.get("worker_us",0),"teleports":teleports,"restart_calls":reset_count,"active_emitters":actual_active_emitters,"quality":quality,"programs":list,"glow":e.glow_enabled,"glow_bloom":e.glow_bloom,"glow_threshold":e.glow_hdr_threshold,"glow_intensity":e.glow_intensity,"grade":e.adjustment_enabled,"exposure":e.tonemap_exposure,"saturation":e.adjustment_saturation,"contrast":e.adjustment_contrast,"peak_tick_us":peak_tick_us,"peak_request_us":peak_field_request_us,"peak_upload_us":peak_field_upload_us,"peak_worker_us":peak_field_worker_us,"peak_car_update_us":peak_car_update_us,"weather_only_variants":variants.size(),"real_backend":actual_backend}
+ return {"state":[state.x,state.y,state.z,state.w],"air":[air.x,air.y,air.z,air.w],"rect":[rect.x,rect.y,rect.z,rect.w],"car_count":car_count,"field_updates":field_updates,"rejected_fields":rejected_fields,"roof_source_footprints":field_roof_sources,"deck_source_footprints":field_deck_sources,"field_worker":last_field_info.get("worker_us",0),"teleports":teleports,"restart_calls":reset_count,"active_emitters":actual_active_emitters,"quality":quality,"programs":list,"glow":e.glow_enabled,"glow_bloom":e.glow_bloom,"glow_threshold":e.glow_hdr_threshold,"glow_intensity":e.glow_intensity,"grade":e.adjustment_enabled,"exposure":e.tonemap_exposure,"saturation":e.adjustment_saturation,"contrast":e.adjustment_contrast,"peak_tick_us":peak_tick_us,"actual_effect_on_ticks":active_counts,"peak_active_particle_budget":peak_active_particles,"actual_car_uploads":actual_car_uploads,"mean_tick_us":float(weather_tick_total_us)/maxi(1,weather_ticks),"peak_request_us":peak_field_request_us,"peak_upload_us":peak_field_upload_us,"peak_worker_us":peak_field_worker_us,"peak_car_update_us":peak_car_update_us,"weather_only_variants":variants.size(),"real_optical_variants":optical_variants.size(),"standard_glass_passes":glass_passes.size(),"real_backend":actual_backend}
 func close():
  if worker.is_started():
   mutex.lock();stopping=true;pending={};mutex.unlock();sem.post();worker.wait_to_finish()
+# The existing native fragment review preserves the actual camera, stock
+# and world meshes. This records the actual weather engine source state
+# and the same GPU programs, rather than compositing weather onto PNGs.
+func export_source(assembly:Node3D,folder:String)->Dictionary:
+ tick(0.,true)
+ var deadline:=Time.get_ticks_msec()+4000
+ while (state.x>.008||state.y>.008||state.z>.008||state.w>.008)&&not valid_field&&Time.get_ticks_msec()<deadline:
+  take_field(app.cam.global_position);OS.delay_msec(4)
+ if state.x>.008||state.y>.008||state.z>.008||state.w>.008:
+  tick(0.,true)
+  if not valid_field:return {"ok":false,"error":"actual local weather field not resident"}
+ var r:=audit()
+ r["ok"]=true;r["field_file"]="weather7-field.raw";r["cars_file"]="weather7-cars.raw"
+ for row in [["field_file",field_data],["cars_file",car_data]]:
+  var f:=FileAccess.open(folder+"/"+r[row[0]],FileAccess.WRITE);f.store_buffer(row[1].to_byte_array());f.close()
+ r["field_sha256"]=FileAccess.get_sha256(folder+"/"+r.field_file);r["cars_sha256"]=FileAccess.get_sha256(folder+"/"+r.cars_file)
+ r["source_effects_only_profile"]=true;r["source_camera_unchanged"]=true
+ for i in emitters.size():
+  var src:GPUParticles3D=emitters[i]
+  var copy:GPUParticles3D=src.duplicate();copy.name=src.name
+  # Particle pre-roll lets the hardware/software native reference
+  # reach a normally populated local volume without a changed camera.
+  # Only the frozen diagnostic, never the ordinary player launcher.
+  copy.preprocess=2.2 if src.emitting else 0.
+  assembly.add_child(copy);copy.owner=assembly;copy.transform=src.global_transform
+  r.programs[i]["diagnostic_preprocess_s"]=copy.preprocess
+ return r
+static func native_globals(folder:String,r:Dictionary)->Array:
+ register_globals()
+ var field:=FileAccess.get_file_as_bytes(folder+"/"+r.field_file)
+ var cars_:=FileAccess.get_file_as_bytes(folder+"/"+r.cars_file)
+ if field.size()!=N*N*8||cars_.size()!=CAR_CAP*2*16||FileAccess.get_sha256(folder+"/"+r.field_file)!=r.field_sha256||FileAccess.get_sha256(folder+"/"+r.cars_file)!=r.cars_sha256:return []
+ var field_tex:=ImageTexture.create_from_image(Image.create_from_data(N,N,false,Image.FORMAT_RGF,field))
+ var car_tex:=ImageTexture.create_from_image(Image.create_from_data(CAR_CAP,2,false,Image.FORMAT_RGBAF,cars_))
+ var s:Array=r.state;var a:Array=r.air;var rect_:Array=r.rect
+ RenderingServer.global_shader_parameter_set("weather7_state",Vector4(s[0],s[1],s[2],s[3]))
+ RenderingServer.global_shader_parameter_set("weather7_air",Vector4(a[0],a[1],a[2],a[3]))
+ RenderingServer.global_shader_parameter_set("weather7_field_rect",Vector4(rect_[0],rect_[1],rect_[2],rect_[3]))
+ RenderingServer.global_shader_parameter_set("weather7_field",field_tex);RenderingServer.global_shader_parameter_set("weather7_cars",car_tex)
+ RenderingServer.global_shader_parameter_set("weather7_car_count",int(r.car_count))
+ return [field_tex,car_tex]
+static func material_receipt(node:Node)->Array:
+ var result:Array=[]
+ for n in node.get_children():
+  if not n is MeshInstance3D or not n.mesh:continue
+  for i in n.mesh.get_surface_count():
+   var m:Material=n.material_override if n.material_override else n.get_surface_override_material(i)
+   if not m:m=n.mesh.surface_get_material(i)
+   if not m or not m.has_meta("mainlines_effects7"):continue
+   var info:Dictionary=m.get_meta("mainlines_effects7")
+   var row:Dictionary={"node":String(n.name),"surface":i,"identity":info}
+   if m is ShaderMaterial:row["actual_shader_sha256"]=m.shader.code.sha256_text()
+   if m is StandardMaterial3D:
+    row["actual_emission"]=m.emission_energy_multiplier if m.emission_enabled else 0.
+    row["actual_weather_pass"]=m.next_pass.shader.code.sha256_text() if m.next_pass is ShaderMaterial else ""
+   result.append(row)
+ return result
+static func disable_optical(assembly:Node):
+ for n in assembly.get_children():
+  if not n is GeometryInstance3D:continue
+  var mesh:Mesh=n.mesh if n is MeshInstance3D else n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null
+  if not mesh:continue
+  for j in mesh.get_surface_count():
+   var m:Material=n.material_override if n.material_override else n.get_surface_override_material(j) if n is MeshInstance3D else null
+   if not m:m=mesh.surface_get_material(j)
+   if not m or not m.has_meta("mainlines_effects7") or not m is StandardMaterial3D:continue
+   var d:Dictionary=m.get_meta("mainlines_effects7")
+   if d.role=="real_emissive_head":m.emission_energy_multiplier=d.source_energy
+   elif d.role=="actual_standard_glass_weather_pass":m.next_pass=null

@@ -5,12 +5,13 @@ __CAR_COVER__
 uniform int effect_kind=0;
 varying vec3 particle_world;
 varying float particle_age;
+varying float particle_valid;
 varying float particle_distance;
 void vertex(){
  vec3 center=MODEL_MATRIX[3].xyz;
  vec3 vp=(VIEW_MATRIX*vec4(center,1.)).xyz;
  particle_distance=length(vp);
- particle_age=INSTANCE_CUSTOM.x;
+ particle_age=INSTANCE_CUSTOM.x;particle_valid=INSTANCE_CUSTOM.w;
  float variation=max(.55,INSTANCE_CUSTOM.y);
  vec3 offset;
  if(effect_kind==2){
@@ -21,7 +22,7 @@ void vertex(){
   NORMAL=(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz;
  }else{
   float width_;float height_;
-  if(effect_kind==0){width_=.022*variation;height_=.30*variation;}
+  if(effect_kind==0){width_=.025*variation;height_=.36*variation;}
   else if(effect_kind==1){width_=.049*variation;height_=width_;}
   else {width_=mix(.13,.74,particle_age)*variation;height_=width_*.70;}
   vec3 axis=vec3(0.,1.,0.);
@@ -36,7 +37,7 @@ void vertex(){
  POSITION=PROJECTION_MATRIX*vec4(VERTEX,1.);
 }
 void fragment(){
- if(weather7_blocked(particle_world))discard;
+ if(particle_valid<.5||weather7_blocked(particle_world))discard;
  vec2 p=UV*2.-1.;float age=clamp(particle_age,0.,1.);
  float near_fade=smoothstep(.45,1.7,particle_distance);
  float far_fade=1.-smoothstep(effect_kind>=3?13.:28.,effect_kind>=3?24.:42.,particle_distance);
