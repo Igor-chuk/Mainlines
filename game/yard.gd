@@ -33,6 +33,7 @@ var route_road:=PackedFloat32Array()
 var route_beds:=PackedFloat32Array()
 var route_station_ground:=PackedFloat32Array()
 var route_ballast:=PackedFloat32Array()
+var platform20_marks:PackedFloat64Array=PackedFloat64Array()
 var route_apron:=PackedFloat32Array()
 var route_verge16:=PackedFloat32Array()
 var route_public_walks:Array=[]
@@ -82,6 +83,11 @@ func boot():
 	N=Rail.q(17);map_id=Rail.q(231);gauge_m=Rail.q(237)*.001;side_start=Rail.q(232);side_end=Rail.q(233);city_layout=Rail.q(231)==1
 	unit=Rail.q(14)*.001/N
 	land.setup()
+	if preload("res://material_slice.gd").platform20():
+		for k in Rail.q(234):platform20_marks.append(Rail.q(15,k)*.001)
+		# Warm genuine shared tile modules and existing bound UV maps.
+		var platform20=preload("res://platform20_assets.gd")
+		platform20.deck(false);platform20.deck(true)
 	review_mode=OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--environment-test")
 	voxel=BoxMesh.new()
 	voxel.size=Vector3.ONE
@@ -406,8 +412,8 @@ static func partition_groups(groups:Dictionary)->Dictionary:
 		var buf:PackedFloat32Array=groups[k]
 		var bus:bool=k=="streetprop_1"
 		var lod:bool=bus or k.begins_with("car_") or k.begins_with("tree_") or k.begins_with("treemid_") or k.begins_with("house_") or k.begins_with("town_") or k.begins_with("quarter_") or k.begins_with("landmark_") or k.begins_with("infill_")
-		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("track10_") or k.begins_with("canopy_") or k.begins_with("corridor11_home_") or k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_")
-		var side:=20. if k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_") else 12. if k.begins_with("nature_turf9_") else 16. if k.begins_with("track10_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
+		var heavy:bool=lod or k.begins_with("forest_") or k in ["grass","grass_patch","lawn_blades","rock","stone","stone_dense","paver","tactile","sleeper"] or k.begins_with("shrub_") or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") or k.begins_with("civic7_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("platform20_") or k.begins_with("track10_") or k.begins_with("canopy_") or k.begins_with("corridor11_home_") or k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_")
+		var side:=20. if k.begins_with("corridor11_verge_") or k.begins_with("corridor11_herb_") else 12. if k.begins_with("nature_turf9_") else 16. if k.begins_with("track10_") else 24. if k.begins_with("canopy_") else 32. if k=="stone_dense" or k.begins_with("nature_") or k.begins_with("verge_") or k.begins_with("stone_coarse_") else 48. if bus or k.begins_with("car_") or k.begins_with("platform8_") or k.begins_with("platform9_") or k.begins_with("platform10_") or k.begins_with("platform20_") else 64. if k in ["stone","paver","tactile","grass","grass_patch","lawn_blades"] or k.begins_with("tree_") or k.begins_with("civic7_") else 96. if lod or k=="sleeper" else 256.
 		if reduced:
 			# Actual spatial culling, not camera-specific removal. Fine
 			# grains stay full geometry in the near 18m; farther pixels
@@ -451,8 +457,12 @@ static func stripe(a:PackedFloat32Array,p0:Vector3,p1:Vector3,w:float,h:float,co
 # Sculpted continuous metric ballast bed. The route and sleeper geometry
 # stay at their original physics elevations. Outer shoulders meet the
 # exact canonical terrain and no longer resemble a rectangular plate.
+func platform20_zone(s:float)->float:
+	var weight_:float=0.
+	for mark in platform20_marks:weight_=maxf(weight_,1.-smoothstep(70.,105.,absf(s-(mark-55.))))
+	return weight_
 func ballast_profile(s:float,side:bool,bridge:bool)->Array:
-	var pts:Array=[]
+	var pts:Array=[];var local20:=0. if bridge else platform20_zone(s)
 	var profile:=[Vector2(-3.05,-.28),Vector2(-2.60,-.15),Vector2(-2.08,-.035),Vector2(-1.60,.075),Vector2(-1.38,.112),Vector2(0.,.108),Vector2(1.38,.112),Vector2(1.60,.075),Vector2(2.08,-.035),Vector2(2.60,-.15),Vector2(3.05,-.28)]
 	for i in profile.size():
 		var v:Vector2=profile[i];var x:=v.x;var h:=v.y
@@ -463,6 +473,11 @@ func ballast_profile(s:float,side:bool,bridge:bool)->Array:
 			p.y=land.ground_at(p)+.025
 		else:
 			p.y+=.007*sin(s*.79+x*6.4)+.006*cos(s*.52+x*8.1)
+			# Actual localized aggregate shoulder microrelief, zero at
+			# the shared terrain edge and inside existing rail/sleeper
+			# bearing zone. Smoothly fades beyond the fictional station.
+			var band:=smoothstep(1.38,1.75,absf(x))*(1.-smoothstep(2.6,3.05,absf(x)))
+			p.y+=local20*band*(.018*sin(s*1.72+x*14.1)+.011*cos(s*3.09+x*9.3)+.008*sin(s*5.2+x*7.7))
 		pts.append(p)
 	return pts
 func ballast_segment(s:float,e:float,side:bool,bridge:bool):
@@ -471,6 +486,9 @@ func ballast_segment(s:float,e:float,side:bool,bridge:bool):
 	for k in range(a.size()-1):
 		var col:Color=cols[k].lightened(.05*sin(s*.61+k*2.7))
 		var next_col:Color=cols[k].lightened(.05*sin(e*.61+k*2.7))
+		var w0:=platform20_zone(s);var w1:=platform20_zone(e)
+		col=col.darkened(w0*(.12+.05*absf(sin(s*1.81+k*2.7))))
+		next_col=next_col.darkened(w1*(.12+.05*absf(sin(e*1.81+k*2.7))))
 		Land.tri(route_ballast,a[k],a[k+1],b[k],col,col,next_col)
 		Land.tri(route_ballast,a[k+1],b[k+1],b[k],col,next_col,next_col)
 	if natural_ground_transition() and not bridge:shoulder_apron(s,e,side,a,b)
@@ -898,8 +916,14 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			else:
 				stripe(a,Rail.pos(a0,lat,.61),Rail.pos(a1,lat,.61),4.35,1.66,stone)
 				for d in [-1.46,0.,1.46]:stripe(a,Rail.pos(a0+.012,lat+d,1.432),Rail.pos(a1-.012,lat+d,1.432),1.445,.061,paving.darkened(.036*((n+int(d*3))%5)))
-			for d in ([-1.562,1.562] if well else [-1.46,0.,1.46]):
-				Land.inst(current_groups,"paver",Rail.pos(a0+1.,lat+d,1.467),Vector3(.86 if well else 1.,1.,1.),-ang)
+			if preload("res://material_slice.gd").platform20():
+				# One complete real floor per actual 2m masonry section,
+				# including the two separate well-side slabs. No double
+				# rows of conflicting pavers or change to walk topology.
+				for d in ([-1.562,1.562] if well else [0.]):Land.inst(current_groups,"platform20_well" if well else "platform20_full",Rail.pos(a0+1.,lat+d,0.),Vector3.ONE,-Rail.yaw(a0+1.))
+			else:
+				for d in ([-1.562,1.562] if well else [-1.46,0.,1.46]):
+					Land.inst(current_groups,"paver",Rail.pos(a0+1.,lat+d,1.467),Vector3(.86 if well else 1.,1.,1.),-ang)
 			stripe(a,Rail.pos(a0,lat-sg*1.98,1.47),Rail.pos(a1,lat-sg*1.98,1.47),.24,.037,Color("#e9e3cb"))
 			stripe(a,Rail.pos(a0,lat-sg*1.50,1.475),Rail.pos(a1,lat-sg*1.50,1.475),.15,.036,edge)
 			for i in 4:
@@ -1291,7 +1315,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_soffit19() if model_key=="concourse19_soffit" else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else preload("res://platform20_assets.gd").deck(model_key.ends_with("_well")) if model_key.begins_with("platform20_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_soffit19() if model_key=="concourse19_soffit" else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
@@ -1393,6 +1417,10 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if OS.get_cmdline_user_args().has("--native-ablate-fade") and (rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")):
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;n.visibility_range_begin_margin=0.;n.visibility_range_end_margin=0.
 	if model_key.begins_with("corridor11_home_"):n.lod_bias=.85
+	if model_key.begins_with("platform20_"):
+		# Existing underlying structure casts the platform shadow;
+		# thin actual floor tiles receive it without noisy self-cast.
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("civic17_mulch_"):
 		n.visibility_range_end=34.;n.visibility_range_end_margin=0.;n.lod_bias=.70
 		# Very small organic fragments keep the real rough surface and

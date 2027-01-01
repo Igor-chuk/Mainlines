@@ -4,6 +4,7 @@ extends RefCounted
 # triangle subsets, built once in startup cache, not streaming workers.
 const PATH="res://assets/people/"
 static var meshes:Dictionary={}
+static var human_shaders:Dictionary={}
 # Tangent frame of the real source mesh for fabric micro-normal response.
 # Cached once per style. Bone weights, normals, topology and positions
 # are untouched; the tangent moves with the same skinning transform.
@@ -65,7 +66,13 @@ static func load_mesh(style:int)->ArrayMesh:
 	if refined9:
 		ar[Mesh.ARRAY_TANGENT]=tangents(v,n,tex,ix)
 		var m9:=ShaderMaterial.new()
-		m9.shader=preload("res://human_memory15.gdshader") if Mem.active() else preload("res://human9.gdshader")
+		# Bundle the identical actual shader source in packed native evidence
+		# rather than a broken external binary-resource index. Shared
+		# resource and shader text remain identical during ordinary play.
+		var shader_file:="res://human_memory15.gdshader" if Mem.active() else "res://human9.gdshader"
+		if not human_shaders.has(shader_file):
+			var sh:=Shader.new();sh.code=FileAccess.get_file_as_string(shader_file);human_shaders[shader_file]=sh
+		m9.shader=human_shaders[shader_file]
 		m9.set_shader_parameter("person_atlas",old_material.albedo_texture)
 		if Mem.active():
 			m9.set_shader_parameter("split_person_alpha",memory_atlas.get("split",false))

@@ -9,6 +9,10 @@ static func mesh_for(key:String)->ArrayMesh:
 	if cached.has(key):return cached[key]
 	var well:=key=="platform8_well";var width:=1.25 if well else 4.35;var half:=width*.5
 	var b:=G.Builder.new();var core:=Color("#a2a19a");var face:=Color("#b2b0a7");var coping:=Color("#c1c0b7")
+	if Slice.platform20():
+		# Distinct mineral coping and damp shaded retaining face, not
+		# a single pale slab. Existing exact clearance remains intact.
+		core=Color("#696b65");face=Color("#7e817b");coping=Color("#b1b2a7")
 	# Underlying slab remains dimensionally within the old platform envelope.
 	b.block(Vector3(0,.61,0),Vector3(width-.12,1.66,2.0),core)
 	for sg in [-1.,1.]:

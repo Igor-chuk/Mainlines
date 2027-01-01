@@ -30,6 +30,13 @@ static func mesh_materials(mesh:Mesh,override_:Material)->Array:
 	var out:Array=[]
 	for i in mesh.get_surface_count():out.append(material_info(override_ if override_ else mesh.surface_get_material(i)))
 	return out
+static func node_materials(node:MeshInstance3D)->Array:
+	var out:Array=[]
+	for i in node.mesh.get_surface_count():
+		var mat:Material=node.material_override
+		if not mat:mat=node.get_surface_override_material(i)
+		out.append(material_info(mat if mat else node.mesh.surface_get_material(i)))
+	return out
 static func common(dst:MeshInstance3D,src:GeometryInstance3D):
 	dst.material_override=src.material_override;dst.cast_shadow=src.cast_shadow;dst.lod_bias=src.lod_bias;dst.gi_mode=src.gi_mode;dst.layers=src.layers
 	dst.visibility_range_begin=src.visibility_range_begin;dst.visibility_range_end=src.visibility_range_end;dst.visibility_range_begin_margin=src.visibility_range_begin_margin;dst.visibility_range_end_margin=src.visibility_range_end_margin;dst.visibility_range_fade_mode=src.visibility_range_fade_mode

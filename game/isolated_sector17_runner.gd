@@ -26,9 +26,29 @@ func capture():
 		if not n or not n.mesh:failures.append([r.node,"missing node"]);continue
 		mesh_count+=1
 		if Proof.digest(n.mesh)!=r.mesh_sha256 or n.mesh.get_surface_count()!=int(r.surfaces):failures.append([r.node,"mesh bytes"])
-		var mat:Array=Proof.mesh_materials(n.mesh,n.material_override)
+		var mat:Array=Proof.node_materials(n) if r.has("source_transform") else Proof.mesh_materials(n.mesh,n.material_override)
+		if r.has("source_transform") and JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(n.transform))))!=JSON.stringify(r.source_transform):failures.append([r.node,"actual source transform"])
 		if JSON.stringify(JSON.parse_string(JSON.stringify(mat)))!=JSON.stringify(r.materials):failures.append([r.node,"material identity",mat,r.materials])
 		else:source_materials+=mat.size()
+		if r.has("skin_rig"):
+			var sk:Dictionary=r.skin_rig;var rig:Skeleton3D=scene.get_node_or_null(NodePath(sk.node)) as Skeleton3D
+			if not rig or not n.skin or n.skin.get_bind_count()!=int(sk.actual_skin_binds) or n.get_node_or_null(n.skeleton)!=rig:failures.append([r.node,"actual skin rig"])
+			else:
+				var poses:Array=[]
+				for i in rig.get_bone_count():poses.append(Proof.transform_array(rig.get_bone_pose(i)))
+				# Skeleton stores translation/quaternion/scale rather than
+				# a raw matrix. A second quaternion composition can differ
+				# by a few binary32 ULPs; measure every actual component.
+				var pose_error:=0.
+				if poses.size()!=sk.bone_poses.size():failures.append([r.node,"actual bone count"])
+				else:
+					for i in poses.size():
+						for j in 12:pose_error=maxf(pose_error,absf(float(poses[i][j])-float(sk.bone_poses[i][j])))
+				if pose_error>0.000002 or JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(rig.transform))))!=JSON.stringify(sk.rig_transform):failures.append([r.node,"actual bone poses",pose_error])
+				print("MAINLINES_PLATFORM20_SKIN ",JSON.stringify({"node":r.node,"actual_bones":poses.size(),"actual_binds":n.skin.get_bind_count(),"max_matrix_component_delta":pose_error}))
+				for pname in sk.instance_parameters:
+					var v:Variant=n.get_instance_shader_parameter(pname);var val:Variant=[v.r,v.g,v.b,v.a] if v is Color else v
+					if JSON.stringify(JSON.parse_string(JSON.stringify(val)))!=JSON.stringify(sk.instance_parameters[pname]):failures.append([r.node,"actual skin parameter",pname])
 		if r.has("buffer"):
 			var path:String=folder_+"/"+r.buffer;var buf:=FileAccess.get_file_as_bytes(path).to_float32_array()
 			if FileAccess.get_sha256(path)!=r.buffer_sha256 or buf.size()!=int(r.instances)*16:failures.append([r.node,"exact published buffer"]);continue
@@ -44,6 +64,9 @@ func capture():
 			scene.remove_child(n);n.free();dst.name=r.node;scene.add_child(dst)
 			instance_count+=int(r.instances)
 		else:instance_count+=1
+	for receipt_ in expected.get("labels",[]):
+		var label:Label3D=scene.get_node_or_null(NodePath(receipt_.node))
+		if not label or label.text!=receipt_.text or JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(label.transform))))!=JSON.stringify(receipt_.transform):failures.append([receipt_.node,"actual source label"])
 	var camera:Camera3D=null;var sun:DirectionalLight3D=null;var environment:WorldEnvironment=null
 	for c in scene.get_children():
 		if c is Camera3D:camera=c
@@ -79,5 +102,5 @@ func capture():
 	var bytes:=im.get_data();var mode:="RGBA" if im.get_format()==Image.FORMAT_RGBA8 else "RGB"
 	if bytes.size()!=im.get_width()*im.get_height()*(4 if mode=="RGBA" else 3):fail("native framebuffer byte count");return
 	DirAccess.make_dir_recursive_absolute(output);var file:=FileAccess.open(output+"/native-sector17.raw",FileAccess.WRITE);file.store_buffer(bytes);file.close()
-	var receipt:Dictionary={"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"width":im.get_width(),"height":im.get_height(),"mode":mode,"bytes":bytes.size(),"raw_sha256":FileAccess.get_sha256(output+"/native-sector17.raw"),"source_scene":expected.scene_sha256,"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"source_new_profile":expected.new_profile,"source_material18":expected.get("source_material18",false),"source_station19":expected.get("source_station19",false),"source_camera":expected.camera,"source_geometry_nodes":mesh_count,"same_source_material_surfaces":source_materials,"exact_real_mm_buffers":buffers,"source_sun_energy":expected.sun_energy,"world_fragment_not_game":true,"physical_gpu_fps_not_verified":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}
+	var receipt:Dictionary={"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"width":im.get_width(),"height":im.get_height(),"mode":mode,"bytes":bytes.size(),"raw_sha256":FileAccess.get_sha256(output+"/native-sector17.raw"),"source_scene":expected.scene_sha256,"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"source_new_profile":expected.new_profile,"source_material18":expected.get("source_material18",false),"source_station19":expected.get("source_station19",false),"source_platform20":expected.get("source_platform20",false),"source_stock_draws":expected.get("actual_stock_draws",0),"source_root_sections":expected.get("actual_root_section_count",0),"source_label_count":expected.get("labels",[]).size(),"source_camera":expected.camera,"source_geometry_nodes":mesh_count,"same_source_material_surfaces":source_materials,"exact_real_mm_buffers":buffers,"source_sun_energy":expected.sun_energy,"world_fragment_not_game":true,"physical_gpu_fps_not_verified":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}
 	Proof.write_json(output+"/native-sector17.json",receipt);print("MAINLINES_ISOLATED17_NATIVE ",JSON.stringify(receipt));quit(0)

@@ -14,6 +14,7 @@ uniform bool ground_finish12=false;
 uniform bool ground_ambient14=false;
 uniform bool natural_verge16=false;
 uniform bool civic_finish17=false;
+uniform bool platform_finish20=false;
 uniform vec2 verge_bounds16=vec2(0.,1.);
 uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -343,6 +344,21 @@ void fragment(){
 			strength=.055+.13*grime;
 			bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_c,p,nn,scale_c),grime*.36));
 			ao=mix(1.,dusty.r,.21*grime);
+			if(platform_finish20){
+				// Lacquer is a coherent dielectric film, not a fully dull
+				// grey base. Preserve exact original livery and scanned
+				// surface relief, but resolve physical microtexture in
+				// footprint and keep clean upper-panel highlights.
+				float footprint=max(length(dFdx(p)),length(dFdy(p)));
+				float fine=1.-smoothstep(.007,.062,footprint);
+				float deposit=clamp(grime*.72,0.,.70);
+				vec3 paint_color=base*(hood?.88:.90)*mix(1.,micro_lum,.60+.40*fine);
+				albedo=mix(paint_color,dusttone,deposit*(hood?.16:.36));
+				rough=clamp((hood?.115:.185)+.08*(scan.g-.5)+.46*deposit,.08,.68);
+				coat=(hood?.96:.92)*(1.-.77*deposit);
+				coat_rough=.066+.32*deposit+.036*(1.-fine);
+				strength=(.045+.15*deposit)*(.22+.78*fine);
+			}
 		}else if(alloy){
 			albedo=mix(base*.70,dusttone,grime*.35);
 			metal=.84*(1.-grime*.55);rough=.25+.42*grime+.12*scan.g;

@@ -413,6 +413,14 @@ func dispatch(scene,nmode:bool):
 
 	# Existing cells have committed only after _ready. Include prior buffer
 	# exports where available rather than adding replacement props.
+	if app.args.has("--review-isolated-platform20") and not native:
+		# Initial ordinary passenger service, not a bespoke positioned train.
+		var plan:Dictionary=app.desk.default_plan();plan.conditions=0;plan.start=462;app.start_role("ride",plan)
+		if not app.started:app.get_tree().quit(17);return
+		app.set_physics_process(false);app.paused_local=true;app.loading_start=false
+		var lead:=Rail.q(100,0)*.001
+		if not await ready_at(lead):app.get_tree().quit(17);return
+		var ok_:bool=preload("res://platform20_export.gd").new().capture(self,lead);app.yard.finish();app.get_tree().quit(0 if ok_ else 17);return
 	if app.args.has("--review-civic17"):
 		# Same physical public plaza camera in actual station scene.
 		# Ownership probe picks a connected foreground/background set,
