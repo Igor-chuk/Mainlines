@@ -763,8 +763,20 @@ func road_ramp(p:Vector3,axis:int)->float:
 	return smoothstep(w+(2.35 if w>4.5 else 1.65),w+(2.35 if w>4.5 else 1.65)+3.6,absf(along-cross))
 func road_point(p:Vector3,across:Vector3,ofs:float,h:float)->Vector3:
 	var r:=p+across*ofs;r.y=ground_at(r)+h;return r
+# Same two triangles, normal calculation, winding, RGB and packed float
+# layout as tri(). Emit one contiguous six-vertex row rather than six
+# temporary three-element arrays and six PackedFloat32Array allocations.
+# Used only by the optimized worker; the byte-parity test compares every
+# actual sector surface and instance buffer against the old path.
 func paved_quad(out:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:Color):
-	tri(out,a,b,c,col,col,col);tri(out,b,d,c,col,col,col)
+	if not district28_worker_optimized:
+		tri(out,a,b,c,col,col,col);tri(out,b,d,c,col,col,col);return
+	var n:Vector3=(c-a).cross(b-a).normalized();var m:Vector3=(c-b).cross(d-b).normalized()
+	var p:=b;var q:=c;var u:=d;var v:=c
+	if n.y<0.:n=-n;p=c;q=b
+	if m.y<0.:m=-m;u=c;v=d
+	var r:=col.r;var g:=col.g;var h:=col.b
+	out.append_array(PackedFloat32Array([a.x,a.y,a.z,n.x,n.y,n.z,r,g,h,1.,p.x,p.y,p.z,n.x,n.y,n.z,r,g,h,1.,q.x,q.y,q.z,n.x,n.y,n.z,r,g,h,1.,b.x,b.y,b.z,m.x,m.y,m.z,r,g,h,1.,u.x,u.y,u.z,m.x,m.y,m.z,r,g,h,1.,v.x,v.y,v.z,m.x,m.y,m.z,r,g,h,1.]))
 func road_section(roads:PackedFloat32Array,p:Vector3,q:Vector3,axis:int,wp:float,wq:float,walkcol:Color,detail:bool):
 	var across:=Vector3.RIGHT if axis==0 else Vector3.BACK
 	var road:=Color("#676a67");var gutter:=Color("#83837a");var curb:=Color("#a3a39b")

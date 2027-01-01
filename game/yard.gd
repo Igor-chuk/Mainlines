@@ -463,7 +463,7 @@ func _worker():
 		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[]
 		route_relief27_masonry=PackedFloat32Array();route_relief27_earth=PackedFloat32Array();route_relief27_receipts=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear();land.district28_ground_cache.clear();land.district28_ground_hits=0;land.district28_ground_misses=0
-		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var times:=[];var tick:=Time.get_ticks_usec()
+		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var parity:bool=OS.get_cmdline_user_args().has("--district28-worker-parity") and id in [1,121];var times:=[];var tick:=Time.get_ticks_usec()
 		if land.district28_worker_optimized:Rail.begin_geometry_worker();S22.begin_config_worker()
 		var data:=_build(id,d)
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
@@ -496,10 +496,12 @@ func _worker():
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		var geometry_sha:=worker28_digest(data,scenery) if parity else ""
 		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan,land.district28_worker_optimized)
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		if not contact26_roofs.is_empty():scenery["contact26_platform"]=Contact26Platform.bake(scenery,contact26_roofs)
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
+		if parity:print("MAINLINES_WORKER28_PARITY ",JSON.stringify({"id":id,"geometry_before_contact_sha256":geometry_sha,"geometry_after_contact_sha256":worker28_digest(data,scenery),"optimized":land.district28_worker_optimized}))
 		scenery.groups=partition_groups(scenery.groups)
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		scenery.chunks={}
@@ -513,6 +515,17 @@ func _worker():
 		peak_ready=maxi(peak_ready,ready_data.size())
 		building=-1
 		mtx.unlock()
+
+# Diagnostic only: a full byte hash of all actual worker-produced
+# geometry, colors, normals and instance transforms before partition.
+static func worker28_digest(data:PackedFloat32Array,scenery:Dictionary)->String:
+	var digest:=HashingContext.new();digest.start(HashingContext.HASH_SHA256);digest.update(data.to_byte_array())
+	for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil","relief27_masonry","relief27_earth"]:
+		digest.update(key.to_utf8_buffer());var ar:Array=scenery.get(key,[])
+		if not ar.is_empty():digest.update(var_to_bytes(ar))
+	var keys:Array=scenery.groups.keys();keys.sort()
+	for k in keys:digest.update(String(k).to_utf8_buffer());digest.update(scenery.groups[k].to_byte_array())
+	return digest.finish().hex_encode()
 
 # World-sized MultiMesh instances waste GPU work when one distant crown or
 # façade makes the entire batch visible. Use deterministic <=256m cells.

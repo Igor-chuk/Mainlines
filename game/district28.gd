@@ -37,6 +37,27 @@ static func clashes(rect:Rect2,used:Array,margin:float=.15)->bool:
 	for lot in used:
 		if rect.grow(margin).intersects(lot):return true
 	return false
+static func mass_family(v:int,quarter:bool=false)->String:
+	if quarter:return "perimeter_quarter"
+	# Two variations share the same 9-storey structural panel family.
+	# Avoid repeating that mass in neighbouring plots, not just its colour.
+	if v in [1,2]:return "panel_9"
+	return "portrait_%d"%v
+static func varied_order(variants:Array,first:int,point:Vector3,node:int,quarter:bool,neighbours:Array)->Array:
+	var scores:Array=[]
+	for j in variants.size():
+		var v:int=variants[(first+j)%variants.size()];var value:=float(j)*.68;var family:=mass_family(v,quarter)
+		for lot in neighbours:
+			if lot.node!=node or lot.get("type","residential")!="residential":continue
+			var d:float=v2(point).distance_to(v2(lot.pos));if d>=135.:continue
+			var other_quarter:bool=String(lot.get("model","")).begins_with("quarter_")
+			var other:=mass_family(lot.variant,other_quarter)
+			if other==family:value+=5.2*(1.-smoothstep(42.,135.,d))
+			if v==lot.variant and quarter==other_quarter:value+=3.8*(1.-smoothstep(25.,102.,d))
+		scores.append({"v":v,"value":value,"order":j})
+	scores.sort_custom(func(a,b):return a.value<b.value if absf(a.value-b.value)>.0001 else a.order<b.order)
+	return scores.map(func(a):return a.v)
+
 static func plan(land,old:Array)->Dictionary:
 	var used:Array=[];var plans:Array=[];var blocks:Array=[];var source_bounds:Dictionary={};var rejected:Dictionary={};var selected:Dictionary={}
 	for lot in old:used.append(lot.rect.grow(.35))
@@ -72,8 +93,10 @@ static func plan(land,old:Array)->Dictionary:
 					# brick and mid-rise panels; deeper blocks vary above them.
 					if not quarter and distance==0 and side<0:vi=posmod(row.cell.x+row.cell.y+int(offset>0.)*2,4)
 					var placed:=false
-					for attempt in [0,1,2]:
-						var variant:int=variants[(vi+attempt)%variants.size()];var mesh_key:="%d_%d_%d_%d"%[node,variant,roundi(angle/(PI*.5)),int(quarter)]
+					var anchor:Vector3=center+cross*float(offset)+f*14.
+					var order:=varied_order(variants,vi,anchor,node,quarter,old+plans)
+					for attempt in mini(4,order.size()):
+						var variant:int=order[attempt];var mesh_key:="%d_%d_%d_%d"%[node,variant,roundi(angle/(PI*.5)),int(quarter)]
 						if not source_bounds.has(mesh_key):
 							var model:=City.quarter(node,variant,false) if quarter else City.town_house(node,variant,false);var bb:=bounds_from(model,angle);source_bounds[mesh_key]={"bounds":bb,"height":model.get_aabb().size.y}
 						var shape:Rect2=source_bounds[mesh_key].bounds
@@ -81,9 +104,9 @@ static func plan(land,old:Array)->Dictionary:
 						# complete actual visible mesh envelope, not nominal size,
 						# determines the setback and exact non-overlap reservation.
 						var extent:float=maxf(absf(shape.position.x),absf(shape.end.x)) if absf(f.x)>.7 else maxf(absf(shape.position.y),absf(shape.end.y))
-						var p:Vector3=center+cross*(float(offset)+(float(attempt)-1.)*1.35)+f*14.
+						var p:Vector3=center+cross*(float(offset)+(clampf(float(attempt),0.,2.)-1.)*1.35)+f*14.
 						var road:=road_socket(land,p,f);if road.is_empty():continue
-						p=center+cross*(float(offset)+(float(attempt)-1.)*1.35)+f*(32.-float(road.half)-extent-2.85)
+						p=center+cross*(float(offset)+(clampf(float(attempt),0.,2.)-1.)*1.35)+f*(32.-float(road.half)-extent-2.85)
 						var rect:=Rect2(v2(p)+shape.position,shape.size).grow(.48)
 						if R.blocked(rect,land.relief27_public_footprints,.65) or clashes(rect,used,.90):continue
 						var clear:=true;var h0:=INF;var h1:=-INF

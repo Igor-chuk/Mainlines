@@ -203,9 +203,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_CONTACT26=1' in body:body=body.replace(b'MAINLINES_BENCH_CONTACT26=1',b'MAINLINES_BENCH_CONTACT26=1 MAINLINES_BENCH_RELIEF27=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.30-tsw3-iter27-civic-relief','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 27: exact public-space lot ownership, real terrain-contact retaining masonry and grounded natural soil shoulders, original connected civic furniture and player-walkable approaches. Optional Relief27 profile; prior launchers preserved. Actual bounded native comparison, not full-world render; TSW3 and physical Arc A770 1440p60 unverified. See docs/TSW3_ITER27_REVIEW.md.'},indent=2)+'\n').encode()
+# Independently selectable planned neighborhood and exact CPU optimization.
+for name,body in list(entries.items()):
+ if '_Relief27' in name and name.endswith('.sh'):
+  new=name.replace('_Relief27','_District28')
+  if b'--tsw3-civic-relief27' in body:body=body.replace(b'--tsw3-civic-relief27',b'--tsw3-civic-relief27 --tsw3-district-plan28')
+  elif b'MAINLINES_BENCH_RELIEF27=1' in body:body=body.replace(b'MAINLINES_BENCH_RELIEF27=1',b'MAINLINES_BENCH_RELIEF27=1 MAINLINES_BENCH_DISTRICT28=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.31-tsw3-iter28-district-plan','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 28: actual legal street-front lots and linked urban blocks at several distances, shared green courts, retained original public approaches and exact worker-only configuration/height/rail memo. Optional District28 profile; prior launchers preserved. Actual bounded native comparisons, not full-world render; TSW3 and physical Arc A770 1440p60 unverified. See docs/TSW3_ITER28_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.30/'
+folder='Mainlines-0.5.31/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

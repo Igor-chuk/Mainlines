@@ -11,7 +11,7 @@ static func run(app):
 	var deadline:=Time.get_ticks_msec()+180000
 	while app.yard.cells.size()<app.yard.wanted.size() and Time.get_ticks_msec()<deadline:await app.get_tree().process_frame
 	var l=app.yard.land;var plan:Dictionary=l.district28_plan
-	var result={"planned_lots":plan.lots.size(),"planned_blocks":plan.blocks.size(),"planned_courts":plan.courts.size(),"bands":[0,0,0],"marks":{},"plan_samples":0,"plan_bad":0,"plan_overlap_bad":0,"plan_access_overlap_bad":0,"actual_roots":0,"actual_bad":0,"actual_duplicate":0,"actual_missing":0,"actual_public_overlap":0.,"actual_path_count":0,"actual_path_samples":0,"actual_path_bad":0,"actual_path_max_error_m":0.,"actual_path_join_receipt_bad":0,"actual_neighbor_edge_bad":0,"actual_court_roots":0,"actual_court_bad":0,"actual_mesh_lod_sources":{},"actual_homes":{},"actual_storeys_range_m":[INF,0.],"actual_quarter_roots":0,"other_building_overlap":0,"actual_installed_meshes":0,"resident_cells":app.yard.cells.size(),"bad_examples":[]}
+	var result={"planned_lots":plan.lots.size(),"planned_blocks":plan.blocks.size(),"planned_courts":plan.courts.size(),"bands":[0,0,0],"marks":{},"plan_samples":0,"plan_bad":0,"plan_overlap_bad":0,"plan_access_overlap_bad":0,"actual_roots":0,"actual_bad":0,"actual_duplicate":0,"actual_missing":0,"actual_public_overlap":0.,"actual_path_count":0,"actual_path_samples":0,"actual_path_bad":0,"actual_path_max_error_m":0.,"actual_path_join_receipt_bad":0,"actual_neighbor_edge_bad":0,"actual_neighbor_edge_samples":0,"actual_neighbor_edge_max_error_m":0.,"actual_court_roots":0,"actual_court_bad":0,"actual_mesh_lod_sources":{},"actual_homes":{},"actual_storeys_range_m":[INF,0.],"actual_quarter_roots":0,"other_building_overlap":0,"actual_installed_meshes":0,"resident_cells":app.yard.cells.size(),"bad_examples":[]}
 	var by_root:Dictionary={};var reserves:Array=[];var owned_roots:Dictionary={}
 	for lot in plan.lots:
 		var r:Rect2=lot.rect;var p:Vector3=lot.pos;var z:=root_key(p);by_root[z]=lot
@@ -53,6 +53,20 @@ static func run(app):
 				if err>.09:
 					result.actual_path_bad+=1
 					if result.bad_examples.size()<16:result.bad_examples.append({"path":path.kind,"id":id,"p":[p.x,p.y,p.z],"error":err})
+			# Independently probe *beyond* the end of the new link, on
+			# the existing sidewalk's own surface, including its adjacent
+			# tile/sector owner. The new path itself cannot satisfy this ray.
+			if path.points.size()>=2:
+				var end:Vector3=path.points[-1];var approach:Vector3=end-path.points[-2];approach.y=0.;approach=approach.normalized()
+				var p:=end+approach*.24;var best:=INF
+				for iz in [-1,0,1]:
+					for ix in [-1,0,1]:
+						var tile:=D.key(p)+Vector2i(ix,iz);var owner:int=l.tile_plan.get(tile,{}).get("id",-1)
+						if road_sources.has(owner):best=minf(best,absf(T.at_height(road_sources[owner],p)-p.y))
+				result.actual_neighbor_edge_samples+=1;result.actual_neighbor_edge_max_error_m=maxf(result.actual_neighbor_edge_max_error_m,best)
+				if best>.10:
+					result.actual_neighbor_edge_bad+=1
+					if result.bad_examples.size()<16:result.bad_examples.append({"path":"independent_old_sidewalk","id":id,"p":[p.x,p.y,p.z],"error":best})
 		for raw in sc.groups:
 			var k:=String(raw);var family:=k.get_slice("__",0)
 			if not (family.begins_with("town") or family.begins_with("quarter") or family.begins_with("infill_") or family.begins_with("corridor11_home_") or family.begins_with("house_")):continue
@@ -83,5 +97,5 @@ static func run(app):
 							if result.bad_examples.size()<16:result.bad_examples.append({"kind":"other_building_overlap","key":k,"rect":str(rect),"planned":str(lot.rect)})
 	for v in owned_roots.values():
 		if v==false:result.actual_missing+=1
-	result["pass"]=result.planned_lots>=45 and result.planned_blocks>=12 and result.planned_courts>=5 and result.marks.size()==4 and result.bands.min()>0 and result.plan_bad==0 and result.plan_overlap_bad==0 and result.plan_access_overlap_bad==0 and result.actual_roots>12 and result.actual_quarter_roots>2 and result.actual_bad==0 and result.actual_missing==0 and result.actual_duplicate==0 and result.other_building_overlap==0 and result.actual_path_count>12 and result.actual_path_bad==0 and result.actual_path_join_receipt_bad==0 and result.actual_court_bad==0 and result.actual_mesh_lod_sources.size()>4 and result.actual_storeys_range_m[1]-result.actual_storeys_range_m[0]>13.
+	result["pass"]=result.planned_lots>=45 and result.planned_blocks>=12 and result.planned_courts>=5 and result.marks.size()==4 and result.bands.min()>0 and result.plan_bad==0 and result.plan_overlap_bad==0 and result.plan_access_overlap_bad==0 and result.actual_roots>12 and result.actual_quarter_roots>2 and result.actual_bad==0 and result.actual_missing==0 and result.actual_duplicate==0 and result.other_building_overlap==0 and result.actual_path_count>12 and result.actual_path_bad==0 and result.actual_path_join_receipt_bad==0 and result.actual_neighbor_edge_bad==0 and result.actual_neighbor_edge_samples==result.actual_path_count and result.actual_court_bad==0 and result.actual_mesh_lod_sources.size()>4 and result.actual_storeys_range_m[1]-result.actual_storeys_range_m[0]>13.
 	print("MAINLINES_DISTRICT28_TEST ",JSON.stringify(result));app.yard.finish();app.get_tree().quit(0 if result.pass else 25)
