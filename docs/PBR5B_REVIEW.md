@@ -1,13 +1,41 @@
-# Stage 5B — PBR candidate QA
+# Mainlines 0.6.0 · этап 5B — PBR материалы
 
-Status: source/material validation complete in the ordinary initial route and four bounded native views; final cabinet material refinement is undergoing same-camera verification. No TSW3 visual acceptance or physical Arc A770 frame-rate result is claimed.
+**Кандидат к визуальной оценке NVY.** Отдельная ветка `task/mainlines-pbr-materials` от точной базы 0.5.32 (`78c1cb4b14c4c6167b85048349159e39494b484a710a88bed91924a8cbc4518d`). Предыдущие режимы работают без флага `--pbr5b`. Это отдельный этап материала, а не новый проход Persistent по геометрии, свету или эффектам.
 
-Base: exact 0.5.32 / 78c1cb4b14c4c6167b85048349159e39494b484a710a88bed91924a8cbc4518d. Only the optional `--pbr5b` material profile changes. No native core file, route data, mesh generator position/index/normal/UV arrays, animation logic, controller, environment or scene-lighting rig has been changed. Earlier source profiles remain available as separate launchers.
+## Что установлено реально
 
-- Native core regression 43/43; ordinary entry with PBR initially 39/39.
-- Exact ordinary-world A/B snapshot: 482 stock draws, 2,332 world objects, 11 root actual published instance buffer SHA256 values equal; stock+world full source mesh arrays, transforms, collision shapes, camera, sun transform/energy, ambient, weather identical. 39 unique PBR-material resources, zero missing map bindings.
-- Real Vulkan Forward+ bounded fragments rendered with FreeCager 4.7.2 custom runtime on Mesa llvmpipe CPU, 640×360. Actual source geometry and materials, actual framebuffers, not a CPU composition/painted preview. The previous renderer diagnostic reduced render budget and disabled the local probe consistently for both sides; no comparison claims full-world or hardware FPS.
-- Exterior platform A/B: 176 actual draws, 94 true MultiMesh readbacks, 133 changed actual material surfaces. Wide station 486 actual draws, 256 groups, 468 changed surfaces. Pedestrian terrace 118 real draws, 69 groups, 147 changed surfaces. First cabin calibration 131 actual draws, 114 changed surfaces. All compared actual mesh hashes, transforms, instance buffer hashes, camera and sunlight identical.
-- The advanced 0.5.32 already used partial experimental real PBR maps. Therefore the PBR-only change in the same exterior/garden scenes is modest. This is not a new geometry/lighting pass. First native cab A/B identified an overly dark reflective monitor frame and too-granular controller grip. The source now uses coated alloy trim and molded polymer on controls, replacing the unsuitable grip grain without changing the prior lighting or geometry. Final validation pending.
+- Кубики, профили, меши, расположение и геометрия станций, составов и объектов не изменялись. Все анимации, двери, ядро движения, расписания и управление сохранены.
+- Новые совместно зарегистрированные color/normal/packed ARM карты: три CC0 источника ambientCG (краска, настоящий гладкий металл, резина), + 7 пар аналитически подготовленных normal/ARM по исходному CC0 alpha-силуэту листвы. Отдельно сохранены реальные существующие CC0 текстуры асфальта, балласта, бетона, кирпича, фасадов, дерева, пластика, сидений и грунта. 23 новых файла, 2 248 640 encoded bytes; оценка полной RGBA8 mip-цепочки ≈ 42.67 MiB, не реальный VRAM замер.
+- Реальные PBR привязки материалов для ЭС2Г, 2ТЭ25КМ, ЭГЭ2Тв 3.0/Иволги, вагонов, тележек, колёс, сцепок, дверей/остекления/салонов/приборок; окрашенные поверхности — диэлектрики с лаком, exposed steel — conductor, резина/пластик/ткань — диэлектрические. Реальные материалы статической земли, пути, балласта/шпал и станций, покрытия улиц и зданий/кровель/растительности. Материалы с имевшимися правильными UV/PBR не заменены generic shader без необходимости.
+- Цвета точного существующего вымышленного перевозчика сохранены; для ранее простых цветовых процедурных мешей физическая семантика поверхности **приближённо определяется уже авторизованными ключами, цветами и тегами**, это не лабораторный замер краски или реальной ткани. Старая прозрачность стёкол, пробы отражения и излучение существующих световых поверхностей сохраняются. Никаких новых ламп, атмосферы или постэффектов.
+- Пройдено 23/23 exact SHA/размер/канал map-проверки; max deviation unit-normal length 0.005104. Источники и конвертация в [PBR5B_ASSET_SOURCES.json](PBR5B_ASSET_SOURCES.json), [PBR5B_LEAF_SOURCES.json](PBR5B_LEAF_SOURCES.json) и [PBR5B_WORK.md](PBR5B_WORK.md). Где нет измеренной AO карты, честная unity (AO=1), сохранён исходный действительный contact AO; неметаллы имеют metallic=0. Никаких защищённых пользовательских фото/чертежей в репозитории.
 
-See [PBR5B_WORK.md](PBR5B_WORK.md) for all material source provenance and calibration. Remaining photorealism deficits include geometry/composition, anti-aliased pavement joints and lighting/atmosphere; they must not be hidden by this material-only stage.
+## Реальная визуальная проверка: семь native A/B
+
+FreeCager 4.7.2 custom runtime, реальный Vulkan Forward+ framebuffer Mesa llvmpipe CPU, 640×360. Каждый локальный фрагмент извлечён из настоящего загруженного игрового мира; точное равенство исходных mesh hashes, transforms, instance buffer SHA256, camera, sunlight/ambient, локальных источников света, параметров существующих проб и daylight state независимо проверено. Исходные сцены/ракурсы не подменены моделями, генерацией картинки или фоном. Диагностический bounded-профиль (локальная проба вне камеры отключена с обеих сторон одинаково) — **не полноразмерный мир и не замер производительности GPU**.
+
+| Ракурс | Actual draws | Изменённые material surfaces | Полные bound-PBR surfaces |
+| --- | ---: | ---: | ---: |
+| ЭС2Г, обычная игра | 54 | 50 | 42 |
+| 2ТЭ25КМ, обычная игра | 100 | 83 | 75 |
+| Иволга, внешний вид платформы | 176 | 137 | 58 |
+| Станция/путь 108 м | 486 | 468 | 141 |
+| Доступная пешеходная терраса 64 м | 118 | 147 | 24 |
+| Иволга, штатная камера машиниста | 131 | 114 | 44 |
+| Иволга, штатная камера пассажира | 157 | 127 | 58 |
+
+В обычном профиле эффект заметен сильнее: реальные текстуры земли, пути, покраски и отражательной реакции корпуса, особенно ЭС2Г и 2ТЭ25КМ. В ранее проработанном D1 различие экстерьера/площади скромнее — база уже содержала экспериментальные PBR и геометрия/сценический свет не менялись. Первоначальный нативный салонный/кабинный кадр обнаружил слишком тёмную рамку мониторного трима, грубую зернистость рукоятки и ковровидную фактуру пола; физически откалиброваны покрытый сплав, гладкий полимер и мелкофактурный матово-сатиновый упругий пол. Повторный **настоящий** framebuffer подтвердил, что обод приборов снова читается, рукоятка и пол больше не выглядят грубым агрегатом. Первый ракурс тепловоза оказался за существующим навесом; повернули штатную внешнюю игровую камеру на другую сторону, исходная поза состава не менялась.
+
+## Реальные регрессии
+
+- 43/43 native core tests; окончательный обычный вход с PBR 39/39. Точный A/B обычной исходной сцены: 482 draws поездов, 2 332 world objects (включая свет и коллизии), 11 корневых instance buffer SHA; полные массивы позиций, нормалей, индексов, цветов, UV/UV2, tangent и прочих фактических атрибутов равны; позы, камера, погода, солнце/ambient равны. 40 уникальных привязанных PBR материалов, 0 missing map bindings.
+- 12 реальных стартов регионов/МЦД: карта 2 strict + sandbox, 3/4/5/6 sandbox/7/8, D1–D4 (17–20), 442 material-resource bindings суммарно по сценам, ноль отсутствующих карт. Strict несовместимая Польша остаётся пешеходной без нового совместимого состава. Не выдаём проверку входа всех регионов за полные GPU-рейсы всех линий.
+- Старый Finish29 без PBR5B повторно passed: восемь настоящих двусторонних табло, 18/18 лучей, 293/293 корней травы, 1465 actual terrain samples, 85 bound terrain surfaces, ноль ошибок стекла/карт/проходимости.
+- Строгий headless 600с D1 PBR (сохранённый исходный material-binding): 6121.159 м, 33 visited, 79 loads, 4 scheduled stops, ноль overlap/missed/sector ошибок и focus-not-resident frames. CPU max worker 4230.407мс, основной commit 26.473мс. Предыдущий измеренный .32 3317.095 и 21.179мс. Дополнительный локальный кэш запустили как контроль и получили те же 600с/6121м/33/79/4 без ошибок, worker3594.547мс, main commit34.627мс; измеренного ускорения главного commit нет, поэтому **дополнительный кэш не оставлен**, сохраняется исходная pre-load новых карт до работы worker. Это выборочные CPU пики, не доказательство деградации/паритета GPU. Аппаратный A770 1440p60 остаётся непроверенным обязательным критерием.
+- Точные исходные source/native raw sha256, статистика, проверки: [PBR5B_QA_RECEIPT.json](PBR5B_QA_RECEIPT.json). Воспроизводимая проверка: `tools/verify_pbr5b_assets.py`, `tools/verify_pbr5b_audit.py`, `tools/verify_pbr5b_native.py`. Для материалов обычного профиля команда `bash mainlines.sh --headless --fixed-fps 60 -- --pbr5b --pbr5b-test` (второе состояние без `--pbr5b`).
+
+## Запуск и граница результата
+
+`Играть_PBR5B.sh` / `Играть_PBR5B_Mobile.sh`; для прежнего подробного D1 — `Графика_Одинцово_PBR5B_Balanced.sh`, `Графика_Одинцово_PBR5B_Mobile.sh` и соответствующие Кунцевская/МЦД. Старые Finish29 и обычный запуск остаются. Реальный бенч на физической карте поддерживает новый флаг/launcher и фиксирует PBR в JSON; программный renderer это не заменяет.
+
+Уровень TSW3 **не достигнут и не заявляется**: остались исходные геометрические/композиционные ограничения, муар физических стыков мощения и недостаточная светотень. Материалы не должны замаскировать эти дефекты. Переход к отдельному свету/FX — только по решению NVY, не автоматически.

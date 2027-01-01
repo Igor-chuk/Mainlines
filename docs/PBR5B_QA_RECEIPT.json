@@ -1,0 +1,446 @@
+{
+  "source_base_sha256": "78c1cb4b14c4c6167b85048349159e39494b484a710a88bed91924a8cbc4518d",
+  "candidate": "0.6.0-pbr5b",
+  "native_43_unit_results": {
+    "passed": 43,
+    "failed": 0
+  },
+  "ordinary_game_entry": {
+    "passed": 39,
+    "failed": 0
+  },
+  "ordinary_exact_source_audit": {
+    "route": 0,
+    "stock_draws": 482,
+    "world_draws": 2332,
+    "root_buffer_hashes": 11,
+    "new_bound_materials": 40,
+    "roles": {
+      "0": 2,
+      "10": 1,
+      "11": 1,
+      "12": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "ES2G_dielectric_glass": 4,
+      "calibrated_UV_CC0": 7,
+      "exposed_coupler_steel": 14,
+      "glazing_rolling_stock": 1,
+      "molded_control_polymer": 1,
+      "nonemissive_stock_interior": 1
+    },
+    "physics_camera_source_equal": true
+  },
+  "actual_region_material_entry": [
+    {
+      "route": 2,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 0,
+      "world_draws": 3045,
+      "pbr_materials": 16,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 2,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 482,
+      "world_draws": 3045,
+      "pbr_materials": 40,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 3,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 270,
+      "world_draws": 3033,
+      "pbr_materials": 39,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 4,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 482,
+      "world_draws": 2446,
+      "pbr_materials": 38,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 5,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 270,
+      "world_draws": 2920,
+      "pbr_materials": 40,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 6,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 482,
+      "world_draws": 3152,
+      "pbr_materials": 41,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 7,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 482,
+      "world_draws": 2527,
+      "pbr_materials": 38,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 8,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 270,
+      "world_draws": 2836,
+      "pbr_materials": 40,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 17,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 702,
+      "world_draws": 2603,
+      "pbr_materials": 38,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 18,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 702,
+      "world_draws": 2531,
+      "pbr_materials": 38,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 19,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 702,
+      "world_draws": 2441,
+      "pbr_materials": 37,
+      "invalid_map_bindings": []
+    },
+    {
+      "route": 20,
+      "ready": true,
+      "profile": true,
+      "stock_draws": 702,
+      "world_draws": 2635,
+      "pbr_materials": 37,
+      "invalid_map_bindings": []
+    }
+  ],
+  "new_asset_validation": {
+    "actual_new_maps_verified": 23,
+    "sets": 3,
+    "leaf_sources": 7,
+    "normal_unit_max_abs_error": 0.005103372068672063,
+    "packed_channels": {
+      "paint5b": {
+        "AO": [
+          255,
+          255
+        ],
+        "roughness": [
+          13,
+          104
+        ],
+        "metallic": [
+          0,
+          255
+        ]
+      },
+      "rubber5b": {
+        "AO": [
+          255,
+          255
+        ],
+        "roughness": [
+          115,
+          190
+        ],
+        "metallic": [
+          0,
+          0
+        ]
+      },
+      "steel5b": {
+        "AO": [
+          255,
+          255
+        ],
+        "roughness": [
+          90,
+          117
+        ],
+        "metallic": [
+          255,
+          255
+        ]
+      }
+    }
+  },
+  "new_encoded_texture_bytes": 2248640,
+  "new_all_RGBA8_mips_equivalent_bytes": 44739212,
+  "strict_cpu_tours": {
+    "pbr5b-strict600": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 2674,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "loaded": 79,
+      "max_commit_ms": 26.473,
+      "max_worker_ms": 4230.407,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 136574,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 649,
+      "visited": 33,
+      "wall_s": 79.215829
+    },
+    "pbr5b-strict600-cached": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 3401,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "loaded": 79,
+      "max_commit_ms": 34.627,
+      "max_worker_ms": 3594.547,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 136574,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 649,
+      "visited": 33,
+      "wall_s": 77.938931
+    }
+  },
+  "retained_material_binding": "original preloaded map binding; additional cache trial NOT retained (main CPU commit peak worsened)",
+  "legacy_finish29_profile_off": {
+    "actual_grass_roots": 293,
+    "actual_panel_models": 3,
+    "actual_panel_receivers": 35,
+    "actual_signs": 8,
+    "bad_examples": [],
+    "old_blank_voxels": 0,
+    "panel_maps_bad": 0,
+    "panel_pane_bad": 0,
+    "pass": true,
+    "root_ground_bad": 0,
+    "root_match_bad": 0,
+    "root_max_clearance_error_m": 4.22981610185419e-07,
+    "root_paving_bad": 0,
+    "root_public_bad": 0,
+    "root_rail_bad": 0,
+    "root_receipts": 293,
+    "root_samples": 1465,
+    "sign_faces_bad": 0,
+    "sign_faces_rays": 18,
+    "sign_models": 1,
+    "sign_uv_bad": 0,
+    "terrain_bound_surfaces": 85
+  },
+  "actual_native_frame_pairs": [
+    {
+      "scope": "actual_pbr5b_legacy_exterior",
+      "draws": 54,
+      "changed_material_surfaces": 50,
+      "full_bound_PBR_surfaces": 42,
+      "exact_source_geometry_pose_camera_light": true,
+      "native_render_size": [
+        640,
+        360
+      ],
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true,
+      "name": "es",
+      "before_source_sha256": "92e4412aa9d4847d8651a1166b7004636906e06964c6aef8937733bdddd2efee",
+      "after_source_sha256": "1eec3ec0362586238925e9d93cd4cacda9c7e52c0cb1123559664941cdf2231b",
+      "before_raw_sha256": "b237704d8d08f9c221a7813c9c2aa93558d37fd2d9953932071b151272c8e9f5",
+      "after_raw_sha256": "2f7a18113ad9282169250580e6901e84a82405417f389dc292a13a5c211ecaf1",
+      "before_png_sha256": "90c9b4e7d59c198f073fe7f1896b269681936bd84635734399fc48f88a860d91",
+      "after_png_sha256": "7aec59c341706996e13ec07294c6df0c0b1d5c800dbb204710b13529d1dc8caa",
+      "mean_abs_pixel_delta_255": 15.543491030092593,
+      "camera_identical": true,
+      "actual_source_light_rig_equal": true
+    },
+    {
+      "scope": "actual_pbr5b_legacy_exterior",
+      "draws": 100,
+      "changed_material_surfaces": 83,
+      "full_bound_PBR_surfaces": 75,
+      "exact_source_geometry_pose_camera_light": true,
+      "native_render_size": [
+        640,
+        360
+      ],
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true,
+      "name": "diesel",
+      "before_source_sha256": "3bc368d602aa2020fcfdfcfb380338eb87c05ed04bc32030df789bf1ab9c2907",
+      "after_source_sha256": "6ccca3f28f94d54dfa4d329b3946778cc99b8f5af4ec9f4c6b37745af8c66a9e",
+      "before_raw_sha256": "07fab5be5612a26db38c2953983951771579bf10f424c1c070aed62ae7faf0e4",
+      "after_raw_sha256": "ebf3bac96b29d1c13cda8f293ef529e264e90a7a42dd189862cdbf44a7259af0",
+      "before_png_sha256": "71d19f5619a54e3afb7e3027fcc22f98f869c8b3028399c4827a4bf3683dd3a7",
+      "after_png_sha256": "932e0ea5406c36af6498071dee12117f5ade0bae119af7c37e9948eb28a12883",
+      "mean_abs_pixel_delta_255": 13.818097511574074,
+      "camera_identical": true,
+      "actual_source_light_rig_equal": true
+    },
+    {
+      "scope": "actual_pbr5b_exterior",
+      "draws": 176,
+      "changed_material_surfaces": 137,
+      "full_bound_PBR_surfaces": 58,
+      "exact_source_geometry_pose_camera_light": true,
+      "native_render_size": [
+        640,
+        360
+      ],
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true,
+      "name": "exterior",
+      "before_source_sha256": "0a559bdd1bcafca27c78cb83581854c6b96c85e39e7005254f533fa6d92d820b",
+      "after_source_sha256": "5608bbcaf51c1201c21143ed11a485c0e0ddb1f0d5e23f4f7317d83f9655b9f0",
+      "before_raw_sha256": "4403241337f6827742f0b7b3b3b95e843ecdc8a70bdb0320ec14d82fa423e3bd",
+      "after_raw_sha256": "48f254364cc1c5e9b1cc95fdef63c9a76e873d32fee9648a6450242c9e1ad20d",
+      "before_png_sha256": "c47ecc7586f5741c939c7a11b1255be9c777ce345001cb4201dcb6138ca4ac28",
+      "after_png_sha256": "3550f508ece34c077708e6caac17078c7aa7c5736e3ed646f206e38405c8ec8e",
+      "mean_abs_pixel_delta_255": 1.246378761574074,
+      "camera_identical": true,
+      "actual_source_light_rig_equal": true
+    },
+    {
+      "scope": "actual_district28_wider",
+      "draws": 486,
+      "changed_material_surfaces": 468,
+      "full_bound_PBR_surfaces": 141,
+      "exact_source_geometry_pose_camera_light": true,
+      "native_render_size": [
+        640,
+        360
+      ],
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true,
+      "name": "wide",
+      "before_source_sha256": "673ebaefc4b86ab7f65a96b644a3a12bf403f253029ba4333aa4138fb6dc9369",
+      "after_source_sha256": "198c9efba63038d5be62dd2bf366703e9ed11ed8c0b81705a21ff3f3d7b2d62e",
+      "before_raw_sha256": "067aa4f0e216ce3777a0566f0f35fdb8e2b29b1352bc0310bef3aeccb7e365a3",
+      "after_raw_sha256": "1c57a29839e04000c32cb51ed6e5b00ba01055af7bc1675fec416e3bb22170f9",
+      "before_png_sha256": "dc7af41e6bce97dd8d01da23809107dd1ecba9eec3177047f34d0aed92796bb2",
+      "after_png_sha256": "98601107b1f0567dea9bc995ceca8b106dbfe6c68e27d4cc1ee5f1cd5d5fffc3",
+      "mean_abs_pixel_delta_255": 1.1628660300925926,
+      "camera_identical": true,
+      "actual_source_light_rig_equal": true
+    },
+    {
+      "scope": "actual_district24_civic",
+      "draws": 118,
+      "changed_material_surfaces": 147,
+      "full_bound_PBR_surfaces": 24,
+      "exact_source_geometry_pose_camera_light": true,
+      "native_render_size": [
+        640,
+        360
+      ],
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true,
+      "name": "terrace",
+      "before_source_sha256": "aab8d090feedf9b433845de905556f1812d09732bc623e138d81fae3bf2e8a6d",
+      "after_source_sha256": "f78090e44aa3847e5b97247a652c044027519d2900f060564863997009c59a4f",
+      "before_raw_sha256": "463eba30784693ae4edf3c9e7a831fc0f25848170b6d33b1d161cb4d01ecc309",
+      "after_raw_sha256": "a2cd80836443a42618c2157fbfee40176126eb340a01c515d01202b9766f24a5",
+      "before_png_sha256": "9a49ed1d6dbd39d8935cfa0c40ca813f8a84c51e99523535a870742b06d86924",
+      "after_png_sha256": "c70092c3b4cf724bc23c2d9a3ec4f63cec173e2f66daf14ee1e603434505ea8a",
+      "mean_abs_pixel_delta_255": 0.8508825231481482,
+      "camera_identical": true,
+      "actual_source_light_rig_equal": true
+    },
+    {
+      "scope": "actual_pbr5b_cab",
+      "draws": 131,
+      "changed_material_surfaces": 114,
+      "full_bound_PBR_surfaces": 44,
+      "exact_source_geometry_pose_camera_light": true,
+      "native_render_size": [
+        640,
+        360
+      ],
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true,
+      "name": "cab",
+      "before_source_sha256": "c3b442761cd6603fc661e06e6e8b1f854d6cc235a413886589735863a6bb493b",
+      "after_source_sha256": "1540db2a7ddb328f74a49126ff93650b74dd38f659d958a2192dfdb365d1b4be",
+      "before_raw_sha256": "8134b7ad495f8ffe305aba2a92de280eb580f18c872fc0571fccb64d649226ec",
+      "after_raw_sha256": "b1d9f523ea99b449194c3177e8187366e72868a1979ce68c8e149a9cac45df36",
+      "before_png_sha256": "3995da52ad30d92cb7eef8daea0f34cc311a736022a3d8ce41bd7815bf49263a",
+      "after_png_sha256": "e55aff647e2c8d927c7846ce1b1bfeed0764560d4f69dbf112123e143ae43e1f",
+      "mean_abs_pixel_delta_255": 5.838650173611111,
+      "camera_identical": true,
+      "actual_source_light_rig_equal": true
+    },
+    {
+      "scope": "actual_pbr5b_saloon",
+      "draws": 157,
+      "changed_material_surfaces": 127,
+      "full_bound_PBR_surfaces": 58,
+      "exact_source_geometry_pose_camera_light": true,
+      "native_render_size": [
+        640,
+        360
+      ],
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true,
+      "name": "saloon",
+      "before_source_sha256": "a69d009af7e965f50c52c39da6fb66a936cb42618a78d47efd55abd16f730e52",
+      "after_source_sha256": "634714904908ca3b13bce512bec7444723676671c43b3464deaba79bebfab3d9",
+      "before_raw_sha256": "b4488da897dbecd5bade997510719c19c814f9f8b05d40c69eaa6b3e1ebc9c90",
+      "after_raw_sha256": "d6e16460423f1748a0e5c2970e4f22082f8774b5343f829b36511b1da44d286c",
+      "before_png_sha256": "e287d6d0da1812d6abc422f8357232732be5de96e43778b2aa5accc53806a115",
+      "after_png_sha256": "48290128a356c59e7c2f2a8266b9091945ad82700dbef247ce0103142ad4095a",
+      "mean_abs_pixel_delta_255": 8.273194444444444,
+      "camera_identical": true,
+      "actual_source_light_rig_equal": true
+    }
+  ],
+  "native_software_adapter": "llvmpipe CPU; bounded actual game fragments, not full-world GPU performance",
+  "target_A770_1440p60_verified": false,
+  "target_TSW3_achieved": false
+}
