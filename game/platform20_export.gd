@@ -14,6 +14,7 @@ var compact:bool=false
 var focus20:bool=false
 var allface22:bool=false
 var wide23:bool=false
+var district_civic24:bool=false
 var probe_origin:=Vector3.ZERO
 var probe_inverse:=Transform3D.IDENTITY
 var probe_far:=0.
@@ -174,6 +175,7 @@ func copy_context(src:Node,prefix:String,dynamic:bool=false):
 	for child in src.get_children():copy_context(child,prefix+String(src.name)+"/",dynamic)
 func capture(r,station:float)->bool:
 	app=r.app;folder_=r.folder;focus20=app.args.has("--review-isolated-platform20-focus");compact=app.args.has("--review-isolated-platform20-compact") or focus20;allface22=app.args.has("--review-platform22-allface");wide23=app.args.has("--review-platform23-wide")
+	district_civic24=app.args.has("--review-district24-civic");wide23=wide23 or district_civic24
 	if wide23:compact=false;focus20=false
 	# At the actual ordinary first service stop, train 0 remains the
 	# genuine initialized six-car Ivolga; no Rail position is overwritten.
@@ -186,7 +188,17 @@ func capture(r,station:float)->bool:
 		# walkable deck, at the rail-facing edge of the ordinary public
 		# platform. Look down the actual route, not a model turntable.
 		eye=Rail.pos(lead+19.,-2.37,3.18);target=Rail.pos(lead-43.,2.8,2.1)
-	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=60. if wide23 else 57.;app.cam.far=78. if wide23 else 28. if focus20 else 36. if compact else 44.
+	var civic_path_point:=Vector3.ZERO;var civic_kind:="";var path_delta:=INF
+	if district_civic24:
+		# Actual existing playable terrace of the ordinary station entrance.
+		# The initial NPC-path proof encountered an existing parked car;
+		# use a genuine player-walkable coordinate instead, locked before A/B.
+		var s0:=lead-22.;var x0:=-27.72
+		var floor:float=app.walk_height(s0,x0,lead,-4.1,1.47)
+		if floor< -900. or not app._walkable(s0,x0,lead,-4.1):printerr("Actual playable terrace unavailable ",floor);return false
+		civic_path_point=Rail.pos(s0,x0,floor);civic_kind="existing_player_terrace";path_delta=0.
+		eye=Rail.pos(s0,x0,floor+1.71);target=Rail.pos(lead-38.,-64.,0.);target.y=eye.y-.52
+	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=60. if wide23 else 57.;app.cam.far=64. if district_civic24 else 78. if wide23 else 28. if focus20 else 36. if compact else 44.
 	var sector:int=app.yard.focus;var coverage:Dictionary=Proof.ownership(app,eye,target,app.cam.far,app.cam.fov)
 	var selected_cells:Array=coverage.cells
 	if not selected_cells.has(sector):selected_cells.append(sector);selected_cells.sort()
@@ -200,7 +212,7 @@ func capture(r,station:float)->bool:
 	summary={"source_version":app.BLOCK,"source_sector":sector,"world_fragment_not_game":true,"actual_source_cells":app.yard.cells.keys(),"camera":Proof.transform_array(app.cam.global_transform),"fov":app.cam.fov,"far":app.cam.far,"near":app.cam.near,"material_light_origin":"actual frozen game scene resources","sun_transform":Proof.transform_array(app.sun.global_transform),"sun_energy":app.sun.light_energy,"ambient":app.env.ambient_light_energy,"geometry":[],"source_buffer_mismatch":[],"source_selection":"actual platform/track/canopy, true root section buffers, actual station public furniture, local ground and stone, actual live initial train; compact 36m view omits off-platform city/road/garden groups, distant vegetation and other trains" if compact else "actual visible station/track/canopy, root section voxel buffers, selected true source world meshes/groups and real live initial train; bounded 44m view, no far-world worker, other trains outside selected view","scope_kind":"actual_platform20_focus" if focus20 else "actual_platform20_compact" if compact else "actual_platform20","actual_exported_sectors":selected_cells,"terrain_ownership_coverage":coverage,"lights":[],"labels":[],"new_profile":S.civic17(),"source_material18":S.civic18(),"source_station19":S.civic19(),"source_platform20":S.platform20(),"renderer_target":"Mobile software Vulkan, diagnostic no MSAA; not gameplay settings/FPS","actual_stock_draws":0,"actual_stock_id":0,"actual_stock_kind":train.kind,"actual_stock_car_count":train.cars.size(),"actual_stock_lead_m":lead,"actual_stock_initial_speed_mm_s":Rail.q(102,0),"actual_stock_tick":Rail.q(20),"actual_stock_transforms":[],"actual_root_section_count":0}
 	summary["source_envelope21"]=S.platform21();summary["source_reflection21"]=S.reflection21();summary["actual_station_probes"]=[]
 	summary["all_face22"]=allface22;summary["wide23"]=wide23;summary["wide23_local_probe_ablated"]=wide23 and not allface22;summary["actual_static_context_draws"]=0;summary["actual_platform_people_draws"]=0
-	summary["source_perspective23"]=S.perspective23();summary["source_reflection22"]=S.platform22();summary["actual_bounce22_lights"]=[];summary["actual_bounce22_source"]={}
+	summary["source_district24"]=S.district24();summary["district_civic24"]=district_civic24;summary["source_perspective23"]=S.perspective23();summary["source_reflection22"]=S.platform22();summary["actual_bounce22_lights"]=[];summary["actual_bounce22_source"]={}
 	if S.reflection21():
 		# Normal actual game probe lifecycle, after the actual source
 		# wanted cells settled. Capture the very same probe properties.
@@ -229,6 +241,11 @@ func capture(r,station:float)->bool:
 		summary.scope_kind="actual_platform23_wide"
 		summary.source_selection="actual eye-level 78m camera from existing platform walkable surface; all actual resident static source mesh/MM groups considered, real visibility ranges and complete original batch bounds, actual live formations and public figures; camera-frustum only, local reflection probe independently disabled for this memory-bounded native comparison"
 		summary["actual_platform_eye_height_above_floor_m"]=1.71
+		if district_civic24:
+			summary.scope_kind="actual_district24_civic"
+			summary.source_selection="actual existing player-walkable station terrace, eye 1.71m, real 64m civic district perspective including all visible source urban/ground/nature/props and existing dynamic draws; whole-world and probe faces outside camera omitted; local probe independently disabled"
+			summary["actual_civic_walk_point"]=Proof.vector3(civic_path_point);summary["actual_civic_walk_kind"]=civic_kind;summary["physical_eye_height_m"]=1.71
+
 	if allface22:
 		if probe_far<=0.:root.free();printerr("All-face proof requires actual active source probe");return false
 		# Enumerate all actual installed resident source cells, not only
@@ -286,7 +303,7 @@ func capture(r,station:float)->bool:
 				for body in other.body_frames:poses.append(Proof.transform_array(body.global_transform))
 				summary.actual_other_stock_transforms.append({"actual_id":i,"actual_kind":other.kind,"body_transforms":poses})
 				summary.actual_other_visible_stock_draws+=summary.actual_stock_draws-old_count
-	if not summary.source_buffer_mismatch.is_empty() or summary.actual_stock_draws==0 or summary.actual_root_section_count==0:root.free();printerr("Platform source incomplete ",summary.source_buffer_mismatch);return false
+	if not summary.source_buffer_mismatch.is_empty() or (not district_civic24 and (summary.actual_stock_draws==0 or summary.actual_root_section_count==0)) or summary.geometry.is_empty():root.free();printerr("Platform source incomplete ",summary.source_buffer_mismatch);return false
 	var scene:=PackedScene.new();var status:=scene.pack(root)
 	if status==OK:status=ResourceSaver.save(scene,folder_+"/actual-sector17.scn",ResourceSaver.FLAG_COMPRESS|ResourceSaver.FLAG_BUNDLE_RESOURCES)
 	root.free()

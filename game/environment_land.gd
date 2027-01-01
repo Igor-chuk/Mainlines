@@ -25,6 +25,7 @@ var corridor11:=false
 var light12:=false
 var green14:=false
 var perspective23:=false
+var district24:=false
 var verge16:=false
 var verge_bounds16:=Vector2(0.,1.)
 var map_id:=0
@@ -42,7 +43,7 @@ func setup():
 	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
 	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();verge16=map_id==17 and preload("res://material_slice.gd").verge16();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
-	perspective23=map_id==17 and preload("res://material_slice.gd").perspective23()
+	perspective23=map_id==17 and preload("res://material_slice.gd").perspective23();district24=map_id==17 and preload("res://material_slice.gd").district24()
 	if verge16:verge_bounds16=preload("res://material_slice.gd").verge16_bounds()
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
@@ -161,6 +162,15 @@ func perspective23_patch(p:Vector3)->float:
 		var side:=smoothstep(lo,lo+1.05,-lat)*(1.-smoothstep(hi-2.,hi,-lat))
 		var right_lo:=15.9+.5*cos(n*.11);var right_hi:=24.7+1.15*cos(n*.061)
 		side=maxf(side,smoothstep(right_lo,right_lo+.95,lat)*(1.-smoothstep(right_hi-1.6,right_hi,lat)))
+		if district24:
+			# Broad continuous planting strips extend towards the actual
+			# existing street and courtyard. No camera-specific field.
+			var long24:=maxf(smoothstep(-146.,-133.,n)*(1.-smoothstep(-52.,-44.,n)),smoothstep(1.0,6.0,n)*(1.-smoothstep(32.,43.,n)))
+			var edge0:=7.8+.65*sin(n*.13);var edge1:=20.5+1.4*sin(n*.062+.9)
+			var near24:=smoothstep(edge0,edge0+1.10,-lat)*(1.-smoothstep(edge1-2.8,edge1,-lat))
+			var edge2:=15.9+.68*cos(n*.11);var edge3:=27.25+1.22*cos(n*.071)
+			var far24:=smoothstep(edge2,edge2+.95,lat)*(1.-smoothstep(edge3-2.2,edge3,lat))
+			result=maxf(result,long24*maxf(near24,far24))
 		result=maxf(result,along*side)
 	return clampf(result,0.,1.)
 func urban_radius(node:int)->float:
@@ -361,7 +371,11 @@ func hill(p:Vector3,pick:Array)->float:
 	if perspective23 and node in [18,19] and d>6. and town[0]<173. and not reserved(p,.8) and not road_reserve(pick,4.5):
 		# Same canonical terrain used by actual game mesh and all roots.
 		var patch:=perspective23_patch(p)
-		if patch>0.:relief+=patch*(.16+.31*(.5+.5*sin(p.x*.101+p.z*.075+1.25*sin(p.x*.038))))
+		if patch>0.:
+			if district24:
+				var broad24:=.5+.5*sin(p.x*.081+p.z*.076+1.33*sin(p.z*.041));var scallop:=.5+.5*cos(p.x*.19-p.z*.14+sin(p.x*.11))
+				relief+=patch*(.17+.46*broad24+.10*scallop)
+			else:relief+=patch*(.16+.31*(.5+.5*sin(p.x*.101+p.z*.075+1.25*sin(p.x*.038))))
 	var river:=river_hit(p,true)
 	if not river.is_empty():
 		var edge_:float=river.edge
@@ -396,6 +410,9 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 			var patch:=perspective23_patch(p)
 			var mix23:=.50+.33*sin(p.x*.22+p.z*.14)+.17*cos(p.z*.19-p.x*.17)
 			col=col.lerp(Color("#5b674d").lerp(Color("#80765d"),smoothstep(.42,.85,mix23)*.46),patch*.76)
+			if district24:
+				var litter24:=smoothstep(.31,.77,.50+.32*sin(p.x*.29+p.z*.19)+.18*cos(p.z*.44-p.x*.17))
+				col=col.lerp(Color("#4e6744").lerp(Color("#6b5b43"),litter24*.66),patch*.89)
 		if verge16_weight(p)>0. and track_dist>3.2 and track_dist<37. and not reserved(p,.40) and not road_reserve(pick,4.4):
 			col=verge16_ground_color(p,pick,col)
 		return col
@@ -2526,6 +2543,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 
 	if green14 and urban and to[1] in [18,19] and near[0]<123.:green14_planting(groups,roads,paths,base,key,tile_lots,refs)
 	if perspective23 and urban and to[1] in [18,19] and near[0]<117.:perspective23_planting(groups,paths,base,key,tile_lots,refs)
+	if district24 and urban and to[1] in [18,19] and near[0]<117.:district24_bank(groups,paths,base,key,tile_lots,refs)
 
 # Full rooted layers, with genuine existing detailed CC0-derived
 # deciduous models, understory and ground detail. Use deterministic
@@ -2572,6 +2590,42 @@ func perspective23_planting(groups:Dictionary,paths:Array,base:Vector3,key:Vecto
 					inst(groups,("nature_sward_%d"%(k%3) if j%4 else "nature_fern_b")+"__perspective23_bank",q,Vector3(sz,sz*.78,sz),rng.randf()*TAU)
 
 
+# The richer station fringe has actual clumped groundcover at different
+# spatial scales: broad mature canopy behind a coherent low understory,
+# occasional exposed leaf litter, not a few isolated repetitive sprigs.
+# Retain the prior q23 source trees and test their exact roots separately.
+func district24_bank(groups:Dictionary,paths:Array,base:Vector3,key:Vector2i,lots:Array,refs:Array):
+	var roots:=green14_roots(groups,base);var rng:=RandomNumberGenerator.new();rng.seed=absi(240173+key.x*812411+key.y*524287)
+	for st in towns:
+		if not st.node in [18,19]:continue
+		if Vector2(st.centre.x-base.x-SIZE*.5,st.centre.z-base.z-SIZE*.5).length()>220.:continue
+		for side in [-1.,1.]:
+			# Additional organic irregular tree masses at both actual open
+			# ends, using same stable civil coordinate field as the soil.
+			for n in [5.8,14.2,27.1,37.1,-130.4,-112.2,-90.5,-67.3,-50.7]:
+				var lat:float=-15.3+1.7*sin(n*.29) if side<0. else 23.8+1.8*cos(n*.23)
+				var p:=Rail.pos(st.mark+n,lat,0.)
+				if Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))!=key or not perspective23_clear(p,refs,lots,paths,1.35) or not green14_spacing(roots,p,1.5,4.7):continue
+				var kind:=1 if rng.randf()<.70 else 2;var h:=rng.randf_range(1.46,1.86);p.y=ground_at(p)
+				inst(groups,"tree_%d__district24_bank_tree"%kind,p,Vector3(h*.93,h,h*.91),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(.01,.09)));green14_record(roots,Vector2(p.x,p.z),"tree")
+			# Continuous but irregular lobes along the existing station edges.
+			# Clear visual openings near entrance transitions. No tree grid.
+			for j in 47:
+				var n:float=4.8+j*1.72 if j<21 else -139.0+(j-21)*3.40
+				var lat:float=-10.30+1.12*sin(j*1.8) if side<0. else 18.9+1.24*cos(j*2.15)
+				var p:=Rail.pos(st.mark+n+.24*sin(j*3.1),lat,0.)
+				if Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))!=key or not perspective23_clear(p,refs,lots,paths,.58):continue
+				if green14_spacing(roots,p,.82,1.25) and rng.randf()>.22:
+					p.y=ground_at(p);var h:=rng.randf_range(.82,1.41);inst(groups,"shrub_%d__district24_bank_shrub"%(j%2),p,Vector3(h*1.10,h,h*.93),rng.randf()*TAU);green14_record(roots,Vector2(p.x,p.z),"shrub")
+				for k in 5:
+					var az:=k*2.399+rng.randf()*.62;var r:=rng.randf_range(.35,2.2);var q:=p+Vector3(cos(az)*r,0.,sin(az)*r)
+					if Vector2i(floori(q.x/SIZE),floori(q.z/SIZE))!=key or not perspective23_clear(q,refs,lots,paths,.21):continue
+					q.y=ground_at(q)+.011;var scale_:float=rng.randf_range(.74,1.31);var name_:String="nature_fern_b" if (j+k)%7==0 else "nature_sward_%d"%posmod(j*3+k,3)
+					inst(groups,name_+"__district24_bank_cover",q,Vector3(scale_,scale_*.83,scale_),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(0.,.07)))
+				if j%3==0:
+					var q:=p+Vector3(sin(j*.7)*.95,0.,cos(j*1.2)*.93)
+					if Vector2i(floori(q.x/SIZE),floori(q.z/SIZE))==key and perspective23_clear(q,refs,lots,paths,.22):
+						q.y=ground_at(q)+.010;inst(groups,"civic17_mulch_%d__district24_bank_litter"%(j%3),q,Vector3.ONE*rng.randf_range(.86,1.22),rng.randf()*TAU)
 func green14_clear_walk_cover(groups:Dictionary,paths:Array):
 	var new_paths:Array=[]
 	for row in paths:

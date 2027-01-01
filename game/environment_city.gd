@@ -212,6 +212,7 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 	# authored full source apertures replace the generic metropolitan stock.
 	var arch_form:=style(node)
 	var suburban:bool=node in [18,25,26,34,35,42,43,44,47]
+	if Slice.district24() and node in [18,19] and variant==0:return Far12.select(Urban8.town(node,variant,envelope(node,variant)),low)
 	if Slice.refinement8() and node in [18,19] and variant in [3,5]:return Far12.select(Urban8.town(node,variant,envelope(node,variant)),low)
 	if Slice.cinematic() and not OS.get_cmdline_user_args().has("--native-legacy-architecture") and arch_form in [1,2,3,5]:
 		var floors:int=[4,5,4,5,3,4][variant%6] if arch_form==1 else [5,6,5,4,7,5][variant%6]

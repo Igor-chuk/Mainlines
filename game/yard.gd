@@ -54,6 +54,9 @@ var route_apron:=PackedFloat32Array()
 var route_verge16:=PackedFloat32Array()
 var route_public_walks:Array=[]
 var route_civic17_stone:=PackedFloat32Array()
+var route_district24_stone:=PackedFloat32Array()
+var route_district24_soil:=PackedFloat32Array()
+var route_district24_receipts:Array=[]
 var route_civic17_receipts:Array=[]
 var civic17_footprints:Array=[]
 
@@ -375,7 +378,7 @@ func pump():
 		ins.hide();add_child(ins)
 		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
 		var jobs:Array=[]
-		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"]:
+		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil"]:
 			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
@@ -442,6 +445,7 @@ func _worker():
 		route_verge16=PackedFloat32Array()
 		route_public_walks=[]
 		route_civic17_stone=PackedFloat32Array();route_civic17_receipts=[]
+		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
@@ -455,6 +459,7 @@ func _worker():
 		scenery["beds"]=Land.mesh_arrays(route_beds)
 		scenery["station_ground"]=Land.mesh_arrays(route_station_ground)
 		scenery["civic17_stone"]=Land.mesh_arrays(route_civic17_stone);scenery["civic17_receipts"]=route_civic17_receipts
+		scenery["district24_stone"]=Land.mesh_arrays(route_district24_stone);scenery["district24_soil"]=Land.mesh_arrays(route_district24_soil);scenery["district24_receipts"]=route_district24_receipts
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
 			if scenery.roads.is_empty():scenery.roads=room
@@ -467,7 +472,7 @@ func _worker():
 		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan)
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
-		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
+		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -1222,6 +1227,9 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	if Forecourt17.active_for(k) and Forecourt17.clear_land(land,mark):
 		var visual17:Dictionary=Forecourt17.generate(land,mark,ang,current_groups,route_road,route_beds,route_civic17_stone,route_public_walks)
 		route_civic17_receipts.append(visual17)
+	elif S22.district24() and Rail.q(235,k)==18 and preload("res://district24_plaza.gd").clear(land,mark):
+		var district:Dictionary=preload("res://district24_plaza.gd").generate(land,mark,ang,current_groups,route_road,route_district24_soil,route_district24_stone,route_public_walks)
+		route_district24_receipts.append(district)
 	else:
 		var plaza_color:=Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
 		var planted:bool=land.richer_land and map_id>=17 and not OS.get_cmdline_user_args().has("--native-legacy-gardens")
@@ -1401,6 +1409,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			# Only the authored actual Kuntsev forecourt gets the new local
 			# finish. Shared stations, rail bed, other routes stay unchanged.
 			m.surface_set_material(0,preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1))
+		if key in ["district24_stone","district24_soil"]:m.surface_set_material(0,S22.district24_surface(0 if key=="district24_stone" else 1))
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
 		if key=="verge16":
 			node.name="Verge16_"+str(part);node.set_meta("mainlines_verge16",{"actual_source_vertices":ar[Mesh.ARRAY_VERTEX].size(),"key":key})

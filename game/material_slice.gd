@@ -76,6 +76,8 @@ static func bounce22()->bool:
 	return platform22() and not OS.get_cmdline_user_args().has("--native-legacy-bounce22")
 static func perspective23()->bool:
 	return platform22() and OS.get_cmdline_user_args().has("--tsw3-perspective-study23") and not OS.get_cmdline_user_args().has("--native-legacy-perspective23")
+static func district24()->bool:
+	return perspective23() and OS.get_cmdline_user_args().has("--tsw3-district-study24") and not OS.get_cmdline_user_args().has("--native-legacy-district24")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]
@@ -89,6 +91,10 @@ static func civic18_surface(kind:int)->ShaderMaterial:
 	m.set_shader_parameter("scale_a",size_a);m.set_shader_parameter("scale_b",size_b)
 	m.set_meta("mainlines_material_slice",{"mode":mode,"textures":[a,b,b],"scales":[size_a,size_b,size_b],"civic18_physical":true,"gradient_mip":true,"no_doubled_tile_grid":kind==0})
 	materials[mode]=m;return m
+static func district24_surface(kind:int)->ShaderMaterial:
+	var mode:=28+kind
+	if materials.has(mode):return materials[mode]
+	var source:=civic18_surface(kind);var m:=source.duplicate() as ShaderMaterial;var info:Dictionary=source.get_meta("mainlines_material_slice").duplicate(true);info.mode=mode;info["district24_actual"] = true;m.set_meta("mainlines_material_slice",info);materials[mode]=m;return m
 static func verge16_bounds()->Vector2:
 	var suburban_max:float=-INF;var other_min:float=INF
 	if Rail.q(231)!=17:return Vector2(0.,1.)
@@ -166,6 +172,11 @@ static func optical12(mode:int)->Shader:
 		return optical12_variants[mode]
 	var code:=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
 	if platform22() and mode in [22,23]:code=mask22_source(code)
+	if district24() and mode==0:
+		var first:=code.find("\tif(slice_mode==0){")
+		var last:=code.find("\t}else if(slice_mode==1){",first+1)
+		if first>=0 and last>first:code=code.substr(0,first)+"\tif(slice_mode==0){\n"+FileAccess.get_file_as_string("res://district24_terrain.txt")+"\n"+code.substr(last)
+		else:push_error("District24 actual terrain source branch missing")
 	var begin:=code.find("void fragment(){")
 	if begin<0:push_error("Missing optical12 fragment");return null
 	# Extract the exact top-level material branch, so the engine's shader

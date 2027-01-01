@@ -225,7 +225,7 @@ static func footprints()->Array:
 	var out:Array=[]
 	if not preload("res://material_slice.gd").civic17():return out
 	for k in Rail.q(234):
-		if Rail.q(235,k)!=19:continue
+		if Rail.q(235,k)!=19 and not (preload("res://material_slice.gd").district24() and Rail.q(235,k)==18):continue
 		var mark:=Rail.q(15,k)*.001;var pts:=PackedVector2Array()
 		for n in range(-54,11,2):
 			for u in [0.,WIDTH]:
