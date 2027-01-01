@@ -8,6 +8,7 @@ var native:=false
 var files:Dictionary={}
 var frames:Array=[]
 var slice_materials:Dictionary={}
+var released_stage16:Dictionary={}
 static func run(scene,frames_mode:bool):
 	var r=load("res://environment_review.gd").new();await r.dispatch(scene,frames_mode)
 func xf(t:Transform3D)->Array:
@@ -66,10 +67,27 @@ func dump_person(key:String,n:MeshInstance3D)->String:
 	return dump_arrays(key,out)
 func write_buffer(key:String,data:PackedFloat32Array):
 	var f:=FileAccess.open(folder+"/"+key+".mm",FileAccess.WRITE);f.store_buffer(data.to_byte_array());f.close()
+func release_completed_stage16():
+	# One frozen-camera diagnostic only. The actual source buffers were
+	# already validated and used for the real visibility decision, and
+	# MultiMesh/ArrayMesh now own all actual render data. Free only CPU
+	# diagnostic copies of already committed cells; the next stage
+	# keeps their exact renderer-instance decision unchanged.
+	if not app.args.has("--review-drop-stage16"):return
+	var before:int=OS.get_static_memory_usage();var count_:=0;var resident:int=app.yard.cells.size()
+	for id in app.yard.cells:
+		if released_stage16.has(id):continue
+		app.yard.audit_scene.erase(id);app.yard.audit_buffers.erase(id)
+		released_stage16[id]=true;count_+=1
+	if app.yard.cells.size()!=resident:printerr("Stage release changed actual scene");app.get_tree().quit(17);return
+	print("MAINLINES_NATIVE16_STAGE_RELEASE ",JSON.stringify({"newly_released_audit_copies":count_,"total_released":released_stage16.size(),"resident_cells":resident,"static_before":before,"static_after":OS.get_static_memory_usage(),"actual_scene_unchanged":true}))
 func ready_at(s:float)->bool:
 	app.yard.center(s)
 	var deadline:=Time.get_ticks_msec()+60000
 	var staged:bool=native and app.args.has("--review-staged16")
+	var size:=6
+	for arg in app.args:
+		if String(arg).begins_with("--review-stage-size16="):size=clampi(String(arg).get_slice("=",1).to_int(),2,9)
 	var previous:int=app.yard.cells.size()
 	while Time.get_ticks_msec()<deadline:
 		if app.yard.cells.size()>=app.yard.wanted.size():return true
@@ -80,14 +98,15 @@ func ready_at(s:float)->bool:
 		if native:
 			for j in 24:
 				app.yard.pump()
-				if staged and app.yard.cells.size()>=previous+6 and app.yard.cells.size()<app.yard.wanted.size():
+				if staged and app.yard.cells.size()>=previous+size and app.yard.cells.size()<app.yard.wanted.size():
 					# Diagnostic pre-warming only. Every intermediate frame
 					# uses real published cells; never export those partial
 					# frames. The final camera and all wanted cells match.
 					previous=app.yard.cells.size()
 					var begin:=Time.get_ticks_msec()
 					if app.args.has("--review-cull16"):
-						print("MAINLINES_CULL16 ",JSON.stringify(preload("res://visibility16.gd").evaluate(app,true)))
+						print("MAINLINES_CULL16 ",JSON.stringify(preload("res://visibility16.gd").evaluate(app,true,released_stage16)))
+					release_completed_stage16()
 					print("MAINLINES_NATIVE16_STAGE_BEGIN ",JSON.stringify(preload("res://draw_budget16.gd").native_counts(app)))
 					await app.get_tree().process_frame
 					await RenderingServer.frame_post_draw
@@ -122,7 +141,7 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 		frames.append(data);return
 	if native:
 		if app.args.has("--review-cull16"):
-			var culled:Dictionary=preload("res://visibility16.gd").evaluate(app,true)
+			var culled:Dictionary=preload("res://visibility16.gd").evaluate(app,true,released_stage16)
 			print("MAINLINES_CULL16 ",JSON.stringify(culled))
 			if not culled.allowed or not culled.source_nodes_unchanged:printerr("Conservative visibility experiment not available");app.get_tree().quit(17);return
 		if preload("res://texture_budget15.gd").enabled():
@@ -166,6 +185,10 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 			var expected:int=im.get_width()*im.get_height()*(3 if mode=="RGB" else 4)
 			if bytes.size()!=expected:printerr("Unexpected native framebuffer byte count");app.get_tree().quit(17);return
 			var rawmeta:Dictionary={"name":name,"eye":data.eye,"fov":data.fov,"version":app.BLOCK,"source":"actual FreeCager viewport raw pixel readback","width":im.get_width(),"height":im.get_height(),"mode":mode,"original_image_format":original,"bytes":bytes.size(),"file":name+".raw","renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name()}
+			if app.yard.control_fragment16_count>0:
+				var ids:Array=app.yard.cells.keys();ids.sort()
+				rawmeta["control_fragment16"]=true;rawmeta["actual_cell_ids"]=ids
+				rawmeta["actual_cell_count"]=app.yard.cells.size();rawmeta["full_wanted_pre_fragment"]=app.yard.control_fragment16_full_wanted
 			var f:=FileAccess.open(folder+"/"+name+".raw",FileAccess.WRITE)
 			if not f:printerr("Cannot open raw native framebuffer");app.get_tree().quit(17);return
 			f.store_buffer(bytes);f.close()

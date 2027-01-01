@@ -1,3 +1,9 @@
+# 0.5.19 · шестнадцатый Persistent-круг
+
+Фактическая scene/renderer диагностика: из точных 10,009 MultiMesh групп/133,170 instances, 528 уникальных мешей, измерены camera и sun-receiver кандидаты. Полная 0.5.18 сцена впервые получена в реальном отдельном диагностическом 640×360 Mobile Vulkan, 18/18 cells, exact post-draw camera. Контроль без override full OOM; partial pass counters совпали, причинного выигрыша manual cull нет, обычный gameplay его не использует. Новый отдельный Natural профиль D1: неровная настоящая физическая земля/плечо/травяные rosettes, 252/252 installed checks, 54,912 outer skirt vertices, 943 grass roots, zero error; предыдущие режимы сохранены. Фактические native результаты и ограничения в docs/TSW3_ITER16_REVIEW.md. 1440p60 A770 и TSW3 не заявлять.
+
+Финальный native A/B — только контрольный фрагмент 6 из18 настоящих секторов, одинаковый кадр 640×360. Видна новая почвенная кромка, но полное новое окружение не отрендерилось из-за software OOM. Не выдавать фрагмент за весь мир; реальные ограничения и точные raw SHA в отчёте.
+
 # 0.5.18 · пятнадцатый Persistent-круг
 
 Отдельный optional Memory: измеренные full-mip компрессия/точные RG8 и R8, content-addressed SHA validation и atomic cache, точное совместное использование одинаковой альфы/атласа, прунинг реально неиспользуемых sampler bindings. Источники и геометрия Greenbelt не тронуты. Реальные D1 249/249; 31/31 approved texture readbacks, raw source Image payload 376.03→264.53 MB; 21→19 material programs, 183→110 bound slots, warm cache31/31. Native Mobile подтверждает actual format/upload/bindings, но framebuffer exit137 при HWM5,891,232 KiB; никакой финальной картинки или A770 FPS. Не повторять тот же тест без существенной смены профиля. Следующий круг: реальный draw/shadow/JIT working-set, no fake geometry. TSW3 не достигнут. Документы — docs/TSW3_ITER15_REVIEW.md и TSW3_ITER15_TEX_QUALITY.json.

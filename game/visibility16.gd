@@ -32,9 +32,9 @@ static func static_bounds(app,n:GeometryInstance3D,sections:Dictionary)->Diction
 		if n.has_meta("mainlines_draw13_tier"):b=b.merge(n.global_transform*n.get_meta("mainlines_draw13_tier").shared_aabb)
 		return {"bounds":b,"count":mm.instance_count,"mesh":mesh}
 	return {"bounds":n.global_transform*mesh.get_aabb(),"count":1,"mesh":mesh}
-static func evaluate(app,apply_native:bool=false)->Dictionary:
+static func evaluate(app,apply_native:bool=false,previously_released:Dictionary={})->Dictionary:
 	var timer:=Time.get_ticks_usec()
-	var result:Dictionary={"allowed":available(app),"actual_renderer_instances_checked":0,"actual_hidden_renderer_instances":0,"actual_retained_source_roots":0,"actual_hidden_roots":0,"hidden_shadow_enabled":0,"shadow_protected_offscreen":0,"visible_protected":0,"unknown_bounds_retained":0,"source_nodes_unchanged":true,"apply_renderer":apply_native,"families":{}}
+	var result:Dictionary={"allowed":available(app),"actual_renderer_instances_checked":0,"actual_hidden_renderer_instances":0,"actual_retained_source_roots":0,"actual_hidden_roots":0,"hidden_shadow_enabled":0,"shadow_protected_offscreen":0,"visible_protected":0,"unknown_bounds_retained":0,"previously_evaluated_instances":0,"source_nodes_unchanged":true,"apply_renderer":apply_native,"families":{}}
 	if not result.allowed:return result
 	var cam:Camera3D=app.cam;var sun:DirectionalLight3D=app.sun
 	var planes:Array=cam.get_frustum();var signs:Array=[]
@@ -49,6 +49,12 @@ static func evaluate(app,apply_native:bool=false)->Dictionary:
 	for source in nodes:
 		var n:GeometryInstance3D=source
 		if not n.is_visible_in_tree():continue
+		if not previously_released.is_empty():
+			var parent:Node=n;var id:=-1
+			while parent and parent!=app.yard:
+				if sections.has(parent.get_instance_id()):id=int(sections[parent.get_instance_id()]);break
+				parent=parent.get_parent()
+			if previously_released.has(id):result.previously_evaluated_instances+=1;continue
 		var info:=static_bounds(app,n,sections)
 		if info.is_empty():
 			result.unknown_bounds_retained+=1;continue

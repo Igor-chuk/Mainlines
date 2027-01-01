@@ -21,6 +21,10 @@ if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
     if [[ "${MAINLINES_BENCH_DRAW_STUDY:-0}" == 1 ]];then args+=(--tsw3-draw-study);fi
     if [[ "${MAINLINES_BENCH_GREENBELT:-0}" == 1 ]];then args+=(--tsw3-greenbelt-study);fi
     if [[ "${MAINLINES_BENCH_MEMORY:-0}" == 1 ]];then args+=(--tsw3-memory-study);fi
+    if [[ "${MAINLINES_BENCH_NATURAL:-0}" == 1 ]];then
+      if [[ "$map" != 17 ]];then echo "Natural currently requires D1 (17)."; exit 2;fi
+      args+=(--tsw3-natural-verge16)
+    fi
     if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
   fi
 elif [[ "${MAINLINES_BENCH_ATMOSPHERE:-0}" == 1 ]];then

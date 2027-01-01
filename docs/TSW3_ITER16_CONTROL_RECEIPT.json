@@ -1,0 +1,49 @@
+{
+  "scope": "actual six-cell controlled scene fragment; not whole-world rendering",
+  "raw_sha256": {
+    "ablation": "bbdb0b49adfe525b305f070b1e8ead37e8ba0e9320d32a766b59b3507d378ce4",
+    "natural": "aaeff97c569a4cda0f086ca9bca84302c90b5b5f005ae79414aba54fe997e58e"
+  },
+  "png_sha256": {
+    "ablation": "bc315e87c5a3dc30e4044330e4300f9e60520b084efbdd6fc8d9cbf3e64545f4",
+    "natural": "b2a5767f6a9deb40a7c8999744277497a3c683f7b29d3a79f5fea98fc4b9dff3"
+  },
+  "board_sha256": "ff8ed876f29c603af4157c36d2dfbc8b4f6408b521853103abf951f5ee3517d5",
+  "identical_receipt": {
+    "actual_cell_count": 6,
+    "actual_cell_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      131
+    ],
+    "full_wanted_pre_fragment": 18,
+    "control_fragment16": true,
+    "eye": [
+      -0.324459105730057,
+      0.0,
+      0.945899724960327,
+      0.110774971544743,
+      0.99311888217926,
+      0.037997629493475,
+      -0.939390897750854,
+      0.117110699415207,
+      -0.322226464748383,
+      116.870979309082,
+      9.22399997711182,
+      6.45352554321289
+    ],
+    "fov": 72.0,
+    "width": 640,
+    "height": 360,
+    "renderer": "mobile",
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "version": "0.5.19-tsw3-iter16"
+  },
+  "mean_rgb_absdiff": 9.622876157407408,
+  "changed_pixels": 98301,
+  "changed_pixels_above_5": 64298,
+  "pixel_count": 230400
+}

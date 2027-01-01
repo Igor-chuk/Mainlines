@@ -20,6 +20,7 @@ print("Render profile:",j.get("renderer","not recorded"),"internal scale",scale 
 print("Optional exact draw study:",j.get("draw_study","not recorded"),"explicit tiers",j.get("draw_tiers","not recorded"))
 print("Optional Greenbelt study:",j.get("greenbelt_study","not recorded"),"geometry ambient",j.get("geometry_ambient","not recorded"))
 print("Optional measured memory study:",j.get("memory_study","not recorded"),"compression",j.get("memory15_compression","not recorded"),"shader pruning",j.get("memory15_shader","not recorded"),"exact dedup",j.get("memory15_exact_dedup","not recorded"))
+print("Optional Natural D1 verge study:",j.get("natural_verge_study","not recorded"))
 print("Renderer-reported texture/buffer bytes:",j.get("renderer_texture_bytes","not recorded"),j.get("renderer_buffer_bytes","not recorded"),"(actual backend; not physical A770 when software/headless)")
 if j.get("memory_study"):print("Validated derived cache statistics:",j.get("memory15_cache_stats",{}))
 if scale is not None and float(scale)<.999:print("Scaled QHD output; this is not a full native 2560×1440 shading qualification.")

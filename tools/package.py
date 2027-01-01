@@ -103,9 +103,18 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_GREENBELT=1' in body: body=body.replace(b'MAINLINES_BENCH_GREENBELT=1',b'MAINLINES_BENCH_GREENBELT=1 MAINLINES_BENCH_MEMORY=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.18-tsw3-iter15','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 15: optional measured material memory study, actual approved full-mip BC7, exact RG8/R8 alpha, verified source cache and specialised shader bindings. Original visual source images and prior profiles preserved. Actual D1 source image upload payload 376029907 to 264532128 bytes, 31 exact derived resource readbacks and zero unused sampler bindings. No new visual content by this memory-only pass. Native framebuffer results and limitations in docs/TSW3_ITER15_REVIEW.md. Physical Arc A770 1440p60 not verified. All ordinary gameplay and FreeCager 4.7.2/core preserved. TSW3 visual target remains unmet.'},indent=2)+'\n').encode()
+# D1 Natural profile changes only real terrain/shoulder/rosette geometry
+# and their physical material mixture. All older launchers remain.
+for name,body in list(entries.items()):
+ if '_Memory' in name and name.endswith('.sh') and 'Иркутск' not in name:
+  new=name.replace('_Memory','_Natural')
+  if b'--tsw3-memory-study' in body:body=body.replace(b'--tsw3-memory-study',b'--tsw3-memory-study --tsw3-natural-verge16')
+  elif b'MAINLINES_BENCH_MEMORY=1' in body:body=body.replace(b'MAINLINES_BENCH_MEMORY=1',b'MAINLINES_BENCH_MEMORY=1 MAINLINES_BENCH_NATURAL=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.19-tsw3-iter16','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 16: optional D1 Natural visual pass, real uneven tapered shoulder, physical outer soil skirt sharing actual terrain PBR, canonical moisture-dependent microrelief and coherent short-rosette clusters. Actual 252 installed scene gates, 54912 skirt vertices, 943 exact new grass roots, no clearance errors. Earlier Memory/Greenbelt/Draw/Atmosphere/default unchanged. Reduced-resolution actual native diagnostics and visual limitations documented in docs/TSW3_ITER16_REVIEW.md; frozen-camera renderer override is not a shipping gameplay feature. TSW3 visual target remains unmet; physical Arc A770 1440p60 unverified. Separate optional shadow-only research not selected by launchers.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.18/'
+folder='Mainlines-0.5.19/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

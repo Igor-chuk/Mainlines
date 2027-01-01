@@ -689,6 +689,7 @@ func finish_record():
 	summary["greenbelt_study"]=preload("res://material_slice.gd").green14()
 	var memory15=preload("res://texture_memory15.gd")
 	summary["memory_study"]=memory15.active()
+	summary["natural_verge_study"]=preload("res://material_slice.gd").verge16()
 	summary["memory15_compression"]=memory15.compression()
 	summary["memory15_shader"]=memory15.shader_study()
 	summary["memory15_exact_dedup"]=memory15.dedup()

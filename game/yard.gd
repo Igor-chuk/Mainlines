@@ -15,6 +15,8 @@ var audit_scene:Dictionary={}
 var ambient14_models:Dictionary={}
 var public_walks:Dictionary={}
 var review_mode:=false
+var control_fragment16_count:=0
+var control_fragment16_full_wanted:=0
 var committed_tiles:=0
 var peak_instances:=0
 var peak_triangles:=0
@@ -195,6 +197,16 @@ func center(s:float):
 			for d in range(-3,4):
 				var tile:=posmod(mirror+d,N)
 				if not ordered.has(tile):ordered.append(tile)
+	# Explicit native review only: render one identical actual game
+	# fragment with fewer selected source sectors. This cannot affect
+	# ordinary launchers, controls or world streaming.
+	var flags:=OS.get_cmdline_user_args()
+	if flags.has("--environment-frames") and flags.has("--review-native16"):
+		for arg in flags:
+			if String(arg).begins_with("--review-control-fragment16="):
+				control_fragment16_full_wanted=ordered.size()
+				control_fragment16_count=mini(ordered.size(),clampi(String(arg).get_slice("=",1).to_int(),3,12))
+				ordered.resize(control_fragment16_count)
 	wanted.clear()
 	for k in ordered:wanted[k]=true
 	if not installing.is_empty() and not wanted.has(installing.id):

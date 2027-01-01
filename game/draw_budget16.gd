@@ -14,7 +14,8 @@ static func native_counts(app)->Dictionary:
 		var key:String="RENDERING_INFO_PIPELINE_COMPILATIONS_"+k
 		if ClassDB.class_has_integer_constant("RenderingServer",key):
 			pipelines[k.to_lower()]=RenderingServer.get_rendering_info(ClassDB.class_get_integer_constant("RenderingServer",key))
-	return {"passes":passes,"pipelines":pipelines,"texture_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED),"buffer_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),"engine_static_bytes":OS.get_static_memory_usage(),"resident_cells":app.yard.cells.size(),"wanted_cells":app.yard.wanted.size(),"actual_fov":app.cam.fov,"actual_eye":[app.cam.global_position.x,app.cam.global_position.y,app.cam.global_position.z],"viewport_size":[vp.get_visible_rect().size.x,vp.get_visible_rect().size.y]}
+	var ids:Array=app.yard.cells.keys();ids.sort()
+	return {"actual_cell_ids":ids,"control_fragment_cells":app.yard.control_fragment16_count,"full_wanted_pre_fragment":app.yard.control_fragment16_full_wanted,"passes":passes,"pipelines":pipelines,"texture_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED),"buffer_bytes":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),"engine_static_bytes":OS.get_static_memory_usage(),"resident_cells":app.yard.cells.size(),"wanted_cells":app.yard.wanted.size(),"actual_fov":app.cam.fov,"actual_eye":[app.cam.global_position.x,app.cam.global_position.y,app.cam.global_position.z],"viewport_size":[vp.get_visible_rect().size.x,vp.get_visible_rect().size.y]}
 static func receiver_boxes(cam:Camera3D,sun:DirectionalLight3D)->Dictionary:
 	var from_world:=Transform3D(sun.global_transform.basis.orthonormalized().transposed(),Vector3.ZERO)
 	# Local light +Z points toward light; illumination travels along -Z.
