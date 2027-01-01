@@ -1119,7 +1119,7 @@ func dispatch(a):
 								var q22:Dictionary=preload("res://platform22_test.gd").audit(a);modes["platform22"]=q22
 								ck(q22.actual_glass_models.size()>0 and q22.actual_material_checks>=24 and q22.glass_bad==0,"actual independent curved laminated windshield, continuous bonded edge reveal and physically polished mask")
 								ck(q22.actual_exterior_bounce_draw_nodes>=24 and q22.exterior_layer_bad==0,"actual exterior-only local bounce layer excludes cab, passenger, roof and all other source geometry")
-								ck(q22.actual_bounce_sampler.get("finished",false) and q22.actual_bounce_sampler.actual_roof_boxes>0 and q22.actual_bounce_sampler.tested_direct_sun_rays>0 and q22.actual_bounce_sampler.actual_lit_patches>0 and q22.actual_bounce_lights.size()>0 and q22.actual_bounce_lights.size()<=4 and q22.actual_bounce_source_bad==0,"actual lighting from existing visible mineral deck strips, all sampled direct sunlight rays clear conservatively, bounded upward emitters")
+								ck(q22.actual_bounce_sampler.get("finished",false) and q22.actual_bounce_sampler.actual_roof_boxes>0 and q22.actual_bounce_sampler.tested_direct_sun_rays>0 and q22.actual_bounce_sampler.actual_lit_patches>0 and q22.actual_bounce_lights.size()>0 and q22.actual_bounce_lights.size()<=4 and q22.actual_bounce_source_bad==0 and q22.capture_origin_bad==0,"actual lighting from existing visible mineral deck strips, all sampled direct sunlight rays clear conservatively, bounded upward emitters")
 								print("MAINLINES_PLATFORM22 ",JSON.stringify(q22))
 
 

@@ -1,0 +1,1692 @@
+{
+  "actual_same_camera_train_sun_and_terrain": {
+    "camera": true,
+    "far": true,
+    "fov": true,
+    "near": true,
+    "actual_exported_sectors": true,
+    "actual_stock_car_count": true,
+    "actual_stock_initial_speed_mm_s": true,
+    "actual_stock_tick": true,
+    "actual_stock_lead_m": true,
+    "actual_stock_transforms": true,
+    "sun_energy": true,
+    "ambient": true,
+    "sun_transform": true,
+    "terrain_ownership_coverage": true
+  },
+  "old_scene_sha256": "118a0dcda250c08488aead095d023ff0c1283b7c70d0ce50f980b019f01f1927",
+  "final_scene_sha256": "61e6e861affaff8aff280652d705c5f8c851073c9417b17c50a54b384327f879",
+  "old_source_receipt_sha256": "d7596a4b91c489d249b4ccd9a008d092d5154eaf37e74e10157495f69b6c1c53",
+  "final_source_receipt_sha256": "32fe0f4c72e8063d6fa5791d6ac76ca55bb764b439d066e03f4b8d230fc21349",
+  "original_all_face_coverage": {
+    "actual_probe_far_m": 38.0,
+    "candidate_resident_cells": 18,
+    "conservative_clip_margin_m": 1.55,
+    "cube_only_groups": 131,
+    "cube_only_rows": 3219,
+    "face_order": [
+      "+X",
+      "-X",
+      "+Y",
+      "-Y",
+      "+Z",
+      "-Z"
+    ],
+    "full_source_groups_considered": true,
+    "selected_source_cells": [
+      0,
+      1,
+      2,
+      120,
+      121,
+      130
+    ],
+    "source_mesh_groups_by_face": [
+      119,
+      55,
+      3,
+      24,
+      102,
+      114
+    ],
+    "source_rows_by_face": [
+      1295,
+      249,
+      9,
+      91,
+      1832,
+      1289
+    ],
+    "static_geometry_cull_mask": 1
+  },
+  "final_all_face_coverage": {
+    "actual_probe_far_m": 38.0,
+    "candidate_resident_cells": 18,
+    "conservative_clip_margin_m": 1.55,
+    "cube_only_groups": 131,
+    "cube_only_rows": 2838,
+    "face_order": [
+      "+X",
+      "-X",
+      "+Y",
+      "-Y",
+      "+Z",
+      "-Z"
+    ],
+    "full_source_groups_considered": true,
+    "selected_source_cells": [
+      0,
+      1,
+      2,
+      120,
+      121,
+      130
+    ],
+    "source_mesh_groups_by_face": [
+      127,
+      53,
+      12,
+      16,
+      100,
+      107
+    ],
+    "source_rows_by_face": [
+      1226,
+      219,
+      21,
+      71,
+      1717,
+      1114
+    ],
+    "static_geometry_cull_mask": 1
+  },
+  "actual_lights": [
+    {
+      "actual_source": {
+        "actual_area_m2": 1.495296,
+        "direct_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "no_roof_or_cab_light": true,
+        "physical_source": "actual mineral deck, clear sampled direct sun, bounded upward exterior-only first-bounce approximation",
+        "reflection_coeff": 0.0934764462488595,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 12,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              76.7696075439453,
+              8.94400024414062,
+              0.279415965080261
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 12,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              77.6766815185547,
+              8.94400024414062,
+              0.352299571037292
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 13,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              78.7626037597656,
+              8.94900035858154,
+              0.439415812492371
+            ]
+          }
+        ],
+        "upward_only": true
+      },
+      "angle": 84.0,
+      "angle_attenuation": 1.60000002384186,
+      "attenuation": 2.0,
+      "color": [
+        0.973254919052124,
+        0.932666659355164,
+        0.850156843662262
+      ],
+      "cull_mask": 8,
+      "energy": 0.222473949193954,
+      "node": "SourceBounce22_0",
+      "range": 7.19999980926514,
+      "shadow_enabled": false,
+      "source_node": "StationMineralBounce22_0",
+      "specular": 0.360000014305115,
+      "transform": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        -1.0,
+        0.0,
+        76.7696075439453,
+        8.99900054931641,
+        0.279415965080261
+      ]
+    },
+    {
+      "actual_source": {
+        "actual_area_m2": 2.990592,
+        "direct_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "no_roof_or_cab_light": true,
+        "physical_source": "actual mineral deck, clear sampled direct sun, bounded upward exterior-only first-bounce approximation",
+        "reflection_coeff": 0.186952892497719,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 13,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              79.669677734375,
+              8.94900035858154,
+              0.512299418449402
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 14,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              80.7566070556641,
+              8.95499992370605,
+              0.599416136741638
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 14,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              81.6636810302734,
+              8.95499992370605,
+              0.672299742698669
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 15,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              82.7496032714844,
+              8.96000003814697,
+              0.7604159116745
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 15,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              83.6094284057617,
+              8.96000003814697,
+              1.42140412330627
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 15,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              83.6566772460938,
+              8.96000003814697,
+              0.833299517631531
+            ]
+          }
+        ],
+        "upward_only": true
+      },
+      "angle": 84.0,
+      "angle_attenuation": 1.60000002384186,
+      "attenuation": 2.0,
+      "color": [
+        0.973254919052124,
+        0.932666659355164,
+        0.850156843662262
+      ],
+      "cull_mask": 8,
+      "energy": 0.444947898387909,
+      "node": "SourceBounce22_1",
+      "range": 7.19999980926514,
+      "shadow_enabled": false,
+      "source_node": "StationMineralBounce22_1",
+      "specular": 0.360000014305115,
+      "transform": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        -1.0,
+        0.0,
+        81.6636810302734,
+        9.01000022888184,
+        0.672299742698669
+      ]
+    },
+    {
+      "actual_source": {
+        "actual_area_m2": 2.49216,
+        "direct_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "no_roof_or_cab_light": true,
+        "physical_source": "actual mineral deck, clear sampled direct sun, bounded upward exterior-only first-bounce approximation",
+        "reflection_coeff": 0.155794077081433,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 16,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              84.7436065673828,
+              8.96500015258789,
+              0.920415759086609
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 16,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              85.6506805419922,
+              8.96500015258789,
+              0.99329936504364
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 17,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              86.7376022338867,
+              8.97100067138672,
+              1.08041608333588
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 17,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              87.6446762084961,
+              8.97100067138672,
+              1.15329968929291
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 18,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              88.7306060791016,
+              8.97600078582764,
+              1.24041593074799
+            ]
+          }
+        ],
+        "upward_only": true
+      },
+      "angle": 84.0,
+      "angle_attenuation": 1.60000002384186,
+      "attenuation": 2.0,
+      "color": [
+        0.973254919052124,
+        0.932666659355164,
+        0.850156843662262
+      ],
+      "cull_mask": 8,
+      "energy": 0.370789915323257,
+      "node": "SourceBounce22_2",
+      "range": 7.19999980926514,
+      "shadow_enabled": false,
+      "source_node": "StationMineralBounce22_2",
+      "specular": 0.360000014305115,
+      "transform": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        -1.0,
+        0.0,
+        86.7376022338867,
+        9.0260009765625,
+        1.08041608333588
+      ]
+    },
+    {
+      "actual_source": {
+        "actual_area_m2": 2.990592,
+        "direct_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "no_roof_or_cab_light": true,
+        "physical_source": "actual mineral deck, clear sampled direct sun, bounded upward exterior-only first-bounce approximation",
+        "reflection_coeff": 0.186952892497719,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 18,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              89.6376800537109,
+              8.97600078582764,
+              1.31329953670502
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 19,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              90.724609375,
+              8.98099994659424,
+              1.40041625499725
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 19,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              91.5844345092773,
+              8.98099994659424,
+              2.06140446662903
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 19,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              91.6316833496094,
+              8.98099994659424,
+              1.47329986095428
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 20,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              92.7176055908203,
+              8.98700046539307,
+              1.56141602993011
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 20,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              93.6246795654297,
+              8.98700046539307,
+              1.63429963588715
+            ]
+          }
+        ],
+        "upward_only": true
+      },
+      "angle": 84.0,
+      "angle_attenuation": 1.60000002384186,
+      "attenuation": 2.0,
+      "color": [
+        0.973254919052124,
+        0.932666659355164,
+        0.850156843662262
+      ],
+      "cull_mask": 8,
+      "energy": 0.444947898387909,
+      "node": "SourceBounce22_3",
+      "range": 7.19999980926514,
+      "shadow_enabled": false,
+      "source_node": "StationMineralBounce22_3",
+      "specular": 0.360000014305115,
+      "transform": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        -1.0,
+        0.0,
+        91.5844345092773,
+        9.03600025177002,
+        2.06140446662903
+      ]
+    }
+  ],
+  "actual_bounce_source": {
+    "actual_architecture_boxes": 89,
+    "actual_lit_patches": 32,
+    "actual_roof_boxes": 30,
+    "actual_source_groups": 2062,
+    "actual_source_patches": 821,
+    "actual_sun_direction": [
+      -0.595328330993652,
+      0.629320383071899,
+      -0.499539792537689
+    ],
+    "blocked_static_rays": 3891,
+    "blocked_terrain_rays": 0,
+    "clear_sun_rays": 214,
+    "finished": true,
+    "incremental_max_step_us": 1325,
+    "incremental_total_us": 41565,
+    "rejected_patches": 789,
+    "selected_reflected_emitters": 4,
+    "source_only_actual_geometry": true,
+    "swept_visual_stock_boxes": 28,
+    "tested_direct_sun_rays": 4105
+  },
+  "old_probe": [
+    {
+      "actual_source": {
+        "actual_resident_cells": 18,
+        "actual_station_index": 0,
+        "actual_update_once": true,
+        "static_world_cull": 1,
+        "stock_reflection_layer": 2
+      },
+      "ambient_mode": 1,
+      "blend_distance": 3.5,
+      "box_projection": true,
+      "cull_mask": 1,
+      "enable_shadows": false,
+      "intensity": 0.920000016689301,
+      "max_distance": 38.0,
+      "node": "SourceStationProbe21",
+      "reflection_mask": 2,
+      "size": [
+        26.0,
+        9.0,
+        38.0
+      ],
+      "source_node": "StationReflection21",
+      "transform": [
+        -0.0800104439258575,
+        0.0,
+        0.996794044971466,
+        -0.00249211676418781,
+        0.999996900558472,
+        -0.000200036665773951,
+        -0.996790885925293,
+        -0.0025001319590956,
+        -0.0800101906061172,
+        62.6938858032227,
+        11.4290008544922,
+        6.34182357788086
+      ],
+      "update_mode": 0
+    }
+  ],
+  "final_probe": [
+    {
+      "actual_capture_origin": [
+        73.2640075683594,
+        10.306999206543,
+        5.88700008392334
+      ],
+      "actual_source": {
+        "actual_resident_cells": 18,
+        "actual_station_index": 0,
+        "actual_update_once": true,
+        "static_world_cull": 1,
+        "stock_reflection_layer": 2
+      },
+      "ambient_mode": 1,
+      "blend_distance": 3.5,
+      "box_projection": true,
+      "cull_mask": 1,
+      "enable_shadows": false,
+      "intensity": 0.920000016689301,
+      "max_distance": 38.0,
+      "node": "SourceStationProbe21",
+      "origin_offset": [
+        -1.29908514022827,
+        -1.14824867248535,
+        -10.4970016479492
+      ],
+      "reflection_mask": 2,
+      "size": [
+        26.0,
+        9.0,
+        38.0
+      ],
+      "source_node": "StationReflection21",
+      "transform": [
+        -0.0800104439258575,
+        0.0,
+        0.996794044971466,
+        -0.00249211676418781,
+        0.999996900558472,
+        -0.000200036665773951,
+        -0.996790885925293,
+        -0.0025001319590956,
+        -0.0800101906061172,
+        62.6938858032227,
+        11.4290008544922,
+        6.34182357788086
+      ],
+      "update_mode": 0
+    }
+  ],
+  "actual_shader_program_identity": {
+    "old_unique": 20,
+    "early_new_unique": 20,
+    "early_unchanged": 5,
+    "final_new_unique": 20,
+    "final_unchanged": 18,
+    "unchanged_hashes": [
+      "0c57a63385364bfb15a072e78eb5d4032d2754dd66f2c2edcf61c0b8d894517e",
+      "1563e444090d2f3702ac68fb57cb01792c62f6c701fc48fdaa4d849ac4b2687e",
+      "157e646628597c9e9e26054f12f43dd1528d3db364437377a5a9d7266d771e21",
+      "1cd28739003d667d148fdbdf3ebc347c0a86f8270760a38e3f531733367fd5cf",
+      "2224dc471c7e88a5a7b0371d2e6059731558e70d91fb796f89c22b214a495f60",
+      "22f0e6ea6abb27037cb0cb6c75cf5371fca7333740f00233ae06aba39d5994de",
+      "367037f4bd52ca544757a3dcc7b2bbda5b040df9222a9361ef1c2bb25952b690",
+      "397f1c4e0377360d258c7b2f7297dd3ed59f86835edd30c548f4a8050120ca6c",
+      "7a7d14bd41e7a217dcc5b06270dbc440f2b8289686775747c2af1ca10abcb0bb",
+      "956c6ba06081cc1cb10e01d6964290ff3fb5b0a59d0260f2fc5a00460c02f502",
+      "a995eccc83fef82bee3072845f09f69fb37d2160ccfe389661b4da93c34e0025",
+      "aca686c428a212647855056aac8beb148fb91bb52acc71ec1672946b3448491d",
+      "c814046412c30e7dc1308cb9b5231f2e62cd92695612fede6e561fb5b20cbc76",
+      "e266c8c2578553c901f5869968cc496122dd45277a6fc41d2956f3f80027de5e",
+      "ec1b62a1e66aa69dfd3e0a22a5e55d7616e95e608290ae9b35cb203ac01c9629",
+      "f6bfacc0891501f84553d5e7bac24cc62e43cc43f2cc884920a012b8aa885472",
+      "f9ae939b01fedf7194cb36eac66772289178ef8a3f4c9aed1507bba2fb9df833",
+      "fb85319a52d4114c5647d2d10c077213006d7666cfa9cc479bff3dd4d9999a5f"
+    ],
+    "old_changed_hashes": [
+      "4adfd7bd6bf29f778b1f08aef51a274e607a9ef3384c0cb5efa718a899981acc",
+      "4bc8e3b70dd6a55694262f406384787d424b1e2453f4c4d286bc40a8c249e786"
+    ],
+    "new_changed_hashes": [
+      "ce6aa098d0b0e9613b7b30a40a4902124325afc325e2614635cbc5ee7c2b70d5",
+      "de2c83b95d309adc5104eb6d5579fce8be4c001b1c680fcb744c938297b3d320"
+    ]
+  },
+  "captures": {
+    "old": {
+      "actual_exported_sectors": [
+        0.0,
+        1.0,
+        2.0,
+        120.0,
+        121.0,
+        130.0
+      ],
+      "actual_platform_people_draws": 2.0,
+      "actual_shadow_bias": 0.0280000008642673,
+      "actual_shadow_normal_bias": 0.159999996423721,
+      "actual_static_context_draws": 12.0,
+      "actual_station_probes": 1,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "all_face22": true,
+      "all_face_coverage": {
+        "actual_probe_far_m": 38.0,
+        "candidate_resident_cells": 18.0,
+        "conservative_clip_margin_m": 1.55,
+        "cube_only_groups": 131.0,
+        "cube_only_rows": 3219.0,
+        "face_order": [
+          "+X",
+          "-X",
+          "+Y",
+          "-Y",
+          "+Z",
+          "-Z"
+        ],
+        "full_source_groups_considered": true,
+        "selected_source_cells": [
+          0.0,
+          1.0,
+          2.0,
+          120.0,
+          121.0,
+          130.0
+        ],
+        "source_mesh_groups_by_face": [
+          119.0,
+          55.0,
+          3.0,
+          24.0,
+          102.0,
+          114.0
+        ],
+        "source_rows_by_face": [
+          1295.0,
+          249.0,
+          9.0,
+          91.0,
+          1832.0,
+          1289.0
+        ],
+        "static_geometry_cull_mask": 1.0
+      },
+      "bytes": 2073600,
+      "diagnostic_shadow_ablation": false,
+      "diagnostic_shadow_probe": false,
+      "exact_real_mm_buffers": 184,
+      "height": 540,
+      "mode": "RGBA",
+      "native_compat_max_color_delta": 0.000484466552734375,
+      "native_compat_quantized_color_groups": 17,
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "5b8dba2ae49ac0ef259dc4fda528e60a941cef4863f984c76dd78f23560f0932",
+      "reflection_probe_ablation": false,
+      "renderer": "gl_compatibility",
+      "same_source_material_surfaces": 294,
+      "scope_kind": "actual_platform22_allface",
+      "settle_frames": 12,
+      "source_ambient": 0.319999992847443,
+      "source_camera": [
+        -0.159456491470337,
+        0.0,
+        -0.987204968929291,
+        -0.0228527691215277,
+        0.99973201751709,
+        0.00369125208817422,
+        0.986940443515778,
+        0.0231489595025778,
+        -0.159413754940033,
+        81.3553619384766,
+        10.6579999923706,
+        2.57368946075439
+      ],
+      "source_envelope21": true,
+      "source_geometry_nodes": 273,
+      "source_label_count": 8,
+      "source_local_lights": 26,
+      "source_material18": true,
+      "source_new_profile": true,
+      "source_platform20": true,
+      "source_reflection21": true,
+      "source_root_sections": 3.0,
+      "source_scene": "118a0dcda250c08488aead095d023ff0c1283b7c70d0ce50f980b019f01f1927",
+      "source_sector": 1.0,
+      "source_station19": true,
+      "source_stock_draws": 36.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 960,
+      "world_fragment_not_game": true,
+      "png_sha256": "7c68e0a26f6c264286ccf9ff79faa34958333508c92fef55b728f3475c337077",
+      "actual_process_peak_hwm_kib": 2056560,
+      "shader_or_script_error": false
+    },
+    "final": {
+      "actual_bounce22_lights": 4,
+      "actual_bounce22_source": {
+        "actual_architecture_boxes": 89.0,
+        "actual_lit_patches": 32.0,
+        "actual_roof_boxes": 30.0,
+        "actual_source_groups": 2062.0,
+        "actual_source_patches": 821.0,
+        "actual_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "blocked_static_rays": 3891.0,
+        "blocked_terrain_rays": 0.0,
+        "clear_sun_rays": 214.0,
+        "finished": true,
+        "incremental_max_step_us": 1325.0,
+        "incremental_total_us": 41565.0,
+        "rejected_patches": 789.0,
+        "selected_reflected_emitters": 4.0,
+        "source_only_actual_geometry": true,
+        "swept_visual_stock_boxes": 28.0,
+        "tested_direct_sun_rays": 4105.0
+      },
+      "actual_exported_sectors": [
+        0.0,
+        1.0,
+        2.0,
+        120.0,
+        121.0,
+        130.0
+      ],
+      "actual_platform_people_draws": 2.0,
+      "actual_shadow_bias": 0.0280000008642673,
+      "actual_shadow_normal_bias": 0.159999996423721,
+      "actual_static_context_draws": 11.0,
+      "actual_station_probes": 1,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "all_face22": true,
+      "all_face_coverage": {
+        "actual_probe_far_m": 38.0,
+        "candidate_resident_cells": 18.0,
+        "conservative_clip_margin_m": 1.55,
+        "cube_only_groups": 131.0,
+        "cube_only_rows": 2838.0,
+        "face_order": [
+          "+X",
+          "-X",
+          "+Y",
+          "-Y",
+          "+Z",
+          "-Z"
+        ],
+        "full_source_groups_considered": true,
+        "selected_source_cells": [
+          0.0,
+          1.0,
+          2.0,
+          120.0,
+          121.0,
+          130.0
+        ],
+        "source_mesh_groups_by_face": [
+          127.0,
+          53.0,
+          12.0,
+          16.0,
+          100.0,
+          107.0
+        ],
+        "source_rows_by_face": [
+          1226.0,
+          219.0,
+          21.0,
+          71.0,
+          1717.0,
+          1114.0
+        ],
+        "static_geometry_cull_mask": 1.0
+      },
+      "bounce22_ablation": false,
+      "bytes": 2073600,
+      "diagnostic_shadow_ablation": false,
+      "diagnostic_shadow_probe": false,
+      "exact_real_mm_buffers": 180,
+      "height": 540,
+      "mode": "RGBA",
+      "native_compat_max_color_delta": 0.000484466552734375,
+      "native_compat_quantized_color_groups": 21,
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "c9e8ea50bb60148e174c0b98b2da4a18882e3a47da7713c0343c07a381e568ad",
+      "reflection_probe_ablation": false,
+      "renderer": "gl_compatibility",
+      "same_source_material_surfaces": 299,
+      "scope_kind": "actual_platform22_allface",
+      "settle_frames": 12,
+      "source_ambient": 0.319999992847443,
+      "source_camera": [
+        -0.159456491470337,
+        0.0,
+        -0.987204968929291,
+        -0.0228527691215277,
+        0.99973201751709,
+        0.00369125208817422,
+        0.986940443515778,
+        0.0231489595025778,
+        -0.159413754940033,
+        81.3553619384766,
+        10.6579999923706,
+        2.57368946075439
+      ],
+      "source_envelope21": true,
+      "source_geometry_nodes": 274,
+      "source_label_count": 8,
+      "source_local_lights": 22,
+      "source_material18": true,
+      "source_new_profile": true,
+      "source_platform20": true,
+      "source_reflection21": true,
+      "source_reflection22": true,
+      "source_root_sections": 3.0,
+      "source_scene": "61e6e861affaff8aff280652d705c5f8c851073c9417b17c50a54b384327f879",
+      "source_sector": 1.0,
+      "source_station19": true,
+      "source_stock_draws": 36.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 960,
+      "world_fragment_not_game": true,
+      "png_sha256": "97dadc23b97d92f660fbc506c4c11e1185737bf10f4a75f9e3533789cc4fc55b",
+      "actual_process_peak_hwm_kib": 1929108,
+      "shader_or_script_error": false
+    },
+    "no_probe": {
+      "actual_bounce22_lights": 4,
+      "actual_bounce22_source": {
+        "actual_architecture_boxes": 89.0,
+        "actual_lit_patches": 32.0,
+        "actual_roof_boxes": 30.0,
+        "actual_source_groups": 2062.0,
+        "actual_source_patches": 821.0,
+        "actual_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "blocked_static_rays": 3891.0,
+        "blocked_terrain_rays": 0.0,
+        "clear_sun_rays": 214.0,
+        "finished": true,
+        "incremental_max_step_us": 1325.0,
+        "incremental_total_us": 41565.0,
+        "rejected_patches": 789.0,
+        "selected_reflected_emitters": 4.0,
+        "source_only_actual_geometry": true,
+        "swept_visual_stock_boxes": 28.0,
+        "tested_direct_sun_rays": 4105.0
+      },
+      "actual_exported_sectors": [
+        0.0,
+        1.0,
+        2.0,
+        120.0,
+        121.0,
+        130.0
+      ],
+      "actual_platform_people_draws": 2.0,
+      "actual_shadow_bias": 0.0280000008642673,
+      "actual_shadow_normal_bias": 0.159999996423721,
+      "actual_static_context_draws": 11.0,
+      "actual_station_probes": 1,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "all_face22": true,
+      "all_face_coverage": {
+        "actual_probe_far_m": 38.0,
+        "candidate_resident_cells": 18.0,
+        "conservative_clip_margin_m": 1.55,
+        "cube_only_groups": 131.0,
+        "cube_only_rows": 2838.0,
+        "face_order": [
+          "+X",
+          "-X",
+          "+Y",
+          "-Y",
+          "+Z",
+          "-Z"
+        ],
+        "full_source_groups_considered": true,
+        "selected_source_cells": [
+          0.0,
+          1.0,
+          2.0,
+          120.0,
+          121.0,
+          130.0
+        ],
+        "source_mesh_groups_by_face": [
+          127.0,
+          53.0,
+          12.0,
+          16.0,
+          100.0,
+          107.0
+        ],
+        "source_rows_by_face": [
+          1226.0,
+          219.0,
+          21.0,
+          71.0,
+          1717.0,
+          1114.0
+        ],
+        "static_geometry_cull_mask": 1.0
+      },
+      "bounce22_ablation": false,
+      "bytes": 2073600,
+      "diagnostic_shadow_ablation": false,
+      "diagnostic_shadow_probe": false,
+      "exact_real_mm_buffers": 180,
+      "height": 540,
+      "mode": "RGBA",
+      "native_compat_max_color_delta": 0.000484466552734375,
+      "native_compat_quantized_color_groups": 21,
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "a1d48ad6b26a667e7b7164d51e410adf155b8981d16ba958555fd05a0859c9e7",
+      "reflection_probe_ablation": true,
+      "renderer": "gl_compatibility",
+      "same_source_material_surfaces": 299,
+      "scope_kind": "actual_platform22_allface",
+      "settle_frames": 12,
+      "source_ambient": 0.319999992847443,
+      "source_camera": [
+        -0.159456491470337,
+        0.0,
+        -0.987204968929291,
+        -0.0228527691215277,
+        0.99973201751709,
+        0.00369125208817422,
+        0.986940443515778,
+        0.0231489595025778,
+        -0.159413754940033,
+        81.3553619384766,
+        10.6579999923706,
+        2.57368946075439
+      ],
+      "source_envelope21": true,
+      "source_geometry_nodes": 274,
+      "source_label_count": 8,
+      "source_local_lights": 22,
+      "source_material18": true,
+      "source_new_profile": true,
+      "source_platform20": true,
+      "source_reflection21": true,
+      "source_reflection22": true,
+      "source_root_sections": 3.0,
+      "source_scene": "61e6e861affaff8aff280652d705c5f8c851073c9417b17c50a54b384327f879",
+      "source_sector": 1.0,
+      "source_station19": true,
+      "source_stock_draws": 36.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 960,
+      "world_fragment_not_game": true,
+      "png_sha256": "86f5aff0a20d46b448cbeb8bed086960e7bb9fcd22ed462130ad34d10ee0ed47",
+      "actual_process_peak_hwm_kib": 1471312,
+      "shader_or_script_error": false
+    },
+    "no_bounce": {
+      "actual_bounce22_lights": 4,
+      "actual_bounce22_source": {
+        "actual_architecture_boxes": 89.0,
+        "actual_lit_patches": 32.0,
+        "actual_roof_boxes": 30.0,
+        "actual_source_groups": 2062.0,
+        "actual_source_patches": 821.0,
+        "actual_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "blocked_static_rays": 3891.0,
+        "blocked_terrain_rays": 0.0,
+        "clear_sun_rays": 214.0,
+        "finished": true,
+        "incremental_max_step_us": 1325.0,
+        "incremental_total_us": 41565.0,
+        "rejected_patches": 789.0,
+        "selected_reflected_emitters": 4.0,
+        "source_only_actual_geometry": true,
+        "swept_visual_stock_boxes": 28.0,
+        "tested_direct_sun_rays": 4105.0
+      },
+      "actual_exported_sectors": [
+        0.0,
+        1.0,
+        2.0,
+        120.0,
+        121.0,
+        130.0
+      ],
+      "actual_platform_people_draws": 2.0,
+      "actual_shadow_bias": 0.0280000008642673,
+      "actual_shadow_normal_bias": 0.159999996423721,
+      "actual_static_context_draws": 11.0,
+      "actual_station_probes": 1,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "all_face22": true,
+      "all_face_coverage": {
+        "actual_probe_far_m": 38.0,
+        "candidate_resident_cells": 18.0,
+        "conservative_clip_margin_m": 1.55,
+        "cube_only_groups": 131.0,
+        "cube_only_rows": 2838.0,
+        "face_order": [
+          "+X",
+          "-X",
+          "+Y",
+          "-Y",
+          "+Z",
+          "-Z"
+        ],
+        "full_source_groups_considered": true,
+        "selected_source_cells": [
+          0.0,
+          1.0,
+          2.0,
+          120.0,
+          121.0,
+          130.0
+        ],
+        "source_mesh_groups_by_face": [
+          127.0,
+          53.0,
+          12.0,
+          16.0,
+          100.0,
+          107.0
+        ],
+        "source_rows_by_face": [
+          1226.0,
+          219.0,
+          21.0,
+          71.0,
+          1717.0,
+          1114.0
+        ],
+        "static_geometry_cull_mask": 1.0
+      },
+      "bounce22_ablation": true,
+      "bytes": 2073600,
+      "diagnostic_shadow_ablation": false,
+      "diagnostic_shadow_probe": false,
+      "exact_real_mm_buffers": 180,
+      "height": 540,
+      "mode": "RGBA",
+      "native_compat_max_color_delta": 0.000484466552734375,
+      "native_compat_quantized_color_groups": 21,
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "c9e8ea50bb60148e174c0b98b2da4a18882e3a47da7713c0343c07a381e568ad",
+      "reflection_probe_ablation": false,
+      "renderer": "gl_compatibility",
+      "same_source_material_surfaces": 299,
+      "scope_kind": "actual_platform22_allface",
+      "settle_frames": 12,
+      "source_ambient": 0.319999992847443,
+      "source_camera": [
+        -0.159456491470337,
+        0.0,
+        -0.987204968929291,
+        -0.0228527691215277,
+        0.99973201751709,
+        0.00369125208817422,
+        0.986940443515778,
+        0.0231489595025778,
+        -0.159413754940033,
+        81.3553619384766,
+        10.6579999923706,
+        2.57368946075439
+      ],
+      "source_envelope21": true,
+      "source_geometry_nodes": 274,
+      "source_label_count": 8,
+      "source_local_lights": 22,
+      "source_material18": true,
+      "source_new_profile": true,
+      "source_platform20": true,
+      "source_reflection21": true,
+      "source_reflection22": true,
+      "source_root_sections": 3.0,
+      "source_scene": "61e6e861affaff8aff280652d705c5f8c851073c9417b17c50a54b384327f879",
+      "source_sector": 1.0,
+      "source_station19": true,
+      "source_stock_draws": 36.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 960,
+      "world_fragment_not_game": true,
+      "png_sha256": "97dadc23b97d92f660fbc506c4c11e1185737bf10f4a75f9e3533789cc4fc55b",
+      "actual_process_peak_hwm_kib": 1854148,
+      "shader_or_script_error": false
+    },
+    "intermediate": {
+      "actual_bounce22_lights": 4,
+      "actual_bounce22_source": {
+        "actual_architecture_boxes": 83.0,
+        "actual_lit_patches": 8.0,
+        "actual_roof_boxes": 35.0,
+        "actual_source_groups": 2062.0,
+        "actual_source_patches": 136.0,
+        "actual_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "blocked_static_rays": 618.0,
+        "blocked_terrain_rays": 0.0,
+        "clear_sun_rays": 62.0,
+        "finished": true,
+        "incremental_max_step_us": 1512.0,
+        "incremental_total_us": 23129.0,
+        "rejected_patches": 128.0,
+        "selected_reflected_emitters": 4.0,
+        "source_only_actual_geometry": true,
+        "swept_visual_stock_boxes": 28.0,
+        "tested_direct_sun_rays": 680.0
+      },
+      "actual_exported_sectors": [
+        0.0,
+        1.0,
+        2.0,
+        120.0,
+        121.0,
+        130.0
+      ],
+      "actual_platform_people_draws": 2.0,
+      "actual_shadow_bias": 0.0280000008642673,
+      "actual_shadow_normal_bias": 0.159999996423721,
+      "actual_static_context_draws": 12.0,
+      "actual_station_probes": 1,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "all_face22": true,
+      "all_face_coverage": {
+        "actual_probe_far_m": 38.0,
+        "candidate_resident_cells": 18.0,
+        "conservative_clip_margin_m": 1.55,
+        "cube_only_groups": 131.0,
+        "cube_only_rows": 3219.0,
+        "face_order": [
+          "+X",
+          "-X",
+          "+Y",
+          "-Y",
+          "+Z",
+          "-Z"
+        ],
+        "full_source_groups_considered": true,
+        "selected_source_cells": [
+          0.0,
+          1.0,
+          2.0,
+          120.0,
+          121.0,
+          130.0
+        ],
+        "source_mesh_groups_by_face": [
+          119.0,
+          55.0,
+          3.0,
+          24.0,
+          102.0,
+          114.0
+        ],
+        "source_rows_by_face": [
+          1295.0,
+          249.0,
+          9.0,
+          91.0,
+          1832.0,
+          1289.0
+        ],
+        "static_geometry_cull_mask": 1.0
+      },
+      "bounce22_ablation": false,
+      "bytes": 2073600,
+      "diagnostic_shadow_ablation": false,
+      "diagnostic_shadow_probe": false,
+      "exact_real_mm_buffers": 184,
+      "height": 540,
+      "mode": "RGBA",
+      "native_compat_max_color_delta": 0.000484466552734375,
+      "native_compat_quantized_color_groups": 17,
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "772febfd4b5536b6c46c0a2b411db001e7823b0c1b1fb83f96c7254d27eb71ff",
+      "reflection_probe_ablation": false,
+      "renderer": "gl_compatibility",
+      "same_source_material_surfaces": 294,
+      "scope_kind": "actual_platform22_allface",
+      "settle_frames": 12,
+      "source_ambient": 0.319999992847443,
+      "source_camera": [
+        -0.159456491470337,
+        0.0,
+        -0.987204968929291,
+        -0.0228527691215277,
+        0.99973201751709,
+        0.00369125208817422,
+        0.986940443515778,
+        0.0231489595025778,
+        -0.159413754940033,
+        81.3553619384766,
+        10.6579999923706,
+        2.57368946075439
+      ],
+      "source_envelope21": true,
+      "source_geometry_nodes": 273,
+      "source_label_count": 8,
+      "source_local_lights": 26,
+      "source_material18": true,
+      "source_new_profile": true,
+      "source_platform20": true,
+      "source_reflection21": true,
+      "source_reflection22": true,
+      "source_root_sections": 3.0,
+      "source_scene": "34bbed48578cf3a029d9cfe52b8fe00a601fec7785f7af8bc6a98d2a203004c8",
+      "source_sector": 1.0,
+      "source_station19": true,
+      "source_stock_draws": 36.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 960,
+      "world_fragment_not_game": true,
+      "png_sha256": "51aae92a68edf05c866c4c50585b3c2ad900282044580d8f4c956a0acee25cd4",
+      "actual_process_peak_hwm_kib": 1967356,
+      "shader_or_script_error": false
+    },
+    "intermediate_no_bounce": {
+      "actual_bounce22_lights": 4,
+      "actual_bounce22_source": {
+        "actual_architecture_boxes": 83.0,
+        "actual_lit_patches": 8.0,
+        "actual_roof_boxes": 35.0,
+        "actual_source_groups": 2062.0,
+        "actual_source_patches": 136.0,
+        "actual_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "blocked_static_rays": 618.0,
+        "blocked_terrain_rays": 0.0,
+        "clear_sun_rays": 62.0,
+        "finished": true,
+        "incremental_max_step_us": 1512.0,
+        "incremental_total_us": 23129.0,
+        "rejected_patches": 128.0,
+        "selected_reflected_emitters": 4.0,
+        "source_only_actual_geometry": true,
+        "swept_visual_stock_boxes": 28.0,
+        "tested_direct_sun_rays": 680.0
+      },
+      "actual_exported_sectors": [
+        0.0,
+        1.0,
+        2.0,
+        120.0,
+        121.0,
+        130.0
+      ],
+      "actual_platform_people_draws": 2.0,
+      "actual_shadow_bias": 0.0280000008642673,
+      "actual_shadow_normal_bias": 0.159999996423721,
+      "actual_static_context_draws": 12.0,
+      "actual_station_probes": 1,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "all_face22": true,
+      "all_face_coverage": {
+        "actual_probe_far_m": 38.0,
+        "candidate_resident_cells": 18.0,
+        "conservative_clip_margin_m": 1.55,
+        "cube_only_groups": 131.0,
+        "cube_only_rows": 3219.0,
+        "face_order": [
+          "+X",
+          "-X",
+          "+Y",
+          "-Y",
+          "+Z",
+          "-Z"
+        ],
+        "full_source_groups_considered": true,
+        "selected_source_cells": [
+          0.0,
+          1.0,
+          2.0,
+          120.0,
+          121.0,
+          130.0
+        ],
+        "source_mesh_groups_by_face": [
+          119.0,
+          55.0,
+          3.0,
+          24.0,
+          102.0,
+          114.0
+        ],
+        "source_rows_by_face": [
+          1295.0,
+          249.0,
+          9.0,
+          91.0,
+          1832.0,
+          1289.0
+        ],
+        "static_geometry_cull_mask": 1.0
+      },
+      "bounce22_ablation": true,
+      "bytes": 2073600,
+      "diagnostic_shadow_ablation": false,
+      "diagnostic_shadow_probe": false,
+      "exact_real_mm_buffers": 184,
+      "height": 540,
+      "mode": "RGBA",
+      "native_compat_max_color_delta": 0.000484466552734375,
+      "native_compat_quantized_color_groups": 17,
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "772febfd4b5536b6c46c0a2b411db001e7823b0c1b1fb83f96c7254d27eb71ff",
+      "reflection_probe_ablation": false,
+      "renderer": "gl_compatibility",
+      "same_source_material_surfaces": 294,
+      "scope_kind": "actual_platform22_allface",
+      "settle_frames": 12,
+      "source_ambient": 0.319999992847443,
+      "source_camera": [
+        -0.159456491470337,
+        0.0,
+        -0.987204968929291,
+        -0.0228527691215277,
+        0.99973201751709,
+        0.00369125208817422,
+        0.986940443515778,
+        0.0231489595025778,
+        -0.159413754940033,
+        81.3553619384766,
+        10.6579999923706,
+        2.57368946075439
+      ],
+      "source_envelope21": true,
+      "source_geometry_nodes": 273,
+      "source_label_count": 8,
+      "source_local_lights": 26,
+      "source_material18": true,
+      "source_new_profile": true,
+      "source_platform20": true,
+      "source_reflection21": true,
+      "source_reflection22": true,
+      "source_root_sections": 3.0,
+      "source_scene": "34bbed48578cf3a029d9cfe52b8fe00a601fec7785f7af8bc6a98d2a203004c8",
+      "source_sector": 1.0,
+      "source_station19": true,
+      "source_stock_draws": 36.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 960,
+      "world_fragment_not_game": true,
+      "png_sha256": "51aae92a68edf05c866c4c50585b3c2ad900282044580d8f4c956a0acee25cd4",
+      "actual_process_peak_hwm_kib": 1883164,
+      "shader_or_script_error": false
+    }
+  },
+  "pixel_statistics": {
+    "old_to_new": {
+      "full_rgb_mae_255": 1.7608545524691357,
+      "full_pixel_fraction_max_delta_gt3": 0.09031442901234568,
+      "train_roi_rgb_mae_255": 4.077376906318083,
+      "train_roi_pixel_fraction_max_delta_gt3": 0.3989019607843137,
+      "train_roi_before_mean_255": 68.78725925925926,
+      "train_roi_after_mean_255": 71.03800435729848,
+      "floor_roi_rgb_mae_255": 0.0
+    },
+    "actual_probe_ablation": {
+      "full_rgb_mae_255": 0.5341827417695473,
+      "full_pixel_fraction_max_delta_gt3": 0.03586612654320988,
+      "train_roi_rgb_mae_255": 7.223703703703704,
+      "train_roi_pixel_fraction_max_delta_gt3": 0.4843398692810458,
+      "train_roi_before_mean_255": 75.63993899782135,
+      "train_roi_after_mean_255": 71.03800435729848,
+      "floor_roi_rgb_mae_255": 0.0
+    },
+    "actual_bounce_ablation": {
+      "full_rgb_mae_255": 0.0,
+      "full_pixel_fraction_max_delta_gt3": 0.0,
+      "train_roi_rgb_mae_255": 0.0,
+      "train_roi_pixel_fraction_max_delta_gt3": 0.0,
+      "train_roi_before_mean_255": 71.03800435729848,
+      "train_roi_after_mean_255": 71.03800435729848,
+      "floor_roi_rgb_mae_255": 0.0
+    },
+    "final_capture_origin_and_fine_patch_change": {
+      "full_rgb_mae_255": 1.713767361111111,
+      "full_pixel_fraction_max_delta_gt3": 0.0882716049382716,
+      "train_roi_rgb_mae_255": 3.4790065359477125,
+      "train_roi_pixel_fraction_max_delta_gt3": 0.37333333333333335,
+      "train_roi_before_mean_255": 69.14048801742919,
+      "train_roi_after_mean_255": 71.03800435729848,
+      "floor_roi_rgb_mae_255": 0.0
+    },
+    "intermediate_bounce_ablation": {
+      "full_rgb_mae_255": 0.0,
+      "full_pixel_fraction_max_delta_gt3": 0.0,
+      "train_roi_rgb_mae_255": 0.0,
+      "train_roi_pixel_fraction_max_delta_gt3": 0.0,
+      "train_roi_before_mean_255": 69.14048801742919,
+      "train_roi_after_mean_255": 69.14048801742919,
+      "floor_roi_rgb_mae_255": 0.0
+    }
+  },
+  "train_roi_xyxy": [
+    345,
+    205,
+    570,
+    375
+  ],
+  "floor_roi_xyxy": [
+    490,
+    380,
+    690,
+    520
+  ],
+  "board_sha256": "79a58914e2fdf5d24942074a0de3200b171882bb5de6ad703cb7effae0a3343e",
+  "board_library_file_id": "libfile_fde3_f-06e6d74258c88191b6824eff5e186bf7_1c040637224c8191806a64c9e6914226",
+  "limitation": "Native FreeCager Compatibility software local game-source fragments only. All actual installed source cells considered; finite 38m six face clip and 28m camera clip, no full world/GPU FPS. Final mineral source lights are present and physically bounded but on/off is pixel-identical in this particular stationary native camera; no visual mineral-bounce gain claimed. Local probe and optics produce the actual visible gain."
+}

@@ -50,7 +50,7 @@ static func audit(app)->Dictionary:
 	var source:Dictionary=app.yard.bounce22_state.receipt() if app.yard.bounce22_state else {};var lights:Array=[];var source_bad:=0;var seen:Dictionary={};var total_energy:=0.
 	for n in app.yard.bounce22_lights:
 		var meta:Dictionary=n.get_meta("mainlines_actual_bounce22",{});var sum_:=0.;var area:=0.
-		if n.light_cull_mask!=8 or n.shadow_enabled or n.spot_range>6.40001 or n.spot_angle>73.00001 or n.light_energy>Bounce.MAX_ENERGY+.00001 or -n.global_transform.basis.z.y<.98:source_bad+=1
+		if n.light_cull_mask!=8 or n.shadow_enabled or n.spot_range>7.20001 or n.spot_angle>84.00001 or n.light_energy>Bounce.MAX_ENERGY+.00001 or -n.global_transform.basis.z.y<.98:source_bad+=1
 		for r in meta.source_patches:
 			var id:="%s/%s/%s/%s"%[r.actual_cell,r.actual_group,r.actual_instance,r.point]
 			if seen.has(id):source_bad+=1
@@ -62,8 +62,17 @@ static func audit(app)->Dictionary:
 			if exact.is_empty() or int(exact.kind)!=1 or int(r.actual_instance)*16>=exact.rows.size():source_bad+=1
 			else:
 				var xf:=Bounce.row(exact.rows,int(r.actual_instance)*16);var pt:=Vector3(r.point[0],r.point[1],r.point[2]);var local:=xf.affine_inverse()*pt
-				if absf(local.y-1.477)>.001 or absf(local.x)>exact.deck_width*.5-.49 or absf(local.z)>.002:source_bad+=1
+				if absf(local.y-1.477)>.001 or absf(local.x)+r.actual_width_m*.5>exact.deck_width*.5-.09 or absf(local.z)+r.actual_length_m*.5>.999 or absf(r.actual_area_m2-r.actual_width_m*r.actual_length_m)>.00001:source_bad+=1
+				if local.distance_to(Vector3(r.actual_local_point[0],r.actual_local_point[1],r.actual_local_point[2]))>.001:source_bad+=1
 			area+=r.actual_area_m2;sum_+=r.actual_area_m2*r.linear_reflectance*r.incident_cosine/PI
 		if absf(sum_-meta.reflection_coeff)>.00001 or absf(area-meta.actual_area_m2)>.00001 or absf(n.light_energy-minf(Bounce.MAX_ENERGY,sum_*app.sun.light_energy))>.00001:source_bad+=1
 		total_energy+=n.light_energy;lights.append({"actual_area_m2":area,"actual_energy":n.light_energy,"source_patch_count":meta.source_patches.size(),"source_patches":meta.source_patches,"upward_exterior_only":true})
-	return {"actual_glass_models":glass_models,"actual_material_checks":shade_checks,"glass_bad":glass_bad,"actual_exterior_bounce_draw_nodes":actual_exterior,"exterior_layer_bad":layer_bad,"actual_bounce_sampler":source,"actual_bounce_lights":lights,"actual_bounce_source_bad":source_bad,"total_bounded_light_energy":total_energy,"actual_global_sun_unchanged":app.sun.light_energy,"actual_global_ambient_unchanged":app.env.ambient_light_energy}
+	var probe:ReflectionProbe=app.yard.station_probe21;var capture_bad:=0;var capture_origin:=Vector3.ZERO;var offset_:=Vector3.ZERO
+	if not is_instance_valid(probe):capture_bad+=1
+	else:
+		offset_=probe.origin_offset;capture_origin=probe.global_transform*offset_
+		var mark:float=app.yard.platform20_marks[app.yard.station_probe21_index]
+		var target:=preload("res://rail.gd").pos(mark+1.5,0.,2.85)
+		if offset_.length()<5. or capture_origin.distance_to(target)>.06:capture_bad+=1
+		if absf(offset_.x)>=probe.size.x*.5 or absf(offset_.y)>=probe.size.y*.5 or absf(offset_.z)>=probe.size.z*.5:capture_bad+=1
+	return {"actual_probe_origin_offset":[offset_.x,offset_.y,offset_.z],"actual_capture_origin":[capture_origin.x,capture_origin.y,capture_origin.z],"capture_origin_bad":capture_bad,"actual_glass_models":glass_models,"actual_material_checks":shade_checks,"glass_bad":glass_bad,"actual_exterior_bounce_draw_nodes":actual_exterior,"exterior_layer_bad":layer_bad,"actual_bounce_sampler":source,"actual_bounce_lights":lights,"actual_bounce_source_bad":source_bad,"total_bounded_light_energy":total_energy,"actual_global_sun_unchanged":app.sun.light_energy,"actual_global_ambient_unchanged":app.env.ambient_light_energy}

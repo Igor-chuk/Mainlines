@@ -26,6 +26,7 @@ print("Optional measured local mineral/soil/botany finish:",j.get("civic_materia
 print("Optional coherent station and organic forecourt:",j.get("civic_station19","not recorded"))
 print("Optional actual platform and stock surface study:",j.get("platform_study20","not recorded"))
 print("Optional calibrated optical envelope:",j.get("envelope_study21","not recorded"),"bounded station reflection",j.get("station_reflection21","not recorded"))
+print("Optional actual local reflection and mineral bounce:",j.get("reflection_study22","not recorded"),j.get("mineral_bounce22","not recorded"),"independent max incremental CPU step (us)",j.get("bounce22_max_step_us","not recorded"))
 print("Renderer-reported texture/buffer bytes:",j.get("renderer_texture_bytes","not recorded"),j.get("renderer_buffer_bytes","not recorded"),"(actual backend; not physical A770 when software/headless)")
 if j.get("memory_study"):print("Validated derived cache statistics:",j.get("memory15_cache_stats",{}))
 if scale is not None and float(scale)<.999:print("Scaled QHD output; this is not a full native 2560×1440 shading qualification.")

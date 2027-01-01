@@ -55,7 +55,7 @@ static func source_group(k:int,key:String,buf:PackedFloat32Array,mesh:Mesh,cell:
 		width=float(mesh.get_meta("mainlines_platform20",{}).get("width_m",0.));rho=deck_rho(mesh)
 	return {"kind":k,"key":key,"rows":buf,"box":box,"radius":box.size.length()*.5+box.get_center().length(),"cell":cell,"deck_width":width,"rho":rho}
 func begin(yard,probe:ReflectionProbe,sun:DirectionalLight3D):
-	origin=probe.global_position;inverse=probe.global_transform.affine_inverse();sun_dir=sun.global_transform.basis.z.normalized();land=yard.land
+	origin=probe.global_transform*probe.origin_offset;inverse=Transform3D(probe.global_transform.basis,origin).affine_inverse();sun_dir=sun.global_transform.basis.z.normalized();land=yard.land
 	if sun_dir.y<.13:finished=true;return
 	for id in yard.bounce22_cells:
 		for g in yard.bounce22_cells[id]:groups.append(g)
@@ -76,13 +76,20 @@ func add_row(g:Dictionary,j:int):
 		var width:float=g.deck_width
 		# Only the true full-width mineral deck; no over-well source area.
 		if width<4.:return
-		for sg in [-1.,1.]:
-			var x:float=sg*(width*.5-.55);var p:=xform*Vector3(x,1.477,0.)
-			var norm:=xform.basis.y.normalized();var inc:=norm.dot(sun_dir)
-			if inc<.12 or Vector2(p.x-origin.x,p.z-origin.z).length()>SOURCE_RADIUS:continue
-			var across:=xform.basis.x.normalized();var along:=xform.basis.z.normalized()
-			var width_m:=1.00*xform.basis.x.length();var length_m:=1.82*xform.basis.z.length()
-			candidates.append({"point":p,"normal":norm,"across":across,"along":along,"area":width_m*length_m,"width":width_m,"length":length_m,"rho":g.rho,"cos":inc,"cell":g.cell,"group":g.key,"row":j/16,"lateral":(inverse*p).x})
+		# Real sunlight often reaches only a thin band beside the eaves.
+		# Do not credit a full coarse patch if one corner is blocked. Use
+		# non-overlapping actual mineral subpatches inside the deck, each
+		# still requiring all five conservative rays (not fractional fake
+		# illumination across a roof shadow). More representative sources
+		# can be nearer the existing boarding-side receiving shell.
+		var span:=width-.22;var pitch:=span/7.;var across:=xform.basis.x.normalized();var along:=xform.basis.z.normalized();var norm:=xform.basis.y.normalized();var inc:=norm.dot(sun_dir)
+		if inc<.12:return
+		for column in 7:
+			for z in [-.455,.455]:
+				var x:float=-span*.5+(column+.5)*pitch;var p:=xform*Vector3(x,1.477,z)
+				if Vector2(p.x-origin.x,p.z-origin.z).length()>SOURCE_RADIUS:continue
+				var width_m:=pitch*.96*xform.basis.x.length();var length_m:=.88*xform.basis.z.length()
+				candidates.append({"point":p,"normal":norm,"across":across,"along":along,"area":width_m*length_m,"width":width_m,"length":length_m,"rho":g.rho,"cos":inc,"cell":g.cell,"group":g.key,"row":j/16,"local":[x,1.477,z],"lateral":(inverse*p).x})
 	else:
 		var b:AABB=xform*g.box
 		if b.end.y<origin.y-2.0:return
@@ -125,7 +132,7 @@ func pick_sources():
 			var q:Dictionary=lit[j]
 			if absf(float(q.lateral)-float(p.lateral))>.60 or point_.distance_to(q.point)>2.35:continue
 			used[j]=true;area+=float(q.area);coeff+=float(q.area)*float(q.rho)*float(q.cos)/PI
-			refs.append({"actual_cell":q.cell,"actual_group":q.group,"actual_instance":q.row,"actual_area_m2":q.area,"linear_reflectance":q.rho,"incident_cosine":q.cos,"actual_clear_sun_rays":q.sun_ray_samples,"point":[q.point.x,q.point.y,q.point.z]})
+			refs.append({"actual_cell":q.cell,"actual_group":q.group,"actual_instance":q.row,"actual_area_m2":q.area,"linear_reflectance":q.rho,"incident_cosine":q.cos,"actual_clear_sun_rays":q.sun_ray_samples,"actual_width_m":q.width,"actual_length_m":q.length,"actual_local_point":q.local,"point":[q.point.x,q.point.y,q.point.z]})
 		if coeff<=.00001:continue
 		sources.append({"point":point_,"normal":p.normal,"actual_area_m2":area,"reflection_coeff":coeff,"source_patches":refs})
 		if sources.size()>=MAX_LIGHTS:break
@@ -150,7 +157,7 @@ func emitters(sun:DirectionalLight3D)->Array[SpotLight3D]:
 		light.transform=Transform3D(Basis.looking_at(s.normal,Vector3.FORWARD),s.point+s.normal*.055)
 		light.light_color=sun.light_color.lerp(Color("#e9e9df"),.31);light.light_energy=minf(MAX_ENERGY,s.reflection_coeff*sun.light_energy)
 		light.light_specular=.36;light.light_indirect_energy=0.;light.light_cull_mask=8;light.shadow_enabled=false
-		light.spot_range=6.4;light.spot_attenuation=2.;light.spot_angle=73.;light.spot_angle_attenuation=1.6
+		light.spot_range=7.2;light.spot_attenuation=2.;light.spot_angle=84.;light.spot_angle_attenuation=1.6
 		light.set_meta("mainlines_actual_bounce22",{"physical_source":"actual mineral deck, clear sampled direct sun, bounded upward exterior-only first-bounce approximation","actual_area_m2":s.actual_area_m2,"reflection_coeff":s.reflection_coeff,"source_patches":s.source_patches,"direct_sun_direction":[sun_dir.x,sun_dir.y,sun_dir.z],"upward_only":true,"no_roof_or_cab_light":true})
 		out.append(light)
 	return out

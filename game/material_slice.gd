@@ -144,6 +144,16 @@ static func description(mode:int)->Dictionary:
 # fixed material modes so unrelated branches are provably dead code; the
 # declared uniform remains as an audit identity, rather than a runtime
 # control-flow selector. Exact texture inputs and lighting stay unchanged.
+# Only the genuine shared stock program 22/23 should receive this
+# altered BSDF path. Putting a new bool/branch in the common source
+# invalidated 15 of 20 actual compiled material program identities in
+# the first .25 all-face scene despite unchanged environment shading.
+# Retain the previous exact byte source for all unaffected families.
+static func mask22_source(code:String)->String:
+	code=code.replace("void fragment(){","void fragment(){\n\tbool polished_mask22=false;")
+	var seam:="strength=(.045+.15*deposit)*(.22+.78*fine);"
+	code=code.replace(seam,seam+"\n\t\t\t\tif(hood){\n\t\t\t\t\t// Actual smooth black composite, same pigment, real source reflection.\n\t\t\t\t\tpolished_mask22=true;\n\t\t\t\t\trough=clamp(.072+.064*(scan.g-.5)+.37*deposit,.058,.58);\n\t\t\t\t\tcoat=.96*(1.-.77*deposit);coat_rough=.044+.29*deposit+.030*(1.-fine);\n\t\t\t\t\tstrength=(.023+.10*deposit)*(.28+.72*fine);\n\t\t\t\t}")
+	return code.replace("ROUGHNESS=clamp(rough,.12,1.);","ROUGHNESS=clamp(rough,polished_mask22?.058:.12,1.);")
 static func optical12(mode:int)->Shader:
 	if optical12_variants.has(mode):return optical12_variants[mode]
 	var memory_shader:=preload("res://texture_memory15.gd").shader_study()
@@ -153,6 +163,7 @@ static func optical12(mode:int)->Shader:
 		optical15_usage[mode]=optical15_usage[shared_mode];optical15_features[mode]=optical15_features[shared_mode]
 		return optical12_variants[mode]
 	var code:=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
+	if platform22() and mode in [22,23]:code=mask22_source(code)
 	var begin:=code.find("void fragment(){")
 	if begin<0:push_error("Missing optical12 fragment");return null
 	# Extract the exact top-level material branch, so the engine's shader
@@ -210,7 +221,7 @@ static func optical12(mode:int)->Shader:
 		"green_meadow":not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"),
 		"natural_toe":not OS.get_cmdline_user_args().has("--native-legacy-verge"),
 		"ecological_ground":not OS.get_cmdline_user_args().has("--native-legacy-ecotone"),
-		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14(),"natural_verge16":verge16(),"civic_finish17":civic17(),"platform_finish20":platform20(),"platform_finish21":platform21(),"platform_finish22":platform22()}
+		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14(),"natural_verge16":verge16(),"civic_finish17":civic17(),"platform_finish20":platform20(),"platform_finish21":platform21()}
 	for flag in options:fragment=fragment.replace(flag,"true" if options[flag] else "false")
 	var header:=code.substr(0,begin)
 	if memory_shader:
@@ -246,7 +257,7 @@ static func material(mode:int)->ShaderMaterial:
 			m.shader=optical12(mode)
 		else:
 			if cinematic_effect==null:
-				cinematic_effect=Shader.new();cinematic_effect.code=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
+				cinematic_effect=Shader.new();var original_code:=FileAccess.get_file_as_string("res://cinematic_material.gdshader");cinematic_effect.code=mask22_source(original_code) if platform22() else original_code
 			m.shader=cinematic_effect
 	else:m.shader=effect
 	m.set_shader_parameter("slice_mode",mode)
@@ -258,7 +269,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("organic_ground9",refinement9())
 		m.set_shader_parameter("cab_finish10",refinement10())
 		m.set_shader_parameter("ground_finish12",light12())
-		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("civic_finish17",civic17());m.set_shader_parameter("platform_finish20",platform20());m.set_shader_parameter("platform_finish21",platform21());m.set_shader_parameter("platform_finish22",platform22());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
+		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("civic_finish17",civic17());m.set_shader_parameter("platform_finish20",platform20());m.set_shader_parameter("platform_finish21",platform21());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
 		if mode==5 and refinement9():
 			for slot in ["plastic9_albedo","plastic9_normal","plastic9_arm"]:
 				if sampler15_needed(mode,slot):m.set_shader_parameter(slot,texture(slot))

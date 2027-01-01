@@ -311,6 +311,14 @@ func update_station_probe21():
 	probe.box_projection=true;probe.cull_mask=1;probe.reflection_mask=2
 	probe.enable_shadows=false;probe.update_mode=ReflectionProbe.UPDATE_ONCE;probe.intensity=.92;probe.ambient_mode=ReflectionProbe.AMBIENT_ENVIRONMENT;probe.blend_distance=3.5
 	probe.transform=Transform3D(Rail.basis_at(at),Rail.pos(at,1.3,4.0))
+	if S22.platform22():
+		# Retain the old physical influence box, but place the captured
+		# radiance viewpoint near the actual ordinary boarding-end face
+		# and its mid-height. Fixed in the game station world, never the
+		# review/driver camera. The old centre was 9m behind and high.
+		var capture_target:=Rail.pos(platform20_marks[nearest]+1.5,0.,2.85)
+		var offset_:Vector3=probe.transform.affine_inverse()*capture_target
+		probe.origin_offset=offset_.clamp(-probe.size*.5+Vector3.ONE,probe.size*.5-Vector3.ONE)
 	probe.set_meta("mainlines_station_reflection21",{"actual_station_index":nearest,"actual_resident_cells":wanted.size(),"static_world_cull":1,"stock_reflection_layer":2,"actual_update_once":true})
 	add_child(probe);station_probe21=probe;station_probe21_index=nearest;station_probe21_created+=1
 

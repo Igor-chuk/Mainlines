@@ -152,9 +152,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_PLATFORM20=1' in body:body=body.replace(b'MAINLINES_BENCH_PLATFORM20=1',b'MAINLINES_BENCH_PLATFORM20=1 MAINLINES_BENCH_ENVELOPE21=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.24-tsw3-iter21-envelope','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 21: optional backend-aware actual physical materials, actual Ivolga lens optics and symmetric glass, one bounded real station reflection probe. 275 actual source scene gates; original gameplay and old profiles retained. Native GL and Mobile Vulkan small color swatches, local actual 960x540 OpenGL Compatibility A/B. The cubemap sees an incomplete diagnostic fragment; complete world Vulkan/TSW3 and Arc A770 1440p60 unverified. See docs/TSW3_ITER21_REVIEW.md.'},indent=2)+'\n').encode()
+# Independently selectable actual all-face/material and bounded bounce study.
+for name,body in list(entries.items()):
+ if '_Envelope21' in name and name.endswith('.sh'):
+  new=name.replace('_Envelope21','_Reflection22')
+  if b'--tsw3-envelope-study21' in body:body=body.replace(b'--tsw3-envelope-study21',b'--tsw3-envelope-study21 --tsw3-reflection-study22')
+  elif b'MAINLINES_BENCH_ENVELOPE21=1' in body:body=body.replace(b'MAINLINES_BENCH_ENVELOPE21=1',b'MAINLINES_BENCH_ENVELOPE21=1 MAINLINES_BENCH_REFLECTION22=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.25-tsw3-iter22-reflection','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 22: actual separately curved bonded Ivolga optics, actual all-six-face bounded local station reflection source diagnosis, physically bounded first-bounce approximation from existing actual directly lit mineral deck patches. 278 actual source scene gates; original gameplay and old profiles retained. Actual local native Compatibility diagnostic, not full world or hardware FPS; TSW3 and Arc A770 1440p60 remain unverified. See docs/TSW3_ITER22_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.24/'
+folder='Mainlines-0.5.25/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

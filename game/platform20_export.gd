@@ -200,9 +200,10 @@ func capture(r,station:float)->bool:
 		app.yard.update_station_probe21()
 		var original:ReflectionProbe=app.yard.station_probe21
 		if not is_instance_valid(original):root.free();printerr("Actual station probe not active");return false
-		if allface22:probe_origin=original.global_position;probe_inverse=original.global_transform.affine_inverse();probe_far=original.max_distance+1.55
+		if allface22:
+			probe_origin=original.global_transform*original.origin_offset;probe_inverse=Transform3D(original.global_transform.basis,probe_origin).affine_inverse();probe_far=original.max_distance+1.55
 		var copy:ReflectionProbe=original.duplicate();copy.name="SourceStationProbe21";Proof.add_owned(root,copy);copy.transform=original.global_transform
-		summary.actual_station_probes.append({"node":String(copy.name),"source_node":String(original.name),"transform":Proof.transform_array(original.global_transform),"size":Proof.vector3(original.size),"max_distance":original.max_distance,"box_projection":original.box_projection,"cull_mask":original.cull_mask,"reflection_mask":original.reflection_mask,"update_mode":original.update_mode,"enable_shadows":original.enable_shadows,"intensity":original.intensity,"ambient_mode":original.ambient_mode,"blend_distance":original.blend_distance,"actual_source":original.get_meta("mainlines_station_reflection21")})
+		summary.actual_station_probes.append({"node":String(copy.name),"source_node":String(original.name),"transform":Proof.transform_array(original.global_transform),"size":Proof.vector3(original.size),"origin_offset":Proof.vector3(original.origin_offset),"actual_capture_origin":Proof.vector3(original.global_transform*original.origin_offset),"max_distance":original.max_distance,"box_projection":original.box_projection,"cull_mask":original.cull_mask,"reflection_mask":original.reflection_mask,"update_mode":original.update_mode,"enable_shadows":original.enable_shadows,"intensity":original.intensity,"ambient_mode":original.ambient_mode,"blend_distance":original.blend_distance,"actual_source":original.get_meta("mainlines_station_reflection21")})
 	if S.bounce22():
 		# Complete only the ordinary incremental source-light sampler, on
 		# the frozen actual ordinary scene. The native clone gets the

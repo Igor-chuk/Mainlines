@@ -1,0 +1,354 @@
+{
+  "actual_material_swatches": {
+    "actual_framebuffer": true,
+    "actual_production_materials": [
+      {
+        "actual_material_meta": {
+          "cinematic": true,
+          "mode": 22,
+          "scales": [
+            9.5,
+            2.4,
+            0.75
+          ],
+          "texture_gain": 1.0,
+          "textures": [
+            "plastic9",
+            "plastic9",
+            "ground"
+          ]
+        },
+        "renderer_aware": true,
+        "sample": "red_lacquer",
+        "shader_sha256": "de2c83b95d309adc5104eb6d5579fce8be4c001b1c680fcb744c938297b3d320"
+      },
+      {
+        "actual_material_meta": {
+          "cinematic": true,
+          "mode": 22,
+          "scales": [
+            9.5,
+            2.4,
+            0.75
+          ],
+          "texture_gain": 1.0,
+          "textures": [
+            "plastic9",
+            "plastic9",
+            "ground"
+          ]
+        },
+        "renderer_aware": true,
+        "sample": "black_composite",
+        "shader_sha256": "de2c83b95d309adc5104eb6d5579fce8be4c001b1c680fcb744c938297b3d320"
+      },
+      {
+        "actual_material_meta": {
+          "civic18_physical": true,
+          "gradient_mip": true,
+          "mode": 26,
+          "no_doubled_tile_grid": true,
+          "scales": [
+            0.78,
+            1.31,
+            1.31
+          ],
+          "textures": [
+            "concrete_detail",
+            "plaster_detail",
+            "plaster_detail"
+          ]
+        },
+        "renderer_aware": true,
+        "sample": "platform_mineral",
+        "shader_sha256": "7a7d14bd41e7a217dcc5b06270dbc440f2b8289686775747c2af1ca10abcb0bb"
+      },
+      {
+        "actual_material_meta": {
+          "cinematic": true,
+          "mode": 21,
+          "scales": [
+            5.0,
+            5.0,
+            5.0
+          ],
+          "texture_gain": 1.0,
+          "textures": [
+            "plastic9",
+            "plastic9",
+            "plastic9"
+          ]
+        },
+        "renderer_aware": true,
+        "sample": "canopy_paint",
+        "shader_sha256": "2224dc471c7e88a5a7b0371d2e6059731558e70d91fb796f89c22b214a495f60"
+      },
+      {
+        "actual_material_meta": {
+          "actual_bonded_pane22": true,
+          "actual_calibrated_optics21": true,
+          "actual_optical_depth20": true,
+          "mode": 6,
+          "refined_glass": true,
+          "symmetric_fresnel_transmission": true
+        },
+        "renderer_aware": true,
+        "sample": "windshield",
+        "shader_sha256": "ce6aa098d0b0e9613b7b30a40a4902124325afc325e2614635cbc5ee7c2b70d5"
+      }
+    ],
+    "actual_sample_rgb": [
+      [
+        255,
+        56,
+        62
+      ],
+      [
+        49,
+        62,
+        72
+      ],
+      [
+        190,
+        193,
+        192
+      ],
+      [
+        221,
+        225,
+        221
+      ],
+      [
+        44,
+        64,
+        79
+      ]
+    ],
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "height": 540,
+    "raw_sha256": "b9b0408e90669e02691724da5d0e02b834d136bdb4ff92f05a13853102dfeb9f",
+    "renderer": "mobile",
+    "width": 960
+  },
+  "actual_controlled_mineral_light_layer_probe": {
+    "actual_framebuffer": true,
+    "actual_production_shader_sha256": "de2c83b95d309adc5104eb6d5579fce8be4c001b1c680fcb744c938297b3d320",
+    "actual_source_light_properties": {
+      "actual_source": {
+        "actual_area_m2": 2.990592,
+        "direct_sun_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "no_roof_or_cab_light": true,
+        "physical_source": "actual mineral deck, clear sampled direct sun, bounded upward exterior-only first-bounce approximation",
+        "reflection_coeff": 0.186952892497719,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1.0,
+            "actual_clear_sun_rays": 5.0,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 13.0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              79.669677734375,
+              8.94900035858154,
+              0.512299418449402
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1.0,
+            "actual_clear_sun_rays": 5.0,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 14.0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              80.7566070556641,
+              8.95499992370605,
+              0.599416136741638
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1.0,
+            "actual_clear_sun_rays": 5.0,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 14.0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              81.6636810302734,
+              8.95499992370605,
+              0.672299742698669
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1.0,
+            "actual_clear_sun_rays": 5.0,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 15.0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              82.7496032714844,
+              8.96000003814697,
+              0.7604159116745
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1.0,
+            "actual_clear_sun_rays": 5.0,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 15.0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              83.6094284057617,
+              8.96000003814697,
+              1.42140412330627
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 1.0,
+            "actual_clear_sun_rays": 5.0,
+            "actual_group": "platform20_full__1_0",
+            "actual_instance": 15.0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              83.6566772460938,
+              8.96000003814697,
+              0.833299517631531
+            ]
+          }
+        ],
+        "upward_only": true
+      },
+      "angle": 84.0,
+      "angle_attenuation": 1.60000002384186,
+      "attenuation": 2.0,
+      "color": [
+        0.973254919052124,
+        0.932666659355164,
+        0.850156843662262
+      ],
+      "cull_mask": 8.0,
+      "energy": 0.444947898387909,
+      "node": "SourceBounce22_1",
+      "range": 7.19999980926514,
+      "shadow_enabled": false,
+      "source_node": "StationMineralBounce22_1",
+      "specular": 0.360000014305115,
+      "transform": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        -1.0,
+        0.0,
+        81.6636810302734,
+        9.01000022888184,
+        0.672299742698669
+      ]
+    },
+    "actual_source_scene": "61e6e861affaff8aff280652d705c5f8c851073c9417b17c50a54b384327f879",
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "allowed_layer_rgb_total_delta": 16,
+    "diagnostic_not_game": true,
+    "excluded_layer_exactly_unchanged": true,
+    "identical_composite_swatches_layers": [
+      10,
+      2
+    ],
+    "raw_sha256_on_off": [
+      "8ad81fbef3fa67d7a95a8e8460b8e26bc84efcfa549ced236a1b4b8ab8469f0c",
+      "9e0c9b0603d967623d66466acd746852d642060238ebbe57c27f6288e08a7b2d"
+    ],
+    "renderer": "mobile",
+    "sample_rgb_on_off": [
+      [
+        [
+          13,
+          18,
+          22
+        ],
+        [
+          6,
+          13,
+          18
+        ]
+      ],
+      [
+        [
+          6,
+          13,
+          18
+        ],
+        [
+          6,
+          13,
+          18
+        ]
+      ]
+    ],
+    "size": [
+      960,
+      540
+    ]
+  },
+  "shader_or_script_error": false,
+  "scope": "Actual native FreeCager Mobile Vulkan llvmpipe 960x540 small controlled swatches using production shader/physical maps and exact actual local source light parameters; the controlled receiver is not a game screenshot. No full Vulkan local/world image or physical A770 performance assertion."
+}
