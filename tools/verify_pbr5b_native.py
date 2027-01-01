@@ -13,7 +13,7 @@ for folder,r,src in [(a.before_native,old,before),(a.after_native,new,after)]:
     assert r['renderer']=='forward_plus' and r['world_fragment_not_game']
     assert r['source_scene']==src['scene_sha256']
     assert r['exact_real_mm_buffers']>0
-for k in ('camera','far','fov','near','sun_transform','sun_energy','ambient','actual_stock_transforms','actual_root_section_count','actual_exported_sectors'):
+for k in ('camera','far','fov','near','sun_transform','sun_energy','ambient','actual_stock_transforms','actual_root_section_count','actual_exported_sectors','lights','actual_bounce22_lights','actual_station_probes','daylight25_actual_lighting'):
     assert before.get(k)==after.get(k),k
 assert len(before['geometry'])==len(after['geometry'])
 changed=0;map_bound=0

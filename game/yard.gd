@@ -223,6 +223,7 @@ func boot():
 			contact26_roofs[tag]=Contact26Platform.source_roof(Station.canopy_mesh(shape,true))
 		# The actual low public furniture roots, not a blanket dark field.
 		for typ in [0,2]:ambient14_models["streetprop_%d"%typ]=Ambient14.model_box(City.street_prop(typ),"contact")
+	if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").warm_existing()
 	thread.start(_worker)
 
 func finish():

@@ -6,6 +6,7 @@ static var profiles:Dictionary={}
 static var patched:Dictionary={}
 static var compiled:Dictionary={}
 static var bound:Dictionary={}
+static var calibrated_sources:Dictionary={}
 static var stats:Dictionary={}
 static var asset_means:Dictionary={}
 static var audit:=false
@@ -74,6 +75,7 @@ static func leaf_maps(atlas:String)->Dictionary:
   var path:String="res://assets/detail/"+key+"_pbr5b_"+channel+".webp"
   if not FileAccess.file_exists(path):return {}
   var im:=Image.load_from_file(path);im.generate_mipmaps();d[channel]=ImageTexture.create_from_image(im)
+  preload("res://texture_budget15.gd").note(d[channel],im,path,"pbr5b_leaf_"+channel)
  atlas_maps[key]=d;return d
 static func leaf_variant(old:ShaderMaterial,atlas:String)->Material:
  var maps:=leaf_maps(atlas)
@@ -146,7 +148,13 @@ static func stock_material(key:String,old:Material,kind:int)->Material:
     return clone_shader(old,code.replace("ROUGHNESS=.24;SPECULAR=.42;","ROUGHNESS=.095;SPECULAR=.50;METALLIC=0.;"),"ES2G_dielectric_glass")
   return old
  if key.contains("interior")||key.contains("inside"):
-  var inside:=profile(2)
+  var interior_src:=profile(2)
+  # The first real passenger-camera capture revealed an inappropriate
+  # coarse carpet-like response from raw rubber aggregate. Railcar
+  # resilient sheet floor must read as physically smooth fine grain.
+  var floor_code:String=interior_src.shader.code.replace("else if(floor_&&!screen){slot=1;r=.82;relative=.50;strength=.47;ao_weight=.75;}","else if(floor_&&!screen){slot=1;r=.69;relative=.19;strength=.14;ao_weight=.35;coat=.065;coat_r=.38;}")
+  var inside:=clone_shader(interior_src,floor_code,"resilient_stock_floor")
+  var floor_info:Dictionary=interior_src.get_meta("mainlines_pbr5b").duplicate();floor_info["role"]="resilient_stock_floor";inside.set_meta("mainlines_pbr5b",floor_info)
   # Do not introduce emissive surfaces on legacy ES2G/TE25/default
   # interiors. Only retain the previous advanced Ivolga luminous
   # screen/strip behaviour; the actual source light rig never changes.
@@ -192,7 +200,30 @@ static func family_for(key:String)->int:
  if key.begins_with("car_")||key.begins_with("bus")||key.begins_with("roadcar")||key.contains("railings")||key.contains("railing"):return 11
  if key.begins_with("pav")||key.contains("tactile"):return 5
  return 7
+static func warm_existing():
+ if not enabled():return
+ # All already-warmed stock/world base assets stay immutable. Prepare
+ # known shared physical variants before the worker starts; no new
+ # material-shader copy at the first sector publication is necessary.
+ var slice=preload("res://material_slice.gd")
+ for mode in slice.materials:
+  if mode in [0,1,2,3,7,8,9,10,13,14,15,16,17,18,20,21]:
+   calibrate_existing(slice.materials[mode],"")
 static func calibrate_existing(old:Material,key:String)->Material:
+ if not old||old.has_meta("mainlines_pbr5b"):return old
+ var role:=-1
+ # The only variant depending on geometry taxonomy is a shared bare
+ # vertex-colored material. Already mapped and shader materials are
+ # identified by their exact actual source resource.
+ if old is StandardMaterial3D&&old.vertex_color_use_as_albedo&&!old.albedo_texture&&old.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:
+  role=terrain_family(key)
+  if role<0:role=family_for(key)
+ var id:=str(old.get_instance_id())+":"+str(role)+":"+str(key.contains("glass"))
+ if calibrated_sources.has(id):return calibrated_sources[id]
+ var result:=calibrate_uncached(old,key)
+ if result:calibrated_sources[id]=result
+ return result
+static func calibrate_uncached(old:Material,key:String)->Material:
  if not old:return old
  if old.has_meta("mainlines_pbr5b"):return old
  if old is StandardMaterial3D:

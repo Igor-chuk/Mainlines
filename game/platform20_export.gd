@@ -255,6 +255,10 @@ func capture(r,station:float)->bool:
 		# Unlike D1 studies, no earlier experimental material/lighting
 		# profile is enabled. Preserve actual route and stock position.
 		app.outside=true;app.zoom=9.;app.orbit=.65;app.pitch_look=-.18
+		# Freight's real normal camera on the first orbit was occluded
+		# by the existing platform structure. Turn to the other side
+		# using the same actual orbital camera, not a cut-out/model pose.
+		if train.kind==1:app.zoom=12.;app.orbit=PI+.65;app.pitch_look=-.28
 		app._update_cam(1.)
 		eye=app.cam.global_position;target=eye-app.cam.global_basis.z*20.
 		app.cam.fov=65.;app.cam.far=38.

@@ -744,6 +744,7 @@ func finish_record():
 	summary["civic_relief27"]=preload("res://material_slice.gd").relief27()
 	summary["district_plan28"]=preload("res://material_slice.gd").district28()
 	summary["surface_finish29"]=preload("res://material_slice.gd").finish29()
+	summary["pbr5b"]=preload("res://pbr5b.gd").enabled()
 	summary["mineral_bounce22"]=preload("res://material_slice.gd").bounce22()
 	summary["bounce22_max_step_us"]=yard.bounce22_max_step_us
 	summary["memory15_compression"]=memory15.compression()
