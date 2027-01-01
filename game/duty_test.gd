@@ -53,6 +53,11 @@ func dispatch(scene):
 		ck(a.link.host_game(port,true,PIN)==PIN,"private ENet listener");print("ROOM_READY")
 		if hs_review:
 			ck(await check_until(func():return a.link.trusted!=0,50000),"actual peer joins highspeed route while initial train is stopped")
+			# Keep only this diagnostic's initial idle frame while the guest
+			# constructs a different eight-car roster and sends an ordinary
+			# seat RPC. The native stopped-cab interlock remains unchanged.
+			ck(await check_until(func():return Rail.q(224)==1,40000),"independent guest requests stopped AI cab through ordinary RPC")
+			print("EXPANSION9_ROOM_ACTUAL_SEAT tick=",Rail.q(20)," guest=",Rail.q(224)," speed_mm_s=",Rail.q(102,1)," kind=",Rail.q(107,1))
 			a.set_physics_process(true)
 		var ok:=await check_until(func():return a.link.accepted_commands>2,35000)
 		ck(ok,"host accepts independent guest input")
