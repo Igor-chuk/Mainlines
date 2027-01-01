@@ -6,6 +6,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform int surface_kind=0;
 uniform bool organic_cover19=false;
 uniform bool color_correct21=false;
+uniform bool mineral25=false;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -56,6 +57,13 @@ void fragment(){
   color=base*mix(1.,clamp(grain,.48,1.58),.38+.32*resolved)*(.84+.17*patch)*(1.-.19*damp);
   rough=clamp(mix(aa.g,ab.g,weight_)*.57+.33-.13*damp,.51,.97);
   strength=mix(.11,.58,resolved);
+  if(mineral25){
+   // The stone body retains real roughness and texture. Minimize
+   // subpixel aggregate contrast without replacing macro mineral tone.
+   float macro= .93+.12*patch;
+   color=base*mix(1.,clamp(grain,.62,1.44),.17+.47*resolved)*macro*(1.-.12*damp);
+   strength=mix(.025,.43,resolved);
+  }
  }else{
   // Physically distinct dark mineral earth and leaf litter, not orange
   // color ramps. Local terrain mesh already supplies real rough relief.
@@ -76,5 +84,6 @@ void fragment(){
  vec3 adjusted=normalize(n+tangent*slope.x+bitangent*slope.y);
  ALBEDO=decode_color21?linear_to_srgb21(max(color,vec3(.009))):max(color,vec3(.009));ROUGHNESS=mix(surface_kind==0?.79:.85,rough,.30+.70*resolved);SPECULAR=surface_kind==0?.33:.20;
  AO=clamp(mix(aa.r,ab.r,weight_)*COLOR.a,.28,1.);AO_LIGHT_AFFECT=surface_kind==0?.46:.51;
+ if(mineral25&&surface_kind==0){AO=mix(1.,AO,.25+.75*resolved);AO_LIGHT_AFFECT=.28;}
  NORMAL=normalize((VIEW_MATRIX*vec4(adjusted,0.)).xyz);
 }

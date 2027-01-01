@@ -5,6 +5,7 @@ extends RefCounted
 const Rail=preload("res://rail.gd")
 const Land=preload("res://environment_land.gd")
 const F=preload("res://civic17_forecourt.gd")
+const S=preload("res://material_slice.gd")
 const N0:float=-54.
 const N1:float=10.
 const WIDTH:float=24.44
@@ -65,6 +66,7 @@ static func walking_height(published:Dictionary,s:float,x:float,mark:float)->flo
 static func plant(groups:Dictionary,land,mark:float,n:float,u:float,key:String,scale_:Vector3,angle:float,tint:Color=Color.WHITE,offset:float=0.):
 	var p:=bed(land,mark,n,u)+Vector3.UP*offset;Land.inst(groups,key,p,scale_,angle,tint)
 static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFloat32Array,soil:PackedFloat32Array,stone:PackedFloat32Array,paths:Array)->Dictionary:
+	var mineral25:=S.daylight25()
 	var rng:=RandomNumberGenerator.new();rng.seed=240831+roundi(mark);var planted:=0;var trees:=0;var shrubs:=0;var sward:=0;var litter:=0;var curb_segments:=0;var paved_cells:=0;var bed_quads:=0
 	# Distinct connected actual mineral and earth surfaces, no overlapped
 	# old rectangle or tiled second soil texture. Bounded tessellation.
@@ -83,16 +85,27 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 				# Larger, low-contrast local mineral flags with real beveled
 				# corners. Substrate is below the flag joints, not coplanar.
 				var cols:=maxi(1,ceili(maxf(w0,w1)/1.12));var c0:=Color("#89877c")
-				F.quad(roads,ground_point(land,mark,n0,r0[i],PAVE-.022),ground_point(land,mark,n0,r0[i+1],PAVE-.022),ground_point(land,mark,n1,r1[i],PAVE-.022),ground_point(land,mark,n1,r1[i+1],PAVE-.022),c0)
+				if not mineral25:F.quad(roads,ground_point(land,mark,n0,r0[i],PAVE-.022),ground_point(land,mark,n0,r0[i+1],PAVE-.022),ground_point(land,mark,n1,r1[i],PAVE-.022),ground_point(land,mark,n1,r1[i+1],PAVE-.022),c0)
 				for k in cols:
 					var u0:=lerpf(r0[i],r0[i+1],k/float(cols));var u1:=lerpf(r0[i],r0[i+1],(k+1)/float(cols));var v0:=lerpf(r1[i],r1[i+1],k/float(cols));var v1:=lerpf(r1[i],r1[i+1],(k+1)/float(cols))
-					var col:=Color("#898b82").lerp(Color("#a09c91"),.36+.19*sin(j*1.22+k*2.7));var gap:=minf(.005,minf(u1-u0,v1-v0)*.20)
+					var col:=Color("#898b82").lerp(Color("#a09c91"),.36+.19*sin(j*1.22+k*2.7));var gap:=minf(.003 if mineral25 else .005,minf(u1-u0,v1-v0)*.20)
+					# Per-flag mineral mortar support uses the same local
+					# triangulation as the actual stone, so the 6mm bed
+					# cannot cross larger warped quad surfaces.
+					if mineral25 and gap>=.0002:
+						var mortar:=col.darkened(.055)
+						var ma:=ground_point(land,mark,n0,u0,PAVE-.006);var mb:=ground_point(land,mark,n0,u1,PAVE-.006);var mc:=ground_point(land,mark,n1,v1,PAVE-.006);var md:=ground_point(land,mark,n1,v0,PAVE-.006)
+						F.tri(stone,ma,mb,mc,mortar);F.tri(stone,ma,mc,md,mortar)
 					if gap<.0002:F.quad(stone,ground_point(land,mark,n0,u0,PAVE),ground_point(land,mark,n0,u1,PAVE),ground_point(land,mark,n1,v0,PAVE),ground_point(land,mark,n1,v1,PAVE),col)
 					else:
-						var lower:=[ground_point(land,mark,n0+.003,u0+.001,PAVE-.011),ground_point(land,mark,n0+.003,u1-.001,PAVE-.011),ground_point(land,mark,n1-.003,v1-.001,PAVE-.011),ground_point(land,mark,n1-.003,v0+.001,PAVE-.011)]
-						var top:=[ground_point(land,mark,n0+.008,u0+gap,PAVE),ground_point(land,mark,n0+.008,u1-gap,PAVE),ground_point(land,mark,n1-.008,v1-gap,PAVE),ground_point(land,mark,n1-.008,v0+gap,PAVE)]
+						var lower_inset:=.0015 if mineral25 else .003
+						var lower_edge:=.0006 if mineral25 else .001
+						var bottom:=.006 if mineral25 else .011
+						var lower:=[ground_point(land,mark,n0+lower_inset,u0+lower_edge,PAVE-bottom),ground_point(land,mark,n0+lower_inset,u1-lower_edge,PAVE-bottom),ground_point(land,mark,n1-lower_inset,v1-lower_edge,PAVE-bottom),ground_point(land,mark,n1-lower_inset,v0+lower_edge,PAVE-bottom)]
+						var upper_inset:=.004 if mineral25 else .008
+						var top:=[ground_point(land,mark,n0+upper_inset,u0+gap,PAVE),ground_point(land,mark,n0+upper_inset,u1-gap,PAVE),ground_point(land,mark,n1-upper_inset,v1-gap,PAVE),ground_point(land,mark,n1-upper_inset,v0+gap,PAVE)]
 						F.tri(stone,top[0],top[1],top[2],col);F.tri(stone,top[0],top[2],top[3],col)
-						for t in 4:F.quad(stone,lower[t],lower[(t+1)%4],top[t],top[(t+1)%4],col.darkened(.09))
+						for t in 4:F.quad(stone,lower[t],lower[(t+1)%4],top[t],top[(t+1)%4],col.darkened(.05 if mineral25 else .09))
 					paved_cells+=1
 	# Mature deciduous crowns and irregular clustered lower vegetation,
 	# not a row of tiny identical decorative spheres. Actual old CC0
@@ -137,4 +150,4 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 	for j in 129:
 		for i in 50:height_grid[j*50+i]=ground_point(land,mark,N0+j*.5,WIDTH*i/49.,PAVE).y
 	paths.append({"points":spine,"offset":.185,"kind":"plaza","district24":true,"linked":true,"mark":mark,"height_grid":height_grid});paths.append({"points":cross,"offset":.185,"kind":"district24_cross","district24":true,"linked":true,"mark":mark})
-	return {"mark":mark,"roots":planted,"trees":trees,"shrubs":shrubs,"groundcover":sward,"litter":litter,"curb_segments":curb_segments,"paved_flags":paved_cells,"soil_quads":bed_quads,"actual_linked_paths":2,"fictional_civilian":true}
+	return {"mark":mark,"roots":planted,"trees":trees,"shrubs":shrubs,"groundcover":sward,"litter":litter,"curb_segments":curb_segments,"paved_flags":paved_cells,"soil_quads":bed_quads,"actual_linked_paths":2,"fictional_civilian":true,"mineral25":mineral25,"mortar_depth_m":.006 if mineral25 else .022,"joint_geometry":true}

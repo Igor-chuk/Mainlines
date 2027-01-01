@@ -1090,7 +1090,7 @@ func dispatch(a):
 		if Slice.light14():
 			if Slice.civic17():
 				var lm17:Dictionary=a.env.get_meta("mainlines_light17",{})
-				ck(not lm17.is_empty() and absf(a.env.ambient_light_energy-(.32 if Slice.platform20() else .245))<.001 and absf(a.sun.light_energy-2.38)<.001 and absf(a.sun.rotation_degrees.y+130.)<.01 and absf(a.sun.shadow_normal_bias-(.160 if Slice.civic18() else .060))<.001,"actual new civic daylight with correct physical sun and selected measured shadow bias")
+				ck(not lm17.is_empty() and absf(a.env.ambient_light_energy-(.94 if Slice.daylight25() else .32 if Slice.platform20() else .245))<.001 and absf(a.sun.light_energy-2.38)<.001 and absf(a.sun.rotation_degrees.y+130.)<.01 and absf(a.sun.shadow_normal_bias-(.160 if Slice.civic18() else .060))<.001,"actual new civic daylight with correct physical sun and selected measured shadow bias")
 				modes["light17"]=lm17
 			else:
 				var lm14:Dictionary=a.env.get_meta("mainlines_light14",{})

@@ -182,6 +182,22 @@ static func configure(app):
 			# slightly larger bias removes false high-frequency bands.
 			sun.shadow_normal_bias=.160;sun.shadow_bias=.028
 			e.set_meta("mainlines_light18",{"shadow_normal_bias":.160,"shadow_bias":.028,"real_shadows_retained":true,"native_local_probe":true})
+	if preload("res://material_slice.gd").daylight25():
+		# Reference HDR direct disk removed from the diffuse cubemap.
+		# Source 2-degree normal projected irradiance = [1.413,1.425,1.299]
+		# source diffuse horizontal = [.410,.474,.687]; luminance ratio .33646.
+		# Keep the original sun transform, intensity, exposure and tonemapping.
+		e.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
+		e.ambient_light_sky_contribution=1.
+		e.ambient_light_energy=.94
+		e.fog_density=.00145
+		e.fog_height_density=.0029
+		e.fog_aerial_perspective=.96
+		# True penumbra on capable renderer; retain actual directional
+		# shadow casters, don't hide ground acne with global light.
+		sun.light_angular_distance=.55
+		sun.shadow_blur=1.34
+		e.set_meta("mainlines_daylight25",{"hdr_source_solar_normal_rgb":[1.41313564,1.42521964,1.29890020],"hdr_diffuse_horizontal_rgb":[.41010082,.47376045,.68667525],"source_diffuse_over_direct_luminance":.33646173,"ambient_energy":.94,"direct_energy_unchanged":sun.light_energy,"fog_density":.00145,"photometric_relations_not_absolute_lux":true})
 	if high and flags.has("--native-ablate-taa"):
 		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
 	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssil_enabled=false
@@ -221,6 +237,14 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 		e.fog_density=lerpf(.00064,.00215,cloud)
 		sun.light_energy=lerpf(2.38,.71,cloud)*day
 		sun.light_color=Color("#fff0d6").lerp(Color("#d8e3ed"),cloud)
+	var daylight25:=preload("res://material_slice.gd").daylight25() and not legacy
+	if daylight25:
+		# Absolute exposure does not move. In static weather, the HDRI
+		# diffuse cubemap is scaled to the unchanged direct game sun;
+		# the analytic moving sky remains a separate weather model.
+		e.ambient_light_energy=lerpf(.066,lerpf(.68,.82,cloud),day) if live else .94
+		e.fog_density=lerpf(.00145,.00225,cloud)
+		e.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL if live else Sky.PROCESS_MODE_QUALITY
 	if not live:
 		sun.rotation_degrees=Vector3(-39.,-130.,0.) if civic_light else Vector3(-48.,-28.,0.) if green_light else Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)
 		if photo==null:
@@ -234,11 +258,13 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 				photo.set_shader_parameter("sky_radiance",sky_tex)
 				photo.set_shader_parameter("refined_atmosphere",depth9)
 				photo.set_shader_parameter("physical_study12",study)
+				photo.set_shader_parameter("calibrated_daylight25",daylight25)
 		if photo:
 			if e.sky.sky_material!=photo:e.sky.sky_material=photo
 			if e.get_meta("last_photo_cloud",-1)!=code:
 				photo.set_shader_parameter("scene_sun_direction",sun.global_transform.basis.z)
 				photo.set_shader_parameter("cloudiness",cloud)
+				if daylight25:photo.set_shader_parameter("direct_normal25",sun.light_energy)
 				e.set_meta("last_photo_cloud",code)
 	else:
 		if e.sky.sky_material!=analytic:e.sky.sky_material=analytic

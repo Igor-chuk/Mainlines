@@ -26,6 +26,7 @@ static func run(a):
 	var end:=Time.get_ticks_msec()+120000
 	while a.yard.cells.size()<a.yard.wanted.size() and Time.get_ticks_msec()<end:await a.get_tree().process_frame
 	var r:Dictionary={"actual_plazas":0,"actual_stone_vertices":0,"actual_soil_vertices":0,"bad_surfaces":0,"plaza_roots":0,"plaza_bad":0,"max_plaza_root_m":0.,"bank_roots":0,"bank_bad":0,"max_bank_root_m":0.,"actual_paths":0,"path_hits":0,"path_bad":0,"max_path_m":0.,"walking_steps":0,"walking_bad":0,"max_walk_step_m":0.,"facades":0,"facade_bad":0,"open_loggia_rays":0,"closed_loggia_rays":0,"min_open_depth":99.,"max_closed_depth":0.,"brick_cells":0}
+	r["daylight25"]=S.daylight25();r["actual_mortar_rays"]=0;r["bad_mortar_rays"]=0;r["max_mortar_plane_error_m"]=0.;r["actual_mortar_depth_m"]=[]
 	var facade_meshes:Dictionary={};var land=a.yard.land;var save_platform:int=a.platform
 	for id in a.yard.audit_scene:
 		var sc:Dictionary=a.yard.audit_scene[id].scenery;var cell:Node=a.yard.cells[id]
@@ -63,6 +64,29 @@ static func run(a):
 					if err>.045:r.path_bad+=1
 			for receipt in receipts:
 				var mark:float=receipt.mark
+				if S.daylight25():
+					# Joint-center rays on the exact mineral bed at each
+					# selected flag row boundary. Compute the physical
+					# mortar plane from the authored endpoints, not an
+					# assumed flat ground. Compare installed mesh rays.
+					r.actual_mortar_depth_m.append(receipt.get("mortar_depth_m",-1.))
+					for j in range(3,126,5):
+						var nn:float=P.N0+j*.5
+						var rr:Array=P.row(nn);var next:Array=P.row(nn+.5)
+						for lane in [0,2,4]:
+							var span:float=rr[lane+1]-rr[lane];var other:float=next[lane+1]-next[lane]
+							if minf(span,other)<.8:continue
+							var cols:=maxi(1,ceili(maxf(span,other)/1.12));var width:float=span/cols
+							var u:float=rr[lane]+(floori(cols*.5)+.5)*width
+							var p0:=P.ground_point(land,mark,nn,u-width*.5,P.PAVE-.006)
+							var p1:=P.ground_point(land,mark,nn,u+width*.5,P.PAVE-.006)
+							var mid:=p0.lerp(p1,.5)
+							var hit:=Test17.at_height(stone,mid)
+							var error:=absf(hit-mid.y)
+							r.actual_mortar_rays+=1;r.max_mortar_plane_error_m=maxf(r.max_mortar_plane_error_m,error)
+							if error>.003:
+								r.bad_mortar_rays+=1
+								if r.bad_mortar_rays<8:print("DAYLIGHT25_MORTAR_BAD ",mid," hit=",hit," err=",error)
 				for station in Rail.q(234):
 					if absf(Rail.q(15,station)*.001-mark)<.001:a.platform=station;break
 				var s:=mark-22.;var prev:float=a.walk_height(s,-28.,mark,-4.1)
@@ -108,6 +132,14 @@ static func run(a):
 	a.platform=save_platform
 	r["terrain_shader_present"]=S.material(0).shader.code.contains("textureGrad") and S.material(0).shader.code.contains("grove24")
 	var ok:bool=S.district24() and a.yard.cells.size()>=a.yard.wanted.size() and r.actual_plazas>0 and r.actual_stone_vertices>0 and r.actual_soil_vertices>0 and r.bad_surfaces==0 and r.plaza_roots>80 and r.plaza_bad==0 and r.bank_roots>10 and r.bank_bad==0 and r.actual_paths>=2 and r.path_bad==0 and r.walking_steps>=300 and r.walking_bad==0 and r.facades>0 and r.open_loggia_rays>0 and r.closed_loggia_rays>0 and r.facade_bad==0 and r.brick_cells>0 and r.terrain_shader_present
+	if S.daylight25():
+		var env:Environment=a.env;var sh:=env.sky.sky_material as ShaderMaterial;var light:Dictionary=env.get_meta("mainlines_daylight25",{})
+		r["actual_photometric_sky"]=bool(sh and sh.get_shader_parameter("calibrated_daylight25") and absf(float(sh.get_shader_parameter("direct_normal25"))-a.sun.light_energy)<.00001)
+		r["actual_ambient_energy"]=env.ambient_light_energy;r["actual_exposure"]=env.tonemap_exposure;r["actual_sun_energy"]=a.sun.light_energy;r["actual_fog_density"]=env.fog_density
+		r["actual_mineral_material"]=S.district24_surface(0).get_shader_parameter("mineral25")
+		r["canonical_broad_meadow"]=S.material(0).shader.code.contains("meadow25")
+		ok=ok and not light.is_empty() and r.actual_photometric_sky and r.actual_mineral_material and r.canonical_broad_meadow and absf(r.actual_ambient_energy-.94)<.001 and absf(r.actual_sun_energy-2.38)<.001 and absf(r.actual_exposure-1.025)<.001 and absf(r.actual_fog_density-.00145)<.00001 and r.actual_mortar_rays>=60 and r.bad_mortar_rays==0
+		for depth in r.actual_mortar_depth_m:ok=ok and absf(depth-.006)<.00001
 	r["pass"]=ok
 	print("MAINLINES_DISTRICT24 ",JSON.stringify(r))
 	a.get_tree().quit(0 if ok else 1)

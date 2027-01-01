@@ -78,18 +78,22 @@ static func perspective23()->bool:
 	return platform22() and OS.get_cmdline_user_args().has("--tsw3-perspective-study23") and not OS.get_cmdline_user_args().has("--native-legacy-perspective23")
 static func district24()->bool:
 	return perspective23() and OS.get_cmdline_user_args().has("--tsw3-district-study24") and not OS.get_cmdline_user_args().has("--native-legacy-district24")
+# Calibrated direct/diffuse HDR and physical mineral joints; exact .27
+# remains available alongside all earlier profiles.
+static func daylight25()->bool:
+	return district24() and OS.get_cmdline_user_args().has("--tsw3-daylight-study25") and not OS.get_cmdline_user_args().has("--native-legacy-daylight25")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]
 	if not civic18_surface_shader:
 		civic18_surface_shader=Shader.new();civic18_surface_shader.code=FileAccess.get_file_as_string("res://civic18_surface.gdshader")
-	var m:=ShaderMaterial.new();m.shader=civic18_surface_shader;m.set_shader_parameter("surface_kind",kind);m.set_shader_parameter("organic_cover19",civic19());m.set_shader_parameter("color_correct21",platform21())
+	var m:=ShaderMaterial.new();m.shader=civic18_surface_shader;m.set_shader_parameter("surface_kind",kind);m.set_shader_parameter("organic_cover19",civic19());m.set_shader_parameter("color_correct21",platform21());m.set_shader_parameter("mineral25",daylight25())
 	var a:="concrete_detail" if kind==0 else "forest_detail";var b:="plaster_detail" if kind==0 else "ground"
 	var size_a:=.78 if kind==0 else .88;var size_b:=1.31 if kind==0 else .70
 	for field in ["albedo","normal","arm"]:
 		m.set_shader_parameter(field+"_a",texture(a+"_"+field));m.set_shader_parameter(field+"_b",texture(b+"_"+field))
 	m.set_shader_parameter("scale_a",size_a);m.set_shader_parameter("scale_b",size_b)
-	m.set_meta("mainlines_material_slice",{"mode":mode,"textures":[a,b,b],"scales":[size_a,size_b,size_b],"civic18_physical":true,"gradient_mip":true,"no_doubled_tile_grid":kind==0})
+	m.set_meta("mainlines_material_slice",{"mode":mode,"textures":[a,b,b],"scales":[size_a,size_b,size_b],"civic18_physical":true,"gradient_mip":true,"no_doubled_tile_grid":kind==0,"mineral25":daylight25()})
 	materials[mode]=m;return m
 static func district24_surface(kind:int)->ShaderMaterial:
 	var mode:=28+kind
@@ -175,7 +179,7 @@ static func optical12(mode:int)->Shader:
 	if district24() and mode==0:
 		var first:=code.find("\tif(slice_mode==0){")
 		var last:=code.find("\t}else if(slice_mode==1){",first+1)
-		if first>=0 and last>first:code=code.substr(0,first)+"\tif(slice_mode==0){\n"+FileAccess.get_file_as_string("res://district24_terrain.txt")+"\n"+code.substr(last)
+		if first>=0 and last>first:code=code.substr(0,first)+"\tif(slice_mode==0){\n"+FileAccess.get_file_as_string("res://district25_terrain.txt" if daylight25() else "res://district24_terrain.txt")+"\n"+code.substr(last)
 		else:push_error("District24 actual terrain source branch missing")
 	var begin:=code.find("void fragment(){")
 	if begin<0:push_error("Missing optical12 fragment");return null
