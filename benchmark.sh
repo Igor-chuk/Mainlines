@@ -27,6 +27,7 @@ if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
       if [[ "${MAINLINES_BENCH_CIVIC17:-0}" == 1 ]];then args+=(--tsw3-civic-study17);fi
       if [[ "${MAINLINES_BENCH_CIVIC18:-0}" == 1 ]];then args+=(--tsw3-civic-material18);fi
       if [[ "${MAINLINES_BENCH_CIVIC19:-0}" == 1 ]];then args+=(--tsw3-civic-station19);fi
+      if [[ "${MAINLINES_BENCH_PLATFORM20:-0}" == 1 ]];then args+=(--tsw3-platform-study20);fi
     fi
     if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
   fi

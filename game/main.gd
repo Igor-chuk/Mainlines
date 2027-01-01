@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.22-tsw3-iter19-station"
+const BLOCK="0.5.23-tsw3-iter20-platform"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -717,6 +717,7 @@ func finish_record():
 	summary["civic_study17"]=preload("res://material_slice.gd").civic17()
 	summary["civic_material18"]=preload("res://material_slice.gd").civic18()
 	summary["civic_station19"]=preload("res://material_slice.gd").civic19()
+	summary["platform_study20"]=preload("res://material_slice.gd").platform20()
 	summary["memory15_compression"]=memory15.compression()
 	summary["memory15_shader"]=memory15.shader_study()
 	summary["memory15_exact_dedup"]=memory15.dedup()

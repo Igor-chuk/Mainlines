@@ -352,7 +352,14 @@ void fragment(){
 				float footprint=max(length(dFdx(p)),length(dFdy(p)));
 				float fine=1.-smoothstep(.007,.062,footprint);
 				float deposit=clamp(grime*.72,0.,.70);
-				vec3 paint_color=base*(hood?.88:.90)*mix(1.,micro_lum,.60+.40*fine);
+				vec3 pigment=c;
+				// Existing fictional red/orange regions only: the exact
+				// manufacturer's serial 3.0 photo shows vivid red
+				// composite lacquer, not the previous burgundy shade.
+				if(enamel&&c.r>.65&&c.g<.43&&c.b<.31&&c.r>1.6*c.g){
+					pigment=mix(c,vec3(min(.985,c.r+.10),min(.45,c.g+.027),max(.055,c.b*.80)),.78);
+				}
+				vec3 paint_color=linear_rgb(pigment)*(hood?.88:.90)*mix(1.,micro_lum,.60+.40*fine);
 				albedo=mix(paint_color,dusttone,deposit*(hood?.16:.36));
 				rough=clamp((hood?.115:.185)+.08*(scan.g-.5)+.46*deposit,.08,.68);
 				coat=(hood?.96:.92)*(1.-.77*deposit);

@@ -1354,7 +1354,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		for j in range(0,buf.size(),32):
 			var root:=Vector3(buf[j+3],buf[j+7],buf[j+11])
 			var fixture:=OmniLight3D.new();fixture.name="Platform9Lamp_%d"%j;fixture.position=root-Vector3.UP*.17
-			fixture.light_color=Color("#fbefdc");fixture.light_energy=.45;fixture.omni_range=5.6;fixture.omni_attenuation=1.2;fixture.shadow_enabled=false
+			fixture.light_color=Color("#f4f2e7") if preload("res://material_slice.gd").platform20() else Color("#fbefdc")
+			fixture.light_energy=.84 if preload("res://material_slice.gd").platform20() else .45;fixture.omni_range=6.4 if preload("res://material_slice.gd").platform20() else 5.6;fixture.omni_attenuation=1.2;fixture.shadow_enabled=false
 			fixture.distance_fade_enabled=true;fixture.distance_fade_begin=21.;fixture.distance_fade_length=9.;parent.add_child(fixture)
 	if model_key=="concourse7_glass":n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key=="concourse19_soffit":

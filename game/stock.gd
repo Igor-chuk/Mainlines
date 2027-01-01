@@ -155,7 +155,8 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			for lr in [-1.,1.]:
 				for dir in [-1.,1.]:
 					var door:=Node3D.new();door.scale.x=lr;door.position=Vector3(lr*(1.676 if kind==2 else 1.666),2.795 if kind==2 else 2.81,float(zz)+dir*(.35 if kind==2 else .369));shell.add_child(door)
-					node_mesh(door,leaf.mesh);node_mesh(door,leaf.glass)
+					node_mesh(door,leaf.mesh);var door_glass:=node_mesh(door,leaf.glass)
+					if kind==2 and preload("res://material_slice.gd").platform20():door_glass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					var block:=AnimatableBody3D.new();block.sync_to_physics=false;block.collision_layer=512;block.collision_mask=0;shell.add_child(block)
 					var solid:=CollisionShape3D.new();var extent:=BoxShape3D.new();extent.size=Vector3(.138,2.07,.68 if kind==2 else .72);solid.shape=extent;block.add_child(solid);block.position=door.position
 					doors.append({"collider":block,"obj":door,"base":door.position.z,"dir":dir,"local_lr":lr,"lr":-lr if reversed else lr,"index":index,"travel":0.})

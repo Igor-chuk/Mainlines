@@ -13,6 +13,11 @@ static func liner(shape:int)->ArrayMesh:
 	# Extruded trapezoid corrugations on the underside of the actual roof.
 	# The continuous old structural shell remains above, without z-fighting.
 	var cols:=[Color("#838c89"),Color("#727d7b"),Color("#929a96"),Color("#788482"),Color("#7e8987")]
+	if S.platform20():
+		# Actual profiled metal underside is a warm light-gray painted
+		# finish, not a row of extremely dark uniform stripes. The
+		# physical corrugation, clearances and existing roof caster stay.
+		cols=[Color("#acafaa"),Color("#929996"),Color("#bec2ba"),Color("#9da39e"),Color("#a8aba5")]
 	for i in 23:
 		var left:float=-2.30+.20*i
 		var loc:=[Vector2(left,-.080),Vector2(left+.018,-.080),Vector2(left+.044,-.135),Vector2(left+.142,-.135),Vector2(left+.168,-.080),Vector2(left+.20,-.080)]

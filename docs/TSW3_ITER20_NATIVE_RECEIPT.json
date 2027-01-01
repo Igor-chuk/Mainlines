@@ -1,0 +1,702 @@
+{
+  "profile": "0.5.23-tsw3-iter20-platform",
+  "source_scope": "Native exact actual station and stock fragment, original game initial service, not full route or game viewport",
+  "engine": "FreeCager custom 4.7.2; actual native OpenGL Compatibility software llvmpipe 480x270; NOT Vulkan, Forward+ or physical hardware FPS",
+  "full_world_render_attempted": false,
+  "software_vulkan_failures": [
+    {
+      "scope_m": 36,
+      "native_resolution": [
+        640,
+        360
+      ],
+      "exit": 137,
+      "frame_captured": false,
+      "observed_hwm_kib": 3267632
+    },
+    {
+      "scope_m": 28,
+      "native_resolution": [
+        640,
+        360
+      ],
+      "exit": 137,
+      "frame_captured": false,
+      "observed_hwm_kib": 3193820
+    },
+    {
+      "scope_m": 28,
+      "native_resolution": [
+        480,
+        270
+      ],
+      "exit": 137,
+      "frame_captured": false,
+      "observed_hwm_kib": 3399756
+    }
+  ],
+  "before": {
+    "actual_exported_sectors": [
+      1.0,
+      121.0
+    ],
+    "actual_shadow_bias": 0.0280000008642673,
+    "actual_shadow_normal_bias": 0.159999996423721,
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "bytes": 518400,
+    "diagnostic_shadow_ablation": false,
+    "diagnostic_shadow_probe": false,
+    "exact_real_mm_buffers": 47,
+    "height": 270,
+    "mode": "RGBA",
+    "native_compat_max_color_delta": 0.000484466552734375,
+    "native_compat_quantized_color_groups": 4,
+    "physical_gpu_fps_not_verified": true,
+    "raw_sha256": "e9ec0486c7501919dc62063f5a10f23718dbc56317428ff3e19d925e22f63a43",
+    "renderer": "gl_compatibility",
+    "same_source_material_surfaces": 97,
+    "scope_kind": "actual_platform20_focus",
+    "source_camera": [
+      -0.159456491470337,
+      0.0,
+      -0.987204968929291,
+      -0.0228527691215277,
+      0.99973201751709,
+      0.00369125208817422,
+      0.986940443515778,
+      0.0231489595025778,
+      -0.159413754940033,
+      81.3553619384766,
+      10.6579999923706,
+      2.57368946075439
+    ],
+    "source_geometry_nodes": 95,
+    "source_label_count": 2,
+    "source_local_lights": 12,
+    "source_material18": true,
+    "source_new_profile": true,
+    "source_platform20": false,
+    "source_root_sections": 2.0,
+    "source_scene": "8166ed695281bf6d7815c9c06e9eb4893db318b40cef3889ea2ca7d58668c439",
+    "source_sector": 1.0,
+    "source_station19": true,
+    "source_stock_draws": 35.0,
+    "source_sun_energy": 2.38000011444092,
+    "width": 480,
+    "world_fragment_not_game": true,
+    "png_sha256": "f09b1df0714b1ebb7695a0b194c3811ef0e5d632181407725ec262c95b521c83",
+    "observed_hwm_kib": 1807976,
+    "actual_instances": 1149,
+    "source_selection": "same camera, 28m actual platform/front car focus; exact conservative source AABB frustum with 1.55m margin, actual canopy/ground/rail/root geometry, real first train including glazing and driver pose; off-platform city, distant foliage/stock and other trains omitted",
+    "source_terrain_ownership_coverage": {
+      "cells": [
+        1,
+        121
+      ],
+      "holes": 0,
+      "samples": 82
+    },
+    "source_fov": 57.0,
+    "source_far": 28.0,
+    "source_ambient": 0.245000004768372,
+    "source_sun_transform": [
+      -0.642787635326385,
+      0.0,
+      0.766044437885284,
+      0.482087403535843,
+      0.777145981788635,
+      0.404519379138947,
+      -0.595328330993652,
+      0.629320383071899,
+      -0.499539792537689,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "actual_stock_transforms": [
+      {
+        "body": [
+          -0.080063670873642,
+          0.0,
+          0.996789813041687,
+          -0.00270641245879233,
+          0.999996423721313,
+          -0.000217383145354688,
+          -0.996786117553711,
+          -0.00271512847393751,
+          -0.0800633728504181,
+          59.9068412780762,
+          7.42163610458374,
+          4.81350326538086
+        ],
+        "car": 0
+      },
+      {
+        "body": [
+          -0.0800637006759644,
+          0.0,
+          0.996789753437042,
+          -0.00264040729962289,
+          0.999996542930603,
+          -0.00021208162070252,
+          -0.996786296367645,
+          -0.00264891097322106,
+          -0.0800634250044823,
+          36.6820030212402,
+          7.35900020599365,
+          2.94750022888184
+        ],
+        "car": 1
+      },
+      {
+        "body": [
+          -0.0800637155771255,
+          0.0,
+          0.996789813041687,
+          -0.00270641292445362,
+          0.999996423721313,
+          -0.000217383305425756,
+          -0.996786117553711,
+          -0.0027151289395988,
+          -0.0800634175539017,
+          13.9550008773804,
+          7.29750061035156,
+          1.12150001525879
+        ],
+        "car": 2
+      },
+      {
+        "body": [
+          -0.0800689831376076,
+          0.0,
+          0.996789336204529,
+          -0.00270659010857344,
+          0.999996304512024,
+          -0.000217411943594925,
+          -0.996785640716553,
+          -0.00271530798636377,
+          -0.0800686851143837,
+          -8.77150058746338,
+          7.23650074005127,
+          -0.704500019550323
+        ],
+        "car": 3
+      },
+      {
+        "body": [
+          -0.0801347866654396,
+          0.0,
+          0.996784031391144,
+          -0.00264055258594453,
+          0.999996483325958,
+          -0.000212282815482467,
+          -0.996780514717102,
+          -0.00264907185919583,
+          -0.0801345035433769,
+          -31.4985008239746,
+          7.17500019073486,
+          -2.5310001373291
+        ],
+        "car": 4
+      },
+      {
+        "body": [
+          -0.0801294967532158,
+          0.0,
+          0.996784508228302,
+          -0.00270638358779252,
+          0.999996423721313,
+          -0.00021756072237622,
+          -0.996780812740326,
+          -0.0027151140384376,
+          -0.0801291987299919,
+          -54.7238426208496,
+          7.11236429214478,
+          -4.39700651168823
+        ],
+        "car": 5
+      }
+    ],
+    "actual_stock_id": 0,
+    "actual_stock_car_count": 6,
+    "actual_stock_kind": 2,
+    "actual_stock_lead_m": 292.0,
+    "actual_stock_tick": 0,
+    "actual_stock_initial_speed_mm_s": 0,
+    "skin_audit": [
+      {
+        "actual_binds": 14,
+        "actual_bones": 14,
+        "max_matrix_component_delta": 2.38418578685229e-07,
+        "node": "SourceDraw_73"
+      }
+    ],
+    "native_color_packing_audit": [
+      {
+        "actual_color_delta": 0.000484466552734375,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_0"
+      },
+      {
+        "actual_color_delta": 0.000446856021881104,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_4"
+      },
+      {
+        "actual_color_delta": 0.000440418720245361,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_33"
+      },
+      {
+        "actual_color_delta": 0.000446856021881104,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_40"
+      }
+    ],
+    "source_shader_compile_errors": false
+  },
+  "initial_after": {
+    "actual_exported_sectors": [
+      1.0,
+      121.0
+    ],
+    "actual_shadow_bias": 0.0280000008642673,
+    "actual_shadow_normal_bias": 0.159999996423721,
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "bytes": 518400,
+    "diagnostic_shadow_ablation": false,
+    "diagnostic_shadow_probe": false,
+    "exact_real_mm_buffers": 44,
+    "height": 270,
+    "mode": "RGBA",
+    "native_compat_max_color_delta": 0.000484466552734375,
+    "native_compat_quantized_color_groups": 4,
+    "physical_gpu_fps_not_verified": true,
+    "raw_sha256": "a73794bd39e3dcecd1137086b31277da898cc723bd881254e07d4a237e4b027b",
+    "renderer": "gl_compatibility",
+    "same_source_material_surfaces": 94,
+    "scope_kind": "actual_platform20_focus",
+    "source_camera": [
+      -0.159456491470337,
+      0.0,
+      -0.987204968929291,
+      -0.0228527691215277,
+      0.99973201751709,
+      0.00369125208817422,
+      0.986940443515778,
+      0.0231489595025778,
+      -0.159413754940033,
+      81.3553619384766,
+      10.6579999923706,
+      2.57368946075439
+    ],
+    "source_geometry_nodes": 92,
+    "source_label_count": 2,
+    "source_local_lights": 13,
+    "source_material18": true,
+    "source_new_profile": true,
+    "source_platform20": true,
+    "source_root_sections": 2.0,
+    "source_scene": "b7a114945fb43aaec3689f358ca15d8917a8b212f29cf7512c006d39a4c0fe42",
+    "source_sector": 1.0,
+    "source_station19": true,
+    "source_stock_draws": 35.0,
+    "source_sun_energy": 2.38000011444092,
+    "width": 480,
+    "world_fragment_not_game": true,
+    "png_sha256": "73b5cfba7d8bc988216b35367c00734068e4f8517c506eeee2566313284a0352",
+    "observed_hwm_kib": 1602672,
+    "actual_instances": 1071,
+    "source_selection": "same camera, 28m actual platform/front car focus; exact conservative source AABB frustum with 1.55m margin, actual canopy/ground/rail/root geometry, real first train including glazing and driver pose; off-platform city, distant foliage/stock and other trains omitted",
+    "source_terrain_ownership_coverage": {
+      "cells": [
+        1,
+        121
+      ],
+      "holes": 0,
+      "samples": 82
+    },
+    "source_fov": 57.0,
+    "source_far": 28.0,
+    "source_ambient": 0.245000004768372,
+    "source_sun_transform": [
+      -0.642787635326385,
+      0.0,
+      0.766044437885284,
+      0.482087403535843,
+      0.777145981788635,
+      0.404519379138947,
+      -0.595328330993652,
+      0.629320383071899,
+      -0.499539792537689,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "actual_stock_transforms": [
+      {
+        "body": [
+          -0.080063670873642,
+          0.0,
+          0.996789813041687,
+          -0.00270641245879233,
+          0.999996423721313,
+          -0.000217383145354688,
+          -0.996786117553711,
+          -0.00271512847393751,
+          -0.0800633728504181,
+          59.9068412780762,
+          7.42163610458374,
+          4.81350326538086
+        ],
+        "car": 0
+      },
+      {
+        "body": [
+          -0.0800637006759644,
+          0.0,
+          0.996789753437042,
+          -0.00264040729962289,
+          0.999996542930603,
+          -0.00021208162070252,
+          -0.996786296367645,
+          -0.00264891097322106,
+          -0.0800634250044823,
+          36.6820030212402,
+          7.35900020599365,
+          2.94750022888184
+        ],
+        "car": 1
+      },
+      {
+        "body": [
+          -0.0800637155771255,
+          0.0,
+          0.996789813041687,
+          -0.00270641292445362,
+          0.999996423721313,
+          -0.000217383305425756,
+          -0.996786117553711,
+          -0.0027151289395988,
+          -0.0800634175539017,
+          13.9550008773804,
+          7.29750061035156,
+          1.12150001525879
+        ],
+        "car": 2
+      },
+      {
+        "body": [
+          -0.0800689831376076,
+          0.0,
+          0.996789336204529,
+          -0.00270659010857344,
+          0.999996304512024,
+          -0.000217411943594925,
+          -0.996785640716553,
+          -0.00271530798636377,
+          -0.0800686851143837,
+          -8.77150058746338,
+          7.23650074005127,
+          -0.704500019550323
+        ],
+        "car": 3
+      },
+      {
+        "body": [
+          -0.0801347866654396,
+          0.0,
+          0.996784031391144,
+          -0.00264055258594453,
+          0.999996483325958,
+          -0.000212282815482467,
+          -0.996780514717102,
+          -0.00264907185919583,
+          -0.0801345035433769,
+          -31.4985008239746,
+          7.17500019073486,
+          -2.5310001373291
+        ],
+        "car": 4
+      },
+      {
+        "body": [
+          -0.0801294967532158,
+          0.0,
+          0.996784508228302,
+          -0.00270638358779252,
+          0.999996423721313,
+          -0.00021756072237622,
+          -0.996780812740326,
+          -0.0027151140384376,
+          -0.0801291987299919,
+          -54.7238426208496,
+          7.11236429214478,
+          -4.39700651168823
+        ],
+        "car": 5
+      }
+    ],
+    "actual_stock_id": 0,
+    "actual_stock_car_count": 6,
+    "actual_stock_kind": 2,
+    "actual_stock_lead_m": 292.0,
+    "actual_stock_tick": 0,
+    "actual_stock_initial_speed_mm_s": 0,
+    "skin_audit": [
+      {
+        "actual_binds": 14,
+        "actual_bones": 14,
+        "max_matrix_component_delta": 2.38418578685229e-07,
+        "node": "SourceDraw_70"
+      }
+    ],
+    "native_color_packing_audit": [
+      {
+        "actual_color_delta": 0.000484466552734375,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_0"
+      },
+      {
+        "actual_color_delta": 0.000446856021881104,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_4"
+      },
+      {
+        "actual_color_delta": 0.000440418720245361,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_31"
+      },
+      {
+        "actual_color_delta": 0.000446856021881104,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_38"
+      }
+    ],
+    "source_shader_compile_errors": false
+  },
+  "final_after": {
+    "actual_exported_sectors": [
+      1.0,
+      121.0
+    ],
+    "actual_shadow_bias": 0.0280000008642673,
+    "actual_shadow_normal_bias": 0.159999996423721,
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "bytes": 518400,
+    "diagnostic_shadow_ablation": false,
+    "diagnostic_shadow_probe": false,
+    "exact_real_mm_buffers": 44,
+    "height": 270,
+    "mode": "RGBA",
+    "native_compat_max_color_delta": 0.000484466552734375,
+    "native_compat_quantized_color_groups": 4,
+    "physical_gpu_fps_not_verified": true,
+    "raw_sha256": "7ce5dc0a694d29967dd70963fe16af77114bf6cb337216fb27938f3dd0097c80",
+    "renderer": "gl_compatibility",
+    "same_source_material_surfaces": 94,
+    "scope_kind": "actual_platform20_focus",
+    "source_camera": [
+      -0.159456491470337,
+      0.0,
+      -0.987204968929291,
+      -0.0228527691215277,
+      0.99973201751709,
+      0.00369125208817422,
+      0.986940443515778,
+      0.0231489595025778,
+      -0.159413754940033,
+      81.3553619384766,
+      10.6579999923706,
+      2.57368946075439
+    ],
+    "source_geometry_nodes": 92,
+    "source_label_count": 2,
+    "source_local_lights": 13,
+    "source_material18": true,
+    "source_new_profile": true,
+    "source_platform20": true,
+    "source_root_sections": 2.0,
+    "source_scene": "a7295c7564a69cd675f86fd3b6c5e34d4c07a3eae7950456c500c89907f03064",
+    "source_sector": 1.0,
+    "source_station19": true,
+    "source_stock_draws": 35.0,
+    "source_sun_energy": 2.38000011444092,
+    "width": 480,
+    "world_fragment_not_game": true,
+    "png_sha256": "0066885930c01200020e0f0ea9f409452d3622ee7c26eec9b366c5dfd73a71b6",
+    "observed_hwm_kib": 1238900,
+    "actual_instances": 1071,
+    "source_selection": "same camera, 28m actual platform/front car focus; exact conservative source AABB frustum with 1.55m margin, actual canopy/ground/rail/root geometry, real first train including glazing and driver pose; off-platform city, distant foliage/stock and other trains omitted",
+    "source_terrain_ownership_coverage": {
+      "cells": [
+        1,
+        121
+      ],
+      "holes": 0,
+      "samples": 82
+    },
+    "source_fov": 57.0,
+    "source_far": 28.0,
+    "source_ambient": 0.319999992847443,
+    "source_sun_transform": [
+      -0.642787635326385,
+      0.0,
+      0.766044437885284,
+      0.482087403535843,
+      0.777145981788635,
+      0.404519379138947,
+      -0.595328330993652,
+      0.629320383071899,
+      -0.499539792537689,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "actual_stock_transforms": [
+      {
+        "body": [
+          -0.080063670873642,
+          0.0,
+          0.996789813041687,
+          -0.00270641245879233,
+          0.999996423721313,
+          -0.000217383145354688,
+          -0.996786117553711,
+          -0.00271512847393751,
+          -0.0800633728504181,
+          59.9068412780762,
+          7.42163610458374,
+          4.81350326538086
+        ],
+        "car": 0
+      },
+      {
+        "body": [
+          -0.0800637006759644,
+          0.0,
+          0.996789753437042,
+          -0.00264040729962289,
+          0.999996542930603,
+          -0.00021208162070252,
+          -0.996786296367645,
+          -0.00264891097322106,
+          -0.0800634250044823,
+          36.6820030212402,
+          7.35900020599365,
+          2.94750022888184
+        ],
+        "car": 1
+      },
+      {
+        "body": [
+          -0.0800637155771255,
+          0.0,
+          0.996789813041687,
+          -0.00270641292445362,
+          0.999996423721313,
+          -0.000217383305425756,
+          -0.996786117553711,
+          -0.0027151289395988,
+          -0.0800634175539017,
+          13.9550008773804,
+          7.29750061035156,
+          1.12150001525879
+        ],
+        "car": 2
+      },
+      {
+        "body": [
+          -0.0800689831376076,
+          0.0,
+          0.996789336204529,
+          -0.00270659010857344,
+          0.999996304512024,
+          -0.000217411943594925,
+          -0.996785640716553,
+          -0.00271530798636377,
+          -0.0800686851143837,
+          -8.77150058746338,
+          7.23650074005127,
+          -0.704500019550323
+        ],
+        "car": 3
+      },
+      {
+        "body": [
+          -0.0801347866654396,
+          0.0,
+          0.996784031391144,
+          -0.00264055258594453,
+          0.999996483325958,
+          -0.000212282815482467,
+          -0.996780514717102,
+          -0.00264907185919583,
+          -0.0801345035433769,
+          -31.4985008239746,
+          7.17500019073486,
+          -2.5310001373291
+        ],
+        "car": 4
+      },
+      {
+        "body": [
+          -0.0801294967532158,
+          0.0,
+          0.996784508228302,
+          -0.00270638358779252,
+          0.999996423721313,
+          -0.00021756072237622,
+          -0.996780812740326,
+          -0.0027151140384376,
+          -0.0801291987299919,
+          -54.7238426208496,
+          7.11236429214478,
+          -4.39700651168823
+        ],
+        "car": 5
+      }
+    ],
+    "actual_stock_id": 0,
+    "actual_stock_car_count": 6,
+    "actual_stock_kind": 2,
+    "actual_stock_lead_m": 292.0,
+    "actual_stock_tick": 0,
+    "actual_stock_initial_speed_mm_s": 0,
+    "skin_audit": [
+      {
+        "actual_binds": 14,
+        "actual_bones": 14,
+        "max_matrix_component_delta": 2.38418578685229e-07,
+        "node": "SourceDraw_70"
+      }
+    ],
+    "native_color_packing_audit": [
+      {
+        "actual_color_delta": 0.000484466552734375,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_0"
+      },
+      {
+        "actual_color_delta": 0.000446856021881104,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_4"
+      },
+      {
+        "actual_color_delta": 0.000440418720245361,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_31"
+      },
+      {
+        "actual_color_delta": 0.000446856021881104,
+        "actual_transform_delta": 0.0,
+        "node": "SourceDraw_38"
+      }
+    ],
+    "source_shader_compile_errors": false
+  },
+  "comparison_board": {
+    "sha256": "e7e15c9243140db68824862dfffb7cda7281e9f3b233cd23f06013bf0cd4bb10",
+    "library_file_id": "libfile_fde3_f-e5fe31559db881919c706c6c6aca5d2c_1c040637224c8191806a64c9e6914226"
+  }
+}

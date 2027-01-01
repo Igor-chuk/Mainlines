@@ -265,7 +265,7 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 	if not active():return existing
 	if key.begins_with("iv_"):
 		if glass:
-			if key.begins_with("iv_8_") and refinement8():
+			if refinement8() and (key.begins_with("iv_8_") or (platform20() and key.begins_with("iv_3_leaf"))):
 				if not materials.has(19):
 					var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://ivolga20_glazing.gdshader" if platform20() else "res://ivolga8_glazing.gdshader")
 					var gm:=ShaderMaterial.new();gm.shader=sh

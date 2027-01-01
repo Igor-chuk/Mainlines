@@ -136,9 +136,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_CIVIC18=1' in body:body=body.replace(b'MAINLINES_BENCH_CIVIC18=1',b'MAINLINES_BENCH_CIVIC18=1 MAINLINES_BENCH_CIVIC19=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.22-tsw3-iter19-station','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 19: separate optional coherent Kuntsev station facade and deeper real reflective glazing, luminous profiled canopy and raked supports, connected physical mineral hall/deck/steps, actual grouped underplantings and leaf/twig floor detail. Real 269 actual scene gates, original geometry/portals and streaming preserved. See docs/TSW3_ITER19_REVIEW.md: isolated bounded real native proof, whole-world cloud renderer and TSW3/A770 1440p60 not verified.'},indent=2)+'\n').encode()
+# Separate opt-in actual station platform and Ivolga optical surface study.
+for name,body in list(entries.items()):
+ if '_Civic19' in name and name.endswith('.sh'):
+  new=name.replace('_Civic19','_Platform20')
+  if b'--tsw3-civic-station19' in body:body=body.replace(b'--tsw3-civic-station19',b'--tsw3-civic-station19 --tsw3-platform-study20')
+  elif b'MAINLINES_BENCH_CIVIC19=1' in body:body=body.replace(b'MAINLINES_BENCH_CIVIC19=1',b'MAINLINES_BENCH_CIVIC19=1 MAINLINES_BENCH_PLATFORM20=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.23-tsw3-iter20-platform','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 20: optional actual physical D1 platform tiles, differentiated mineral coping, localized ballast relief, real improved canopy fixtures, actual Ivolga lacquer and optical-depth glazing including animated doors; 272 actual source scene gates, original physics/portal/streaming preserved. See docs/TSW3_ITER20_REVIEW.md: isolated bounded native Compatibility visual comparison only; Vulkan software memory limit, full-world TSW3/A770 1440p60 not verified.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.22/'
+folder='Mainlines-0.5.23/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

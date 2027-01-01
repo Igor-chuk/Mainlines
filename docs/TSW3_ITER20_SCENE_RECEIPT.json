@@ -1,0 +1,106 @@
+{
+  "actual_new_scene_checks": 272,
+  "new_scene_failures": [],
+  "previous_Civic19_actual_checks": 269,
+  "previous_failures": [],
+  "actual_retained_Civic19": {
+    "actual_canopy_lamps": 6,
+    "actual_clustered_roots": 150,
+    "actual_coherent_mineral_station_parts": 8,
+    "actual_deep_glass_vertices": 1272,
+    "actual_deep_jambs": 500,
+    "actual_environment_sky_reflections": true,
+    "actual_glazed_panes": 346,
+    "actual_glazing_instances": 2,
+    "actual_halls": 2,
+    "actual_max_root_error_m": 0.00859714508056619,
+    "actual_mulch_clusters": 130,
+    "actual_mulch_mesh_variants": {
+      "0": 412,
+      "1": 412,
+      "2": 412
+    },
+    "actual_raked_supports": 8,
+    "actual_roof_extent_x": -7.22,
+    "actual_root_samples": 280,
+    "actual_separate_matte_soffit_instances": 2,
+    "actual_shadows_retained": true,
+    "actual_soffit_panel_vertices": 2502,
+    "actual_soffit_panels": 176,
+    "actual_support_roof_corner_checks": 1628,
+    "geometry_bad": 0,
+    "glass_bad": 0,
+    "max_support_roof_penetration_m": -0.312458706609435,
+    "outside_scope_bad": 0,
+    "root_bad": 0,
+    "source_clustered_roots": 150,
+    "source_mulch_clusters": 130
+  },
+  "actual_new_Platform20": {
+    "actual_ballast_vertices": 56160,
+    "actual_deck_modules": 392,
+    "actual_deck_types": {
+      "1.25": 80,
+      "4.35": 312
+    },
+    "actual_door_glazing_meshes": 144,
+    "actual_fixture_lights": 26,
+    "actual_lacquer_shells": 18,
+    "actual_stock_glazing_meshes": 18,
+    "actual_substrate_modules": 392,
+    "actual_surface_rays": 418,
+    "ballast_bad": 0,
+    "deck_geometry_bad": 0,
+    "floor_height_range_m": [
+      1.46549999713898,
+      1.47618770599365
+    ],
+    "glass_bad": 0,
+    "light_bad": 0,
+    "max_floor_height_error_m": 0.00618770599365237,
+    "old_paver_overlap": 0,
+    "physical_shoulder_relief_range_m": [
+      -0.0353116989135742,
+      0.035651683807373
+    ],
+    "physical_shoulder_relief_samples": 540,
+    "published_deck_modules": 392,
+    "source_ballast_vertices": 56160,
+    "stock_material_bad": 0,
+    "unchanged_bearing_bad": 0
+  },
+  "strict_new_10min_tour": {
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "loaded": 78,
+    "max_commit_ms": 10.81,
+    "max_worker_ms": 2756.646,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 133485,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "tile_builds": 639,
+    "visited": 33,
+    "wall_s": 60.430939
+  },
+  "actual_initial_prefetch": {
+    "actual_initial_wanted": 18,
+    "actual_resident": 18,
+    "wait_ms": 20531,
+    "worker_still_asynchronous": true
+  },
+  "ordinary_entry": {
+    "failed": [],
+    "live_sectors": 11,
+    "passed": 39,
+    "renderer": "headless",
+    "sector_instances": 22868,
+    "workers": 1
+  },
+  "mode": "actual CAGE headless non-GPU; native visual evidence separate"
+}

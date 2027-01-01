@@ -24,6 +24,7 @@ print("Optional Natural D1 verge study:",j.get("natural_verge_study","not record
 print("Optional playable Kuntsevskaya civic study:",j.get("civic_study17","not recorded"))
 print("Optional measured local mineral/soil/botany finish:",j.get("civic_material18","not recorded"))
 print("Optional coherent station and organic forecourt:",j.get("civic_station19","not recorded"))
+print("Optional actual platform and stock surface study:",j.get("platform_study20","not recorded"))
 print("Renderer-reported texture/buffer bytes:",j.get("renderer_texture_bytes","not recorded"),j.get("renderer_buffer_bytes","not recorded"),"(actual backend; not physical A770 when software/headless)")
 if j.get("memory_study"):print("Validated derived cache statistics:",j.get("memory15_cache_stats",{}))
 if scale is not None and float(scale)<.999:print("Scaled QHD output; this is not a full native 2560×1440 shading qualification.")

@@ -17,7 +17,7 @@ func capture():
 	if not expected.world_fragment_not_game or expected.scene_sha256!=FileAccess.get_sha256(folder_+"/actual-sector17.scn"):fail("wrong packed source");return
 	var packed:=ResourceLoader.load(folder_+"/actual-sector17.scn","PackedScene",ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if not packed:fail("cannot load exact packed source");return
-	var scene:Node3D=packed.instantiate();var actual:Array=[];var failures:Array=[];var buffers:=0;var source_materials:=0;var mesh_count:=0;var instance_count:=0
+	var scene:Node3D=packed.instantiate();var actual:Array=[];var failures:Array=[];var buffers:=0;var quantized_buffers:=0;var max_color_delta:=0.;var source_materials:=0;var mesh_count:=0;var instance_count:=0
 	# The original installed geometry and packed material resources are
 	# audited before native draw. MM rows are copied from source buffers
 	# and checked with actual real-device readback, not a Dummy getter.
@@ -54,8 +54,22 @@ func capture():
 			if FileAccess.get_sha256(path)!=r.buffer_sha256 or buf.size()!=int(r.instances)*16:failures.append([r.node,"exact published buffer"]);continue
 			var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=n.mesh;mm.instance_count=int(r.instances);mm.buffer=buf
 			if not verify_only:
-				if mm.buffer!=buf:failures.append([r.node,"real renderer MM readback"])
-				else:buffers+=1
+				var native_buf:PackedFloat32Array=mm.buffer
+				if native_buf==buf:buffers+=1
+				elif OS.get_cmdline_user_args().has("--isolated-platform20-compat-colors") and RenderingServer.get_current_rendering_method()=="gl_compatibility" and native_buf.size()==buf.size():
+					# Compatibility uses a different finite-precision
+					# color representation. Audit every transform exactly and
+					# measure the actual color roundtrip, never equate
+					# this diagnostic renderer with Vulkan precision.
+					var xform_delta:=0.;var color_delta:=0.
+					for j in native_buf.size():
+						if j%16<12:xform_delta=maxf(xform_delta,absf(native_buf[j]-buf[j]))
+						else:color_delta=maxf(color_delta,absf(native_buf[j]-clampf(buf[j],0.,1.)))
+					max_color_delta=maxf(max_color_delta,color_delta)
+					print("MAINLINES_PLATFORM20_COMPAT_MM ",JSON.stringify({"node":r.node,"actual_transform_delta":xform_delta,"actual_color_delta":color_delta}))
+					if xform_delta==0. and color_delta<=.0005:quantized_buffers+=1
+					else:failures.append([r.node,"native compatibility transform/color audit",xform_delta,color_delta])
+				else:failures.append([r.node,"real renderer MM readback"])
 			var dst:=MultiMeshInstance3D.new();dst.multimesh=mm;copy_draw(dst,n);dst.transform=n.transform
 			# Source range tier was selected from unchanged camera. The
 			# minimal group contains only actual nearby source instances;
@@ -94,7 +108,7 @@ func capture():
 			sun.shadow_normal_bias=clampf(arg.get_slice("=",1).to_float(),.04,.40);shadow_probe=true
 		if arg.begins_with("--isolated-sector17-test-shadow-bias="):
 			sun.shadow_bias=clampf(arg.get_slice("=",1).to_float(),.005,.12);shadow_probe=true
-	print("MAINLINES_ISOLATED17_DRAW_BEGIN ",JSON.stringify({"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"actual_mesh_nodes":mesh_count,"actual_material_surfaces":source_materials,"exact_real_mm_readback":buffers,"instance_count":instance_count,"unchanged_actual_camera":expected.camera,"far":camera.far,"fov":camera.fov,"source_scene":expected.scene_sha256,"actual_sun_energy":sun.light_energy,"actual_ambient":environment.environment.ambient_light_energy,"world_fragment_not_game":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}))
+	print("MAINLINES_ISOLATED17_DRAW_BEGIN ",JSON.stringify({"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"actual_mesh_nodes":mesh_count,"actual_material_surfaces":source_materials,"exact_real_mm_readback":buffers,"native_compat_quantized_color_groups":quantized_buffers,"native_compat_max_color_delta":max_color_delta,"instance_count":instance_count,"unchanged_actual_camera":expected.camera,"far":camera.far,"fov":camera.fov,"source_scene":expected.scene_sha256,"actual_sun_energy":sun.light_energy,"actual_ambient":environment.environment.ambient_light_energy,"world_fragment_not_game":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}))
 	for step in 2:await process_frame;await RenderingServer.frame_post_draw
 	var im:Image=root.get_texture().get_image()
 	if not im or im.is_empty():fail("no native framebuffer");return
@@ -102,5 +116,5 @@ func capture():
 	var bytes:=im.get_data();var mode:="RGBA" if im.get_format()==Image.FORMAT_RGBA8 else "RGB"
 	if bytes.size()!=im.get_width()*im.get_height()*(4 if mode=="RGBA" else 3):fail("native framebuffer byte count");return
 	DirAccess.make_dir_recursive_absolute(output);var file:=FileAccess.open(output+"/native-sector17.raw",FileAccess.WRITE);file.store_buffer(bytes);file.close()
-	var receipt:Dictionary={"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"width":im.get_width(),"height":im.get_height(),"mode":mode,"bytes":bytes.size(),"raw_sha256":FileAccess.get_sha256(output+"/native-sector17.raw"),"source_scene":expected.scene_sha256,"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"source_new_profile":expected.new_profile,"source_material18":expected.get("source_material18",false),"source_station19":expected.get("source_station19",false),"source_platform20":expected.get("source_platform20",false),"source_stock_draws":expected.get("actual_stock_draws",0),"source_root_sections":expected.get("actual_root_section_count",0),"source_label_count":expected.get("labels",[]).size(),"source_camera":expected.camera,"source_geometry_nodes":mesh_count,"same_source_material_surfaces":source_materials,"exact_real_mm_buffers":buffers,"source_sun_energy":expected.sun_energy,"world_fragment_not_game":true,"physical_gpu_fps_not_verified":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}
+	var receipt:Dictionary={"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"width":im.get_width(),"height":im.get_height(),"mode":mode,"bytes":bytes.size(),"raw_sha256":FileAccess.get_sha256(output+"/native-sector17.raw"),"source_scene":expected.scene_sha256,"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"source_new_profile":expected.new_profile,"source_material18":expected.get("source_material18",false),"source_station19":expected.get("source_station19",false),"source_platform20":expected.get("source_platform20",false),"source_stock_draws":expected.get("actual_stock_draws",0),"source_root_sections":expected.get("actual_root_section_count",0),"source_label_count":expected.get("labels",[]).size(),"source_camera":expected.camera,"source_geometry_nodes":mesh_count,"same_source_material_surfaces":source_materials,"exact_real_mm_buffers":buffers,"native_compat_quantized_color_groups":quantized_buffers,"native_compat_max_color_delta":max_color_delta,"source_sun_energy":expected.sun_energy,"world_fragment_not_game":true,"physical_gpu_fps_not_verified":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}
 	Proof.write_json(output+"/native-sector17.json",receipt);print("MAINLINES_ISOLATED17_NATIVE ",JSON.stringify(receipt));quit(0)

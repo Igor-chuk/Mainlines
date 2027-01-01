@@ -747,7 +747,7 @@ func dispatch(a):
 						var public_paths:Array=a.yard.public_walks.get(section,[])
 						for fixture in a.yard.cells[section].find_children("Platform9Lamp*","OmniLight3D",true,false):
 							lights9+=1
-							if fixture.shadow_enabled or not fixture.distance_fade_enabled or absf(fixture.omni_range-5.6)>.01:lighting_bad+=1
+							if fixture.shadow_enabled or not fixture.distance_fade_enabled or absf(fixture.omni_range-(6.4 if Slice.platform20() else 5.6))>.01:lighting_bad+=1
 						for inst_ in a.yard.cells[section].find_children("*","MultiMeshInstance3D",true,false):
 							var mm:MultiMesh=inst_.multimesh
 							if mm.mesh.get_surface_count()>0 and mm.mesh.surface_get_material(0).has_meta("mainlines_platform9_light"):
@@ -1072,7 +1072,7 @@ func dispatch(a):
 		if Slice.light14():
 			if Slice.civic17():
 				var lm17:Dictionary=a.env.get_meta("mainlines_light17",{})
-				ck(not lm17.is_empty() and absf(a.env.ambient_light_energy-.245)<.001 and absf(a.sun.light_energy-2.38)<.001 and absf(a.sun.rotation_degrees.y+130.)<.01 and absf(a.sun.shadow_normal_bias-(.160 if Slice.civic18() else .060))<.001,"actual new civic daylight with correct physical sun and selected measured shadow bias")
+				ck(not lm17.is_empty() and absf(a.env.ambient_light_energy-(.32 if Slice.platform20() else .245))<.001 and absf(a.sun.light_energy-2.38)<.001 and absf(a.sun.rotation_degrees.y+130.)<.01 and absf(a.sun.shadow_normal_bias-(.160 if Slice.civic18() else .060))<.001,"actual new civic daylight with correct physical sun and selected measured shadow bias")
 				modes["light17"]=lm17
 			else:
 				var lm14:Dictionary=a.env.get_meta("mainlines_light14",{})
@@ -1103,6 +1103,13 @@ func dispatch(a):
 					ck(q19.actual_deep_glass_vertices>200 and q19.glass_bad==0 and q19.actual_canopy_lamps==3*q19.actual_halls and q19.actual_environment_sky_reflections and q19.actual_shadows_retained,"actual deeper reflective transmissive station panes, physical canopy light sources and retained shadows")
 					ck(q19.actual_clustered_roots==q19.source_clustered_roots and q19.actual_clustered_roots>60 and q19.actual_mulch_clusters==q19.source_mulch_clusters and q19.actual_mulch_clusters>60 and q19.actual_mulch_mesh_variants.size()==3 and q19.root_bad==0 and q19.outside_scope_bad==0,"actual coherent local biological underplanting and organic relief clusters, rooted and scoped")
 					print("MAINLINES_CIVIC19 ",JSON.stringify(q19))
+					if Slice.platform20():
+						var q20:Dictionary=preload("res://platform20_test.gd").audit(a);modes["platform20"]=q20
+						ck(q20.actual_deck_modules==q20.actual_substrate_modules and q20.actual_deck_modules==q20.published_deck_modules and q20.actual_deck_modules>100 and q20.actual_deck_types.size()==2 and q20.old_paver_overlap==0 and q20.actual_surface_rays>=200 and q20.deck_geometry_bad==0,"actual contiguous station tile panels and unchanged floor, no duplicated old pavers")
+						ck(q20.actual_fixture_lights>0 and q20.light_bad==0 and q20.actual_ballast_vertices==q20.source_ballast_vertices and q20.actual_ballast_vertices>100 and q20.ballast_bad==0 and q20.physical_shoulder_relief_samples>=100 and q20.physical_shoulder_relief_range_m[0]<-.010 and q20.physical_shoulder_relief_range_m[1]>.010 and q20.unchanged_bearing_bad==0,"actual station area physical ballast relief and actual platform fixture light resources, unchanged visual rail bearing region")
+						ck(q20.actual_stock_glazing_meshes>8 and q20.actual_door_glazing_meshes>20 and q20.glass_bad==0 and q20.actual_lacquer_shells==q20.actual_stock_glazing_meshes and q20.stock_material_bad==0,"actual integrated Ivolga lacquer and symmetric physical optical-depth glazing including animated door leaves")
+						print("MAINLINES_PLATFORM20 ",JSON.stringify(q20))
+
 		if preload("res://texture_budget15.gd").enabled():
 			var Mem=preload("res://texture_memory15.gd")
 			var memory15:Dictionary=preload("res://texture_budget15.gd").audit(a,true);modes["texture_budget15"]=memory15
