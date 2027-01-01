@@ -1433,7 +1433,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			# finish. Shared stations, rail bed, other routes stay unchanged.
 			m.surface_set_material(0,preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1))
 		if key in ["district24_stone","district24_soil"]:m.surface_set_material(0,S22.district24_surface(0 if key=="district24_stone" else 1))
-		if key in ["relief27_masonry","relief27_earth"]:m.surface_set_material(0,S22.civic18_surface(0 if key=="relief27_masonry" else 1))
+		if key in ["relief27_masonry","relief27_earth"]:m.surface_set_material(0,S22.relief27_surface(0 if key=="relief27_masonry" else 1))
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
 		if key=="verge16":
 			node.name="Verge16_"+str(part);node.set_meta("mainlines_verge16",{"actual_source_vertices":ar[Mesh.ARRAY_VERTEX].size(),"key":key})

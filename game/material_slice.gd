@@ -103,6 +103,13 @@ static func district24_surface(kind:int)->ShaderMaterial:
 	var mode:=28+kind
 	if materials.has(mode):return materials[mode]
 	var source:=civic18_surface(kind);var m:=source.duplicate() as ShaderMaterial;var info:Dictionary=source.get_meta("mainlines_material_slice").duplicate(true);info.mode=mode;info["district24_actual"] = true;m.set_meta("mainlines_material_slice",info);materials[mode]=m;return m
+# Independently scoped material instances for Relief27 civil retaining
+# surfaces. Share the actual shader and physical maps with Civic18, but
+# identify and audit their different geometry ownership explicitly.
+static func relief27_surface(kind:int)->ShaderMaterial:
+	var mode:=30+kind
+	if materials.has(mode):return materials[mode]
+	var source:=civic18_surface(kind);var m:=source.duplicate() as ShaderMaterial;var info:Dictionary=source.get_meta("mainlines_material_slice").duplicate(true);info.mode=mode;info["relief27_actual"]=true;m.set_meta("mainlines_material_slice",info);materials[mode]=m;return m
 static func verge16_bounds()->Vector2:
 	var suburban_max:float=-INF;var other_min:float=INF
 	if Rail.q(231)!=17:return Vector2(0.,1.)

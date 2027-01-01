@@ -1115,6 +1115,10 @@ func dispatch(a):
 				ck(q18.soil_boundary_samples>=40 and q18.soil_boundary_bad==0 and q18.interior_soil_samples>50 and q18.soil_ray_bad==0 and q18.max_actual_relief_delta_m>.035 and q18.min_actual_relief_delta_m<.0,"actual continuous three-dimensional organic microrelief and unchanged curb boundary")
 				ck(q18.actual_smooth_botanical_variants.size()==3 and q18.leaf_normal_uv_triangle_bad==0,"actual curved indexed botanical geometry with smooth unit normals and UV")
 				print("MAINLINES_CIVIC18 ",JSON.stringify(q18))
+				if Slice.relief27():
+					var q27:Dictionary=preload("res://relief27_test.gd").material_audit(a);modes["relief27_material_bindings"]=q27
+					ck(q27.pass,"actual Relief27 physical retaining/earth shader resources separately scoped to their exact installed source geometry")
+
 				if Slice.civic19():
 					var q19:Dictionary=preload("res://civic19_test.gd").audit(a);modes["civic19"]=q19
 					ck(q19.actual_halls>=2 and q19.actual_glazing_instances==q19.actual_halls and q19.actual_soffit_panels>=120 and q19.actual_raked_supports==4*q19.actual_halls and q19.actual_deep_jambs>180 and q19.actual_roof_extent_x<-7.0 and q19.actual_soffit_panel_vertices>200 and q19.actual_separate_matte_soffit_instances==q19.actual_halls and q19.actual_support_roof_corner_checks>100 and q19.actual_coherent_mineral_station_parts>=8 and q19.geometry_bad==0,"actual coherent raked station canopy, solid profiled soffit and recessed facade geometry")

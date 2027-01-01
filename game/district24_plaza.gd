@@ -122,7 +122,13 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 					# cannot cross larger warped quad surfaces.
 					if mineral25 and gap>=.0002:
 						var mortar:=col.darkened(.055)
-						var ma:=ground_point(land,mark,n0,u0,PAVE-.006);var mb:=ground_point(land,mark,n0,u1,PAVE-.006);var mc:=ground_point(land,mark,n1,v1,PAVE-.006);var md:=ground_point(land,mark,n1,v0,PAVE-.006)
+						# Finite physical lap at the changed civic lobe's
+						# taper: avoid a sub-mm discontinuity at shared
+						# row endpoints falling through to the lower bed.
+						# Still 6mm below the visible paver faces.
+						var lap:=.002 if S.relief27() else 0.
+						var aa:=maxf(N0,n0-lap);var bb:=minf(N1,n1+lap)
+						var ma:=ground_point(land,mark,aa,maxf(0.,u0-lap*.45),PAVE-.006);var mb:=ground_point(land,mark,aa,minf(WIDTH,u1+lap*.45),PAVE-.006);var mc:=ground_point(land,mark,bb,minf(WIDTH,v1+lap*.45),PAVE-.006);var md:=ground_point(land,mark,bb,maxf(0.,v0-lap*.45),PAVE-.006)
 						F.tri(stone,ma,mb,mc,mortar);F.tri(stone,ma,mc,md,mortar)
 					if gap<.0002:F.quad(stone,ground_point(land,mark,n0,u0,PAVE),ground_point(land,mark,n0,u1,PAVE),ground_point(land,mark,n1,v0,PAVE),ground_point(land,mark,n1,v1,PAVE),col)
 					else:

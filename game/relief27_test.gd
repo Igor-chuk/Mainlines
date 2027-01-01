@@ -37,6 +37,31 @@ static func actual_mm(cell:Node,key:String)->MultiMeshInstance3D:
 	var n:=cell.get_node_or_null(NodePath(key)) as MultiMeshInstance3D
 	if not n:n=cell.get_node_or_null(NodePath(key+"_0")) as MultiMeshInstance3D
 	return n
+# Exact material resource audit for the newly scoped geometry. The old
+# Civic18 ownership checks remain unchanged. No unrelated scene mesh
+# may bind the Relief27 mode; every actual map is the accepted source.
+static func material_audit(a)->Dictionary:
+	var actual:=[0,0];var actual_vertices:=[0,0];var source_vertices:=[0,0];var bad:=0;var map_checks:=0
+	for kind in [0,1]:
+		var m:=S.relief27_surface(kind);var src:=S.civic18_surface(kind)
+		if m==src or m.shader!=src.shader or not m.get_meta("mainlines_material_slice",{}).get("relief27_actual",false):bad+=1
+		for slot in ["albedo_a","normal_a","arm_a","albedo_b","normal_b","arm_b","scale_a","scale_b","contact26","surface_kind"]:
+			map_checks+=1
+			if m.get_shader_parameter(slot)!=src.get_shader_parameter(slot):bad+=1
+	for id in a.yard.audit_scene:
+		var sc:Dictionary=a.yard.audit_scene[id].scenery;var cell:Node=a.yard.cells[id]
+		for kind in [0,1]:
+			var k:="relief27_masonry" if kind==0 else "relief27_earth"
+			if not sc[k].is_empty():source_vertices[kind]+=sc[k][Mesh.ARRAY_VERTEX].size()
+		for n in cell.get_children():
+			if not n is MeshInstance3D or not n.mesh:continue
+			var m:Material=n.mesh.surface_get_material(0);if not m:continue
+			var info:Dictionary=m.get_meta("mainlines_material_slice",{});var kind:int=int(info.get("mode",-1))-30
+			if kind not in [0,1]:continue
+			var k:="relief27_masonry" if kind==0 else "relief27_earth"
+			if not String(n.name).begins_with(k.capitalize()) or m!=S.relief27_surface(kind) or not info.get("relief27_actual",false) or sc[k].is_empty():bad+=1
+			actual[kind]+=1;actual_vertices[kind]+=n.mesh.surface_get_array_len(0)
+	return {"actual_nodes":actual,"actual_vertices":actual_vertices,"source_vertices":source_vertices,"physical_map_parameter_checks":map_checks,"bad":bad,"pass":bad==0 and actual[0]>0 and actual[1]>0 and actual_vertices==source_vertices and map_checks==20}
 static func verify(a,fp:Array,old_overlaps:int,old_area:float):
 	var data:Dictionary={"public_footprints":fp.size(),"station_decks":0,"station_floor_samples":0,"station_floor_bad":0,"frontage_buildings":0,"frontage_connected":0,"frontage_paths":0,"frontage_path_samples":0,"frontage_path_bad":0,"frontage_bad":0,"frontage_examples":[],"old_plinth_overlap":old_overlaps,"old_plinth_area":old_area,"rejected_lots":0,"rejected_area":0.,"rejected_examples":[],"actual_foundations":0,"foundation_overlaps":0,"actual_building_roots":0,"actual_source_instance_buffers":0,"instance_buffer_bad":0,"headless_uses_exact_published_instance_buffer":DisplayServer.get_name()=="headless","building_overlap":0,"building_area":0.,"actual_masonry_vertices":0,"actual_earth_vertices":0,"surface_bad":0,"masonry_blocks":0,"wall_sections":0,"wall_rays":0,"wall_bad":0,"ground_anchor_bad":0,"max_ground_error_m":0.,"max_wall_hit_m":0.,"bank_roots":0,"banks":0,"bank_toes":0,"bank_bad":0,"bank_toe_bad":0,"max_root_error_m":0.,"generic_roots_cleared":0,"plaza_pads":0,"plaza_prop_types":{},"plaza_roots":0,"plaza_root_bad":0,"plaza_prop_foot_contacts":0,"plaza_prop_foot_bad":0,"mound_roots":0,"mound_bad":0,"access_paths":0,"access_path_samples":0,"access_path_bad":0,"actual_walking_steps":0,"walking_bad":0,"max_walk_step_m":0.,"bad_examples":[]}
 	var land=a.yard.land;var save_platform:int=a.platform
@@ -58,7 +83,7 @@ static func verify(a,fp:Array,old_overlaps:int,old_area:float):
 				if not mesh or not mesh.mesh:data.surface_bad+=1;break
 				var ar:Array=mesh.mesh.surface_get_arrays(0);var vs:PackedVector3Array=ar[Mesh.ARRAY_VERTEX]
 				if vs.is_empty():data.surface_bad+=1;break
-				if vs!=src.slice(offset,offset+vs.size()) or mesh.mesh.surface_get_material(0)!=S.civic18_surface(0 if k=="relief27_masonry" else 1):data.surface_bad+=1
+				if vs!=src.slice(offset,offset+vs.size()) or mesh.mesh.surface_get_material(0)!=S.relief27_surface(0 if k=="relief27_masonry" else 1):data.surface_bad+=1
 				offset+=vs.size();part+=1
 			data["actual_masonry_vertices" if k=="relief27_masonry" else "actual_earth_vertices"]+=offset
 		var masonry:=T.indexed(sc.relief27_masonry);var earth:=T.indexed(sc.relief27_earth)
@@ -175,6 +200,7 @@ static func verify(a,fp:Array,old_overlaps:int,old_area:float):
 							data.plaza_prop_foot_bad+=1
 							if data.bad_examples.size()<12:data.bad_examples.append({"type":"prop_foot","key":key,"error":error})
 	a.platform=save_platform
-	data["pass"]=old_overlaps==0 and data.rejected_lots>0 and data.rejected_area>100. and data.actual_foundations>1 and data.station_decks>0 and data.station_floor_samples>20 and data.station_floor_bad==0 and data.frontage_buildings>=2 and data.frontage_connected>0 and data.frontage_path_samples>0 and data.frontage_path_bad==0 and data.frontage_bad==0 and data.foundation_overlaps==0 and data.actual_building_roots>30 and data.instance_buffer_bad==0 and data.actual_source_instance_buffers>30 and data.building_overlap==0 and data.actual_masonry_vertices>1000 and data.actual_earth_vertices>100 and data.surface_bad==0 and data.wall_rays>20 and data.wall_bad==0 and data.ground_anchor_bad==0 and data.banks>0 and data.bank_roots>0 and data.bank_bad==0 and data.bank_toe_bad==0 and data.plaza_pads>=3 and data.plaza_prop_types.get("relief27_hall",0)>0 and data.plaza_root_bad==0 and data.plaza_prop_foot_contacts>30 and data.plaza_prop_foot_bad==0 and data.mound_roots>10 and data.mound_bad==0 and data.access_paths>=4 and data.access_path_bad==0 and data.actual_walking_steps>100 and data.walking_bad==0
+	data["relief27_material_bindings"]=material_audit(a)
+	data["pass"]=data.relief27_material_bindings.pass and old_overlaps==0 and data.rejected_lots>0 and data.rejected_area>100. and data.actual_foundations>1 and data.station_decks>0 and data.station_floor_samples>20 and data.station_floor_bad==0 and data.frontage_buildings>=2 and data.frontage_connected>0 and data.frontage_path_samples>0 and data.frontage_path_bad==0 and data.frontage_bad==0 and data.foundation_overlaps==0 and data.actual_building_roots>30 and data.instance_buffer_bad==0 and data.actual_source_instance_buffers>30 and data.building_overlap==0 and data.actual_masonry_vertices>1000 and data.actual_earth_vertices>100 and data.surface_bad==0 and data.wall_rays>20 and data.wall_bad==0 and data.ground_anchor_bad==0 and data.banks>0 and data.bank_roots>0 and data.bank_bad==0 and data.bank_toe_bad==0 and data.plaza_pads>=3 and data.plaza_prop_types.get("relief27_hall",0)>0 and data.plaza_root_bad==0 and data.plaza_prop_foot_contacts>30 and data.plaza_prop_foot_bad==0 and data.mound_roots>10 and data.mound_bad==0 and data.access_paths>=4 and data.access_path_bad==0 and data.actual_walking_steps>100 and data.walking_bad==0
 	print("MAINLINES_RELIEF27_TEST ",JSON.stringify(data))
 	a.get_tree().quit(0 if data.pass else 1)
