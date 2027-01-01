@@ -1058,6 +1058,9 @@ func dispatch(a):
 			var lm14:Dictionary=a.env.get_meta("mainlines_light14",{})
 			ck(not lm14.is_empty() and absf(a.env.ambient_light_energy-.325)<.001 and absf(a.sun.light_energy-2.27)<.001 and absf(a.sun.rotation_degrees.y+28.)<.01 and absf(a.sun.shadow_normal_bias-.071)<.001,"actual new side-light, physical environment and closer shadow cascade")
 			modes["light14"]=lm14
+		if preload("res://texture_budget15.gd").enabled():
+			var memory15:Dictionary=preload("res://texture_budget15.gd").audit(a);modes["texture_budget15"]=memory15
+			print("MAINLINES_TEXTURE_BUDGET15 ",JSON.stringify(memory15))
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
 		ck(absf(a.env.ambient_light_energy-.68)<.01 and absf(a.sun.light_energy-1.75)<.01,"actual experimental sun and ambient parameters")

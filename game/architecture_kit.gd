@@ -10,10 +10,14 @@ static var finishes:Dictionary={}
 static var nature_cache:Dictionary={}
 static func texture(key:String)->Texture2D:
 	if textures.has(key):return textures[key]
+	var Mem=preload("res://texture_memory15.gd")
+	if Mem.active():
+		var tex:=Mem.load_texture(ROOT+key+".webp",key.get_slice("_",key.get_slice_count("_")-1))
+		textures[key]=tex;return tex
 	var im:=Image.load_from_file(ROOT+key+".webp")
 	if im.is_empty():push_error("Missing architecture map "+key);return null
 	im.generate_mipmaps()
-	var t:=ImageTexture.create_from_image(im);textures[key]=t;return t
+	var t:=ImageTexture.create_from_image(im);preload("res://texture_budget15.gd").note(t,im,ROOT+key+".webp",key.get_slice("_",key.get_slice_count("_")-1));textures[key]=t;return t
 static func source_material(mid:int)->Material:
 	if finishes.has(mid):return finishes[mid]
 	if mid==4:

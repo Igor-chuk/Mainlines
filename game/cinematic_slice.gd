@@ -208,7 +208,9 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 				im.generate_mipmaps()
 				var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://photographic_sky.gdshader")
 				photo=ShaderMaterial.new();photo.shader=sh
-				photo.set_shader_parameter("sky_radiance",ImageTexture.create_from_image(im))
+				var sky_tex:=ImageTexture.create_from_image(im)
+				preload("res://texture_budget15.gd").note(sky_tex,im,"res://assets/material_slice/sky48_2k.hdr","hdr_exact")
+				photo.set_shader_parameter("sky_radiance",sky_tex)
 				photo.set_shader_parameter("refined_atmosphere",depth9)
 				photo.set_shader_parameter("physical_study12",study)
 		if photo:

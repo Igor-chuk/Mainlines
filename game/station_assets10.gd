@@ -87,6 +87,7 @@ static func board()->ArrayMesh:
 	# oriented physical faces; no real schedules, routes or signaling.
 	var image:=Image.load_from_file("res://assets/cab/platform10_info.webp")
 	image.generate_mipmaps();var tex:=ImageTexture.create_from_image(image)
+	preload("res://texture_budget15.gd").note(tex,image,"res://assets/cab/platform10_info.webp","display_exact")
 	var mat:=StandardMaterial3D.new();mat.albedo_texture=tex;mat.roughness=.37;mat.metallic=.02;mat.clearcoat_enabled=true;mat.clearcoat=.32;mat.clearcoat_roughness=.22
 	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 	mat.set_meta("mainlines_original_public_poster",true)

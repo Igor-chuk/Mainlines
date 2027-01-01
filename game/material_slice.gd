@@ -51,10 +51,14 @@ static func composition14()->bool:
 	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-green14")
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
+	var Mem=preload("res://texture_memory15.gd")
+	if Mem.active():
+		var tex:=Mem.load_texture(PATH+key+".webp",key.get_slice("_",key.get_slice_count("_")-1))
+		maps[key]=tex;return tex
 	var im:=Image.load_from_file(PATH+key+".webp")
 	if im.is_empty():push_error("Missing material-slice texture "+key);return null
 	im.generate_mipmaps()
-	var t:=ImageTexture.create_from_image(im);maps[key]=t;return t
+	var t:=ImageTexture.create_from_image(im);preload("res://texture_budget15.gd").note(t,im,PATH+key+".webp",key.get_slice("_",key.get_slice_count("_")-1));maps[key]=t;return t
 static func description(mode:int)->Dictionary:
 	if cinematic():
 		var modes:Dictionary={

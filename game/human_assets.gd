@@ -48,18 +48,28 @@ static func load_mesh(style:int)->ArrayMesh:
 	var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
 	ar[Mesh.ARRAY_VERTEX]=v;ar[Mesh.ARRAY_NORMAL]=n;ar[Mesh.ARRAY_TEX_UV]=tex;ar[Mesh.ARRAY_COLOR]=c
 	ar[Mesh.ARRAY_BONES]=bones;ar[Mesh.ARRAY_WEIGHTS]=weights;ar[Mesh.ARRAY_INDEX]=ix
-	var im:=Image.load_from_file(base+".webp")
-	if im.is_empty():push_error("Missing CC0 pedestrian atlas "+base);return null
-	im.generate_mipmaps()
-	var old_material:=StandardMaterial3D.new();old_material.albedo_texture=ImageTexture.create_from_image(im)
+	var Mem=preload("res://texture_memory15.gd");var memory_atlas:Dictionary={}
+	var old_material:=StandardMaterial3D.new()
+	if Mem.active():
+		memory_atlas=Mem.person(base+".webp");old_material.albedo_texture=memory_atlas.get("color")
+	else:
+		var im:=Image.load_from_file(base+".webp")
+		if im.is_empty():push_error("Missing CC0 pedestrian atlas "+base);return null
+		im.generate_mipmaps();old_material.albedo_texture=ImageTexture.create_from_image(im)
+		preload("res://texture_budget15.gd").note(old_material.albedo_texture,im,base+".webp","person_rgba")
+	if not old_material.albedo_texture:push_error("Missing CC0 pedestrian atlas "+base);return null
 	old_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;old_material.alpha_scissor_threshold=.43
 	old_material.roughness=.82;old_material.metallic_specular=.28;old_material.cull_mode=BaseMaterial3D.CULL_DISABLED
 	old_material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var material:Material=old_material
 	if refined9:
 		ar[Mesh.ARRAY_TANGENT]=tangents(v,n,tex,ix)
-		var m9:=ShaderMaterial.new();m9.shader=preload("res://human9.gdshader")
+		var m9:=ShaderMaterial.new()
+		m9.shader=preload("res://human_memory15.gdshader") if Mem.active() else preload("res://human9.gdshader")
 		m9.set_shader_parameter("person_atlas",old_material.albedo_texture)
+		if Mem.active():
+			m9.set_shader_parameter("split_person_alpha",memory_atlas.get("split",false))
+			if memory_atlas.get("split",false):m9.set_shader_parameter("person_alpha",memory_atlas.alpha)
 		m9.set_shader_parameter("textile_normal",preload("res://material_slice.gd").texture("seat_detail_normal"))
 		m9.set_shader_parameter("textile_arm",preload("res://material_slice.gd").texture("seat_detail_arm"))
 		m9.set_shader_parameter("driver",style==5)

@@ -40,11 +40,16 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 	else:
 		var material_key:=atlas+("|opaque" if opaque_texture else "|alpha")
 		if not materials.has(material_key):
-			var im:=Image.load_from_file(ROOT+atlas)
-			if not im or im.is_empty():
-				push_error("Invalid CC0 foliage atlas: "+atlas);return null
-			im.generate_mipmaps()
-			var material:=StandardMaterial3D.new();material.albedo_texture=ImageTexture.create_from_image(im)
+			var material:=StandardMaterial3D.new()
+			var Mem=preload("res://texture_memory15.gd")
+			if Mem.active():material.albedo_texture=Mem.load_texture(ROOT+atlas,"source_atlas")
+			else:
+				var im:=Image.load_from_file(ROOT+atlas)
+				if not im or im.is_empty():
+					push_error("Invalid CC0 foliage atlas: "+atlas);return null
+				im.generate_mipmaps();material.albedo_texture=ImageTexture.create_from_image(im)
+				preload("res://texture_budget15.gd").note(material.albedo_texture,im,ROOT+atlas,"source_atlas")
+			if not material.albedo_texture:return null
 			material.vertex_color_use_as_albedo=true;material.vertex_color_is_srgb=true
 			material.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED if opaque_texture else BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;material.alpha_scissor_threshold=.4
 			material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.roughness=1.
