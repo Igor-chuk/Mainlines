@@ -25,6 +25,16 @@ class Expansion9(unittest.TestCase):
    for k in range(q(234)):
     s=q(15,k)*.001
     self.assertAlmostEqual(math.dist(pos(s-285),pos(s+29)),314.,delta=.35)
+ def test_free_run_reaches_distinct_high_speed_classes(self):
+  # Authored game corridor and normal public simulator API, no test injector.
+  for line,min_speed in [(21,230.),(22,330.)]:
+   q(230,line);self.assertTrue(q(2,0));q(8,0);q(5);q(4,0);q(3,8);peak=0.
+   for sec in range(1200):
+    q(1,60);v=q(102,0)*.001;peak=max(peak,v)
+    if q(115,0)*.001<v*v/.85+600 or q(118,0)*.001+1.<v:
+     q(3,0);q(4,5);break
+    self.assertEqual(q(126,0),0)
+   self.assertGreater(peak*3.6,min_speed);self.assertEqual((q(24),q(37)),(0,0));print('EXPANSION9_NATIVE_FREE',line,round(peak*3.6,2),round(q(114,0)*.000001,3),sec+1)
  def test_full_timetable_roundtrips(self):
   rows=[]
   for line in (21,22):

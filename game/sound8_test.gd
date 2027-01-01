@@ -26,8 +26,10 @@ func wait_scene()->bool:
  return not a.loading_start
 func key(k:int,n:int=1):
  for j in n:a._key(k)
-func start(mode:String):
+func start(mode:String,kind:int=-1):
  var p:Dictionary=a.desk.default_plan();p.train=mode;p.conditions=0;p.weather=0;p.dwell=8
+ if kind==3:p.freight_kind=3
+ if kind in [4,5]:p.passenger_kind=kind
  a.start_role(mode,p)
 func mark(tag:String):
  var audit:Dictionary=a.sound8.audit() if a.sound8 else {}
@@ -39,8 +41,9 @@ func capture():
  for arg in a.args:
   if arg.begins_with("--sound8-kind="):kind=arg.get_slice("=",1)
   if arg.begins_with("--sound8-output="):target=arg.get_slice("=",1)
- start("freight" if kind=="diesel" else "electric");ck(await wait_scene(),"actual start completed")
- ck(Rail.q(107,a.current)==({"es":0,"diesel":1,"iv":2}[kind]),"requested installed rolling stock")
+ var model:int={"es":0,"diesel":1,"iv":2,"te116":3,"sapsan":4,"kestrel":5}[kind]
+ start("freight" if Rail.freight(model) else "electric",model);ck(await wait_scene(),"actual start completed")
+ ck(Rail.q(107,a.current)==model,"requested installed rolling stock")
  await wait_for(.3)
  # Capture exact Master output from actual AudioServer mix thread, stereo
  # PCM, no external sample reconstruction or volume normalization.
@@ -57,7 +60,7 @@ func capture():
    stem_records.append({"key":k,"index":ix,"slot":j,"rec":r})
  mark("station_idle")
  await wait_for(1.7)
- if kind!="diesel":key(KEY_O);mark("door_close");await wait_for(1.7)
+ if not Rail.freight(model):key(KEY_O);mark("door_close");await wait_for(1.7)
  key(KEY_A,7);mark("brake_release");await wait_for(1.6)
  key(KEY_W,4);mark("notch4")
  await wait_for(3.0 if short else 10.0)

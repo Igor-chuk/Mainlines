@@ -730,7 +730,7 @@ static func metro7_separate_glass()->ArrayMesh:
 static func heritage9(petersburg:bool)->ArrayMesh:
 	var key:="stationfamily_hs_heritage_"+str(int(petersburg))
 	if G.saved.has(key):return G.saved[key]
-	var b:=G.Builder.new();var wall:=Color("#c9a48d") if petersburg else Color("#d8c29a");var trim:=Color("#e9dfc8");var pane:=Color("#41595f");var roof:=Color("#6b8277")
+	var b:=G.Builder.new();var wall:=Color("#a17a65") if petersburg else Color("#a68b60");var trim:=Color("#b9ad91");var pane:=Color("#41595f");var roof:=Color("#6b8277")
 	b.block(Vector3(0,.715,0),Vector3(6.40,1.43,36.4),Color("#a8a99d"))
 	for sg in [-1.,1.]:
 		var x:float=sg*3.13
@@ -763,7 +763,8 @@ static func heritage9(petersburg:bool)->ArrayMesh:
 				b.block(p+Vector3(0,.19,0),Vector3(.56,.36,.53),trim)
 				b.block(p+Vector3(0,3.54,0),Vector3(.29,6.62,.29),trim)
 				b.block(p+Vector3(0,6.76,0),Vector3(.53,.22,.46),trim)
-		for h in [1.73,5.85,6.13,8.35,8.65]:b.block(Vector3(x+sg*.18,h,0),Vector3(.48,.16,36.35),trim)
+		for h in [5.85,6.13,8.35,8.65]:b.block(Vector3(x+sg*.18,h,0),Vector3(.48,.16,36.35),trim)
+		for lr in [-1.,1.]:b.block(Vector3(x+sg*.18,1.73,lr*9.94),Vector3(.48,.16,16.45),trim)
 		b.block(Vector3(x+sg*.24,8.88,0),Vector3(.60,.33,36.55),trim)
 		# Actual passenger benches in side bays; clear transverse entrance.
 		for z in [-14.,-10.,10.,14.]:
@@ -782,10 +783,10 @@ static func heritage9(petersburg:bool)->ArrayMesh:
 	for axis in range(4):
 		var basis:=Basis(Vector3.UP,axis*PI*.5);var normal:=basis.z;var right:=basis.x
 		var p:=normal*(tower_w*.5+.057)+Vector3.UP*(base+3.68)
-		b.cylinder(p,p+normal*.072,.81,trim,48);b.cylinder(p+normal*.077,p+normal*.094,.68,Color("#e5e2ce"),40)
+		b.cylinder(p,p+normal*.072,.81,Color("#474b43"),48);b.cylinder(p+normal*.077,p+normal*.094,.68,Color("#a4a38d"),40)
 		for i in 12:
-			var a:=TAU*i/12.;var v:=right*sin(a)+Vector3.UP*cos(a);G.beam(b,p+normal*.103+v*.54,p+normal*.103+v*.63,.033,Color("#42484b"))
-		for a in [.50,-1.31]:var v:=right*sin(a)+Vector3.UP*cos(a);G.beam(b,p+normal*.109,p+normal*.111+v*(.47 if a>.0 else .60),.036,Color("#41474a"))
+			var a:=TAU*i/12.;var v:=right*sin(a)+Vector3.UP*cos(a);G.beam(b,p+normal*.103+v*.54,p+normal*.103+v*.63,.053,Color("#252f31"))
+		for a in [.50,-1.31]:var v:=right*sin(a)+Vector3.UP*cos(a);G.beam(b,p+normal*.109,p+normal*.111+v*(.47 if a>.0 else .60),.058,Color("#293332"))
 		var w:=normal*(tower_w*.5+.17)+Vector3.UP*(base+1.54)
 		var mat:=G.Builder.new();mat.block(Vector3(0,0,0),Vector3(.82,1.52,.11),pane)
 		for i in mat.vertices.size():b.vertices.append(basis*mat.vertices[i]+w);b.normals.append(basis*mat.normals[i]);b.colors.append(mat.colors[i])

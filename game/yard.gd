@@ -1444,7 +1444,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		var district:Dictionary=preload("res://district24_plaza.gd").generate(land,mark,ang,current_groups,route_road,route_district24_soil,route_district24_stone,route_public_walks)
 		route_district24_receipts.append(district)
 	else:
-		var plaza_color:=Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
+		var plaza_color:=Color("#969287") if map_id>=21 else Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
 		var planted:bool=land.richer_land and map_id>=17 and map_id<=20 and not OS.get_cmdline_user_args().has("--native-legacy-gardens")
 		for n in range(-54,10,2):
 			for ix in range(13):

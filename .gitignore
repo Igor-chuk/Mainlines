@@ -9,3 +9,8 @@ game/bench-results/
 __pycache__/
 
 runtime/
+
+# Generated editor import sidecars; source files are addressed explicitly.
+*.gd.uid
+*.gdshader.uid
+*.import

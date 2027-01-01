@@ -10,8 +10,8 @@ const HALF_H:=13.125
 const HALF_M:=12.375
 const NOSE_Z:=-12.875
 const BEAK:=7.20
-const SILVER0:=Color("#aeb4b8")
-const SILVER1:=Color("#c8cbce")
+const SILVER0:=Color("#9fa9b0")
+const SILVER1:=Color("#b2bcc2")
 const GRAPHITE:=Color("#424a50")
 const BLACK0:=Color("#212b31")
 const HEAD_BAND:=Color("#333b40")
@@ -20,7 +20,7 @@ const GLASS0:=Color(.105,.18,.22,.67)
 const SEAM:=Color("#626c71")
 const TAN:=Color("#c2af97")
 const WALL0:=Color("#d5c9b8")
-const WOOD:=Color("#ae8867")
+const WOOD:=Color("#ae8867cc")
 const MAT0:=Color("#686261")
 const LIGHT0:=Color("#f5f0d7")
 static func tube(b:Builder,pts:Array,r:float,c:Color,n:int=10):
@@ -98,7 +98,7 @@ static func light_ribbon(b:Builder,lamp:Builder,path:Array,width_:float):
 static func nose(b:Builder,g:Builder,lamp:Builder):
  var nd:=84;var nt:=96
  for j in nd:
-  for i in nt:patch(b,g,BEAK*j/nd,BEAK*(j+1)/nd,-PI+TAU*i/nt,-PI+TAU*(i+1)/nt,2)
+  for i in nt:patch(b,g,BEAK*j/nd,BEAK*(j+1)/nd,-PI+TAU*i/nt,-PI+TAU*(i+1)/nt,3)
  # Low broad front cover, raised edges and a small continuous nose skirt;
  # cap closes the real truncated beak at d=0 instead of a hole.
  var levels:Array=[1.14,1.18,1.24,1.30,1.36,1.42,1.48,1.54,1.60,1.66,1.73,1.80,1.87,1.92,1.94]
@@ -131,19 +131,29 @@ static func nose(b:Builder,g:Builder,lamp:Builder):
   for k in 57:
    var t:float=lerpf(-1.85,1.85,k/56.);path.append(nose_point(d,t)+normal(d,t)*.012)
   tube(b,path,.009,BLACK0,7)
-static func sidewall(b:Builder,g:Builder,start:float,end:float,head:bool,doors:Array,klass:int):
- var items:Array=[]
- for z in doors:items.append([z-.52,z+.52,0])
- # Real separate rounded dark window cutouts from painted production body
- # photographs; the exact proposed intermediate arrangement is not published.
- var step:=2.04 if klass==0 else 1.88
- var z:=start+.94 if head else start+3.45
+static func window_slots(start:float,end:float,head:bool,doors:Array,klass:int)->Array:
+ var out:Array=[];var step:=2.04 if klass==0 else 1.88;var z:=start+.94 if head else start+3.45
  while z+1.52<end-1.6:
   var good:=true
   for d in doors:
    if absf(z-float(d))<1.34:good=false
-  if good:items.append([z-.755,z+.755,1])
+  if good:out.append(z)
   z+=step
+ return out
+static func internal_reveal(b:Builder,lr:int,z:float):
+ # Narrow sculpted jamb around the exact exterior .63m cutout; not an
+ # opaque plate behind glass. Continuous rubber/back-painted inner edge.
+ var outer:=roundrect(z,3.015,1.55,.755,.14);var inner:=roundrect(z,3.015,1.334,.545,.087)
+ for i in outer.size():
+  var j:=(i+1)%outer.size();b.quad(Vector3(lr*1.565,outer[i].y,outer[i].x),Vector3(lr*1.565,outer[j].y,outer[j].x),Vector3(lr*1.608,inner[j].y,inner[j].x),Vector3(lr*1.608,inner[i].y,inner[i].x),Color("#897b6ede"),Vector3(-lr,0,0))
+  b.quad(Vector3(lr*1.608,inner[i].y,inner[i].x),Vector3(lr*1.608,inner[j].y,inner[j].x),Vector3(lr*1.612,inner[j].y,inner[j].x),Vector3(lr*1.612,inner[i].y,inner[i].x),BLACK0,Vector3(-lr,0,0))
+ beveled(b,Vector3(lr*1.515,2.605,z),Vector3(.155,.033,1.52),.013,Color("#c7bdad"))
+static func sidewall(b:Builder,g:Builder,start:float,end:float,head:bool,doors:Array,klass:int):
+ var items:Array=[]
+ for z in doors:items.append([z-.52,z+.52,0])
+ # Real separate rounded dark window cutouts; the same authored opening
+ # centres now also construct the visible inner reveal and window surrounds.
+ for z in window_slots(start,end,head,doors,klass):items.append([z-.755,z+.755,1])
  items.sort_custom(func(a,c):return a[0]<c[0])
  for lr in [-1,1]:
   var pos:=start
@@ -187,7 +197,14 @@ static func sidewall(b:Builder,g:Builder,start:float,end:float,head:bool,doors:A
     for zz in range(ceili(a+.32),floori(q-.32),2):
      b.block(Vector3(lr*1.638,1.60,zz),Vector3(.015,.16,.91),GRAPHITE.darkened(.16))
      b.block(Vector3(lr*1.65,1.62,zz+.31),Vector3(.012,.036,.10),SEAM)
+  # Fine separate seal line and flush service-panel outline in the accepted
+  # body envelope; these are cosmetic only. Door geometry unchanged.
+  for i in range(ceili(start+1.),floori(end-1.),3):
+   var zz:float=i
+   b.block(Vector3(lr*(W+.002),1.822,zz),Vector3(.007,.012,2.65),Color("#6d777e"))
+   for dx in [-.91,.91]:b.cylinder(Vector3(lr*(W+.003),1.86,zz+dx),Vector3(lr*(W+.006),1.86,zz+dx),.009,ALLOY,8)
   for d in doors:
+   for dz in [-.52,.52]:b.block(Vector3(lr*(W+.003),2.77,d+dz),Vector3(.010,2.08,.018),BLACK0)
    for y in [1.73,3.83]:b.block(Vector3(lr*(W-.016),y,d),Vector3(.08,.039,1.04),SEAM)
    beveled(b,Vector3(lr*(W+.009),2.96,d+.78),Vector3(.029,.17,.42),.016,BLACK0)
    b.block(Vector3(lr*(W+.028),2.96,d+.78),Vector3(.009,.058,.33),Color("#b9d1c7"))
@@ -261,18 +278,26 @@ static func soft_back(b:Builder,x:float,y:float,z:float,w:float,h:float,depth:fl
 static func seat(b:Builder,x:float,z:float,klass:int):
  var large:=klass<=1;var w:=.69 if klass==0 else .58 if klass==1 else .49
  var c:Color=TAN if large else Color("#a1a094") if klass==2 else Color("#8d7b70")
+ c.a=.921
  var y:=FLOOR_Y
  beveled(b,Vector3(x,y+.17,z),Vector3(.28,.29,.45),.06,GRAPHITE)
  cushion(b,Vector3(x,y+.44,z-.02),w,.62,c)
  # Upholstered back with a continuous curved profile and true smooth per-
  # vertex normals. An independent sculpted pillow is not a bevel cube.
  soft_back(b,x,y+.48,z+.26,w,.86,.17,c)
- soft_back(b,x,y+1.23,z+.38,w*.78,.25,.19,c.lightened(.11))
+ var pillow:=c.lightened(.07);pillow.a=.909
+ soft_back(b,x,y+1.23,z+.38,w*.78,.25,.19,pillow)
+ if large:
+  for lr in [-1.,1.]:soft_back(b,x+lr*w*.33,y+1.09,z+.355,w*.24,.34,.19,pillow)
+ # Delicate stitched ribs on the actual curved upholstery rather than
+ # straight floating brown strips. Stitch path follows exact param shape.
  for lr in [-1.,1.]:
   var path:Array=[]
-  for i in 12:
-   var t:=i/11.;path.append(Vector3(x+lr*w*.30*(.89+.10*sin(PI*t)),y+.56+t*.64,z+.26+.14*t-.086))
-  tube(b,path,.006,c.darkened(.13),7)
+  for i in 17:
+   var t:float=.15+.70*i/16.;var fac:float=maxf(.04,pow(sin(PI*t),.30));var px:float=lr*w*.24*fac
+   var theta:=acos(pow(.48,1./.70));var pz:=pow(sin(theta),.77)
+   path.append(Vector3(x+px,y+.48+.86*t,z+.26+.14*t-.085*pz*fac-.004))
+  tube(b,path,.0035,c.darkened(.16),7)
  for lr in [-1.,1.]:
   var xx:float=x+lr*(w*.5+.04)
   beveled(b,Vector3(xx,y+.66,z+.035),Vector3(.075,.12,.58),.028,GRAPHITE)
@@ -281,7 +306,12 @@ static func seat(b:Builder,x:float,z:float,klass:int):
  if klass==0:
   b.cylinder(Vector3(x+w*.69,y+.53,z-.10),Vector3(x+w*.69,y+.80,z-.10),.068,GRAPHITE,18)
   b.cylinder(Vector3(x+w*.69,y+.79,z-.10),Vector3(x+w*.69,y+.83,z-.10),.18,GRAPHITE,28)
-  b.cylinder(Vector3(x+w*.69,y+.829,z-.10),Vector3(x+w*.69,y+.837,z-.10),.138,Color("#608e8e"),28)
+  b.cylinder(Vector3(x+w*.69,y+.829,z-.10),Vector3(x+w*.69,y+.837,z-.10),.138,Color("#243d43df"),36)
+  var center:=Vector3(x+w*.69,y+.839,z-.10)
+  var p:Array=[]
+  for j in 35:p.append(center+Vector3(.087*cos(TAU*j/34.),0.,.087*sin(TAU*j/34.)))
+  tube(b,p,.002,Color("#83ada9df"),6)
+  for j in 4:b.cylinder(center+Vector3(.10*cos(TAU*j/4.),0,.10*sin(TAU*j/4.)),center+Vector3(.10*cos(TAU*j/4.),.003,.10*sin(TAU*j/4.)),.009,Color("#98b7ad"),10)
 static func interior(b:Builder,start:float,end:float,head:bool,doors:Array,klass:int,bistro:bool)->Array:
  var begin:=NOSE_Z+8.0 if head else start+.20
  # Walkable aisle, warm beige / wood exhibition design motifs and proper
@@ -289,6 +319,8 @@ static func interior(b:Builder,start:float,end:float,head:bool,doors:Array,klass
  b.block(Vector3(0,FLOOR_Y-.055,(begin+end)*.5),Vector3(3.09,.11,end-begin),MAT0)
  b.block(Vector3(0,FLOOR_Y+.007,(begin+end)*.5),Vector3(.93,.014,end-begin),Color("#8d8177"))
  for lr in [-1,1]:
+  for center in window_slots(start,end,head,doors,klass):
+   if center>begin+.15:internal_reveal(b,lr,float(center))
   var ranges:Array=[];var a:=begin
   for d in doors:
    if d+.58<a:continue
@@ -301,6 +333,12 @@ static func interior(b:Builder,start:float,end:float,head:bool,doors:Array,klass
    b.block(Vector3(lr*1.574,2.60,mid),Vector3(.12,.071,ln),BLACK0)
    b.block(Vector3(lr*1.574,3.43,mid),Vector3(.12,.14,ln),WALL0)
    b.block(Vector3(lr*1.52,3.53,mid),Vector3(.14,.070,ln),Color("#8b7b68"))
+   if klass==0:
+    beveled(b,Vector3(lr*1.485,3.56,mid),Vector3(.077,.095,ln),.018,BLACK0)
+    b.block(Vector3(lr*1.443,3.566,mid),Vector3(.011,.026,ln-.04),Color("#d4b292df"))
+   for center in window_slots(start,end,head,doors,klass):
+    if center>z0+.80 and center<z1-.80:
+     var zz:float=center+.78;b.block(Vector3(lr*1.564,3.014,zz),Vector3(.065,.65,.135),WOOD if klass<2 else WALL0)
    for zz in range(ceili(z0+.22),floori(z1-.22),2):
     b.block(Vector3(lr*1.46,2.22,zz),Vector3(.025,.66,.034),WOOD.darkened(.19))
     b.block(Vector3(lr*1.48,2.44,zz+.37),Vector3(.038,.042,.38),LIGHT0)
@@ -336,7 +374,11 @@ static func interior(b:Builder,start:float,end:float,head:bool,doors:Array,klass
   beveled(b,Vector3(1.05,2.735,5.2),Vector3(1.02,.09,6.85),.034,LIGHT0)
   for zz in [2.4,3.8,5.2,6.6,8.0]:
    b.cylinder(Vector3(.18,FLOOR_Y,zz),Vector3(.18,2.26,zz),.055,GRAPHITE,16);b.cylinder(Vector3(.18,2.25,zz),Vector3(.18,2.38,zz),.23,TAN,24)
-  for zz in [2.2,3.9,5.6,7.3]:beveled(b,Vector3(1.43,3.18,zz),Vector3(.21,.56,1.38),.05,GRAPHITE)
+  for zz in [2.2,3.9,5.6,7.3]:
+   beveled(b,Vector3(1.43,3.18,zz),Vector3(.21,.56,1.38),.05,GRAPHITE)
+   b.block(Vector3(1.306,3.16,zz),Vector3(.028,.41,1.19),Color("#283c43"))
+   b.block(Vector3(1.286,2.99,zz),Vector3(.042,.038,.82),ALLOY)
+  for zz in [2.0,2.28,7.75]:b.cylinder(Vector3(1.29,2.79,zz),Vector3(1.29,2.92,zz),.064,Color("#d5c7b4"),24,.052)
  # Lavatory/service compartments, open centre gangway; exact layout provisional.
  for lr in [-1.,1.]:
   var zz:=end-.82
@@ -366,15 +408,30 @@ static func cab(b:Builder):
  for j in 4:
   var x:float=[-1.02,-.35,.35,1.02][j];var zz:float=base+4.58+.52*pow(absf(x)/1.05,1.8)+.20
   var c:=Vector3(x,3.215,zz);var ww:=.52 if absf(x)>.7 else .59
-  beveled(b,c,Vector3(ww,.322,.082),.025,BLACK0)
-  b.block(c+Vector3.BACK*.045,Vector3(ww-.043,.278,.008),Color("#192b30"))
+  beveled(b,c,Vector3(ww,.322,.073),.020,BLACK0)
+  b.block(c+Vector3.BACK*.045,Vector3(ww-.038,.282,.008),Color("#192b30df"))
   for i in 13:
    b.block(c+Vector3(-ww*.38+i*ww*.058,-.122,.051),Vector3(ww*.048,.006,.003),Color("#3d6874"))
   if j!=2:
-   for i in 5:b.block(c+Vector3(-ww*.25,.06-i*.030,.053),Vector3(ww*(.40-.04*i),.009,.004),Color("#719196"))
+   var axis:=c+Vector3(-ww*.18,.022,.054);var ring:Array=[]
+   for i in 45:
+    var a:=lerpf(-2.45,2.45,i/44.);ring.append(axis+Vector3(.078*sin(a),.078*cos(a),0))
+   tube(b,ring,.0025,Color("#6fa6acdf"),6)
+   for i in 11:
+    var a:=lerpf(-2.45,2.45,i/10.);var v:=Vector3(sin(a),cos(a),0);tube(b,[axis+v*.061,axis+v*.069],.0018,Color("#aed1ccdf"),6)
+   for i in 4:
+    b.block(c+Vector3(ww*.18,.072-i*.035,.054),Vector3(ww*.29,.011,.003),Color("#56787cdf"))
+    b.block(c+Vector3(ww*.12,.072-i*.035,.057),Vector3(ww*(.09+.025*(i%3)),.008,.003),Color("#90bbb0df"))
   else:saved.kestrel_speed_anchor=c+Vector3.BACK*.058
+  b.block(c+Vector3(0,.137,.052),Vector3(ww-.045,.010,.003),Color("#52737adf"))
+  for i in [-1.,1.]:b.cylinder(c+Vector3(i*(ww*.5-.024),-.148,.047),c+Vector3(i*(ww*.5-.024),-.148,.052),.007,SEAM,12)
  var touch:=Vector3(0,3.009,base+5.12);beveled(b,touch,Vector3(.86,.042,.32),.02,Color("#27373c"))
- for x in [-.31,-.20,-.10,.10,.20,.31]:b.block(touch+Vector3(x,.027,.05),Vector3(.065,.005,.046),Color("#76908d"))
+ for x in [-.31,-.20,-.10,.10,.20,.31]:b.block(touch+Vector3(x,.027,.05),Vector3(.065,.005,.046),Color("#76908ddf"))
+ for lr in [-1.,1.]:
+  for j in 5:
+   var c:=Vector3(lr*(.78+j*.095),2.999,base+5.33+.10*j)
+   b.cylinder(c,c+Vector3.UP*.021,.032,BLACK0,18);b.cylinder(c+Vector3.UP*.022,c+Vector3.UP*.026,.022,Color("#91adb1") if j%2==0 else Color("#a4a49a"),16)
+  tube(b,[Vector3(lr*.36,2.91,base+5.28),Vector3(lr*.36,2.76,base+5.78)],.022,SEAM,12)
  for sign_ in [-1.,1.]:
   var p:=Vector3(sign_*.52,3.015,base+5.24);b.cylinder(p-Vector3.UP*.055,p,.069,BLACK0,18)
   var mark:=b.vertices.size()

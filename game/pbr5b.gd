@@ -154,6 +154,17 @@ static func stock_material(key:String,old:Material,kind:int)->Material:
   var floor_code:String=interior_src.shader.code.replace("else if(floor_&&!screen){slot=1;r=.82;relative=.50;strength=.47;ao_weight=.75;}","else if(floor_&&!screen){slot=1;r=.69;relative=.19;strength=.14;ao_weight=.35;coat=.065;coat_r=.38;}")
   var inside:=clone_shader(interior_src,floor_code,"resilient_stock_floor")
   var floor_info:Dictionary=interior_src.get_meta("mainlines_pbr5b").duplicate();floor_info["role"]="resilient_stock_floor";inside.set_meta("mainlines_pbr5b",floor_info)
+  if kind==5:
+   # Explicit tags on the public-design prototype: stitched seat upholstery,
+   # separate satin veneer and dim actual screen emissive layer. The earlier
+   # automatically classified legacy vehicle materials remain byte-identical.
+   var code:String=inside.shader.code.replace("else if(fabric&&!headrest){slot=0;r=.88;relative=.49;strength=.43;ao_weight=.73;}","else if(fabric&&!headrest){slot=0;r=.64;relative=.27;strength=.27;ao_weight=.63;coat=.10;coat_r=.31;}\n   else if(tag>.79&&tag<.81){slot=3;r=.48;relative=.33;strength=.16;coat=.13;coat_r=.26;}")
+   var m:=clone_shader(inside,code,"kestrel_reference_cabin_materials")
+   for channel in ["albedo","normal","arm"]:m.set_shader_parameter(channel+"_d",preload("res://material_slice.gd").texture("wood_detail_"+channel))
+   var means:Vector4=interior_src.get_shader_parameter("means");means.w=map_mean("wood_detail");m.set_shader_parameter("means",means)
+   var scales:Vector4=interior_src.get_shader_parameter("scales");scales.w=1.5;m.set_shader_parameter("scales",scales)
+   var info:Dictionary=interior_src.get_meta("mainlines_pbr5b").duplicate(true);info["role"]="kestrel_reference_cabin_materials";info["maps"][3]="wood_detail";info["repeat_m"][3]=.667;info["source_means"][3]=means.w;m.set_meta("mainlines_pbr5b",info)
+   return m
   # Do not introduce emissive surfaces on legacy ES2G/TE25/default
   # interiors. Only retain the previous advanced Ivolga luminous
   # screen/strip behaviour; the actual source light rig never changes.
@@ -183,6 +194,14 @@ static func stock_material(key:String,old:Material,kind:int)->Material:
   var means:Vector4=original.get_shader_parameter("means");means.z=map_mean("plastic9");grip.set_shader_parameter("means",means)
   var info:Dictionary=original.get_meta("mainlines_pbr5b").duplicate(true);info["role"]="molded_control_polymer";info["maps"][2]="plastic9";info["repeat_m"][2]=.20;info["source_means"][2]=means.z;grip.set_meta("mainlines_pbr5b",info)
   return grip
+ if kind==5 and key.begins_with("kestrel_preview"):
+  # Ural Locomotives' actually published metallic paint under clear lacquer;
+  # retain source CC0 paint normal/ARM with modest flake-conductor response,
+  # not bare chrome. No change to other rolling stock or world lighting.
+  var body:=profile(0,false)
+  var code:String=body.shader.code.replace("slot=0;r=mask?.17:.25;coat=mask?.88:.76;coat_r=mask?.10:.15;","slot=0;r=mask?.15:.235;metal=mask?0.:chroma<.16?.14:0.;coat=mask?.87:.81;coat_r=mask?.10:.13;")
+  var m:=clone_shader(body,code,"kestrel_metallic_lacquer")
+  var info:Dictionary=body.get_meta("mainlines_pbr5b").duplicate(true);info["role"]="kestrel_metallic_lacquer";m.set_meta("mainlines_pbr5b",info);return m
  if key.begins_with("iv_8_")||key=="iv_3_leaf":return profile(1,key.contains("leaf"))
  return profile(0,key=="leaf")
 static func terrain_family(key:String)->int:

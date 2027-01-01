@@ -278,9 +278,14 @@ entries['Проверить_Звук8_A770.sh']=entries['Проверить_Эф
 entries['Играть_Без_Звука.sh']=entries['Играть_Эффекты7.sh'].replace(b'--effects7',b'--effects7 --sound8-off')
 for name,body in list(entries.items()):
  if '_Effects7' in name and name.endswith('.sh'):entries[name.replace('_Effects7','_Sound8')]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.9.0-sound8','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-sound','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 8 original, continuous speed/load/pressure/door/route/weather-driven spatial sound for ES2G, 2TE25KM and Ivolga; K settings, B local horn, --sound8-off. All accepted Stage 7 visual files, mechanics and native engine unchanged. Actual native Master audio evidence; not calibrated recordings or physical Arc FPS. See docs/SOUND8_REVIEW.md.'},indent=2)+'\n').encode()
+# Two different game corridors. Future design labelled in game menus and README.
+for prefix,route in [('Сапсан',21),('Белый_кречет',22)]:
+ for suffix,method in [('', 'forward_plus'),('_Mobile','mobile')]:
+  entries[prefix+suffix+'.sh']=('#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method '+method+' -- --atlas='+str(route)+' --pbr5b --lighting6 --lighting6-polish --effects7 "$@"\n').encode()
+entries['Горбатый.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method forward_plus -- --pbr5b --lighting6 --lighting6-polish --effects7 "$@"\n'
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.10.0-expansion9a','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-expansion','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 9A: historical 2TE116 body group 312–438, exact Russian EVS2 B2 10-car Sapsan (not ICE), provisional public-design EVS360 8-car Kestrel; two separate fictional compressed Moscow–Petersburg corridors, both electric types selectable, original procedural audio. Preserved all legacy mode and visual profiles. Not exact production Kestrel, real rail operations, TSW parity or physical A770 FPS. See docs/EXPANSION9_REFERENCE.md and docs/EXPANSION9_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.9.0/'
+folder='Mainlines-0.10.0/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)
