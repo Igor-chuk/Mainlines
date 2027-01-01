@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.10.0-expansion9a"
+const BLOCK="0.11.0-expansion9b"
 const Sound8=preload("res://sound8.gd")
 var sound8:Sound8
 const Effects7=preload("res://effects7.gd")

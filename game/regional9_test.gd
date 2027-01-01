@@ -24,7 +24,7 @@ func test(a):
  ck(Rail.q(122,a.current)==e[4] and t.door_stops.size()==e[3],"native dimension and door centres")
  ck(t.doors.size()==e[3]*(2 if data.single else 4),"independent moving leaf/collider count")
  ck(Rail.q(156,a.current)==(1<<int(e[3]))-1,"whole initial platform admits all real passenger doors")
- ck(t.controls.size()==4 and t.readouts.size()==2,"live driver controls and displays in both ends")
+ ck(t.controls.size()==6 and t.readouts.size()==2,"live driver controls and displays in both ends")
  ck(absf(Rail.station_height()-float(e[6]))<.001,"actual deck height matches national model profile")
  ck(Rail.q(120,a.current)==0,"free mode applied through ordinary plan")
  var shafts:Array=[]
@@ -33,7 +33,7 @@ func test(a):
   var s:float=Rail.q(100,a.current)*.001-float(b.back)
   ck(b.frame.global_position.distance_to(Rail.point(s,false))<.002,"bogie on real rail at "+str(b.back))
  for i in range(1,shafts.size()):ck(float(shafts[i])-float(shafts[i-1])>.10,"no overlapping substitute bogie")
- var rear:float=t.door_stops[-1];var rear_idx:=t.door_stops.size()-1
+ var rear:float=t.door_stops[-1];var rear_idx:int=t.door_stops.size()-1
  ck(absf(a.walk_height(Rail.q(15,0)*.001-rear,-2.72,Rail.q(15,0)*.001,-4.1)-Rail.station_height())<.001,"far door actual traversable station deck")
  ck(t.passage(rear_idx,rear),"far door actual open leaf clearance")
  ck(absf(t.interior_floor(rear)-float(data.floor))<.003,"actual low level floor at door")

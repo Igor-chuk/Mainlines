@@ -136,6 +136,11 @@ static func stock_material(key:String,old:Material,kind:int)->Material:
  if key.contains("speed")||key.contains("needle")||key.contains("visual_meter")||key.contains("lens_light"):return old
  if old is StandardMaterial3D and old.emission_enabled:return old
  if key.contains("glass")||key.contains("optical_covers"):
+  if kind in [6,7,8] and key.begins_with(["en76_","epm_","tarpan_"][kind-6]):
+   var cache_key:="regional9_dielectric_pane"
+   if patched.has(cache_key):return patched[cache_key]
+   var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://regional9_glazing.gdshader")
+   var mat:=ShaderMaterial.new();mat.shader=sh;mat.set_meta("mainlines_pbr5b",{"role":"regional9_dielectric_pane","dielectric":true,"interior_transmission":true});patched[cache_key]=mat;return mat
   if kind==4 and key.begins_with("sapsan_"):
    # Actual curved panes: separate lens-cover tag, dark blue-gray bonded
    # windscreen and clear inside view. The physically motivated Fresnel

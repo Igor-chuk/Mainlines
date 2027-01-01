@@ -211,16 +211,22 @@ func copy_context(src:Node,prefix:String,dynamic:bool=false):
 func capture(r,station:float)->bool:
 	app=r.app;folder_=r.folder;focus20=app.args.has("--review-isolated-platform20-focus");compact=app.args.has("--review-isolated-platform20-compact") or focus20;allface22=app.args.has("--review-platform22-allface");wide23=app.args.has("--review-platform23-wide")
 	var hs_station:bool=app.args.has("--review-hs9-station");var hs_platform:bool=app.args.has("--review-hs9-platform")
+	var regional_platform:bool=app.args.has("--review-regional9-platform");var regional_cab:bool=app.args.has("--review-regional9-cab");var regional_saloon:bool=app.args.has("--review-regional9-saloon")
+	var regional_view:=regional_platform or regional_cab or regional_saloon
 	district_civic24=app.args.has("--review-district24-civic") or hs_station;wide23=wide23 or district_civic24
 	var pbr_view:="cab" if app.args.has("--review-pbr5b-cab") else "saloon" if app.args.has("--review-pbr5b-saloon") else "exterior" if app.args.has("--review-pbr5b-exterior") else "close" if app.args.has("--review-pbr5b-close") else "legacy_exterior" if app.args.has("--review-pbr5b-legacy-stock") else ""
+	if regional_cab:pbr_view="cab"
+	if regional_saloon:pbr_view="saloon"
+	if regional_platform:wide23=true
 	if not pbr_view.is_empty():wide23=true
 	if wide23:compact=false;focus20=false
 	# At the actual ordinary first service stop, train 0 remains the
 	# genuine initialized six-car Ivolga; no Rail position is overwritten.
-	var actual_id:int=app.current if pbr_view=="legacy_exterior" else 0
+	var actual_id:int=app.current if pbr_view=="legacy_exterior" or regional_view else 0
 	var train=app.fleet[actual_id]
 	if absf(Rail.q(100,actual_id)*.001-station)>.001:printerr("Review requires actual ordinary initial service");return false
-	if pbr_view!="legacy_exterior" and (train.kind!=2 or Rail.q(242,0)!=0 or Rail.q(110,0)!=0):printerr("Review requires initial ordinary D1 train at platform");return false
+	if regional_view and (not Rail.regional(train.kind) or train.kind!=Rail.q(280)):printerr("Review requires actual default national service");return false
+	if not regional_view and pbr_view!="legacy_exterior" and (train.kind!=2 or Rail.q(242,0)!=0 or Rail.q(110,0)!=0):printerr("Review requires initial ordinary D1 train at platform");return false
 	var lead:=Rail.q(100,actual_id)*.001
 	eye=Rail.pos(lead+9.3,-3.95,3.18);var target:=Rail.pos(lead-5.8,-.25,2.86)
 	if wide23:
@@ -270,8 +276,9 @@ func capture(r,station:float)->bool:
 		if pbr_view=="saloon":
 			# Ordinary passenger position on the real center aisle of
 			# the second carriage; the same normal walk/camera state.
-			app.inside=train.backs[1]-7.2;app.inside_l=0.;app.yaw_look=PI
-			if train.car_at(app.inside)!=1:printerr("Actual accessible saloon camera not available");return false
+			var saloon_idx:int=2 if regional_view and train.kind==8 else 1
+			app.inside=train.backs[saloon_idx]+4.2 if regional_view else train.backs[1]-7.2;app.inside_l=0.;app.yaw_look=PI
+			if train.car_at(app.inside)!=saloon_idx:printerr("Actual accessible saloon camera not available");return false
 		else:app.pitch_look=-.14
 		app._update_cam(1.)
 		eye=app.cam.global_position;target=eye-app.cam.global_basis.z*20.
@@ -282,8 +289,8 @@ func capture(r,station:float)->bool:
 		if floor< -900.:printerr("9A playable civic terrace missing");return false
 		eye=Rail.pos(s0,x0,floor+1.71);target=Rail.pos(lead-22.,-9.35,7.8)
 		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=65.;app.cam.far=54.
-	elif hs_platform:
-		var floor:float=app.walk_height(lead+13.4,-3.95,lead,-4.1,1.47)
+	elif hs_platform or regional_platform:
+		var floor:float=app.walk_height(lead+13.4,-3.95,lead,-4.1,Rail.station_height() if regional_platform else 1.47)
 		if floor< -900.:printerr("9A playable platform missing");return false
 		eye=Rail.pos(lead+13.4,-3.95,floor+1.71);target=Rail.pos(lead-10.,-.2,2.7)
 		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=62.;app.cam.far=45.
@@ -359,6 +366,9 @@ func capture(r,station:float)->bool:
 	if hs_station or hs_platform:
 		summary["expansion9_route"]=Rail.q(231);summary.scope_kind="actual_expansion9_terrace" if hs_station else "actual_expansion9_platform"
 		summary.source_selection="Actual existing playable terrace camera at 1.71m eye height, real installed heritage station source meshes and frozen game materials/light; explicit bounded world fragment, no external architectural rendering" if hs_station else "Actual walkable initial platform camera at 1.71m, real initial high-speed stock, track/shelter/terrain and game materials/light; explicit bounded world fragment"
+	if regional_view:
+		summary["regional9_route"]=Rail.q(231);summary.scope_kind="actual_regional9_platform" if regional_platform else "actual_regional9_"+pbr_view
+		summary.source_selection="Actual national service, playable platform/cab/saloon eye, original installed meshes/materials/weather and real source camera; bounded live scene, not whole-world rendering"
 	if wider28:
 		summary.scope_kind="actual_district28_wider";summary.source_selection="same actual playable platform eye and orientation, 64 degree vertical FOV and 108m far plane, exact visible source cells, original mesh tiers, actual live formations and contact shadows; bounded local native export, no replacement horizon"
 	if allface22:

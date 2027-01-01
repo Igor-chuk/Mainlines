@@ -97,7 +97,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			if kind==2 and preload("res://material_slice.gd").platform22():glass_node.layers=10
 			if kind==2 and preload("res://material_slice.gd").refinement8():glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if design.get("lamps"):
-			var optical:=node_mesh(shell,design.lamps);optical.name="KestrelViewLightGuides" if kind==5 else "Ivolga8VisualLightGuides";optical.visibility_range_end=215.
+			var optical:=node_mesh(shell,design.lamps);optical.name="RegionalPhysicalOpticalLenses" if Rail.regional(kind) else "KestrelViewLightGuides" if kind==5 else "Ivolga8VisualLightGuides";optical.visibility_range_end=215.
 		if design.get("optical_covers"):
 			var cover:=node_mesh(shell,design.optical_covers);cover.name="Ivolga21OpticalCovers";cover.visibility_range_end=215.;cover.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if kind==2 and preload("res://material_slice.gd").platform22():cover.layers=10
@@ -136,7 +136,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 					var item:Dictionary=Geo.saved["iv_visual_meter"+str(j0)]
 					var needle:=node_mesh(shell,item.mesh);needle.name="FictionalMeterNeedle_"+str(j0);needle.position=item.pivot;needle.visibility_range_end=90.
 					visual_meters.append({"type":j0,"node":needle})
-			var keys:Array=[Geo.REG.data(kind).name+"_power",Geo.REG.data(kind).name+"_brake"] if Rail.regional(kind) else ["kestrel_power","kestrel_brake"] if kind==5 else ["sapsan_power","sapsan_brake"] if kind==4 else ["te116_power","te116_brake"] if kind==3 else ["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
+			var keys:Array=[Geo.REG.data(kind).name+"_power",Geo.REG.data(kind).name+"_brake",Geo.REG.data(kind).name+"_pressure"] if Rail.regional(kind) else ["kestrel_power","kestrel_brake"] if kind==5 else ["sapsan_power","sapsan_brake"] if kind==4 else ["te116_power","te116_brake"] if kind==3 else ["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
 			for key in keys:
 				var entry:Dictionary=Geo.saved[key]
 				var m:=node_mesh(shell,entry.mesh);m.name=key;m.position=entry.pivot;m.visibility_range_end=120.
@@ -289,6 +289,7 @@ func update(alpha:float):
 			"es_brake","iv_brake":ang=.64*brake
 			"te_brake","te116_brake":ang=1.02*brake
 			"te_needle2":ang=-lerpf(-2.36,1.42,applied)-.49
+			"en76_pressure","epm_pressure","tarpan_pressure":ang=lerpf(2.15,-2.15,applied)
 		c.node.quaternion=Quaternion(c.axis,ang)
 	var speed:=roundi(Rail.q(102,train_id)*.0036)
 	# Separate decorative meters use existing fictional game state only.

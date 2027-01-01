@@ -416,13 +416,14 @@ func dispatch(scene,nmode:bool):
 	if app.args.has("--review-isolated-platform20") and not native:
 		# Initial ordinary passenger service, not a bespoke positioned train.
 		var legacy_stock:bool=app.args.has("--review-pbr5b-legacy-stock")
-		var review_role:="freight" if legacy_stock and app.args.has("--review-pbr5b-diesel") else "electric" if legacy_stock or app.args.has("--review-pbr5b-cab") else "ride"
+		var national:bool=app.args.has("--review-regional9-platform") or app.args.has("--review-regional9-cab") or app.args.has("--review-regional9-saloon")
+		var review_role:="freight" if legacy_stock and app.args.has("--review-pbr5b-diesel") else "electric" if legacy_stock or app.args.has("--review-pbr5b-cab") or app.args.has("--review-regional9-platform") or app.args.has("--review-regional9-cab") else "ride"
 		var plan:Dictionary=app.desk.default_plan();plan.conditions=1 if live_condition>=0 else 0;plan.start=minute if live_condition>=0 else 462
 		if live_condition>=0:plan.weather=live_condition
 		app.start_role(review_role,plan)
 		if not app.started:app.get_tree().quit(17);return
 		app.set_physics_process(false);app.paused_local=true;app.loading_start=false
-		var lead:=Rail.q(100,app.current if legacy_stock else 0)*.001
+		var lead:=Rail.q(100,app.current if legacy_stock or national else 0)*.001
 		if not await ready_at(lead):app.get_tree().quit(17);return
 		var ok_:bool=preload("res://platform20_export.gd").new().capture(self,lead);app.yard.finish();app.get_tree().quit(0 if ok_ else 17);return
 	if app.args.has("--review-civic17"):
