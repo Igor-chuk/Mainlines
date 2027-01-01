@@ -7,6 +7,18 @@ static var geometry_worker_id:int=-1
 static var geometry_points:Dictionary={}
 static var geometry_yaws:Dictionary={}
 static var geometry_hits:=[0,0,0,0]
+# Clean archive bootstrap can register the native class late. Never
+# preload a typed script referring to that class before it is present.
+static var native10:RefCounted
+static var stock10:=false
+static var optimize10:=false
+static var audio10:=false
+static func configure10(flags:PackedStringArray):
+	optimize10=not flags.has("--perf10-legacy")
+	stock10=optimize10 and not flags.has("--perf10-no-stock-cache")
+	audio10=optimize10 and not flags.has("--perf10-no-audio-cache")
+	native10=load("res://perf10_clock.gd").new() if optimize10 and not flags.has("--perf10-no-native-fast") else null
+	ClassDB.class_call_static(&"MainlinesRail",&"evaluate",287,int(optimize10 and not flags.has("--perf10-no-pose-cache")))
 static func begin_geometry_worker():
 	geometry_points.clear();geometry_yaws.clear();geometry_hits=[0,0,0,0]
 	geometry_worker_id=OS.get_thread_caller_id()
@@ -26,7 +38,7 @@ static func station_pos(s:float,lateral:float=0.,up:float=0.,side:bool=false)->V
 static func model_name(kind:int)->String:
 	return ["ЭС2Г","2ТЭ25КМ","ЭГЭ2Тв Иволга 3.0","2ТЭ116","ЭВС2 Сапсан","Белый кречет (проект)","EN76 PESA ELF","ЭПм Stadler FLIRT 200","ЕКр1 Тарпан"][kind] if kind>=0 and kind<=8 else "Неизвестный"
 static func q(op:int, a:int=0) -> int:
-	var result:=int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",op,a))
+	var result:int=native10.sample(op,a) if native10!=null else int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",op,a))
 	if op==230 and result:
 		var k:=int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",280,0))
 		station_deck=1.11 if k==6 else .95 if k==7 else 1.47

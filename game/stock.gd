@@ -15,6 +15,15 @@ var last_motion:=-2.
 var pitch:=0.
 var previous_pitch:=0.
 var pitch_tick:=-1
+# Exact change detection only; stopped vehicles preserve every previous
+# matrix until the underlying interpolated position/tilt really changes.
+var cached_head10:=INF
+var cached_side10:=false
+var cached_pitch10:=INF
+var cached_tilt10:=PackedFloat64Array()
+var pose_reuses10:=0
+var door_reuses10:=0
+var control_reuses10:=0
 var last_posture:=-100
 var last_driver_brake:=-100
 var pilot_pose_refined:=false
@@ -254,30 +263,46 @@ func update(alpha:float):
 		pitch=desired if frames>90 or frames<0 or pitch_tick<0 else lerpf(pitch,desired,1.-exp(-frames/16.))
 		if frames>90 or frames<0:previous_pitch=pitch
 		pitch_tick=tick
+	var cache:=Rail.stock10
+	var pose_dirty:=not cache or cached_head10!=head or cached_side10!=side
+	var pitch_value:=lerpf(previous_pitch,pitch,alpha)
+	var pitch_dirty:=not cache or cached_pitch10!=pitch_value
+	if cache and cached_tilt10.size()!=cars.size():cached_tilt10.resize(cars.size());cached_tilt10.fill(INF)
+	var body_dirty:=false
 	for j in cars.size():
 		var s:float=head-backs[j]
-		var first:Vector3=Rail.point(s-bogie_centers[j]+spans[j],side)
-		var last:Vector3=Rail.point(s-bogie_centers[j]-spans[j],side)
-		var chord:Basis=Basis.looking_at((first-last).normalized(),Vector3.UP)
-		cars[j].transform=Transform3D(chord*Basis(Vector3.BACK,-Rail.cant(s,side)),(first+last)*.5+chord*Vector3(0,0,-bogie_centers[j]))
-		var roll:=Basis(Vector3.BACK,-Rail.body_tilt(train_id,j,alpha))*Basis(Vector3.RIGHT,lerpf(previous_pitch,pitch,alpha))
-		var pivot:=Vector3(0,1.1,0)
-		body_frames[j].transform=Transform3D(roll,pivot-roll*pivot)
-	for b in bogies:
-		var s:float=head-b.back
-		b.frame.transform=Transform3D(Rail.rail_basis(s,side).scaled_local(Vector3(float(Rail.q(237))/1520.0,1.,1.)),Rail.point(s,side))
+		if pose_dirty:
+			var first:Vector3=Rail.point(s-bogie_centers[j]+spans[j],side)
+			var last:Vector3=Rail.point(s-bogie_centers[j]-spans[j],side)
+			var chord:Basis=Basis.looking_at((first-last).normalized(),Vector3.UP)
+			cars[j].transform=Transform3D(chord*Basis(Vector3.BACK,-Rail.cant(s,side)),(first+last)*.5+chord*Vector3(0,0,-bogie_centers[j]))
+		else:pose_reuses10+=1
+		var tilt:=Rail.body_tilt(train_id,j,alpha)
+		if not cache or pitch_dirty or cached_tilt10[j]!=tilt:
+			var roll:=Basis(Vector3.BACK,-tilt)*Basis(Vector3.RIGHT,pitch_value)
+			var pivot:=Vector3(0,1.1,0)
+			body_frames[j].transform=Transform3D(roll,pivot-roll*pivot);body_dirty=true
+			if cache:cached_tilt10[j]=tilt
+	if pose_dirty:
+		var gauge:=float(Rail.q(237))/1520.0
+		for b in bogies:
+			var s:float=head-b.back
+			b.frame.transform=Transform3D(Rail.rail_basis(s,side).scaled_local(Vector3(gauge,1.,1.)),Rail.point(s,side))
+	cached_head10=head;cached_side10=side;cached_pitch10=pitch_value
 	var move:=Rail.motion(train_id,alpha)
 	# -Z is forward: top of a rolling wheel must move forward too.
 	if move[0]!=last_motion:
 		for w in wheels:w.node.rotation.x=-fposmod(move[0]/float(w.r),TAU)
 		last_motion=move[0]
-	for j in drawbars.size():
-		var a:Vector3=body_frames[j].global_transform*Vector3(0,1.405,lengths[j]*.5-.40)
-		var b:Vector3=body_frames[j+1].global_transform*Vector3(0,1.405,-lengths[j+1]*.5+.40)
-		var length:=a.distance_to(b)
-		var bar:=drawbars[j]
-		bar.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,(b-a).normalized())).scaled_local(Vector3(1.,length,1.)),(a+b)*.5)
-	var notch:=Rail.q(103,train_id)/8.;var brake:=Rail.q(104,train_id)/7.
+	if not cache or pose_dirty or body_dirty:
+		for j in drawbars.size():
+			var a:Vector3=body_frames[j].global_transform*Vector3(0,1.405,lengths[j]*.5-.40)
+			var b:Vector3=body_frames[j+1].global_transform*Vector3(0,1.405,-lengths[j+1]*.5+.40)
+			var length:=a.distance_to(b)
+			var bar:=drawbars[j]
+			bar.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,(b-a).normalized())).scaled_local(Vector3(1.,length,1.)),(a+b)*.5)
+	var notch_i:=Rail.q(103,train_id);var brake_i:=Rail.q(104,train_id)
+	var notch:=notch_i/8.;var brake:=brake_i/7.
 	var applied:=clampf(Rail.q(119,train_id)*.001,0.,1.)
 	for c in controls:
 		var ang:=0.
@@ -290,22 +315,25 @@ func update(alpha:float):
 			"te_brake","te116_brake":ang=1.02*brake
 			"te_needle2":ang=-lerpf(-2.36,1.42,applied)-.49
 			"en76_pressure","epm_pressure","tarpan_pressure":ang=lerpf(2.15,-2.15,applied)
-		c.node.quaternion=Quaternion(c.axis,ang)
+		if not cache or float(c.get("angle10",INF))!=ang:c.node.quaternion=Quaternion(c.axis,ang);c.angle10=ang
+		else:control_reuses10+=1
 	var speed:=roundi(Rail.q(102,train_id)*.0036)
 	# Separate decorative meters use existing fictional game state only.
 	# No modification to controls, native physics or real train devices.
 	for meter in visual_meters:
 		var value:float=clampf(float(speed)/160.,0.,1.) if meter.type==0 else applied
-		meter.node.quaternion=Quaternion(Vector3(0,.15,1).normalized(),-deg_to_rad(218.)*value)
+		if not cache or float(meter.get("value10",INF))!=value:meter.node.quaternion=Quaternion(Vector3(0,.15,1).normalized(),-deg_to_rad(218.)*value);meter.value10=value
+		else:control_reuses10+=1
 	if speed!=last_speed:
 		for m in readouts:m.mesh=Geo.REG.speed(kind,speed) if Rail.regional(kind) else Geo.KES.speed(speed) if kind==5 else Geo.SAP.speed(speed) if kind==4 else Geo.T116.speed(speed) if kind==3 else Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
 		last_speed=speed
-	var n:=Rail.q(103,train_id)
-	if driver and (n!=last_posture or (pilot_pose_refined and Rail.q(104,train_id)!=last_driver_brake)):
-		pose_driver(notch,brake);last_posture=n;last_driver_brake=Rail.q(104,train_id)
+	var n:=notch_i
+	if driver and (n!=last_posture or (pilot_pose_refined and brake_i!=last_driver_brake)):
+		pose_driver(notch,brake);last_posture=n;last_driver_brake=brake_i
 	if driver:
 		var app=cars[0].get_parent()
-		driver.visible=not (app.role=="driver" and app.current==train_id and not app.outside)
+		var visible:bool=not (app.role=="driver" and app.current==train_id and not app.outside)
+		if not cache or visible!=driver.visible:driver.visible=visible
 	var riders:=Rail.q(218,train_id)
 	if riders!=last_riders:
 		for j in seats.size():seats[j].visible=j<riders
@@ -313,10 +341,12 @@ func update(alpha:float):
 	var mask:=Rail.q(156,train_id)
 	if mask==0 and (Rail.q(159,train_id)>0 or (Rail.net_active and move[1]>0.)):mask=Rail.q(158,train_id)
 	var platform:=Rail.q(155,train_id)
+	var open_lr:=1. if side and platform==Rail.q(243) else -1.
 	for d in doors:
-		var enabled:bool=bool(mask&(1<<int(d.index))) and d.lr==(1. if side and platform==Rail.q(243) else -1.)
+		var enabled:bool=bool(mask&(1<<int(d.index))) and d.lr==open_lr
 		var t:float=move[1] if enabled else 0.
-		d.travel=t
+		if cache and float(d.get("travel10",INF))==t:door_reuses10+=1;continue
+		d.travel=t;d.travel10=t
 		# Plug then slide, inverse on closure; partial reversals preserve the path.
 		var plug:=smoothstep(0.,.20,t);var slide:=smoothstep(.10,1.,t)
 		d.obj.position.x=float(d.local_lr)*(float(d.closed_x)+.119*plug)

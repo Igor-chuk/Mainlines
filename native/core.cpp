@@ -10,6 +10,7 @@
 #include <numeric>
 #include <functional>
 #include <ctime>
+#include <atomic>
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -329,8 +330,25 @@ int64_t thread_cpu_us(){
  return -1;
 #endif
 }
+// Exact per-thread last-pose cache: the script used to evaluate the same
+// immutable route point independently for x, y, z and yaw. No simulation
+// state or geometry is approximated; map rebuild always revises the key.
+std::atomic<bool> geometry_query_cache_enabled{false};
+std::atomic<uint64_t> geometry_query_revision{1};
+struct QueryPoseCache{uint64_t revision=0;int64_t arg=0;std::array<int64_t,4> values{};};
+thread_local QueryPoseCache query_pose_cache;
+int64_t pose_query(int64_t op,int64_t a){
+ if(!geometry_query_cache_enabled.load(std::memory_order_relaxed)){
+  int side=int(a&1);double s=(a>>1)*.001;auto p=pose(s,side);double val=op==10?p.x:op==11?p.y:op==12?p.z:p.yaw;return std::llround(val*(op==13?1e6:1000));
+ }
+ auto revision=geometry_query_revision.load(std::memory_order_relaxed);
+ auto &c=query_pose_cache;
+ if(c.revision!=revision||c.arg!=a){auto p=pose((a>>1)*.001,bool(a&1));c.arg=a;c.revision=revision;c.values={std::llround(p.x*1000),std::llround(p.y*1000),std::llround(p.z*1000),std::llround(p.yaw*1e6)};}
+ return c.values[op-10];
+}
 int64_t q(int64_t op,int64_t a){
  if(op==286)return thread_cpu_us();
+ if(op==287){if(a<0)return geometry_query_cache_enabled.load(std::memory_order_relaxed);geometry_query_cache_enabled.store(a!=0,std::memory_order_relaxed);geometry_query_revision.fetch_add(1,std::memory_order_relaxed);return 1;}
  if(op>=250&&op<=253)return workshop_op(op,a);
  if(op>=254&&op<=273)return living_op(op,a);
  if(op==275){if(sim.tick!=0||!freight_kind(int(a))||a>3||a<1||(is_mcd(layout)||is_highspeed(layout))||(!adaptation&&compatibility(int(a))))return 0;if(freight_selection!=int(a)){freight_selection=int(a);reset();}return 1;}
@@ -344,7 +362,7 @@ int64_t q(int64_t op,int64_t a){
  if(op==283)return a>=0&&a<=8?door_count(int(a)):-1;
  if(op==284)return regional_selectable(int(a));
  if(op==285){if(sim.tick!=0||!regional_selectable(int(a)))return 0;if(passenger_selection!=int(a)){passenger_selection=int(a);reset();}return 1;}
- if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>HS_LAST||(is_custom(id)&&!customs[id-BASE_MAP].used))return 0;configure_world(id,adapt);reset();return 1;}
+ if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>HS_LAST||(is_custom(id)&&!customs[id-BASE_MAP].used))return 0;configure_world(id,adapt);geometry_query_revision.fetch_add(1,std::memory_order_relaxed);reset();return 1;}
  if(op==234)return active_stops;if(op==235)return a>=0&&a<active_stops?station_nodes[a]:-1;
  if(op==236)return atlas_region;if(op==237)return atlas_gauge;if(op==238)return atlas_power;
  if(op==249)return is_mcd(layout)?layout-MCD_FIRST+1:0;
@@ -388,7 +406,7 @@ int64_t q(int64_t op,int64_t a){
  if(sim.guest<0||(cmd!=3&&cmd!=4&&cmd!=5&&cmd!=9&&cmd!=36))return 0;
  int host=sim.driver;sim.driver=sim.guest;auto r=q(cmd,arg);sim.driver=host;return r;}
 
- if(op>=10&&op<=13){int side=int(a&1);double s=(a>>1)*.001;auto p=pose(s,side);double val=op==10?p.x:op==11?p.y:op==12?p.z:p.yaw;return std::llround(val*(op==13?1e6:1000));}
+ if(op>=10&&op<=13)return pose_query(op,a);
  #ifdef MAINLINES_TESTS
  // Only a separately compiled test fixture reads these scenario commands; the shipped library has no injector.
  if(op==900){reset();auto&t=sim.tr[0];sim.driver=0;t.ai=false;t.scheduled=false;t.side=false;t.s=a>=0?a:0;t.prev=t.s;t.v=t.prev_v=0;t.atstop=t.doors=false;t.door_mask=0;t.door_motion=0;t.door_position=0;t.dwell=0;t.brake=0;t.pressure=0;

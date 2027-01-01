@@ -8,6 +8,13 @@ fx=(--pbr5b --lighting6 --lighting6-polish --effects7)
 d1=(--atlas=17 --tsw3-cinematic-slice --tsw3-lighting-study --tsw3-draw-study --tsw3-greenbelt-study --tsw3-memory-study --tsw3-natural-verge16 --tsw3-civic-study17 --tsw3-civic-material18 --tsw3-civic-station19 --tsw3-platform-study20 --tsw3-envelope-study21 --tsw3-reflection-study22 --tsw3-perspective-study23 --tsw3-district-study24 --tsw3-daylight-study25 --tsw3-contact-study26 --tsw3-civic-relief27 --tsw3-forward-balanced --tsw3-district-plan28 --tsw3-surface-finish29)
 n="${1:-d1}";shift || true
 mkdir -p "$out/data-$n"
+# Optional existing exact content-addressed generated cache. Engine
+# validates hashes on every load. Avoid duplicated scratch cache between
+# controlled re-runs of unchanged textures, never modify user data.
+if [[ -n "${PERF10_SHARED_TEXTURE_CACHE:-}" ]];then
+ data="$out/data-$n/godot/app_userdata/Mainlines · Полигон";mkdir -p "$data"
+ [[ -d "$PERF10_SHARED_TEXTURE_CACHE" && ! -e "$data/texture15-cache" ]] && ln -s "$PERF10_SHARED_TEXTURE_CACHE" "$data/texture15-cache"
+fi
 XDG_DATA_HOME="$out/data-$n" timeout 850 ./mainlines.sh --headless --audio-driver Dummy --rendering-method forward_plus --fixed-fps 60 -- "${d1[@]}" "${fx[@]}" --tour-test --minutes=10 --perf10-profile "$@" >"$out/$n.log" 2>&1
 ! grep -Eq '^SCRIPT ERROR|^SHADER ERROR|^FAIL_' "$out/$n.log"
 python3 - "$out/$n.log" <<'PY'
