@@ -68,14 +68,20 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		lengths.append(len);backs.append(back)
 		var car:=Node3D.new();car.name="T%d_U%d"%[id,j];parent.add_child(car);cars.append(car)
 		var mount:=Node3D.new();mount.name="Suspension";car.add_child(mount);body_frames.append(mount)
-		var reversed:=j==1 if kind==1 else j==n-1
+		var reversed:=j==1 if Rail.freight(kind) else j==n-1
 		var shell:=Node3D.new();mount.add_child(shell)
 		if reversed:shell.rotation.y=PI
 		var design:Dictionary
 		if kind==0:design=Geo.emu_car(len,j==0 or j==n-1,j==1 or j==3)
 		elif kind==2:design=Geo.IV8.build(len,j==0 or j==n-1,j in [1,3,4]) if preload("res://material_slice.gd").refinement8() else Geo.IV.build(len,j==0 or j==n-1,j in [1,3,4])
-		elif j<2:design=Geo.diesel()
+		elif j<2:design=Geo.T116.build() if kind==3 else Geo.diesel()
 		else:design=Geo.hopper()
+		if kind==3 and j<2:
+			for lr in [-1.,1.]:
+				var sign:=Label3D.new();sign.text="MAINLINES  •  2ТЭ116"
+				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#ded4ba")
+				sign.position=Vector3(lr*1.584,3.27,-5.30);sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
+			var mark:=Label3D.new();mark.text="2ТЭ116";mark.font_size=44;mark.pixel_size=.004;mark.outline_size=0;mark.modulate=Color("#e5d7af");mark.position=Vector3(0,2.78,-8.746);mark.rotation.y=PI;mark.double_sided=false;shell.add_child(mark)
 		spans.append(float(design.bogie))
 		var pivot_shift:float=float(design.get("bogie_shift",0.))*(-1. if reversed else 1.)
 		bogie_centers.append(pivot_shift)
@@ -102,8 +108,8 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 						if kind==0:
 							for x in [-.808,.808]:Lighting6.fixture(shell,"Lighting6Saloon_%d_%s"%[k,x],Vector3(x,4.045,z),"saloon").light_energy*=.56
 						else:Lighting6.fixture(shell,"Lighting6Saloon_%d"%k,Vector3(0.,3.83,z),"saloon")
-				if kind==1 and j<2:
-					for x in [-.77,.77]:Lighting6.fixture(shell,"Lighting6Cab_%s"%x,Vector3(x,4.43,-7.61),"cab").light_energy*=.54
+				if Rail.freight(kind) and j<2:
+					for x in [-.77,.77]:Lighting6.fixture(shell,"Lighting6Cab_%s"%x,Vector3(x,4.43,-7.0 if kind==3 else -7.61),"cab").light_energy*=.54
 				elif kind in [0,2] and j in [0,n-1]:
 					Lighting6.fixture(shell,"Lighting6Cab",Vector3(0.,4.18 if kind==0 else 3.97,-len*.5+4.0),"cab")
 			elif kind==2 and id==0 and preload("res://material_slice.gd").active():
@@ -117,15 +123,15 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				if j in [0,n-1]:
 					var lamp:=OmniLight3D.new();lamp.name="SliceCabLamp";lamp.position=Vector3(0,3.97,-len*.5+4.0)
 					lamp.light_energy=.46 if preload("res://material_slice.gd").refinement9() else .27 if preload("res://material_slice.gd").cinematic() else .45;lamp.omni_range=3.25 if preload("res://material_slice.gd").refinement9() else 3.0;lamp.light_color=Color("#f0eee2") if preload("res://material_slice.gd").refinement9() else Color("#eaf1ea");lamp.shadow_enabled=false;shell.add_child(lamp)
-		if (kind!=1 and (j==0 or j==n-1)) or (kind==1 and j<2):
+		if (not Rail.freight(kind) and (j==0 or j==n-1)) or (Rail.freight(kind) and j<2):
 			if kind==2 and preload("res://material_slice.gd").cinematic():preload("res://cab_visuals.gd").attach(shell,-len*.5+.20)
-			var readout:=node_mesh(shell,Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
+			var readout:=node_mesh(shell,Geo.T116.speed(0) if kind==3 else Geo.IV.speed(0) if kind==2 else Geo.speed_face(kind==0,0));readout.name="Live_speed";readout.visibility_range_end=100.;readouts.append(readout)
 			if kind==2 and preload("res://material_slice.gd").refinement10():
 				for j0 in 2:
 					var item:Dictionary=Geo.saved["iv_visual_meter"+str(j0)]
 					var needle:=node_mesh(shell,item.mesh);needle.name="FictionalMeterNeedle_"+str(j0);needle.position=item.pivot;needle.visibility_range_end=90.
 					visual_meters.append({"type":j0,"node":needle})
-			var keys:Array=["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
+			var keys:Array=["te116_power","te116_brake"] if kind==3 else ["iv_brake","iv_power"] if kind==2 else ["es_brake","es_power"] if kind==0 else ["te_brake","te_power","te_needle0","te_needle1","te_needle2"]
 			for key in keys:
 				var entry:Dictionary=Geo.saved[key]
 				var m:=node_mesh(shell,entry.mesh);m.name=key;m.position=entry.pivot;m.visibility_range_end=120.
@@ -133,10 +139,10 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			if j==0:
 				pilot_pose_refined=kind==2 and preload("res://material_slice.gd").cinematic()
 				driver=Human.new();shell.add_child(driver);driver.setup(5 if pilot_pose_refined else 0);driver.name="Driver"
-				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.67,1.82,-len*.5+(4.52 if pilot_pose_refined else 4.57)) if kind==2 else Vector3(.58,2.095,-6.985)
+				driver.position=Vector3(.67,1.81,-len*.5+3.74) if kind==0 else Vector3(.67,1.82,-len*.5+(4.52 if pilot_pose_refined else 4.57)) if kind==2 else Vector3(.63,1.99,-6.62) if kind==3 else Vector3(.58,2.095,-6.985)
 				driver.set_pose("drive",0.)
 				if pilot_pose_refined:pose_driver(0.,0.)
-		if kind!=1:
+		if not Rail.freight(kind):
 			# Attach occupants to actual approved window seats, not to the world
 			# or aisle. For the aft cab the shell supplies its 180-degree reversal.
 			for k in 2:
@@ -151,19 +157,20 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				sign.position=Vector3(lr*1.748,2.06,-len*.035)
 				sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
 		# Independent bogie poses keep wheelset centres on rails even on the sharp ring.
-		var bogie_mesh:Mesh=Geo.bogie(kind!=1,kind==1 and j>1,true)
+		var bogie_mesh:Mesh=Geo.bogie(not Rail.freight(kind),Rail.freight(kind) and j>1,true)
+		if kind==3 and j<2:bogie_mesh=Geo.T116.bogie()
 		if kind==2:bogie_mesh=Geo.IV8.bogie_frame() if preload("res://material_slice.gd").refinement8() else Geo.IV.bogie_frame()
 		for sg in [-1,1]:
 			var frame:=Node3D.new();frame.name="Bogie_%d_%d_%d"%[id,j,sg];parent.add_child(frame)
-			var category:String="bogie_emu" if kind!=1 else "bogie_3axle" if j<2 else "bogie_hopper"
-			var radius:float=.46 if kind!=1 else .525 if j<2 else .475
-			var offsets:Array=[-1.25,1.25] if kind!=1 else [-1.85,0.,1.85] if j<2 else [-.93,.93]
+			var category:String="bogie_emu" if not Rail.freight(kind) else "bogie_3axle" if j<2 else "bogie_hopper"
+			var radius:float=.46 if not Rail.freight(kind) else .525 if j<2 else .475
+			var offsets:Array=[-1.25,1.25] if not Rail.freight(kind) else [-1.85,0.,1.85] if j<2 else [-.93,.93]
 			for z in offsets:
 				var wheel:=node_mesh(frame,Geo.saved[category+"_frame_axle"])
 				wheel.name="Wheelset%d"%wheels.size();wheel.position=Vector3(0,Geo.RAIL_Y+radius,z);wheel.visibility_range_end=235.
 				wheels.append({"node":wheel,"r":radius})
 			var close_mesh:=node_mesh(frame,bogie_mesh);close_mesh.visibility_range_end=235.;close_mesh.visibility_range_end_margin=0.
-			var far_mesh:=node_mesh(frame,Geo.bogie_far(kind!=1,kind==1 and j>1));far_mesh.visibility_range_begin=235.;far_mesh.visibility_range_begin_margin=0.
+			var far_mesh:=node_mesh(frame,Geo.bogie_far(not Rail.freight(kind),Rail.freight(kind) and j>1));far_mesh.visibility_range_begin=235.;far_mesh.visibility_range_begin_margin=0.
 			bogies.append({"frame":frame,"back":back+pivot_shift+float(sg)*float(design.bogie)})
 		for zz in design.doors:
 			var door_back:float=back+(-float(zz) if reversed else float(zz))
@@ -235,8 +242,9 @@ func update(alpha:float):
 		var ang:=0.
 		match c.key:
 			"es_power","te_power","iv_power":ang=-.53*notch
+			"te116_power":ang=-1.24*notch
 			"es_brake","iv_brake":ang=.64*brake
-			"te_brake":ang=1.02*brake
+			"te_brake","te116_brake":ang=1.02*brake
 			"te_needle2":ang=-lerpf(-2.36,1.42,applied)-.49
 		c.node.quaternion=Quaternion(c.axis,ang)
 	var speed:=roundi(Rail.q(102,train_id)*.0036)
@@ -246,7 +254,7 @@ func update(alpha:float):
 		var value:float=clampf(float(speed)/160.,0.,1.) if meter.type==0 else applied
 		meter.node.quaternion=Quaternion(Vector3(0,.15,1).normalized(),-deg_to_rad(218.)*value)
 	if speed!=last_speed:
-		for m in readouts:m.mesh=Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
+		for m in readouts:m.mesh=Geo.T116.speed(speed) if kind==3 else Geo.IV.speed(speed) if kind==2 else Geo.speed_face(kind==0,speed)
 		last_speed=speed
 	var n:=Rail.q(103,train_id)
 	if driver and (n!=last_posture or (pilot_pose_refined and Rail.q(104,train_id)!=last_driver_brake)):

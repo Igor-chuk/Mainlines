@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.9.0-sound8"
+const BLOCK="0.10.0-dev-expansion9a1"
 const Sound8=preload("res://sound8.gd")
 var sound8:Sound8
 const Effects7=preload("res://effects7.gd")
@@ -151,6 +151,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--expansion9-test"):
+		var module=preload("res://expansion9_test.gd");module.run.call_deferred(self);return
 	if args.has("--sound8-test") or args.has("--sound8-capture"):
 		var module=preload("res://sound8_test.gd");module.run.call_deferred(self);return
 	if args.has("--effects7-test"):
@@ -362,7 +364,7 @@ func sync_consist():
 			Lighting6.adapt_interior(self,{"elevation":env.get_meta("lighting6_actual_state").elevation_deg})
 func start_role(mode:String,plan:Dictionary={}):
 	if link.mode!="solo":panel.notice("Заверши сетевую комнату перед сменой сценария");return
-	if (mode=="electric" and (Rail.q(107,0)==1 or not Rail.q(241,0))) or (mode=="freight" and Rail.q(107,1)!=1) or (mode=="ride" and not Rail.q(241,0)) or (mode=="freight" and not Rail.q(241,1)):
+	if (mode=="electric" and (Rail.freight(Rail.q(107,0)) or not Rail.q(241,0))) or (mode=="freight" and not Rail.freight(Rail.q(107,1))) or (mode=="ride" and not Rail.q(241,0)) or (mode=="freight" and not Rail.q(241,1)):
 		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
 	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
 	use_plan.train=mode
@@ -377,10 +379,10 @@ func start_role(mode:String,plan:Dictionary={}):
 	if not desk.apply(use_plan):return
 	last_incident_count=0;last_cargo_phase=0
 	if mode=="freight" and bool(use_plan.get("cargo_job",false)):
-		Rail.q(260,(1 if Rail.q(107,0)!=1 else 0)|((int(use_plan.get("destination",-1))+1)<<8))
+		Rail.q(260,(1 if not Rail.freight(Rail.q(107,0)) else 0)|((int(use_plan.get("destination",-1))+1)<<8))
 	sync_consist()
 	_set_weather(Rail.q(22))
-	current=1 if mode=="freight" and Rail.q(107,0)!=1 else 0
+	current=1 if mode=="freight" and not Rail.freight(Rail.q(107,0)) else 0
 	if mode in ["ride","walk"] and not (Rail.q(217)&1):current=2
 	platform=Rail.q(242,current)
 	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear();civic17_prefetch_begin=0;civic17_prefetch_receipt.clear()
@@ -391,13 +393,13 @@ func start_role(mode:String,plan:Dictionary={}):
 		role="driver"
 	elif role=="ride":
 		role="passenger"
-		if Rail.q(107,current)!=1:desk.begin_ticket(platform)
+		if not Rail.freight(Rail.q(107,current)):desk.begin_ticket(platform)
 	else:
 		role="platform"
-	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if Rail.q(107,current)!=1 and not fleet[current].door_stops.is_empty() else 3.0)
+	walk_s=Rail.q(15,platform)*.001-(float(fleet[current].door_stops[0]) if not Rail.freight(Rail.q(107,current)) and not fleet[current].door_stops.is_empty() else 3.0)
 	walk_l=11.6 if platform==Rail.q(243) and bool(Rail.q(110,current)) else -3.6
 	walk_level=1.47
-	inside=float(fleet[current].door_stops[0]) if Rail.q(107,current)!=1 and not fleet[current].door_stops.is_empty() else 3.0
+	inside=float(fleet[current].door_stops[0]) if not Rail.freight(Rail.q(107,current)) and not fleet[current].door_stops.is_empty() else 3.0
 	inside_l=0.
 	yaw_look=0;pitch_look=0;outside=false
 	panel.set_menu(false)
@@ -487,9 +489,9 @@ func _seat():
 	if role=="driver":
 		if Rail.q(102,current)>80:panel.notice("Передача кабины после остановки");return
 		if not Rail.q(2,-1):panel.notice("Передача кабины заблокирована");return
-		Rail.q(2,-1);role="passenger";inside=2.8 if Rail.q(107,current)==1 else 3.5;outside=false;panel.notice("Управление принял ИИ");return
+		Rail.q(2,-1);role="passenger";inside=2.8 if Rail.freight(Rail.q(107,current)) else 3.5;outside=false;panel.notice("Управление принял ИИ");return
 	if role=="passenger":
-		if inside>(float(fleet[current].door_stops[0])+1. if Rail.q(107,current)!=1 else 4.6):panel.notice("Пройди в голову состава");return
+		if inside>(float(fleet[current].door_stops[0])+1. if not Rail.freight(Rail.q(107,current)) else 4.6):panel.notice("Пройди в голову состава");return
 		if not Rail.q(2,current):panel.notice("Дождись остановки");return
 		role="driver";outside=false;panel.notice("Кабина принята")
 func _open_side(i:int,k:int)->float:return 1. if bool(Rail.q(110,i)) and k==Rail.q(243) else -1.
@@ -499,14 +501,14 @@ func _access():
 		if absf(_floor_height()-1.47)>.05:panel.notice("Спустись на платформу к дверям");return
 		for i in 3:
 			if not Rail.q(241,i) or Rail.q(155,i)!=platform or Rail.q(102,i)>80:continue
-			if Rail.q(107,i)!=1 and not Rail.q(105,i):continue
+			if not Rail.freight(Rail.q(107,i)) and not Rail.q(105,i):continue
 			var side:=_open_side(i,platform)
 			if side*walk_l<=0.:continue
 			var edge:=9.83 if side>0. else -1.83
 			if absf(walk_l-edge)>2.0:continue
 			var h:float=Rail.q(100,i)*.001
 			var along:float=fposmod(h-walk_s,Rail.q(14)*.001)
-			if Rail.q(107,i)==1:
+			if Rail.freight(Rail.q(107,i)):
 				if along>=0.3 and along<5.0:
 					current=i;role="passenger";inside=2.8;inside_l=.3;outside=false;yaw_look=0.;panel.notice("Ты в кабине грузового");return
 				continue
@@ -518,10 +520,10 @@ func _access():
 		panel.notice("Подойди к открытой двери стоящей электрички")
 	elif role=="passenger":
 		var k:int=Rail.q(155,current)
-		if k<0 or Rail.q(102,current)>80 or (not Rail.q(105,current) and Rail.q(107,current)!=1):
+		if k<0 or Rail.q(102,current)>80 or (not Rail.q(105,current) and not Rail.freight(Rail.q(107,current))):
 			panel.notice("Выход только на остановке при открытых дверях");return
-		var ok:bool=Rail.q(107,current)==1 and inside<=8.
-		if Rail.q(107,current)!=1:
+		var ok:bool=Rail.freight(Rail.q(107,current)) and inside<=8.
+		if not Rail.freight(Rail.q(107,current)):
 			for idx in fleet[current].door_stops.size():
 				if fleet[current].passage(idx,inside):ok=true
 		if not ok:panel.notice("Подойди к двери вагона");return
@@ -553,7 +555,7 @@ func _physics_process(dt):
 			if _walk_step(walk_s,walk_l,walk_s,nl,mark,mid):
 				walk_level=walk_height(walk_s,nl,mark,mid,walk_level);walk_l=nl
 		else:
-			if Rail.q(107,current)==1:inside=clampf(inside-fw,1.7,3.5)
+			if Rail.freight(Rail.q(107,current)):inside=clampf(inside-fw,1.7,3.5)
 			else:inside=clampf(inside-fw,2.5,Rail.q(122,current)*.001-3.0)
 			inside_l=clampf(inside_l+lat,-.34,.08)
 		var reached:=Vector2(walk_s,walk_l) if role=="platform" else Vector2(inside,inside_l)
@@ -621,11 +623,11 @@ func _update_cam(alpha:float):
 	elif role=="passenger":
 		s-=inside;lateral=inside_l;y=3.31;b=Rail.basis_at(s,side)
 	else:
-		s-=3.57 if Rail.q(107,current)==0 else 4.25 if Rail.q(107,current)==2 else 2.95;y=3.31 if Rail.q(107,current)!=1 else 3.59;lateral=.67 if Rail.q(107,current)!=1 else .58;b=Rail.basis_at(s,side)
+		s-=3.57 if Rail.q(107,current)==0 else 4.25 if Rail.q(107,current)==2 else 2.7 if Rail.q(107,current)==3 else 2.95;y=3.31 if not Rail.freight(Rail.q(107,current)) else 3.56 if Rail.q(107,current)==3 else 3.59;lateral=.67 if not Rail.freight(Rail.q(107,current)) else .58;b=Rail.basis_at(s,side)
 	if role=="platform":
 		cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
 		return
-	var unit:int=0 if role=="driver" or Rail.q(107,current)==1 else fleet[current].car_at(inside)
+	var unit:int=0 if role=="driver" or Rail.freight(Rail.q(107,current)) else fleet[current].car_at(inside)
 	var train= fleet[current]
 	var pivot_s:float=Rail.lead_s(current,alpha)-train.backs[unit]
 	var pose:Transform3D=train.body_frames[unit].global_transform
@@ -708,7 +710,7 @@ func _ui(dt):
 		line+="  ·  %02d:%02d"%[(due/3600)%24,(due/60)%60]
 	if Rail.q(111,current) and k>=0:line="Стоянка: "+NAMES[k]+"   ·   отправление через %d с"%ceili(Rail.q(112,current)/60.)
 	var tag:String={"menu":"ПОЛИГОН","driver":"КАБИНА","passenger":"ПАССАЖИР","platform":"ПЛАТФОРМА"}.get(role,"ПОЛИГОН")
-	if role=="passenger" and Rail.q(107,current)==1:tag="ПОПУТЧИК В КАБИНЕ"
+	if role=="passenger" and Rail.freight(Rail.q(107,current)):tag="ПОПУТЧИК В КАБИНЕ"
 	var text:= "W/S тяга  ·  D/A тормоз  ·  O двери\nV вид  ·  F1 помощь  ·  Esc пауза"
 	if role=="platform":text="WASD идти  ·  Мышь осмотр\nE сесть у открытой двери  ·  F1 помощь"
 	if role=="driver" and v>Rail.q(118,current)*.0036+1.:line+="   •   ПРЕВЫШЕНИЕ"
@@ -723,7 +725,7 @@ func _ui(dt):
 		text+="\nБилет: "+NAMES[desk.ticket_from]+" → "+NAMES[desk.ticket_to]+(" · пройден" if desk.ticket_done else "")
 	if Rail.q(258) and Rail.q(259)==current and role=="driver":
 		line+="  •  "+("Снижение тяги" if Rail.q(258)==1 else "Диспетчерская задержка")
-	if role!="menu":line+=" · "+("ждут %d"%Rail.q(219,platform) if role=="platform" else "в салоне %d"%Rail.q(218,current) if Rail.q(107,current)!=1 else "масса %.0f т"%(Rail.q(154,current)*.001))
+	if role!="menu":line+=" · "+("ждут %d"%Rail.q(219,platform) if role=="platform" else "в салоне %d"%Rail.q(218,current) if not Rail.freight(Rail.q(107,current)) else "масса %.0f т"%(Rail.q(154,current)*.001))
 	if Rail.q(263) and Rail.q(261)==current and role=="driver":
 		var job:int=Rail.q(263);var cargo:String="Погрузить здесь [H]" if job==1 else ("Доставить: "+NAMES[Rail.q(265)]+" [H по прибытии]") if job==2 else "Доставка выполнена"
 		if Rail.q(266):cargo="Обработка груза %d%%  ·  состав стоит"%int(Rail.q(267)/10)
@@ -732,7 +734,7 @@ func _ui(dt):
 		if Rail.q(261)!=current or not Rail.q(263):text=""
 		else:text=text.get_slice("\n",text.get_slice_count("\n")-1)
 	var secs:=int(Rail.q(20)/60)+Rail.q(216)*60
-	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)]+(" · сцепление %d%%"%int(Rail.q(255)/10) if Rail.q(273)&1 else ""),"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"Нет допуска" if not Rail.q(241,current) else ["ЭС2Г","2ТЭ25КМ","ЭГЭ2Тв Иволга 3.0"][Rail.q(107,current)],"aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
+	panel.update(dt,{"role":tag,"clock":"%02d:%02d"%[(secs/3600)%24,(secs/60)%60],"weather":WEATHER[Rail.q(22)]+(" · сцепление %d%%"%int(Rail.q(255)/10) if Rail.q(273)&1 else ""),"speed":0. if role=="platform" else v,"limit":roundi(Rail.q(118,current)*.0036),"model":"Нет допуска" if not Rail.q(241,current) else Rail.model_name(Rail.q(107,current)),"aspect":Rail.q(29,current),"line":"Платформа: "+NAMES[platform] if role=="platform" else line,"meta":"Тяга %d/8     Тормоз %d/7     %s"%[Rail.q(103,current),Rail.q(104,current),"Двери открыты" if Rail.q(105,current) else "Двери закрыты"],"route":"Запись времени кадров • F8" if recording else "Боковой путь" if Rail.q(23) else "Прямой путь","helper":text})
 func toggle_record():
 	if recording:finish_record();return
 	if profile_thread.is_started():panel.notice("Завершается предыдущая запись");return

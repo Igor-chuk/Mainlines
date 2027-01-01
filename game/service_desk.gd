@@ -26,18 +26,20 @@ func slot_tag()->String:
 	return "ring-v1" if Rail.q(231)==0 else "moscow-v1" if Rail.q(231)==1 else "atlas-%d-%d-v1"%[Rail.q(231),Rail.q(240)]
 func default_plan()->Dictionary:
 	var p:=DEFAULT.duplicate();p.stops=(1<<Rail.q(234))-1
-	p.train="walk" if not Rail.q(241,0) else "freight" if Rail.q(107,0)==1 else "electric"
+	p.train="walk" if not Rail.q(241,0) else "freight" if Rail.freight(Rail.q(107,0)) else "electric"
 	return p
 func check(p:Dictionary)->bool:
 	for k in DEFAULT:
 		if not p.has(k):return false
 	for k in p:
-		if not DEFAULT.has(k) and k not in ["freight_schedule","destination","conditions","cargo_job","hints"]:return false
+		if not DEFAULT.has(k) and k not in ["freight_schedule","destination","conditions","cargo_job","hints","freight_kind"]:return false
 	for k in ["freight_schedule","cargo_job","hints"]:
 		if p.has(k) and typeof(p[k])!=TYPE_BOOL:return false
 	if p.has("conditions"):
 		if typeof(p.conditions) not in [TYPE_INT,TYPE_FLOAT] or p.conditions!=floor(p.conditions) or p.conditions<0 or p.conditions>3:return false
 	if Rail.q(249) and p.train=="freight":return false
+	if p.has("freight_kind"):
+		if p.freight_kind not in [1,3] or (p.freight_kind==3 and (Rail.q(249)!=0 or (Rail.q(239,3)!=0 and not Rail.q(240)))):return false
 	if bool(p.get("cargo_job",false)) and (p.train!="freight" or p.wagons==0):return false
 	if typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
 	for k in ["version","seed","stops","dwell","start","load","demand","weather","wagons"]:
@@ -46,10 +48,11 @@ func check(p:Dictionary)->bool:
 		var dst=p.destination
 		if typeof(dst) not in [TYPE_INT,TYPE_FLOAT] or float(dst)!=floor(float(dst)) or dst<0 or dst>=Rail.q(234) or (p.train!="ride" and not (p.train=="freight" and bool(p.get("cargo_job",false)))):return false
 		if p.train=="ride" and not (int(p.stops)&(1<<int(dst))):return false
-		if p.train=="freight" and int(dst)==Rail.q(242,0 if Rail.q(107,0)==1 else 1):return false
+		if p.train=="freight" and int(dst)==Rail.q(242,0 if Rail.freight(Rail.q(107,0)) else 1):return false
 	return p.version==1 and p.wagons>=0 and p.wagons<=9 and 40.0+14.6*p.wagons<=174. and p.seed>=1 and p.seed<=2147483647 and int(p.stops)>=3 and int(p.stops)<(1<<Rail.q(234)) and (int(p.stops)&(int(p.stops)-1))!=0 and p.dwell>=5 and p.dwell<=90 and p.start>=0 and p.start<1440 and p.load>=10 and p.load<=100 and p.demand>=0 and p.demand<=2 and p.weather>=0 and p.weather<=2
 func apply(p:Dictionary)->bool:
 	if not check(p) or Rail.q(20)!=0:return false
+	if int(p.get("freight_kind",1))!=Rail.q(276) and not Rail.q(275,int(p.get("freight_kind",1))):return false
 	for pair in [[215,p.seed],[210,p.demand],[211,p.stops],[212,p.dwell],[213,p.start],[227,p.wagons],[214,p.load],[254,p.get("conditions",0)],[6,p.weather]]:
 		if not Rail.q(int(pair[0]),int(pair[1])):return false
 	scenario=p.duplicate(true);ticket_from=-1;ticket_to=-1;ticket_done=false
@@ -99,6 +102,7 @@ func setup(a):
 	number(grid,"start","Начало суток, минуты от 00:00",0,1439)
 	number(grid,"wagons","Хопперы за двумя секциями",0,9)
 	number(grid,"load","Загрузка вагонов, %",10,100)
+	if Rail.q(249)==0 and (Rail.q(239,3)==0 or Rail.q(240)):pick(grid,"freight_kind","Тепловоз",["2ТЭ25КМ","2ТЭ116 / 1970-е (312–438)"],[1,3])
 	pick(grid,"freight_schedule","Грузовой рейс",["Свободный","Работа по расписанию"],[false,true])
 	pick(grid,"demand","Пассажиропоток",["Без пассажиров","Обычный","Час пик"],[0,1,2])
 	pick(grid,"weather","Начальная погода",["Ясно","Дождь","Снег"],[0,1,2])
@@ -164,6 +168,7 @@ func collect()->Dictionary:
 	if (p.train!="ride" and not (p.train=="freight" and bool(p.cargo_job))) or p.destination<0:p.erase("destination")
 	if p.train!="freight" or not bool(p.cargo_job):p.erase("cargo_job")
 	if not p.conditions:p.erase("conditions")
+	if int(p.get("freight_kind",1))==1:p.erase("freight_kind")
 	if p.hints:p.erase("hints")
 	if not bool(p.get("freight_schedule",false)):p.erase("freight_schedule")
 	return p
@@ -171,7 +176,7 @@ func populate(p:Dictionary):
 	for k in ctrl:
 		var b=ctrl[k]
 		if b is OptionButton:
-			var idx:int=b.get_meta("values").find(p.get(k,-1 if k=="destination" else true if k=="hints" else 0 if k=="conditions" else false))
+			var idx:int=b.get_meta("values").find(p.get(k,-1 if k=="destination" else true if k=="hints" else 0 if k=="conditions" else 1 if k=="freight_kind" else false))
 			if k=="stops":
 				if idx<0:idx=b.item_count-1
 				set_checks(int(p.stops));stop_grid.visible=int(b.get_meta("values")[idx])==-1
@@ -183,7 +188,7 @@ func preview():
 	var p:=collect();var names:=PackedStringArray()
 	for i in (Rail.q(234)/2 if Rail.q(231)>=2 else Rail.q(234)):
 		if int(p.stops)&(1<<i):names.append(app.NAMES[i])
-	summary.text="%02d:%02d · %s · %d хоп. · %.1f м / 174 м · %.1f т"%[int(p.start)/60,int(p.start)%60," → ".join(names),p.wagons,40.+14.6*p.wagons,(288000.+p.wagons*(8400.+566.*p.load))/1000.]
+	summary.text="%02d:%02d · %s · %d хоп. · %.1f м / 174 м · %.1f т"%[int(p.start)/60,int(p.start)%60," → ".join(names),p.wagons,(36.3 if int(p.get("freight_kind",1))==3 else 40.)+14.6*p.wagons,((276000. if int(p.get("freight_kind",1))==3 else 288000.)+p.wagons*(8400.+566.*p.load))/1000.]
 func show():
 	populate(scenario);panel.popup_centered();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 func hide():
@@ -201,7 +206,7 @@ func import_plan()->Dictionary:
 	if typeof(p)!=TYPE_DICTIONARY or not check(p):return {}
 	for k in DEFAULT:
 		if typeof(DEFAULT[k])==TYPE_INT:p[k]=int(p[k])
-	for k in ["destination","conditions"]:
+	for k in ["destination","conditions","freight_kind"]:
 		if p.has(k):p[k]=int(p[k])
 	return p
 func save_world()->bool:

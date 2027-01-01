@@ -121,7 +121,7 @@ static func material(old:Material,key:String,stock_kind:int)->Material:
    if optical_variants.has(glass_key):return optical_variants[glass_key]
    var pane:=old.duplicate() as StandardMaterial3D
    var pass_:=ShaderMaterial.new();pass_.shader=shader_for("res://effects7_glass_pass.gdshader.txt")
-   pass_.set_shader_parameter("end_region",7. if stock_kind==1 else 9.)
+   pass_.set_shader_parameter("end_region",7. if Rail.freight(stock_kind) else 9.)
    pane.set_meta("mainlines_effects7",{"role":"actual_standard_glass_weather_pass","preserved_original_uniforms":true,"weather_only":true})
    optical_variants[glass_key]=pane;glass_passes[pane.get_instance_id()]={"pane":pane,"pass":pass_}
    return pane
@@ -311,7 +311,7 @@ func cars(eye:Vector3):
  for stock in app.fleet:
   for i in stock.body_frames.size():
    # Open freight hoppers do not represent a cab or covered saloon.
-   if stock.kind==1&&i>=2:continue
+   if Rail.freight(stock.kind)&&i>=2:continue
    var pose:Transform3D=stock.body_frames[i].global_transform
    var d:=Vector2(pose.origin.x-eye.x,pose.origin.z-eye.z).length()
    if d<97.:near.append({"pose":pose,"distance":d,"kind":stock.kind,"length":stock.lengths[i]})
@@ -321,8 +321,8 @@ func cars(eye:Vector3):
   if car_count==CAR_CAP:break
   var pose:Transform3D=item.pose;var p:=pose.origin
   var z:=Vector2(pose.basis.z.x,pose.basis.z.z).normalized()
-  var roof:float=[4.93,5.36,4.61][item.kind] # actual model outer shell roof maxima (not raised pantograph)
-  var width:float=[1.78,1.60,1.79][item.kind]
+  var roof:float=[4.93,5.36,4.61,5.454][item.kind] # actual model outer shell roof maxima (not raised pantograph)
+  var width:float=[1.78,1.60,1.79,1.57][item.kind]
   var a:=car_count*4;var b:=(CAR_CAP+car_count)*4
   car_data[a]=p.x;car_data[a+1]=p.z;car_data[a+2]=p.y+roof+.14;car_data[a+3]=float(item.length)*.5+.09
   car_data[b]=z.x;car_data[b+1]=z.y;car_data[b+2]=width;car_data[b+3]=p.y+1.12

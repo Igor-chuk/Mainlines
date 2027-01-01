@@ -11,11 +11,11 @@ double surface_adhesion(){
  return clamp(1.-.24*sim.wet-.41*sim.snow,.53,1.);
 }
 bool transfer_active(int i){return sim.job_train==i&&sim.handling;}
-double job_mass(double payload){return 288000.+wagons()*(8400.+566.*payload);}
+double job_mass(double payload){return (sim.job_train>=0&&sim.tr[sim.job_train].kind==3?276000.:288000.)+wagons()*(8400.+566.*payload);}
 bool begin_job(int i){
  if(sim.job_train!=i||i<0||i>=N||sim.handling||(sim.job_phase!=1&&sim.job_phase!=2))return false;
  auto&t=sim.tr[i];int target=sim.job_phase==1?sim.job_origin:sim.job_dest;
- if(t.kind!=1||t.safety!=NORMAL||t.manual_emergency||t.v>.025||st_here(t)!=target)return false;
+ if(!freight_kind(t.kind)||t.safety!=NORMAL||t.manual_emergency||t.v>.025||st_here(t)!=target)return false;
  sim.handling=true;sim.job_elapsed=0;sim.job_duration=60*(8+3*wagons());
  t.traction=0;t.brake=5;t.atstop=true;return true;
 }
@@ -70,8 +70,8 @@ int64_t living_op(int64_t op,int64_t a){
  if(op==259)return sim.incident_train;
  if(op==260){
   if(a<0||a>=65536)return 0;int i=a&255,dst=(a>>8)-1;
-  if(sim.tick||i>=N||!enabled_train(i)||sim.tr[i].kind!=1||wagons()==0||sim.job_phase||dst>=active_stops||dst==spawn_station[i])return 0;
-  auto&t=sim.tr[i];sim.job_train=i;sim.job_origin=spawn_station[i];sim.job_dest=dst>=0?dst:next_stop(sim.job_origin,1);sim.job_phase=1;t.mass=job_mass(0.);return 1;}
+  if(sim.tick||i>=N||!enabled_train(i)||!freight_kind(sim.tr[i].kind)||wagons()==0||sim.job_phase||dst>=active_stops||dst==spawn_station[i])return 0;
+  auto&t=sim.tr[i];sim.job_train=i;sim.job_origin=spawn_station[i];sim.job_dest=dst>=0?dst:next_stop(sim.job_origin,t.kind);sim.job_phase=1;t.mass=job_mass(0.);return 1;}
  if(op==261)return sim.job_train;
  if(op==262)return a==sim.driver&&begin_job(int(a));
  if(op==263)return sim.job_phase;

@@ -5,6 +5,8 @@ constexpr int CORRIDORS=sizeof(network)/sizeof(Corridor);
 int active_stops=3,station_nodes[24]{},spawn_station[3]={0,1,2};
 int atlas_region=3,atlas_power=1,atlas_gauge=1520,station_side=1;
 bool adaptation=false;
+int freight_selection=1;
+constexpr bool freight_kind(int k){return k==1||k==3;}
 struct AtlasRoute{
  std::vector<MVec> shape;std::vector<double> sd;std::vector<double> skm;std::vector<int> townids;
  std::vector<double> outward,backtrack;std::vector<MVec> sample;double length=0,grid=1,far_marker=0;int id=0;
@@ -49,7 +51,7 @@ struct AtlasRoute{
  MVec at(double s)const{s=std::fmod(s,length);if(s<0)s+=length;double x=s/grid;size_t i=std::min(sample.size()-2,size_t(x));return sample[i]+(sample[i+1]-sample[i])*(x-i);}
 }atlas;
 void configure_world(int id,bool adapt=false){
- adaptation=adapt&&id>=2;layout=id;
+ adaptation=adapt&&id>=2;layout=id;freight_selection=1;
  if(id<2){NB=32;active_stops=3;station_side=1;atlas_region=3;atlas_power=1;atlas_gauge=1520;for(int i=0;i<3;i++){spawn_station[i]=i;station_nodes[i]=id==1?(i==0?27:i==1?48:49):-1;}choose_layout(id);return;}
  const auto&r=spec(id-2);atlas.build(id-2);L=atlas.length;active_stops=atlas.skm.size();atlas_region=r.region;atlas_power=r.power;atlas_gauge=r.gauge;
  NB=std::min(MAX_BLOCKS,int(std::ceil(L/190.)));BL=L/NB;
@@ -57,6 +59,7 @@ void configure_world(int id,bool adapt=false){
  spawn_station[0]=0;spawn_station[1]=std::max(1,r.n/2);spawn_station[2]=std::min(active_stops-1,r.n+1);station_side=spawn_station[1];
  side_b=std::max(0,int(stations[station_side]/BL)-2);side_e=std::min(NB,side_b+5);SPLIT=side_b*BL;MERGE=side_e*BL;
 }
-int compatibility(int kind){return (atlas_gauge!=1520?1:0)|(kind!=1&&atlas_power!=1?2:0);}
-int roster(int i){if(is_mcd(layout))return 2;return i==1||(!adaptation&&compatibility(0)!=0)?1:0;}
+int compatibility(int kind){return (atlas_gauge!=1520?1:0)|(!freight_kind(kind)&&atlas_power!=1?2:0);}
+int roster_for(int i,int freight){if(is_mcd(layout))return 2;return i==1||(!adaptation&&compatibility(0)!=0)?freight:0;}
+int roster(int i){return roster_for(i,freight_selection);}
 bool enabled_train(int i){return adaptation||compatibility(roster(i))==0;}

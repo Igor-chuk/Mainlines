@@ -415,6 +415,42 @@
       "loop": false,
       "rms_lin": 0.251125,
       "peak_lin": 0.61996
+    },
+    "te116_exhaust": {
+      "file": "te116_exhaust.ogg",
+      "sha256": "216ba96bb10aef53983d16ca7bdf0a46965c5cdbff71d24d2932aeea48399278",
+      "bytes": 39061,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.218507,
+      "peak_lin": 0.608451
+    },
+    "te116_block": {
+      "file": "te116_block.ogg",
+      "sha256": "8c4072eaf6739d8aae57429e9faeee875eb26ae36bb5f6665f3d77e8b95bf749",
+      "bytes": 53164,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.172985,
+      "peak_lin": 0.600996
+    },
+    "te116_turbo": {
+      "file": "te116_turbo.ogg",
+      "sha256": "5f6dfb1ea7464f8dab5bc3e2184000b74fcd59d2363dea44fdd59d760a81120b",
+      "bytes": 65731,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.127247,
+      "peak_lin": 0.541124
+    },
+    "horn_te116": {
+      "file": "horn_te116.ogg",
+      "sha256": "1b3583412a33e4f06de1ac2eae78fc6484ed254ae7620cf1bbf9ae970ab42728",
+      "bytes": 15547,
+      "duration": 1.72,
+      "loop": false,
+      "rms_lin": 0.243199,
+      "peak_lin": 0.588752
     }
   }
 }

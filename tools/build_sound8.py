@@ -159,5 +159,15 @@ def horn(t,fs):
 transient('horn_es',1.45,lambda t:horn(t,[386,485]),.24)
 transient('horn_iv',1.45,lambda t:horn(t,[310,415]),.24)
 transient('horn_diesel',1.80,lambda t:horn(t,[178,265]),.27)
+# Original historical 2TE116 1A-5D49, 16-cylinder four-stroke.
+# Lower order emphasis and less high-frequency turbo than our modern 18-9DG approximation.
+def te116(t):
+    p=2*np.pi*52*t+.052*wave(t,6.5)
+    pulses=sum((1/k**1.05)*np.sin(k*p+(.69*k*k)%6.28) for k in range(1,11))
+    return wobble(t,.29,.12)*(.76*pulses+.22*noise(t,29,235)+.12*res(t,noise(t,55,650),104,4.2)+.18*wave(t,26,.7))+.07*noise(t,190,1150)
+periodic('te116_exhaust',8,te116,.23)
+periodic('te116_block',8,lambda t:wobble(t,.38,.16)*(.50*noise(t,32,280)+.30*wave(t,26)+.22*wave(t,78)+.14*wave(t,156)+.18*noise(t,220,1500)),.18)
+periodic('te116_turbo',9,lambda t:wobble(t,.45,.16)*(.54*noise(t,170,3800)+.28*res(t,noise(t,450,3500),1100,4)+.12*wave(t,730)+.04*wave(t,1460)),.13)
+transient('horn_te116',1.72,lambda t:horn(t,[155,233]),.26)
 (out/'manifest.json').write_text(json.dumps({'sample_rate':R,'origin':'Original procedural nonmusical audio, no source recording or music','assets':manifest},indent=2)+'\n')
 print(f"{len(manifest)} original clips; {sum(m['bytes'] for m in manifest.values()):,} bytes")

@@ -116,9 +116,12 @@ func setup(owner):
 	mv.add_child(HSeparator.new())
 	choices=stack(mv,7)
 	var b=btn(choices,("01   Иволга 3.0   /   рейс МЦД" if app.Rail.q(107,0)==2 else "01   ЭС2Г   /   рейс по расписанию"),func():app.start_role("electric"),true)
-	b.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)==1
-	var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1) or app.Rail.q(107,1)!=1
-	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.q(107,0)==1 else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,1)
+	b.disabled=not app.Rail.q(241,0) or app.Rail.freight(app.Rail.q(107,0))
+	var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1) or not app.Rail.freight(app.Rail.q(107,1))
+	if app.Rail.q(249)==0 and (app.Rail.q(239,3)==0 or app.Rail.q(240)):
+		btn(choices,"2ТЭ116 «Горбатый»  /  свободный рейс",func():
+			var p:Dictionary=app.desk.default_plan();p.freight_kind=3;p.conditions=3;app.start_role("freight",p))
+	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.freight(app.Rail.q(107,0)) else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,1)
 	btn(choices,"04   На платформу   /   пешком",func():app.start_role("walk"))
 	btn(choices,"05   Служба движения   /   F2",func():app.desk.show())
 	btn(choices,"06   Атлас / МЦД D1–D4   /   F10",func():app.atlas.show())
@@ -157,7 +160,7 @@ func set_menu(on:bool):
 			b.set_meta("resume",true)
 		if choices.get_node_or_null("AgainElectric")==null:
 			var reset=btn(choices,"Сначала   /   электричка",func():app.start_role("electric"))
-			reset.name="AgainElectric";reset.disabled=not app.Rail.q(241,0) or app.Rail.q(107,0)==1
+			reset.name="AgainElectric";reset.disabled=not app.Rail.q(241,0) or app.Rail.freight(app.Rail.q(107,0))
 			choices.move_child(reset,1)
 func notice(t:String):
 	toast.text=t

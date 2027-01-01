@@ -194,7 +194,7 @@ func loop_source(s:Dictionary,key:String,level:float,pitch:float,at:Vector3=Vect
 func nearest_car(stock,eye:Vector3,motor:bool,old:int=-1)->int:
  var picks:Array=[]
  if motor:
-  if stock.kind==1:picks=[0,1]
+  if Rail.freight(stock.kind):picks=[0,1]
   elif stock.kind==2:picks=[1,3,4]
   else:picks=[0,stock.cars.size()-1] # ES2G powered end cars, central compressor per component manufacturer diagram
  else:
@@ -218,7 +218,7 @@ func nearest_bogie(stock,eye:Vector3,prior:int)->int:
 static func segment_shell(eye:Vector3,source:Vector3,body:Transform3D,car_len:float,kind:int)->bool:
  var inv:=body.affine_inverse()
  var p:=inv*eye;var d:=inv*source-p
- var width:float=[1.74,1.66,1.72][kind];var top:float=[4.93,5.36,4.61][kind]
+ var width:float=[1.74,1.66,1.72,1.54][kind];var top:float=[4.93,5.36,4.61,5.454][kind]
  var lower:=Vector3(-width,1.4,-car_len*.5+.32)
  var upper:=Vector3(width,top,car_len*.5-.32)
  var low:=0.;var high:=1.
@@ -270,7 +270,7 @@ func get_door(stock,i:int,eye:Vector3,mask:int,side:float)->Dictionary:
  return {"at":pos,"index":result,"dist":sqrt(best)}
 func in_enclosure()->float:
  if app.outside or not app.role in ["passenger","driver"]:return 0.
- if app.role=="driver" or Rail.q(107,app.current)==1:return 1.
+ if app.role=="driver" or Rail.freight(Rail.q(107,app.current)):return 1.
  # Door opening couples the actual saloon to the platform; only close to
  # a geometrically identified, currently open door on this car.
  var stock=app.fleet[app.current]
@@ -311,7 +311,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  var rail_pos:=bogie.global_position+Vector3.UP*.50
  var body:Node3D=stock.body_frames[c]
  var at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,1.0,0.)
- var picks:Array=[0,1] if s.kind==1 else [0,stock.cars.size()-1] if s.kind==0 else [1,3,4]
+ var picks:Array=[0,1] if Rail.freight(s.kind) else [0,stock.cars.size()-1] if s.kind==0 else [1,3,4]
  var other_motor: int=motor;var other_dist:=INF
  for j in picks:
   if j==motor or j>=stock.cars.size():continue
@@ -319,14 +319,14 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
   if dst<other_dist:other_dist=dst;other_motor=j
  var other_at:Vector3=stock.body_frames[other_motor].global_transform*Vector3(0.,1.04,0.)
  var body_at:Vector3=body.global_transform*Vector3(0.,2.8,0.)
- var equip_at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,(3.9 if s.kind==1 else 4.15),0.)
+ var equip_at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,(3.9 if Rail.freight(s.kind) else 4.15),0.)
  var compressor_at:Vector3=stock.body_frames[2 if s.kind==0 and stock.cars.size()>2 else motor].global_transform*Vector3(0.,1.24,0.)
- if s.kind!=1:
+ if not Rail.freight(s.kind):
   var ma:Vector3=stock.bogies[motor*2].frame.global_position;var mb:Vector3=stock.bogies[motor*2+1].frame.global_position
   at=(ma if ma.distance_squared_to(eye)<mb.distance_squared_to(eye) else mb)+Vector3.UP*.86
   ma=stock.bogies[other_motor*2].frame.global_position;mb=stock.bogies[other_motor*2+1].frame.global_position
   other_at=(ma if ma.distance_squared_to(eye)<mb.distance_squared_to(eye) else mb)+Vector3.UP*.86
- if s.kind==1:
+ if Rail.freight(s.kind):
   at=stock.body_frames[motor].global_transform*Vector3(0,3.0,.8)
   other_at=stock.body_frames[other_motor].global_transform*Vector3(0,3.0,.8)
  var p:Dictionary=d.previous
@@ -338,7 +338,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  if Rail.q(258)==1 and Rail.q(259)==i:demand*=.78
  if first:d.load=demand;d.rpm=.78+.95*demand;d.joint_mark=-1;d.joint_marks={};d.air_activity=0.;d.compressor=0.;d.slack=0.;d.contact_idle=2. if not powered else 0.;d.last_contact=-100.
  d.kind=s.kind
- d.load=lerpf(float(d.load),demand,1.-exp(-dt/(1.1 if s.kind==1 else .38)))
+ d.load=lerpf(float(d.load),demand,1.-exp(-dt/(1.1 if Rail.freight(s.kind) else .38)))
  d.speed=s.speed;d.target_v=s.speed
  var speed:float=maxf(0.,s.speed)
  var vfac:=smoothstep(.20,18.,speed)
@@ -365,12 +365,12 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  var load_:float=d.load
  # Distinct actual mechanical families. The diesel remains at idle;
  # electric inverter/drive layers vanish at a genuine coast/door interlock.
- if s.kind==1:
+ if Rail.freight(s.kind):
   var rpm:=.78+1.40*pow(load_,.83)
   d.rpm=lerpf(float(d.rpm),rpm,1.-exp(-dt/1.1))
-  loop_source(sources.power_a,"diesel_exhaust",audible*low_gain*(.27+.38*load_),float(d.rpm)*pitch_d,at,dt,filter)
-  loop_source(sources.power_b,"diesel_block",audible*low_gain*(.16+.31*load_),float(d.rpm)*pitch_d,other_at,dt,filter)
-  loop_source(sources.electric,"turbo",audible*hi_gain*.23*pow(load_,1.2),(.70+.70*load_)*pitch_d,equip_at,dt,filter)
+  loop_source(sources.power_a,"te116_exhaust" if s.kind==3 else "diesel_exhaust",audible*low_gain*(.27+.38*load_),float(d.rpm)*pitch_d,at,dt,filter)
+  loop_source(sources.power_b,"te116_block" if s.kind==3 else "diesel_block",audible*low_gain*(.16+.31*load_),float(d.rpm)*pitch_d,other_at,dt,filter)
+  loop_source(sources.electric,"te116_turbo" if s.kind==3 else "turbo",audible*hi_gain*.23*pow(load_,1.2),(.70+.70*load_)*pitch_d,equip_at,dt,filter)
  else:
   var model: String="iv" if s.kind==2 else "es"
   var motor_pitch:float=clampf(.36+speed*.098,.40,3.25)
@@ -386,10 +386,10 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  loop_source(sources.gear,"gear",audible*hi_gain*running*(.09+.18*load_),clampf(.44+speed*.074,.4,2.8)*pitch_d,rail_pos,dt,filter)
  # Wheel-rail texture is independent of throttle. Dry, wet and snowy
  # rail contacts change the roughness distribution without fabricating slip.
- var mass_factor:=1. if s.kind!=1 else clampf(Rail.q(154,i)/430000.,.75,1.30)
+ var mass_factor:=1. if not Rail.freight(s.kind) else clampf(Rail.q(154,i)/430000.,.75,1.30)
  loop_source(sources.roll_lo,"roll_low",audible*low_gain*running*(.10+.32*pow(vfac,.67))*mass_factor,(.62+.72*vfac)*pitch_d,rail_pos,dt,filter)
  loop_source(sources.roll_hi,"roll_high",audible*hi_gain*running*(.055+.30*vfac)*(1.+.22*wet-.32*snow),(.56+.99*vfac)*pitch_d,rail_pos,dt,filter)
- loop_source(sources.rattle,"freight_rattle",audible*low_gain*running*(.09+.13*vfac) if s.kind==1 else 0.,(.75+.46*vfac)*pitch_d,rail_pos+Vector3.UP*.42,dt,filter)
+ loop_source(sources.rattle,"freight_rattle",audible*low_gain*running*(.09+.13*vfac) if Rail.freight(s.kind) else 0.,(.75+.46*vfac)*pitch_d,rail_pos+Vector3.UP*.42,dt,filter)
  var bs:float=Rail.q(100,i)*.001-float(stock.bogies[mi].back)
  var bend:=absf(wrapf(Rail.yaw(bs+3.,s.side)-Rail.yaw(bs-3.,s.side),-PI,PI))/6.
  d.last_curve=bend
@@ -409,29 +409,29 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
  loop_source(sources.air,"air_hiss",audible*external_gain*.34*float(d.air_activity),.88 if pd>0. else 1.13,body_at-Vector3.UP*1.1,dt,filter)
  loop_source(sources.compressor,"compressor",audible*external_gain*.23*float(d.compressor),(.82+.18*float(d.compressor))*pitch_d,compressor_at,dt,filter)
  var door_at:=body_at
- if s.kind!=1:
+ if not Rail.freight(s.kind):
   door_at=door_event_source(stock,i,s,d,eye)
- var door_moving:bool=s.kind!=1 and s.motion>0
+ var door_moving:bool=not Rail.freight(s.kind) and s.motion>0
  loop_source(sources.door,"door_slide",audible*external_gain*.32 if door_moving else 0.,(1.04 if s.doors else .88)*pitch_d,door_at,dt,filter)
  loop_source(sources.interior,"blower",.15+.09*vfac if active and own else 0., .86+.12*vfac,body_at+Vector3(.4,.6,0),dt,16500.)
  if not first and audible>0.:
-  if s.kind!=1 and bool(s.motion>0) and int(p.motion)==0:
+  if not Rail.freight(s.kind) and bool(s.motion>0) and int(p.motion)==0:
    one_shot("plug_latch",door_at,.31,pitch_d)
    if not s.doors:one_shot("door_warning_iv" if s.kind==2 else "door_warning_es",door_at,.32,pitch_d)
    show_count("door_motion_start")
-  if s.kind!=1 and int(s.motion)==0 and int(p.motion)>0:
+  if not Rail.freight(s.kind) and int(s.motion)==0 and int(p.motion)>0:
    one_shot("plug_latch",door_at,.24,pitch_d*.91);show_count("door_motion_finish")
   if own and app.role=="driver":
    if s.notch!=p.notch or s.brake!=p.brake:one_shot("lever",eye,.40,rng.randf_range(.85,1.12),true)
    if s.emergency!=p.emergency and s.emergency or s.safety!=p.safety and s.safety!=0:
     one_shot("cab_alarm",eye,.46,1.,true);d.last_alarm=elapsed
-  if s.kind!=1 and p.stop==0 and s.stop and s.platform>=0:
+  if not Rail.freight(s.kind) and p.stop==0 and s.stop and s.platform>=0:
    one_shot("pa_notice",door_at,.23,1.);show_count("arrival_pa")
-  if s.kind==1 and speed>.1 and p.acc*s.acc<0. and absf(float(p.acc)-float(s.acc))>.22 and elapsed-float(d.slack)>1.5:
+  if Rail.freight(s.kind) and speed>.1 and p.acc*s.acc<0. and absf(float(p.acc)-float(s.acc))>.22 and elapsed-float(d.slack)>1.5:
    one_shot("coupler",body_at-Vector3.UP*1.35,.27,pitch_d);d.slack=elapsed
   # Debounce an acoustic contactor proxy over brief AI notch
   # oscillations; only sustained idle-to-load changes can click.
-  if s.kind!=1 and not bool(d.get("powered",false)) and powered and float(d.get("contact_idle",0.))>=1.0 and elapsed-float(d.get("last_contact",-100.))>=3.0:
+  if not Rail.freight(s.kind) and not bool(d.get("powered",false)) and powered and float(d.get("contact_idle",0.))>=1.0 and elapsed-float(d.get("last_contact",-100.))>=3.0:
    one_shot("contact",at,.13,pitch_d);d.last_contact=elapsed
   # The nearest actual bogie's visible wheelset local Z offsets give
   # the observed axle crossing rhythm (two or three independent axles).
@@ -458,7 +458,7 @@ func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,sn
    var crossed:bool=old_mark.x==cell and old_mark.y!=joint_i or old_mark.x!=cell and joint_i>=0
    if old_mark.x!=-1 and crossed and valid_motion:
     var joint_level:=.075+.085*vfac
-    if s.kind==1:joint_level*=1.13
+    if Rail.freight(s.kind):joint_level*=1.13
     if Rail.q(247,s.block) or s.side and (s.block==Rail.q(232) or s.block==Rail.q(233)):joint_level*=1.20
     var joint_at:Vector3=bogie.global_transform*Vector3(0.,.34,z)
     one_shot("joint"+str(rng.randi_range(0,2)),joint_at,audible*hi_gain*joint_level,clampf(pitch_d*rng.randf_range(.91,1.10),.75,1.25))
@@ -474,7 +474,7 @@ func horn():
  if not active or app.role!="driver" or elapsed-last_horn<1.7:return
  var stock=app.fleet[app.current]
  if stock.cars.is_empty():return
- var key: String=["horn_es","horn_diesel","horn_iv"][stock.kind]
+ var key: String=["horn_es","horn_diesel","horn_iv","horn_te116"][stock.kind]
  var at:Vector3=stock.body_frames[0].global_transform*Vector3(0,4.0,-stock.lengths[0]*.37)
  one_shot(key,at,.62,1.);last_horn=elapsed
 func walking(dt:float,reset:bool,snow:float):
