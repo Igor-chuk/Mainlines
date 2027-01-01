@@ -1,0 +1,199 @@
+[
+  {
+    "key": "paint5b",
+    "asset": "PaintedMetal001",
+    "provider": "ambientCG",
+    "license": "CC0",
+    "license_url": "https://ambientcg.com/license",
+    "asset_url": "https://ambientcg.com/view?id=PaintedMetal001",
+    "archive_url": "https://ambientcg.com/get?file=PaintedMetal001.zip",
+    "source_archive_sha256": "3e766388832357cdb472102368ef4a237c7ce38a540eec7eb415869c7825d0db",
+    "source_maps": {
+      "Color": {
+        "name": "PaintedMetal001_1K-JPG_Color.jpg",
+        "sha256": "55e84662a1eca23d73ef851a5ad99857c388adde627f4264b861d9fe5e8cc84f"
+      },
+      "NormalGL": {
+        "name": "PaintedMetal001_1K-JPG_NormalGL.jpg",
+        "sha256": "3bc4900f42e2716bd71d8ccbaea4224c24012abbe99aee806d13439aee9a398d"
+      },
+      "Roughness": {
+        "name": "PaintedMetal001_1K-JPG_Roughness.jpg",
+        "sha256": "c0166ff9364ae9d83878066b2a788f66bc5bcc5748a78a47cc51c940a8491e41"
+      },
+      "Metalness": {
+        "name": "PaintedMetal001_1K-JPG_Metalness.jpg",
+        "sha256": "c8e278ad680208abde1af0158a2657031c93e25274276076d57623214fecf2ab"
+      }
+    },
+    "source_size_cm": [
+      0,
+      0
+    ],
+    "calibrated_repeat_m": 0.32,
+    "repeat_basis": "art-directed metre-scale repeat for this surface, not a measured physical swatch",
+    "linear_color_mean": [
+      0.8648426440662698,
+      0.4576779426210203,
+      0.07191605029976388
+    ],
+    "ao_source": "neutral unity; no source AO supplied",
+    "metalness_source": "source",
+    "outputs": {
+      "paint5b_albedo.webp": {
+        "bytes": 231214,
+        "sha256": "2807fc9f0d56feb24961a36b881bcaad1a39fb7006b80462140318f64ad8296b",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "paint5b_normal.webp": {
+        "bytes": 284848,
+        "sha256": "05081051f9c705080f5c2f428313005002d767216b2f750765dd82d1e67dfb24",
+        "size": [
+          512,
+          512
+        ]
+      },
+      "paint5b_arm.webp": {
+        "bytes": 246882,
+        "sha256": "f817d61b264d0d71398b5e3f754c822f38b8f27d850ec52f60137a0f32e18d90",
+        "size": [
+          512,
+          512
+        ]
+      }
+    }
+  },
+  {
+    "key": "rubber5b",
+    "asset": "Rubber001",
+    "provider": "ambientCG",
+    "license": "CC0",
+    "license_url": "https://ambientcg.com/license",
+    "asset_url": "https://ambientcg.com/view?id=Rubber001",
+    "archive_url": "https://ambientcg.com/get?file=Rubber001.zip",
+    "source_archive_sha256": "9723fabed24f7befcdad24e953f44347a7b91e1d0c37a4fb5e31835e61c0902b",
+    "source_maps": {
+      "Color": {
+        "name": "Rubber001_1K-JPG_Color.jpg",
+        "sha256": "7c21fce70162c5ec96b2e4d84ab82f4091da518f282740070641c5e0cb789c47"
+      },
+      "NormalGL": {
+        "name": "Rubber001_1K-JPG_NormalGL.jpg",
+        "sha256": "56171151fe05d34be6009956ada271bd8a5a25684adde974b663bd3388cbd530"
+      },
+      "Roughness": {
+        "name": "Rubber001_1K-JPG_Roughness.jpg",
+        "sha256": "f7a278308467910906c7c2c3c5962403199a5500aaa2f609fa44c3b7513baeed"
+      }
+    },
+    "source_size_cm": [
+      75,
+      75
+    ],
+    "calibrated_repeat_m": 0.75,
+    "repeat_basis": "provider dimensions",
+    "linear_color_mean": [
+      0.014554316686705216,
+      0.016677275181855775,
+      0.017887234141752226
+    ],
+    "ao_source": "neutral unity; no source AO supplied",
+    "metalness_source": "nonconductive zero; source does not provide it",
+    "outputs": {
+      "rubber5b_albedo.webp": {
+        "bytes": 233320,
+        "sha256": "6fd6a0903a41f586497850b0755052e1b9480a254f601b9ee03d0e6812ca4e15",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "rubber5b_normal.webp": {
+        "bytes": 419744,
+        "sha256": "87e898f6a9fbb9def08af7418f3983380243de6395c8edd568ef52f06b102419",
+        "size": [
+          512,
+          512
+        ]
+      },
+      "rubber5b_arm.webp": {
+        "bytes": 166716,
+        "sha256": "f9d84418735eaf3d62dd2ffb5398bc8600058731f106c63d5386d563397ea478",
+        "size": [
+          512,
+          512
+        ]
+      }
+    }
+  },
+  {
+    "key": "steel5b",
+    "asset": "Metal032",
+    "provider": "ambientCG",
+    "license": "CC0",
+    "license_url": "https://ambientcg.com/license",
+    "asset_url": "https://ambientcg.com/view?id=Metal032",
+    "archive_url": "https://ambientcg.com/get?file=Metal032.zip",
+    "source_archive_sha256": "9e4f363905a647958c273154fa125d2a6440892d0e583f9b3af24bb08b5afc3c",
+    "source_maps": {
+      "Color": {
+        "name": "Metal032_1K-JPG_Color.jpg",
+        "sha256": "49493d6ade78ccbbbd270c6a15e4b4c9b1a097e66ddf28a1073de3e85712d9af"
+      },
+      "NormalGL": {
+        "name": "Metal032_1K-JPG_NormalGL.jpg",
+        "sha256": "8537c1015de5cc33d20231e5b6aa27309edcb983e1c37e608d08bb00f733747d"
+      },
+      "Roughness": {
+        "name": "Metal032_1K-JPG_Roughness.jpg",
+        "sha256": "55d3eee2b69008ad3701b18977495531d0e3515105102e56f40a4d1098d10bce"
+      },
+      "Metalness": {
+        "name": "Metal032_1K-JPG_Metalness.jpg",
+        "sha256": "843102638fa0a5bf897888868877efab8ccdc4cb84a48e57bdb52bfb30f5e714"
+      }
+    },
+    "source_size_cm": [
+      0,
+      0
+    ],
+    "calibrated_repeat_m": 0.42,
+    "repeat_basis": "art-directed metre-scale repeat for this surface, not a measured physical swatch",
+    "linear_color_mean": [
+      0.20507424287960652,
+      0.24844755156559234,
+      0.29422570324670944
+    ],
+    "ao_source": "neutral unity; no source AO supplied",
+    "metalness_source": "source",
+    "outputs": {
+      "steel5b_albedo.webp": {
+        "bytes": 9332,
+        "sha256": "2a25609dd945025d44f578f9ff0b3c23160c187594561c3f3f073dd3b7889ea6",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "steel5b_normal.webp": {
+        "bytes": 37398,
+        "sha256": "7aa3b1510a52a2682ec685907d58c4fa77e2e4c7b50e5b044813ae7c19392dd9",
+        "size": [
+          512,
+          512
+        ]
+      },
+      "steel5b_arm.webp": {
+        "bytes": 79878,
+        "sha256": "977789c751e13b856b6329780520d4b5df864339b7c126cf8bac342e7abce988",
+        "size": [
+          512,
+          512
+        ]
+      }
+    }
+  }
+]

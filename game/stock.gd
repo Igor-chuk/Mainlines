@@ -53,6 +53,7 @@ func pose_driver(notch:float,brake:float):
 		elif driver.reach_hand(side,rest-driver.position):restored+=1
 	driver.set_meta("mainlines_driver_hands",restored)
 func node_mesh(parent:Node3D,m:Mesh)->MeshInstance3D:
+	if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").bind_mesh(m,"stock",kind)
 	var mesh:=MeshInstance3D.new();mesh.mesh=m
 	if kind==2 and preload("res://material_slice.gd").platform21():mesh.layers=2
 	parent.add_child(mesh);return mesh

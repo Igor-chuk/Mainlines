@@ -1,0 +1,195 @@
+extends RefCounted
+# Optional Stage 5B. Material-resource changes ONLY. Existing .32 world,
+# light, camera, textures, animation, geometry and old launchers are retained.
+static var _enabled=-1
+static var profiles:Dictionary={}
+static var patched:Dictionary={}
+static var compiled:Dictionary={}
+static var bound:Dictionary={}
+static var stats:Dictionary={}
+static var asset_means:Dictionary={}
+static var audit:=false
+const MAPS={
+ 0:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
+ 1:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
+ 2:[["seat_detail","rubber5b","plastic9","steel5b"],[.27,.75,.20,.42]],
+ 3:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
+ 4:[["lawn_dense","forest_detail","ground","ground"],[1.4,3.15,2.,2.]],
+ 5:[["road","pavers","grass_detail","road"],[3.,1.5873,2.5126,3.]],
+ 6:[["ballast_coarse","ground","forest_detail","ballast"],[2.,2.,3.15,2.]],
+ 7:[["plaster_detail","brick_detail","plastic9","steel5b"],[1.,3.,.20,.42]],
+ 8:[["steel5b","concrete_detail","road","steel5b"],[.42,1.,3.,.42]],
+ 9:[["concrete_detail","steel5b","wood_detail","steel5b"],[1.,.42,2.,.42]],
+ 10:[["bark_physical","grass_detail","wood_detail","grass_detail"],[.42,2.5126,2.,2.5126]],
+ 11:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
+}
+static func enabled()->bool:
+ if _enabled<0:_enabled=int(OS.get_cmdline_user_args().has("--pbr5b"));audit=OS.get_cmdline_user_args().has("--pbr5b-test")
+ return _enabled==1
+static func note(key:String,kind:String):
+ if not audit:return
+ var st:Dictionary=stats.get(key,{})
+ st[kind]=int(st.get(kind,0))+1;stats[key]=st
+static func map_mean(key:String)->float:
+ if asset_means.has(key):return asset_means[key]
+ var im:=Image.load_from_file("res://assets/material_slice/"+key+"_albedo.webp")
+ if im.is_empty():return .25
+ im.resize(48,48,Image.INTERPOLATE_LANCZOS)
+ var mean:=0.
+ for y in 48:
+  for x in 48:
+   var col:=im.get_pixel(x,y).srgb_to_linear();mean+=col.r*.2126+col.g*.7152+col.b*.0722
+ asset_means[key]=mean/2304.
+ return asset_means[key]
+static func profile(family:int,leaf:bool=false)->ShaderMaterial:
+ var id:=family*2+int(leaf)
+ if profiles.has(id):return profiles[id]
+ var shader:Shader=compiled.get(family)
+ if not shader:
+  shader=Shader.new();shader.code=FileAccess.get_file_as_string("res://pbr5b_surface.gdshader.txt").replace("__FAMILY__",str(family))
+  compiled[family]=shader
+ var m:=ShaderMaterial.new();m.shader=shader
+ var d:Array=MAPS[family];var means:=Vector4.ZERO;var scales:=Vector4.ZERO
+ for i in 4:
+  var tex:String=d[0][i];var suffix:String=["a","b","c","d"][i]
+  for slot in ["albedo","normal","arm"]:
+   m.set_shader_parameter(slot+"_"+suffix,preload("res://material_slice.gd").texture(tex+"_"+slot))
+  means[i]=map_mean(tex);scales[i]=1./float(d[1][i])
+ m.set_shader_parameter("means",means);m.set_shader_parameter("scales",scales);m.set_shader_parameter("height_offset",2.80 if leaf else 0.)
+ m.set_meta("mainlines_pbr5b",{"role":family,"maps":d[0],"repeat_m":d[1],"color_space":"linear/sRGB backend aware","arm":"R AO/G roughness/B metallic","source_means":[means.x,means.y,means.z,means.w]})
+ profiles[id]=m;return m
+static func warm():
+ if not enabled():return
+ for i in MAPS:profile(i)
+ profile(0,true);profile(1,true)
+static func clone_shader(m:ShaderMaterial,code:String,tag:String)->ShaderMaterial:
+ var id:=str(m.get_instance_id())+":"+tag
+ if patched.has(id):return patched[id]
+ var n:=m.duplicate() as ShaderMaterial;var sha:=code.sha256_text();var shader:Shader=compiled.get(sha)
+ if not shader:shader=Shader.new();shader.code=code;compiled[sha]=shader
+ n.shader=shader
+ # Re-install actual parameter values after assigning a new shader.
+ for prop in m.shader.get_shader_uniform_list():
+  var name_:String=prop.name
+  if code.contains(name_):n.set_shader_parameter(name_,m.get_shader_parameter(name_))
+ n.set_meta("mainlines_pbr5b",{"role":tag,"previous_shader":m.shader.code.sha256_text(),"preserved_source_bindings":true})
+ patched[id]=n;return n
+static func calibrated_glass(old:StandardMaterial3D,kind:String)->Material:
+ var id:=str(old.get_instance_id())+":glass:"+kind
+ if patched.has(id):return patched[id]
+ var m:=old.duplicate() as StandardMaterial3D
+ # Glass is dielectric. Preserve original opacity, glass topology and LOD.
+ m.metallic=0.;m.metallic_specular=.5;m.roughness=clampf(m.roughness*.80,.045,.155)
+ m.clearcoat_enabled=true;m.clearcoat=.08;m.clearcoat_roughness=.08
+ m.set_meta("mainlines_pbr5b",{"role":"glazing_"+kind,"dielectric":true,"preserved_alpha":true})
+ patched[id]=m;return m
+static func stock_material(key:String,old:Material,kind:int)->Material:
+ if key.contains("speed")||key.contains("needle")||key.contains("visual_meter")||key.contains("lens_light"):return old
+ if old is StandardMaterial3D and old.emission_enabled:return old
+ if key.contains("glass")||key.contains("optical_covers"):
+  if old is StandardMaterial3D:return calibrated_glass(old,"rolling_stock")
+  if old is ShaderMaterial and old.shader:
+   var code:String=old.shader.code
+   if code.contains("optical_depth"):
+    # preserve actual bonded-pane absorption/transmission; glass IOR
+    # F0=.042 and coat are already physically justified in old geometry.
+    return clone_shader(old,code.replace("ROUGHNESS=mix(.091,.054,wind)","ROUGHNESS=mix(.080,.047,wind)").replace("CLEARCOAT=mix(.15,.23,wind)","CLEARCOAT=mix(.09,.13,wind)"),"bonded_train_glass")
+   if code.contains("FRONT_FACING")||key.begins_with("ES2G")||key.begins_with("leaf"):
+    return clone_shader(old,code.replace("ROUGHNESS=.24;SPECULAR=.42;","ROUGHNESS=.095;SPECULAR=.50;METALLIC=0.;"),"ES2G_dielectric_glass")
+  return old
+ if key.contains("interior")||key.contains("inside"):return profile(2)
+ if key.contains("bogie")||key.begins_with("far_")||key.contains("_axle")||key=="drawbar":return profile(3)
+ if key.contains("_power")||key.contains("_brake"):return profile(11)
+ if key.begins_with("iv_8_")||key=="iv_3_leaf":return profile(1,key.contains("leaf"))
+ return profile(0,key=="leaf")
+static func terrain_family(key:String)->int:
+ if key in ["land","field","verge16","beds","district24_soil","relief27_earth"]:return 4
+ if key in ["roads","civic17_stone","district24_stone"]:return 5
+ if key in ["ballast","apron","station_ground"]:return 6
+ if key=="relief27_masonry":return 7
+ return -1
+static func family_for(key:String)->int:
+ if key.begins_with("sleeper")||key.begins_with("canopy")||key.begins_with("track10_")||key.contains("platform"):return 9
+ if key.begins_with("stone")||key.contains("rock"):return 6
+ if key.begins_with("tree")||key.begins_with("forest")||key.begins_with("shrub")||key.begins_with("nature_")||key.contains("verge")||key.contains("lawn")||key.contains("leaves"):return 10
+ if key.begins_with("car_")||key.begins_with("bus")||key.begins_with("roadcar")||key.contains("railings")||key.contains("railing"):return 11
+ if key.begins_with("pav")||key.contains("tactile"):return 5
+ return 7
+static func calibrate_existing(old:Material,key:String)->Material:
+ if not old:return old
+ if old.has_meta("mainlines_pbr5b"):return old
+ if old is StandardMaterial3D:
+  if old.emission_enabled||old.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED:return old
+  if old.has_meta("mainlines_glass9_lod")||old.has_meta("mainlines_residential_glass9")||key.contains("glass")&&old.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:
+   return calibrated_glass(old,"civil")
+  if old.albedo_texture:
+   var id:=str(old.get_instance_id())+":uv"
+   if patched.has(id):return patched[id]
+   var n:=old.duplicate() as StandardMaterial3D
+   # Full pre-existing CC0 UV mapping retained. Physically correct
+   # conductivity only for actual metal maps. No global scene color shift.
+   if old.has_meta("mainlines_cc0_architecture"):
+    var mid:int=old.get_meta("mainlines_cc0_architecture")
+    if mid>=20:n.metallic=0.;n.metallic_specular=.32
+    elif old.metallic_texture:n.metallic=1.;n.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+    n.normal_scale=clampf(n.normal_scale,.62,1.)
+    n.ao_light_affect=.07
+   n.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+   n.set_meta("mainlines_pbr5b",{"role":"calibrated_UV_CC0","preserved_UV":true,"has_albedo":n.albedo_texture!=null,"has_normal":n.normal_enabled&&n.normal_texture!=null,"has_roughness":n.roughness_texture!=null,"has_AO":n.ao_enabled&&n.ao_texture!=null})
+   patched[id]=n;return n
+  if old.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:return old
+  if old.vertex_color_use_as_albedo:
+   var surface:=terrain_family(key)
+   return profile(surface if surface>=0 else family_for(key))
+  return old
+ if old is ShaderMaterial and old.shader:
+  var code:String=old.shader.code
+  if old.has_meta("mainlines_material_slice"):
+   var desc:Dictionary=old.get_meta("mainlines_material_slice")
+   var mode:int=int(desc.get("mode",-1))
+   if mode in [0,1,2,3,7,9,10,13,14,15,16,17,18,20,21]&&code.contains("vec3 adjusted=")&&code.contains("ALBEDO="):
+    # Existing calibrated biome mixing, contact AO, authored colors
+    # and coordinate scales remain. For dielectric surfaces correct
+    # conductor term (old roof/concrete often had generic metallicity).
+    var line:="\n\t// Stage 5B: actual scan normal/roughness/AO, dielectric classification.\n\t"
+    if mode in [0,1,2,9,10,16,18,20]:
+     line+="metal=0.;coat=0.;rough=clamp(rough,.58,1.);strength=clamp(strength*1.10,0.,.93);"
+    elif mode in [3,7,13,15]:line+="metal=clamp(metal,0.,.02);strength=clamp(strength*1.12,0.,.82);"
+    elif mode==14:line+="metal=clamp(metal,0.,.08);rough=clamp(rough,.46,.91);"
+    else:line+="rough=clamp(rough,.22,.93);"
+    return clone_shader(old,code.replace("\n\tALBEDO=",line+"\n\tALBEDO="),"metric_source_"+str(mode))
+   if mode==8:return profile(8)
+  if old.has_meta("mainlines_bark_pbr"):
+   return clone_shader(old,code.replace("ROUGHNESS=","METALLIC=0.; ROUGHNESS="),"physical_bark")
+  if code.contains("foliage_atlas")&&code.contains("ROUGHNESS="):
+   # Retain exact source atlas/alpha and crown visibility. A small,
+   # analytically authored leaf cuticle anisotropy uses only actual UVs;
+   # no decoded photo shadows are baked into roughness or AO.
+   var pbr:=code.replace("ROUGHNESS=mix(.92,.74,green);","METALLIC=0.;\n float cuticle5b=.5+.5*sin(UV.x*836.+sin(UV.y*419.)*.32);\n float fine5b=1.-smoothstep(.035,.22,max(length(dFdx(UV*133.)),length(dFdy(UV*133.))));\n ROUGHNESS=mix(.92,.62+.10*mix(.5,cuticle5b,fine5b),green);")
+   return clone_shader(old,pbr,"leaf_atlas_dielectric")
+  if old.has_meta("mainlines_contact26_receiver"):
+   var id:=str(old.get_instance_id())+":contact_uv"
+   if patched.has(id):return patched[id]
+   var n:=old.duplicate() as ShaderMaterial
+   n.set_shader_parameter("normal_gain",clampf(float(old.get_shader_parameter("normal_gain"))*1.08,.40,1.))
+   n.set_meta("mainlines_pbr5b",{"role":"real_UV_contact_receiver","preserved_actual_AO":true});patched[id]=n;return n
+  # The later carefully calibrated plaza/foliage/wall shader families
+  # already use true PBR with exact physical map scale. Preserve them.
+  return old
+ return old
+static func bind_mesh(mesh:Mesh,key:String,stock_kind:int=-1):
+ if not enabled()||not mesh:return
+ var actual_key:String=String(mesh.get_meta("mainlines_pbr_key",key))
+ if stock_kind<0:actual_key=key
+ # Only cache shared logical models. Terrain chunks are unique and
+ # stream out; do not retain their Mesh or instance IDs indefinitely.
+ var cache_key:=str(mesh.get_instance_id())+":"+actual_key+":"+str(stock_kind)
+ var shared:=terrain_family(key)<0
+ if shared&&bound.has(cache_key):return
+ if shared:bound[cache_key]=true
+ for i in mesh.get_surface_count():
+  var old:Material=mesh.surface_get_material(i)
+  if old&&old.has_meta("mainlines_pbr5b"):continue
+  var result:Material=stock_material(actual_key,old,stock_kind) if stock_kind>=0 else calibrate_existing(old,actual_key)
+  if result&&result!=old:mesh.surface_set_material(i,result);note(actual_key,"changed")
+  else:note(actual_key,"retained")

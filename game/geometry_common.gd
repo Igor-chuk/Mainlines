@@ -132,6 +132,7 @@ class Builder:
 			owner.raw[key]=data
 			if OS.get_cmdline_user_args().has("--review-normals"):
 				owner.raw_normals[key]=normals
+		if OS.get_cmdline_user_args().has("--pbr5b"):m.set_meta("mainlines_pbr_key",key)
 		return m
 # Inner class cannot use class_name of script before registration; preload the script in the outer class through its static name.
 static func material(glass:bool=false)->StandardMaterial3D:

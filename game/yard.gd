@@ -123,6 +123,8 @@ func boot():
 	mat.vertex_color_is_srgb=true
 	mat.roughness=.91
 	voxel.material=preload("res://material_slice.gd").material(8) if preload("res://material_slice.gd").cinematic() else mat
+	if preload("res://pbr5b.gd").enabled():
+		preload("res://pbr5b.gd").warm();voxel.material=preload("res://pbr5b.gd").profile(8)
 	if preload("res://material_slice.gd").refinement9():
 		# Decode/bind actual streamed terrain textures at startup, before
 		# the async worker and before gameplay begins. Previously the first
@@ -1455,6 +1457,7 @@ func draw13_tier_config(n:MultiMeshInstance3D,group:String,family:String,role:St
 	n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	n.set_meta("mainlines_draw13_tier",{"group":group,"family":family,"tier":role,"begin":limits.x,"end":limits.y,"shared_aabb":shared,"instances":n.multimesh.instance_count})
 func draw13_tier_node(parent:Node3D,base_name:String,source_key:String,family:String,role:String,buf:PackedFloat32Array,mesh:Mesh,limits:Vector2,shared:AABB,shadow:int)->MultiMeshInstance3D:
+	if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").bind_mesh(mesh,family)
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var node:=MultiMeshInstance3D.new();node.name=base_name+"_draw13_"+role;node.multimesh=mm;parent.add_child(node)
@@ -1509,6 +1512,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			m.surface_set_material(0,preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1))
 		if key in ["district24_stone","district24_soil"]:m.surface_set_material(0,S22.district24_surface(0 if key=="district24_stone" else 1))
 		if key in ["relief27_masonry","relief27_earth"]:m.surface_set_material(0,S22.relief27_surface(0 if key=="relief27_masonry" else 1))
+		if preload("res://pbr5b.gd").enabled() and key!="water":preload("res://pbr5b.gd").bind_mesh(m,key)
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
 		if key=="verge16":
 			node.name="Verge16_"+str(part);node.set_meta("mainlines_verge16",{"actual_source_vertices":ar[Mesh.ARRAY_VERTEX].size(),"key":key})
@@ -1521,6 +1525,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
 	var mesh:Mesh=preload("res://relief27_props.gd").mesh_for(model_key) if model_key.begins_with("relief27_") else Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else preload("res://platform20_assets.gd").deck(model_key.ends_with("_well")) if model_key.begins_with("platform20_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_soffit19() if model_key=="concourse19_soffit" else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
+	if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").bind_mesh(mesh,model_key)
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
@@ -1534,7 +1539,9 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		n.visibility_range_end=30.
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		var fast:=MultiMesh.new();fast.transform_format=MultiMesh.TRANSFORM_3D;fast.use_colors=true
-		fast.mesh=Station10.track_hardware((gauge_m+.074)*.5,false);fast.instance_count=buf.size()/16;fast.buffer=buf
+		fast.mesh=Station10.track_hardware((gauge_m+.074)*.5,false)
+		if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").bind_mesh(fast.mesh,"track10_fastener_far")
+		fast.instance_count=buf.size()/16;fast.buffer=buf
 		var far:=MultiMeshInstance3D.new();far.name=key+"_far_hardware";far.multimesh=fast
 		far.visibility_range_begin=30.;far.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(far)
 		installing.instance_total+=fast.instance_count
@@ -1546,7 +1553,9 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		var pair:Dictionary=mesh.get_meta("mainlines_shop_glass9")
 		for near in [true,false]:
 			var glass_mm:=MultiMesh.new();glass_mm.transform_format=MultiMesh.TRANSFORM_3D;glass_mm.use_colors=true
-			glass_mm.mesh=pair.near if near else pair.far;glass_mm.instance_count=buf.size()/16;glass_mm.buffer=buf
+			glass_mm.mesh=pair.near if near else pair.far
+			if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").bind_mesh(glass_mm.mesh,"shop_glass")
+			glass_mm.instance_count=buf.size()/16;glass_mm.buffer=buf
 			var pane:=MultiMeshInstance3D.new();pane.name=key+("_shopglass_near" if near else "_shopglass_far");pane.multimesh=glass_mm
 			pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			pane.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
