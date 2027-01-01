@@ -8,6 +8,8 @@ static var maps:Dictionary={}
 static var effect:Shader=null
 static var cinematic_effect:Shader=null
 static var optical12_variants:Dictionary={}
+static var optical15_usage:Dictionary={}
+static var optical15_features:Dictionary={}
 static var foliage_shader:Shader=null
 static var foliage_materials:Dictionary={}
 static var opaque_foliage_materials:Dictionary={}
@@ -98,6 +100,12 @@ static func description(mode:int)->Dictionary:
 # control-flow selector. Exact texture inputs and lighting stay unchanged.
 static func optical12(mode:int)->Shader:
 	if optical12_variants.has(mode):return optical12_variants[mode]
+	var memory_shader:=preload("res://texture_memory15.gd").shader_study()
+	var shared_mode:=3 if memory_shader and mode in [3,7] else 22 if memory_shader and mode in [22,23] else mode
+	if memory_shader and optical12_variants.has(shared_mode):
+		optical12_variants[mode]=optical12_variants[shared_mode]
+		optical15_usage[mode]=optical15_usage[shared_mode];optical15_features[mode]=optical15_features[shared_mode]
+		return optical12_variants[mode]
 	var code:=FileAccess.get_file_as_string("res://cinematic_material.gdshader")
 	var begin:=code.find("void fragment(){")
 	if begin<0:push_error("Missing optical12 fragment");return null
@@ -107,7 +115,8 @@ static func optical12(mode:int)->Shader:
 	var markers:Array=["	if(slice_mode==0){","	}else if(slice_mode==1){","	}else if(slice_mode==2){","	}else if(slice_mode==3||slice_mode==7){","	}else if(slice_mode==4){","	}else if(slice_mode==22||slice_mode==23){","	}else if(slice_mode==5){","	}else if(slice_mode==8){","	}else if(slice_mode==9){","	}else if(slice_mode==14){","	}else if(slice_mode==15){","	}else if(slice_mode==16){","	}else if(slice_mode==21){","	}else if(slice_mode==20){","	}else if(slice_mode==18){","	}else if(slice_mode==17){","	}else if(slice_mode==13){","	}else{
 		// Angular stones"]
 	var mode_groups:Array=[[0],[1],[2],[3,7],[4],[22,23],[5],[8],[9],[14],[15],[16],[21],[20],[18],[17],[13],[10]]
-	var fragment:=code.substr(begin)
+	var fragment:=code.substr(begin);var fixed_common:=false
+	var body_source:="";var metal_zero:=false;var coat_zero:=false
 	if not OS.get_cmdline_user_args().has("--native-legacy-constant12"):
 		var cuts:Array=[]
 		for m in markers:
@@ -123,7 +132,26 @@ static func optical12(mode:int)->Shader:
 			if mode in mode_groups[i]:group=i;break
 		var body_start:int=fragment.find("{",cuts[group])+1
 		var body_end:int=cuts[group+1]
-		fragment=fragment.substr(0,cuts[0])+fragment.substr(body_start,body_end-body_start)+fragment.substr(tail)
+		body_source=fragment.substr(body_start,body_end-body_start)
+		var prefix:=fragment.substr(0,cuts[0]);var suffix:=fragment.substr(tail)
+		# These two existing branch families have identical common
+		# coordinate/output feature paths. Preserve their only intentional
+		# mode-dependent differences inside the original verbatim body,
+		# and use one actual shader object with per-material mode uniform.
+		if memory_shader and mode in [3,7,22,23]:
+			prefix=prefix.replace("slice_mode","("+str(shared_mode)+")")
+			suffix=suffix.replace("slice_mode","("+str(shared_mode)+")")
+			fixed_common=true
+		fragment=prefix+body_source+suffix
+		if memory_shader:
+			# The common initializer is zero. Only omit an actual BSDF
+			# feature when its exact selected body never writes it.
+			metal_zero=not body_source.contains("metal=") and not body_source.contains("metal =")
+			coat_zero=not body_source.contains("coat=") and not body_source.contains("coat =")
+			if metal_zero:fragment=fragment.replace("
+	METALLIC=metal;","")
+			if coat_zero:fragment=fragment.replace("
+	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;","")
 		# Ground materials possess no lacquer coat or metallic component.
 		# Avoid enabling costly clearcoat/metallic pipeline features where
 		# they were identically zero, preserving exactly their BSDF inputs.
@@ -131,19 +159,39 @@ static func optical12(mode:int)->Shader:
 			fragment=fragment.replace("
 	METALLIC=metal;","").replace("
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;","")
-	fragment=fragment.replace("slice_mode","("+str(mode)+")")
+	if not fixed_common:fragment=fragment.replace("slice_mode","("+str(mode)+")")
 	var options:Dictionary={
 		"green_meadow":not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"),
 		"natural_toe":not OS.get_cmdline_user_args().has("--native-legacy-verge"),
 		"ecological_ground":not OS.get_cmdline_user_args().has("--native-legacy-ecotone"),
 		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14()}
 	for flag in options:fragment=fragment.replace(flag,"true" if options[flag] else "false")
-	code=code.substr(0,begin)+fragment
+	var header:=code.substr(0,begin)
+	if memory_shader:
+		var needed:Dictionary={};var retained:=PackedStringArray()
+		for line in header.split("
+",true):
+			var name:=""
+			if line.begins_with("uniform sampler2D "):name=line.trim_prefix("uniform sampler2D ").get_slice(":",0).strip_edges()
+			elif line.begins_with("uniform float scale_"):name=line.trim_prefix("uniform float ").get_slice("=",0).strip_edges()
+			if not name.is_empty():
+				if not fragment.contains(name):continue
+				needed[name]=true
+			retained.append(line)
+		header="
+".join(retained)
+		optical15_usage[mode]=needed;optical15_usage[shared_mode]=needed
+		var features:Dictionary={"shared_program":shared_mode,"original_body_sha256":body_source.sha256_text(),"metal_identically_zero":metal_zero,"coat_identically_zero":coat_zero,"required_sampler_scale_names":needed.keys()}
+		optical15_features[mode]=features;optical15_features[shared_mode]=features
+	code=header+fragment
 	var sh:=Shader.new();sh.code=code;optical12_variants[mode]=sh
+	if memory_shader:optical12_variants[shared_mode]=sh
 	return sh
+static func sampler15_needed(mode:int,name:String)->bool:
+	return not preload("res://texture_memory15.gd").shader_study() or not optical15_usage.has(mode) or optical15_usage[mode].has(name)
 static func material(mode:int)->ShaderMaterial:
 	if materials.has(mode):return materials[mode]
-	if effect==null:
+	if effect==null and (not preload("res://texture_memory15.gd").shader_study() or not cinematic()):
 		effect=Shader.new();effect.code=FileAccess.get_file_as_string("res://material_slice.gdshader")
 	var d:=description(mode)
 	var m:=ShaderMaterial.new()
@@ -166,13 +214,13 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("ground_finish12",light12())
 		m.set_shader_parameter("ground_ambient14",ambient14())
 		if mode==5 and refinement9():
-			m.set_shader_parameter("plastic9_albedo",texture("plastic9_albedo"))
-			m.set_shader_parameter("plastic9_normal",texture("plastic9_normal"))
-			m.set_shader_parameter("plastic9_arm",texture("plastic9_arm"))
+			for slot in ["plastic9_albedo","plastic9_normal","plastic9_arm"]:
+				if sampler15_needed(mode,slot):m.set_shader_parameter(slot,texture(slot))
 	for i in 3:
 		var a:String=["a","b","c"][i];var tex:String=d.textures[i]
-		for st in ["albedo","normal","arm"]:m.set_shader_parameter(st+"_"+a,texture(tex+"_"+st))
-		m.set_shader_parameter("scale_"+a,float(d.scales[i]))
+		for st in ["albedo","normal","arm"]:
+			if sampler15_needed(mode,st+"_"+a):m.set_shader_parameter(st+"_"+a,texture(tex+"_"+st))
+		if sampler15_needed(mode,"scale_"+a):m.set_shader_parameter("scale_"+a,float(d.scales[i]))
 	m.set_meta("mainlines_material_slice",d)
 	materials[mode]=m;return m
 static func for_mesh(key:String,glass:bool,existing:Material)->Material:

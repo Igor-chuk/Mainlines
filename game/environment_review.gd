@@ -99,6 +99,10 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 		print("MAINLINES_DRAW_BUDGET13 ",JSON.stringify(data))
 		frames.append(data);return
 	if native:
+		if preload("res://texture_budget15.gd").enabled():
+			# Actual live ImageTexture uploads and shader bindings. No GPU
+			# readback/copy here; that would distort the native memory test.
+			print("MAINLINES_TEXTURE_BUDGET15 ",JSON.stringify(preload("res://texture_budget15.gd").audit(app,false)))
 		if app.args.has("--review-raw-native14") and app.args.has("--review-release-audit14"):
 			# One-frame diagnostic only. All actual wanted cells have
 			# committed; release the duplicate CPU-only review exports

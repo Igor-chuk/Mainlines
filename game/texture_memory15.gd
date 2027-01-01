@@ -17,7 +17,8 @@ static func active()->bool:
 static func compression()->bool:
 	return active() and not OS.get_cmdline_user_args().has("--native-legacy-compression15")
 static func shader_study()->bool:
-	return active() and not OS.get_cmdline_user_args().has("--native-legacy-shader15")
+	var flags:=OS.get_cmdline_user_args()
+	return active() and not flags.has("--native-legacy-shader15") and not flags.has("--native-legacy-uber12") and not flags.has("--native-legacy-constant12")
 static func dedup()->bool:
 	return active() and not OS.get_cmdline_user_args().has("--native-legacy-dedup15")
 static func sha(bytes:PackedByteArray)->String:

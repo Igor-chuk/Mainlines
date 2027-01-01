@@ -29,8 +29,8 @@ static func alias(tex:Texture2D,path:String):
 	var aliases:Array=row.get("source_aliases",[])
 	if not aliases.has(path):aliases.append(path)
 	row["source_aliases"]=aliases;notes[tex.get_instance_id()]=row
-static func audit(app)->Dictionary:
-	var live:Array=[];var amounts:Dictionary={};var payload:=0;var rgba_equiv:=0;var dead:=0;var compressed:=0
+static func audit(app,readback:bool=false)->Dictionary:
+	var live:Array=[];var amounts:Dictionary={};var payload:=0;var rgba_equiv:=0;var dead:=0;var compressed:=0;var readback_checks:=0;var readback_bad:=0
 	for id in notes:
 		var old:Dictionary=notes[id]
 		var t:Texture2D=old.reference.get_ref()
@@ -38,6 +38,17 @@ static func audit(app)->Dictionary:
 		var row:=old.duplicate();row.erase("reference")
 		row["actual_resource_width"]=t.get_width();row["actual_resource_height"]=t.get_height()
 		if row.width!=t.get_width() or row.height!=t.get_height():row["resource_size_bad"]=true
+		if t.has_meta("mainlines_texture15"):
+			var exact:Dictionary=t.get_meta("mainlines_texture15")
+			row["validated_payload"]=exact
+			if readback:
+				var im:=t.get_image();readback_checks+=1;var good:=false
+				if im and not im.is_empty():
+					var actual:=im.get_data()
+					var hash:String=load("res://texture_memory15.gd").sha(actual)
+					good=actual.size()==int(exact.payload_bytes) and hash==exact.payload_sha256 and im.get_format()==int(exact.format) and im.get_mipmap_count()==int(exact.mips)
+					row["actual_resource_readback"]={"bytes":actual.size(),"sha256":hash,"format":im.get_format(),"mips":im.get_mipmap_count(),"exact":good}
+				if not good:readback_bad+=1
 		live.append(row);payload+=int(row.actual_image_bytes);rgba_equiv+=int(row.rgba8_mips_equivalent_bytes)
 		if row.compressed:compressed+=1
 		var group:String=String(row.source).get_slice("/",3)
@@ -70,5 +81,34 @@ static func audit(app)->Dictionary:
 			if needed and not has:required_unbound+=1;details.required_unbound_slots.append(key)
 		variants[sh.get_instance_id()]=true;shaders.append(details)
 	shaders.sort_custom(func(a,b):return int(a.mode)<int(b.mode))
-	var cache_stats:Dictionary=load("res://texture_memory15.gd").stats.duplicate()
-	return {"cache_stats":cache_stats,"method":"live weak-referenced actual ImageTexture upload objects, exact source mip payload bytes and actual bound shader uniforms; physical driver counters separately required","unique_live_source_textures":live.size(),"released_texture_notes":dead,"actual_source_image_payload_bytes":payload,"rgba8_equivalent_mip_bytes":rgba_equiv,"compressed_live_textures":compressed,"families":amounts,"source_textures":live,"actual_unique_material_shaders":variants.size(),"actual_shader_binding_rows":shaders,"bound_physical_sampler_slots":bound,"unused_bound_sampler_slots":unused,"required_unbound_sampler_slots":required_unbound}
+	var Mem=load("res://texture_memory15.gd")
+	var cache_stats:Dictionary=Mem.stats.duplicate()
+	var human_rows:Array=[];var alpha_ids:Dictionary={};var human_bad:=0;var split_count:=0;var raw_count:=0
+	if Mem.active():
+		Mem.load_manifest()
+		var Human=load("res://human_assets.gd")
+		for cache_key in Human.meshes:
+			var mesh:Mesh=Human.meshes[cache_key]
+			if not mesh:continue
+			var mat:Material=mesh.surface_get_material(0)
+			if not mat is ShaderMaterial or not mat.has_meta("mainlines_human9"):continue
+			var path:String=String(mat.get_meta("mainlines_human9").atlas)+".webp"
+			var row:Dictionary=Mem.manifest.get(path,{})
+			var split:bool=mat.get_shader_parameter("split_person_alpha")
+			var c:Texture2D=mat.get_shader_parameter("person_atlas")
+			var entry:Dictionary={"style":posmod(int(cache_key),100),"source":path,"split_alpha":split,"actual_color_size":[c.get_width(),c.get_height()] if c else []}
+			if split:
+				split_count+=1
+				var a:Texture2D=mat.get_shader_parameter("person_alpha")
+				if not a or not c or row.get("mode","")!="bc7_split_alpha" or not a.has_meta("mainlines_texture15") or not c.has_meta("mainlines_texture15"):human_bad+=1
+				else:
+					var alpha_meta:Dictionary=a.get_meta("mainlines_texture15");var color_meta:Dictionary=c.get_meta("mainlines_texture15")
+					alpha_ids[a.get_instance_id()]=true
+					entry["actual_alpha_payload"]=alpha_meta.payload_sha256;entry["actual_color_payload"]=color_meta.payload_sha256
+					if alpha_meta.payload_sha256!=row.measured.alpha_exact_mip_sha256 or color_meta.payload_sha256!=row.payload_sha256 or a.get_width()!=c.get_width() or a.get_height()!=c.get_height():human_bad+=1
+			else:
+				raw_count+=1
+				if c and c.has_meta("mainlines_texture15") and c.get_meta("mainlines_texture15").mode=="bc7_split_alpha":human_bad+=1
+			human_rows.append(entry)
+	var human:Dictionary={"actual_split_styles":split_count,"actual_raw_styles":raw_count,"unique_exact_alpha_resources":alpha_ids.size(),"actual_human_binding_errors":human_bad,"styles":human_rows}
+	return {"actual_resource_readback_checks":readback_checks,"actual_resource_readback_bad":readback_bad,"actual_human_alpha_bindings":human,"cache_stats":cache_stats,"method":"live weak-referenced actual ImageTexture upload objects, exact source mip payload bytes and actual bound shader uniforms; physical driver counters separately required","unique_live_source_textures":live.size(),"released_texture_notes":dead,"actual_source_image_payload_bytes":payload,"rgba8_equivalent_mip_bytes":rgba_equiv,"compressed_live_textures":compressed,"families":amounts,"source_textures":live,"actual_unique_material_shaders":variants.size(),"actual_shader_binding_rows":shaders,"bound_physical_sampler_slots":bound,"unused_bound_sampler_slots":unused,"required_unbound_sampler_slots":required_unbound}

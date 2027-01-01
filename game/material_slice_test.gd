@@ -189,8 +189,12 @@ func dispatch(a):
 		ck(m is ShaderMaterial and m.shader!=null and m.get_shader_parameter("slice_mode")==mode,"actual shader resource binding mode "+str(mode))
 		for letter in ["a","b","c"]:
 			for field in ["albedo","normal","arm"]:
-				var tx:Texture2D=m.get_shader_parameter(field+"_"+letter)
-				ck(tx!=null and tx.get_width()>=128 and tx.get_height()>=128 and tx.get_image().has_mipmaps(),"source maps and mipmaps "+str(mode)+letter+field)
+				var slot:String=field+"_"+letter
+				if Slice.sampler15_needed(mode,slot):
+					var tx:Texture2D=m.get_shader_parameter(slot)
+					ck(tx!=null and tx.get_width()>=128 and tx.get_height()>=128 and tx.get_image().has_mipmaps(),"source maps and mipmaps "+str(mode)+letter+field)
+				else:
+					ck(not m.shader.code.contains("uniform sampler2D "+slot),"actual unused physical sampler omitted "+str(mode)+letter+field)
 	if Slice.cinematic():
 		var e:Environment=a.env
 		ck(e.has_meta("mainlines_cinematic_slice") and e.fog_sky_affect==0. and e.fog_aerial_perspective>.6 and e.tonemap_mode==Environment.TONE_MAPPER_AGX,"physical atmosphere and HDR tone mapping configured on real world")
@@ -880,8 +884,12 @@ func dispatch(a):
 					var mat:ShaderMaterial=Slice.material(mode);var code:String=mat.shader.code
 					unique_optical[mat.shader.get_instance_id()]=true;total_chars+=code.length()
 					if mat.get_shader_parameter("slice_mode")!=mode or code.contains("}else if(slice_mode==") or code.contains("if(slice_mode==0)") or code.length()>15000:compile_bad+=1
-				ck(unique_optical.size()==actual_optical.size() and compile_bad==0,"actual fixed-source per-material shader resources retain declared identities and omit unrelated modes")
-				modes["optical12_variants"]={"materials":unique_optical.size(),"source_chars":total_chars,"bad":compile_bad}
+				var memory_shaders:=preload("res://texture_memory15.gd").shader_study()
+				var shared_ok:bool=true
+				if memory_shaders:
+					shared_ok=Slice.material(3).shader==Slice.material(7).shader and Slice.material(22).shader==Slice.material(23).shader and Slice.material(3).get_shader_parameter("slice_mode")==3 and Slice.material(7).get_shader_parameter("slice_mode")==7 and Slice.material(22).get_shader_parameter("slice_mode")==22 and Slice.material(23).get_shader_parameter("slice_mode")==23
+				ck(unique_optical.size()==actual_optical.size()-(2 if memory_shaders else 0) and compile_bad==0 and shared_ok,"actual fixed-source shader resources retain distinct material identities and use only equivalent shared source families")
+				modes["optical12_variants"]={"materials":unique_optical.size(),"source_chars":total_chars,"bad":compile_bad,"actual_shared_pair_programs":shared_ok if memory_shaders else false}
 			var seen:Dictionary={};var far_batches:=0;var far_instances:=0;var source_tris:=0;var compact_tris:=0;var src_v:=0;var cmp_v:=0;var bad12:=0
 			for section in a.yard.cells.values():
 				for inst_ in section.find_children("*","MultiMeshInstance3D",true,false):
@@ -1059,7 +1067,14 @@ func dispatch(a):
 			ck(not lm14.is_empty() and absf(a.env.ambient_light_energy-.325)<.001 and absf(a.sun.light_energy-2.27)<.001 and absf(a.sun.rotation_degrees.y+28.)<.01 and absf(a.sun.shadow_normal_bias-.071)<.001,"actual new side-light, physical environment and closer shadow cascade")
 			modes["light14"]=lm14
 		if preload("res://texture_budget15.gd").enabled():
-			var memory15:Dictionary=preload("res://texture_budget15.gd").audit(a);modes["texture_budget15"]=memory15
+			var Mem=preload("res://texture_memory15.gd")
+			var memory15:Dictionary=preload("res://texture_budget15.gd").audit(a,true);modes["texture_budget15"]=memory15
+			if Mem.active():
+				ck(memory15.required_unbound_sampler_slots==0 and memory15.actual_resource_readback_bad==0 and memory15.actual_human_alpha_bindings.actual_human_binding_errors==0,"actual retained texture resource readbacks match every approved payload hash and original dimension/mip identity")
+				if Mem.compression() and Rail.q(231)==17:
+					ck(memory15.actual_resource_readback_checks>=25 and memory15.compressed_live_textures>=20 and memory15.actual_human_alpha_bindings.actual_split_styles==4 and memory15.actual_human_alpha_bindings.actual_raw_styles==2 and memory15.actual_human_alpha_bindings.unique_exact_alpha_resources==(2 if Mem.dedup() else 4),"actual four accepted human colors and exact R8 alpha groups, two rejected styles remain raw, validated physical texture formats")
+				if Mem.shader_study():
+					ck(memory15.unused_bound_sampler_slots==0 and memory15.required_unbound_sampler_slots==0,"actual specialized shader bindings omit every unreferenced physical sampler and retain all required resources")
 			print("MAINLINES_TEXTURE_BUDGET15 ",JSON.stringify(memory15))
 		modes["peak_worker_ms"]=a.yard.longest_build_us*.001;modes["peak_publish_ms"]=a.yard.longest_commit_us*.001;modes["peak_job_ms"]=a.yard.longest_job_us*.001;modes["peak_job_name"]=a.yard.longest_job_name;modes["peak_voxel_ms"]=a.yard.longest_voxel_us*.001;modes["source_arch_batches"]=actual_arch;modes["source_window_recesses"]=actual_windows;modes["source_arch_families"]=arch_families.size();modes["source_nature_instances"]=natural_instances;modes["source_meadows"]=meadow_instances;modes["source_nature_clearance_samples"]=cleared;modes["source_nature_bad_clearance"]=bad_clearance;modes["single_tree_lods"]=tree_chains
 	else:
