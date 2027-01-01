@@ -180,5 +180,64 @@
     "tonemap": 4,
     "volumetric": false
   },
-  "entire_native_frame_metadata_equal": true
+  "entire_native_frame_metadata_equal": true,
+  "final_scoped_native_replay": {
+    "visual_source_checkpoint": "a9cc37b7247adb8cc142373b317e45770b685c9b56c9d6bb49a67758e9f0f141",
+    "entire_raw_and_png_equal_to_original_natural": true,
+    "raw_sha256": "aaeff97c569a4cda0f086ca9bca84302c90b5b5f005ae79414aba54fe997e58e",
+    "png_sha256": "b2a5767f6a9deb40a7c8999744277497a3c683f7b29d3a79f5fea98fc4b9dff3",
+    "actual_counts": {
+      "actual_cell_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        131
+      ],
+      "actual_eye": [
+        116.870979309082,
+        9.22399997711182,
+        6.45352554321289
+      ],
+      "actual_fov": 72.0,
+      "buffer_bytes": 519413796,
+      "control_fragment_cells": 6,
+      "engine_static_bytes": 158178709,
+      "full_wanted_pre_fragment": 18,
+      "passes": {
+        "0": {
+          "draw_calls": 318,
+          "objects": 318,
+          "primitives": 2005762
+        },
+        "1": {
+          "draw_calls": 119,
+          "objects": 119,
+          "primitives": 2410024
+        },
+        "2": {
+          "draw_calls": 0,
+          "objects": 0,
+          "primitives": 0
+        }
+      },
+      "pipelines": {
+        "canvas": 0,
+        "draw": 0,
+        "mesh": 0,
+        "specialization": 47,
+        "surface": 139
+      },
+      "resident_cells": 6,
+      "texture_bytes": 351667328,
+      "viewport_size": [
+        1440.0,
+        810.0
+      ],
+      "wanted_cells": 6
+    },
+    "exact_camera_after_draw": true,
+    "scope": "same actual six cells; not the full scene or rendered transition"
+  }
 }
