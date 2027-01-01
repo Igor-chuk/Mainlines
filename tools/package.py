@@ -112,9 +112,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_MEMORY=1' in body:body=body.replace(b'MAINLINES_BENCH_MEMORY=1',b'MAINLINES_BENCH_MEMORY=1 MAINLINES_BENCH_NATURAL=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.19-tsw3-iter16','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 16: optional verified suburban D1 Natural visual pass (Odintsovo/Kuntsevskaya), smoothly fading to the exact earlier city terrain, real uneven tapered shoulder, physical outer soil skirt sharing actual terrain PBR, canonical moisture-dependent microrelief and coherent short-rosette clusters. Actual 252 installed scene gates, 54912 skirt vertices, 943 exact new grass roots, no clearance errors. Earlier Memory/Greenbelt/Draw/Atmosphere/default unchanged. Reduced-resolution actual native diagnostics and visual limitations documented in docs/TSW3_ITER16_REVIEW.md; frozen-camera renderer override is not a shipping gameplay feature. TSW3 visual target remains unmet; physical Arc A770 1440p60 unverified. Separate optional shadow-only research not selected by launchers.'},indent=2)+'\n').encode()
+# Local, playable Kuntsevskaya civic quality pass remains opt-in.
+for name,body in list(entries.items()):
+ if '_Natural' in name and name.endswith('.sh') and ('Кунцевская' in name or name.startswith('Проверить_')):
+  new=name.replace('_Natural','_Civic17')
+  if b'--tsw3-natural-verge16' in body:body=body.replace(b'--tsw3-natural-verge16',b'--tsw3-natural-verge16 --tsw3-civic-study17')
+  elif b'MAINLINES_BENCH_NATURAL=1' in body:body=body.replace(b'MAINLINES_BENCH_NATURAL=1',b'MAINLINES_BENCH_NATURAL=1 MAINLINES_BENCH_CIVIC17=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.20-tsw3-iter17','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 17: optional real playable Kuntsevskaya civic forecourt, original curved planted beds and real mineral paver/curb geometry, native material/lighting profile, physically connected entrance and walkway. Actual 262 installed scene gates / 180180 exact stone vertices / 444 rooted plants / 674 walking checks. Earlier Natural, Memory, Greenbelt, Draw, Atmosphere and default preserved. Evidence and limits in docs/TSW3_ITER17_REVIEW.md. Full scene TSW3 visual and physical A770 1440p60 remain unverified.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.19/'
+folder='Mainlines-0.5.20/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

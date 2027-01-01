@@ -210,7 +210,7 @@ func center(s:float):
 	# fragment with fewer selected source sectors. This cannot affect
 	# ordinary launchers, controls or world streaming.
 	var flags:=OS.get_cmdline_user_args()
-	if flags.has("--environment-frames") and flags.has("--review-native16"):
+	if (flags.has("--environment-frames") or (flags.has("--environment-review") and flags.has("--review-civic17"))) and flags.has("--review-native16"):
 		for arg in flags:
 			if String(arg).begins_with("--review-control-fragment16="):
 				control_fragment16_full_wanted=ordered.size()

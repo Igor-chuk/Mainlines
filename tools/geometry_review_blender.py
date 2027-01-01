@@ -10,7 +10,12 @@ args=sys.argv[sys.argv.index('--')+1:]
 src,out=map(Path,args[:2]);out.mkdir(parents=True,exist_ok=True)
 data=json.loads((src/'frames.json').read_text())
 selected=set(args[2:])
-W,H=1000,562
+civic17=os.environ.get('REVIEW_CIVIC17_GEOMETRY')=='1'
+W,H=int(os.environ.get('REVIEW_WIDTH','1000')),int(os.environ.get('REVIEW_HEIGHT','562'))
+standard_modes=data.get('standard_materials',{})
+root_dir=Path(__file__).resolve().parents[1]/'game'
+def source_texture(path):
+ return root_dir/path[6:] if path.startswith('res://') else src/path
 # Right-handed Godot Y-up -> Blender Z-up.
 A=Matrix(((1,0,0),(0,0,-1),(0,1,0)));A4=A.to_4x4()
 def tr(x):
@@ -68,13 +73,15 @@ def translated_material(desc):
  rawcol=mix(raw.outputs['Color'],obj.outputs['Color'],1.,'MULTIPLY')
  r,g,b=sep(rawcol);lum=mathn('ADD',mathn('ADD',mathn('MULTIPLY',r,.299),mathn('MULTIPLY',g,.587)),mathn('MULTIPLY',b,.114))
  sat=mathn('SUBTRACT',mathn('MAXIMUM',r,mathn('MAXIMUM',g,b)),mathn('MINIMUM',r,mathn('MINIMUM',g,b)))
- if mode==6:
-  setin(sh.inputs['Base Color'],base);sh.inputs['Roughness'].default_value=desc['roughness'];sh.inputs['Metallic'].default_value=desc['metallic'];sh.inputs['Coat Weight'].default_value=desc['clearcoat'];sh.inputs['Coat Roughness'].default_value=.18
+ if mode in (6,12):
+  setin(sh.inputs['Base Color'],base);sh.inputs['Roughness'].default_value=desc.get('roughness',.15);sh.inputs['Metallic'].default_value=desc.get('metallic',.04);sh.inputs['Coat Weight'].default_value=desc.get('clearcoat',.32);sh.inputs['Coat Roughness'].default_value=.18
   tr=N.new('ShaderNodeBsdfTransparent');tr.inputs['Color'].default_value=(.94,.97,.99,1.)
-  mx=N.new('ShaderNodeMixShader');L.new(v.outputs['Alpha'],mx.inputs[0]);L.new(tr.outputs[0],mx.inputs[1]);L.new(sh.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],out.inputs[0]);slice_cache[mode]=m;return m
- if mode in (4,5):
+  mx=N.new('ShaderNodeMixShader');mx.inputs[0].default_value=.36 if desc.get('refined_glass') else .28 if mode==12 else .40
+  if not civic17 and mode==6:L.new(v.outputs['Alpha'],mx.inputs[0])
+  L.new(tr.outputs[0],mx.inputs[1]);L.new(sh.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],out.inputs[0]);slice_cache[mode]=m;return m
+ if mode in (4,5,22,23):
   setin(sh.inputs['Base Color'],base)
-  if mode==4:
+  if mode in (4,22,23):
    paint=mathn('MAXIMUM',compare(lum,.60),compare(sat,.26))
    setin(sh.inputs['Roughness'],scalar_mix(.54,.30,paint));setin(sh.inputs['Coat Weight'],scalar_mix(.08,.64,paint))
    metal=mathn('MULTIPLY',mathn('SUBTRACT',1.,compare(sat,.10)),mathn('MULTIPLY',compare(lum,.29),mathn('SUBTRACT',1.,compare(lum,.57))))
@@ -115,6 +122,21 @@ def translated_material(desc):
  if mode<2:
   gain=desc.get('texture_gain',1.);A=mix(A,(gain,gain,gain,1),1.,'MULTIPLY')
   al,rr,nn=layer(A,Ar,An,.77 if mode==0 else .83)
+ elif civic17 and mode in (16,20):
+  B,Br,Bn=sample(desc['textures'][1],desc['scales'][1],.46)
+  geom=N.new('ShaderNodeNewGeometry');xyz=N.new('ShaderNodeSeparateXYZ');L.new(geom.outputs['Normal'],xyz.inputs[0]);top=compare(mathn('ABSOLUTE',xyz.outputs['Z']),.73)
+  aa,ra,na=layer(A,Ar,An,.56);ab,rb,nb=layer(B,Br,Bn,.74)
+  al=mix(aa,ab,top);rr=scalar_mix(ra,rb,top);nn=mix(na,nb,top)
+ elif civic17 and mode in (8,9,10,13,14,15,17,18,21,25):
+  strength={8:.24,9:.44,10:.40,13:.67,14:.32,15:.30,17:.28,18:.83,21:.26,25:.53}[mode]
+  al,rr,nn=layer(A,Ar,An,strength)
+  if mode in (13,18):
+   B,Br,Bn=sample(desc['textures'][1],desc['scales'][1],.52)
+   ratio=.32 if mode==13 else .39
+   bb,br,bn=layer(B,Br,Bn,.65)
+   al=mix(al,bb,ratio);rr=scalar_mix(rr,br,ratio);nn=mix(nn,bn,ratio)
+  if mode in (8,14,15,17,21):sh.inputs['Metallic'].default_value=.15 if mode==21 else .31
+  if mode in (8,15,17):sh.inputs['Coat Weight'].default_value=.13
  elif mode==2:
   B,Br,Bn=sample(desc['textures'][1],desc['scales'][1],.40)
   paved=compare(lum,.58);mark=compare(lum,.81)
@@ -135,23 +157,43 @@ def translated_material(desc):
  slice_cache[mode]=m;return m
 
 def material(key,has_alpha,atlas,opaque=False):
- if key in slice_modes:return translated_material(slice_modes[key])
+ if key in slice_modes and not (key in standard_modes and slice_modes[key]['mode'] in (6,12)):return translated_material(slice_modes[key])
+ d=standard_modes.get(key,{})
+ if civic17 and 'architecture_plaster.gdshader' in data.get('unsupported_materials',{}).get(key,''):
+  # Shader source fixes these exact three maps; CPU BSDF approximation.
+  d=dict(d,texture='res://assets/architecture/mat_4_albedo.webp',plaster=True)
+ if civic17 and d:
+  atlas=d.get('texture') or atlas;opaque=bool(d.get('opaque',False));has_alpha=d.get('transparency',0)>0 or bool(d.get('foliage') and not opaque)
  m=bpy.data.materials.new('Geometry '+key);m.use_nodes=True;m.diffuse_color=(.5,.5,.5,1.)
  N=m.node_tree.nodes;L=m.node_tree.links;N.clear()
  out=N.new('ShaderNodeOutputMaterial');shader=N.new('ShaderNodeBsdfPrincipled')
- shader.inputs['Roughness'].default_value=.79;shader.inputs['Specular IOR Level'].default_value=.20
+ shader.inputs['Roughness'].default_value=d.get('roughness',.79);shader.inputs['Metallic'].default_value=d.get('metallic',0.);shader.inputs['Coat Weight'].default_value=d.get('clearcoat',0.);shader.inputs['Specular IOR Level'].default_value=.32 if d else .20
  vertex=N.new('ShaderNodeVertexColor');vertex.layer_name='Color'
  obj=N.new('ShaderNodeObjectInfo');mix=N.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1.
- L.new(vertex.outputs['Color'],mix.inputs[1]);L.new(obj.outputs['Color'],mix.inputs[2])
+
+ if not d or d.get('vertex_color',True):L.new(vertex.outputs['Color'],mix.inputs[1])
+ else:mix.inputs[1].default_value=tuple(srgb(np.array(d.get('albedo',[1.,1.,1.,1.])[:3])))+(1.,)
+ L.new(obj.outputs['Color'],mix.inputs[2])
  rgb=mix.outputs['Color'];alpha=vertex.outputs['Alpha']
+ if civic17 and d and d.get('emission'):
+  shader.inputs['Emission Color'].default_value=tuple(srgb(np.array(d['emission'])))+(1.,);shader.inputs['Emission Strength'].default_value=d.get('emission_energy',1.)
  if atlas:
-  t=N.new('ShaderNodeTexImage');t.image=bpy.data.images.load(str(src/atlas),check_existing=True)
+  t=N.new('ShaderNodeTexImage');t.image=bpy.data.images.load(str(source_texture(atlas)),check_existing=True)
   mix2=N.new('ShaderNodeMixRGB');mix2.blend_type='MULTIPLY';mix2.inputs[0].default_value=1.
   L.new(rgb,mix2.inputs[1]);L.new(t.outputs['Color'],mix2.inputs[2]);rgb=mix2.outputs['Color']
-  if not opaque:
+  if civic17 and atlas.startswith('res://assets/architecture/mat_'):
+   root=atlas.replace('_albedo.webp','');normal_path=source_texture(root+'_normal.webp');arm_path=source_texture(root+'_arm.webp')
+   if normal_path.exists() and arm_path.exists():
+    norm=N.new('ShaderNodeTexImage');norm.image=bpy.data.images.load(str(normal_path),check_existing=True);norm.image.colorspace_settings.name='Non-Color'
+    arm=N.new('ShaderNodeTexImage');arm.image=bpy.data.images.load(str(arm_path),check_existing=True);arm.image.colorspace_settings.name='Non-Color'
+    normal=N.new('ShaderNodeNormalMap');normal.uv_map='UVMap';normal.inputs['Strength'].default_value=.60;L.new(norm.outputs['Color'],normal.inputs['Color']);L.new(normal.outputs[0],shader.inputs['Normal'])
+    channels=N.new('ShaderNodeSeparateColor');L.new(arm.outputs['Color'],channels.inputs[0]);L.new(channels.outputs['Green'],shader.inputs['Roughness'])
+   if d.get('plaster'):
+    grain=N.new('ShaderNodeRGBToBW');L.new(t.outputs['Color'],grain.inputs[0]);map_=N.new('ShaderNodeMapRange');map_.inputs['From Min'].default_value=.025;map_.inputs['From Max'].default_value=.5;map_.inputs['To Min'].default_value=.34;map_.inputs['To Max'].default_value=1.28;L.new(grain.outputs[0],map_.inputs[0]);L.new(map_.outputs[0],mix2.inputs[2])
+  if not opaque and (not d or d.get('foliage') or d.get('transparency',0)==2):
    cut=N.new('ShaderNodeMath');cut.operation='GREATER_THAN';cut.inputs[1].default_value=.45;L.new(t.outputs['Alpha'],cut.inputs[0]);alpha=cut.outputs[0];has_alpha=True
  L.new(rgb,shader.inputs['Base Color'])
- if atlas and not opaque:
+ if atlas and not opaque and (not d or d.get('foliage') or d.get('transparency',0)==2):
   # Thin leaves transmit a little sky; the separate transparent closure must
   # handle alpha holes before the opaque/subsurface branch. This avoids
   # opaque black crowns when a ray crosses dozens of cutouts.
@@ -161,7 +203,9 @@ def material(key,has_alpha,atlas,opaque=False):
   clear=N.new('ShaderNodeBsdfTransparent');cutmix=N.new('ShaderNodeMixShader')
   L.new(alpha,cutmix.inputs[0]);L.new(clear.outputs[0],cutmix.inputs[1]);L.new(solid.outputs[0],cutmix.inputs[2]);L.new(cutmix.outputs[0],out.inputs[0])
  else:
-  if has_alpha:L.new(alpha,shader.inputs['Alpha'])
+  if has_alpha:
+   if d and not d.get('texture') and d.get('albedo',[1,1,1,1])[3]<.99:shader.inputs['Alpha'].default_value=d['albedo'][3]
+   else:L.new(alpha,shader.inputs['Alpha'])
   L.new(shader.outputs[0],out.inputs[0])
  return m
 def mesh_for(k,cache):
@@ -186,7 +230,7 @@ def mesh_for(k,cache):
  atlas=None
  if k in slice_modes:
   raw=m.color_attributes.new(name='RawColor',type='FLOAT_COLOR',domain='POINT');raw.data.foreach_set('color',np.ascontiguousarray(c).ravel())
-  if slice_modes[k]['mode']<4:
+  if slice_modes[k]['mode'] not in (4,5,6,12,22,23):
    # Same metric axes as the game's triplanar sampler. Cycles uses a
    # dominant-axis tangent basis rather than the game's smooth blend.
    tri_normal=nn[idx].mean(axis=1);axis=np.argmax(np.abs(tri_normal),axis=1)
@@ -197,7 +241,7 @@ def mesh_for(k,cache):
     uv[mask,:,1]=P[mask,:,coord[1]]*(-1 if j!=1 else 1)
    layer=m.uv_layers.new(name='SliceUV');layer.data.foreach_set('uv',np.ascontiguousarray(uv.reshape(-1,2)).ravel())
  if (src/(k+'.uv')).exists():
-  uv=np.fromfile(src/(k+'.uv'),'f4').reshape(-1,2);uv[:,1]=1-uv[:,1];layer=m.uv_layers.new(name='UVMap');layer.data.foreach_set('uv',np.ascontiguousarray(uv[idx.ravel()]).ravel());atlas=k+'.png'
+  uv=np.fromfile(src/(k+'.uv'),'f4').reshape(-1,2);uv[:,1]=1-uv[:,1];layer=m.uv_layers.new(name='UVMap');layer.data.foreach_set('uv',np.ascontiguousarray(uv[idx.ravel()]).ravel());atlas=k+'.png' if (src/(k+'.png')).exists() else None
  m.materials.append(material(k,bool(np.min(c[:,3])<.97),atlas,(src/(k+".opaque")).exists()))
  bounds=np.array([v.min(axis=0),v.max(axis=0)])
  center=bounds.mean(axis=0);radius=np.linalg.norm(bounds[1]-center)
@@ -208,8 +252,8 @@ def make_obj(name,mesh,T,color=(1,1,1,1)):
  return o
 def run(f):
  bpy.ops.wm.read_factory_settings(use_empty=True);cache={}
- sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=40;sc.cycles.use_denoising=False;slice_cache.clear()
- sc.cycles.max_bounces=6;sc.cycles.transparent_max_bounces=48
+ sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=int(os.environ.get('REVIEW_SAMPLES','40'));sc.cycles.use_denoising=False;slice_cache.clear()
+ sc.cycles.max_bounces=4 if civic17 else 6;sc.cycles.transparent_max_bounces=32 if civic17 else 48
  sc.render.resolution_x=W;sc.render.resolution_y=H;sc.render.resolution_percentage=100
  sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
  sc.view_settings.exposure=0.;sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGB'
@@ -219,7 +263,7 @@ def run(f):
  # Neutral key light is for geometry inspection, absent from shipping renderer.
  sun=bpy.data.lights.new('Neutral sun','SUN');sun.energy=2.0;sun.angle=.025;so=bpy.data.objects.new('Neutral sun',sun);sc.collection.objects.link(so)
  so.rotation_euler=Vector((.64,-.42,-.75)).to_track_quat('-Z','Y').to_euler()
- sl=f.get('slice_light')
+ sl=None if civic17 else f.get('slice_light')
  if sl:
   sky=np.array(sl['sky_top'])*.60+np.array(sl['sky_horizon'])*.40
   # Visible procedural sky is not dimmed by ambient-light energy.
@@ -236,7 +280,7 @@ def run(f):
    ld=bpy.data.lights.new('Actual in-car light','POINT');ld.energy=lamp['energy']*75;ld.shadow_soft_size=.19;ld.color=tuple(srgb(np.array(lamp['color'])))
    ob=bpy.data.objects.new('Actual in-car light',ld);sc.collection.objects.link(ob);ob.location=A@Vector(lamp['position'])
 
- cam=bpy.data.cameras.new('Exact review FOV');cam.type='PERSP';cam.sensor_fit='VERTICAL';cam.angle_y=math.radians(f['fov']);cam.clip_start=.055;cam.clip_end=1600
+ cam=bpy.data.cameras.new('Exact review FOV');cam.type='PERSP';cam.sensor_fit='VERTICAL';cam.angle_y=math.radians(f['fov']);cam.clip_start=.055;cam.clip_end=f.get('camera_far',1600)
  co=bpy.data.objects.new('Exact camera',cam);sc.collection.objects.link(co)
  view=np.asarray(f['eye'],'f4').reshape(4,3);T=np.vstack([np.c_[view[:3].T,view[3]],[[0,0,0,1]]])
  co.matrix_world=A4@Matrix(T.tolist());sc.camera=co
@@ -258,13 +302,14 @@ def run(f):
   m,center,radius,n=mesh_for(key,cache);X=R[:,:12].reshape(-1,3,4)
   pos=X[:,:,:3]@center+X[:,:,3];V=(pos-view[3])@view[:3].T
   rr=np.max(np.linalg.norm(X[:,:,:3],axis=1),axis=1)*radius
-  dep=-V[:,2];margin=7.;good=(dep+rr>-.6)&(dep-rr<1400)&(np.abs(V[:,0])<=np.maximum(dep,0)*k*W/H+rr+margin)&(np.abs(V[:,1])<=np.maximum(dep,0)*k+rr+margin)
+  dep=-V[:,2];margin=20. if civic17 else 7.;good=(dep+rr>-(margin if civic17 else .6))&(dep-rr<f.get('camera_far',1400)+margin)&(np.abs(V[:,0])<=np.maximum(dep,0)*k*W/H+rr+margin)&(np.abs(V[:,1])<=np.maximum(dep,0)*k+rr+margin)
   for i in np.flatnonzero(good):
    a=np.vstack([X[i,:,:3].T,X[i,:,3]])
    make_obj(key,m,tr(a),R[i,12:16]);count+=1;tri+=n
  # Engine base plane, for ground beyond streamed geometry only.
- bpy.ops.mesh.primitive_plane_add(size=3500,location=(float(view[3,0]),-float(view[3,2]),-8.05))
- floor=bpy.context.object;floor.name='Engine far base plane';mat=bpy.data.materials.new('Neutral terrain base');mat.diffuse_color=(.28,.30,.18,1);mat.use_nodes=True;mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.28,.30,.18,1);floor.data.materials.append(mat)
+ if not civic17:
+  bpy.ops.mesh.primitive_plane_add(size=3500,location=(float(view[3,0]),-float(view[3,2]),-8.05))
+  floor=bpy.context.object;floor.name='Engine far base plane';mat=bpy.data.materials.new('Neutral terrain base');mat.diffuse_color=(.28,.30,.18,1);mat.use_nodes=True;mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.28,.30,.18,1);floor.data.materials.append(mat)
  print('ACTUAL resident scene',f['name'],count,tri,'triangles in instanced scene',flush=True)
  sc.render.filepath=str(out/(f['name']+'.png'));bpy.ops.render.render(write_still=True)
 for f in data['frames']:

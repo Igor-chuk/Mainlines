@@ -9,6 +9,10 @@ var files:Dictionary={}
 var frames:Array=[]
 var slice_materials:Dictionary={}
 var released_stage16:Dictionary={}
+var standard_materials:Dictionary={}
+var review17_material_unsupported:Dictionary={}
+var texture_sources:Dictionary={}
+var review17_receipts:Array=[]
 static func run(scene,frames_mode:bool):
 	var r=load("res://environment_review.gd").new();await r.dispatch(scene,frames_mode)
 func xf(t:Transform3D)->Array:
@@ -41,6 +45,95 @@ func dumpmesh(m:Mesh)->String:
 		if Detail.opaque_atlases.has(m.get_instance_id()):
 			var mark:=FileAccess.open(folder+"/"+key+".opaque",FileAccess.WRITE);mark.store_string("1");mark.close()
 	return result
+func diagnostic_texture17(t:Texture2D)->String:
+	if not t:return ""
+	var id:=str(t.get_instance_id());var notes:Dictionary=preload("res://texture_budget15.gd").notes
+	if notes.has(t.get_instance_id()):
+		var p:String=String(notes[t.get_instance_id()].source).get_slice("#",0)
+		if FileAccess.file_exists(p):return p
+	if FileAccess.file_exists(t.resource_path):return t.resource_path
+	if texture_sources.has(id):return texture_sources[id]
+	var im:=t.get_image()
+	if not im or im.is_empty():return ""
+	if im.is_compressed() and im.decompress()!=OK:return ""
+	var filename:="texture_"+id+".png"
+	if im.save_png(folder+"/"+filename)!=OK:return ""
+	texture_sources[id]=filename;return filename
+func standard17(key:String,m:Material):
+	if not m:return
+	var d:Dictionary={}
+	if m is StandardMaterial3D:
+		var a:Color=m.albedo_color;var c:Color=m.emission
+		d={"albedo":[a.r,a.g,a.b,a.a],"vertex_color":m.vertex_color_use_as_albedo,"roughness":m.roughness,"metallic":m.metallic,"transparency":m.transparency,"clearcoat":m.clearcoat if m.clearcoat_enabled else 0.,"emission":[c.r,c.g,c.b] if m.emission_enabled else [],"emission_energy":m.emission_energy_multiplier if m.emission_enabled else 0.,"texture":diagnostic_texture17(m.albedo_texture)}
+	elif m.has_meta("mainlines_bark_pbr"):
+		slice_materials[key]={"mode":25,"textures":["bark_physical","bark_physical","bark_physical"],"scales":[1.,1.,1.]}
+	elif m.has_meta("mainlines_cinematic_foliage"):
+		d={"vertex_color":true,"texture":diagnostic_texture17(m.get_shader_parameter("foliage_atlas")),"foliage":true,"opaque":m.has_meta("mainlines_opaque_tree_foliage"),"roughness":.83,"albedo":[1.,1.,1.,1.],"metallic":0.}
+	elif m.has_meta("mainlines_human9"):
+		d={"vertex_color":false,"texture":diagnostic_texture17(m.get_shader_parameter("person_atlas")),"roughness":.78,"albedo":[1.,1.,1.,1.],"metallic":0.,"transparency":2}
+	elif not m.has_meta("mainlines_material_slice"):
+		d={"vertex_color":true,"roughness":.68,"albedo":[1.,1.,1.,1.],"metallic":0.}
+		review17_material_unsupported[key]=m.get_class()+" / "+(m.shader.resource_path if m is ShaderMaterial and m.shader else "")
+	if not d.is_empty():standard_materials[key]=d
+func dump_surfaces17(m:Mesh,override_:Material=null)->Array:
+	var keys:Array=[]
+	for surface in m.get_surface_count():
+		var key:="r17_"+str(m.get_instance_id())+"_s"+str(surface)+( "_m"+str(override_.get_instance_id()) if override_ else "")
+		if files.has(key):keys.append(key);continue
+		var ar:Array=m.surface_get_arrays(surface)
+		if ar.is_empty() or ar[Mesh.ARRAY_VERTEX]==null:continue
+		var count:int=ar[Mesh.ARRAY_VERTEX].size()
+		if ar[Mesh.ARRAY_NORMAL]==null or ar[Mesh.ARRAY_NORMAL].size()!=count:
+			var nn:=PackedVector3Array();nn.resize(count);nn.fill(Vector3.UP);ar[Mesh.ARRAY_NORMAL]=nn
+		if ar[Mesh.ARRAY_COLOR]==null or ar[Mesh.ARRAY_COLOR].size()!=count:
+			var cc:=PackedColorArray();cc.resize(count);cc.fill(Color.WHITE);ar[Mesh.ARRAY_COLOR]=cc
+		var saved:=dump_arrays(key,ar)
+		if saved.is_empty():continue
+		var material_:Material=override_ if override_ else m.surface_get_material(surface)
+		note_material(saved,material_);standard17(saved,material_)
+		if ar[Mesh.ARRAY_TEX_UV]!=null and ar[Mesh.ARRAY_TEX_UV].size()==count:
+			var f:=FileAccess.open(folder+"/"+saved+".uv",FileAccess.WRITE);f.store_buffer(ar[Mesh.ARRAY_TEX_UV].to_byte_array());f.close()
+		keys.append(saved)
+	return keys
+func scene_nodes17(data:Dictionary,eye:Vector3):
+	# Dummy renderer does not expose a live MultiMesh instance-buffer
+	# readback. The exact immutable worker buffer actually published to
+	# each installed node is retained, and its count is verified.
+	var ids:Array=app.yard.cells.keys();ids.sort();data["actual_cell_ids"]=ids;data["camera_far"]=app.cam.far
+	var missing:Array=[];var groups_drawn:=0;var mesh_nodes:=0;var range_skipped:=0
+	for id in ids:
+		var groups:Dictionary=app.yard.audit_scene[id].scenery.groups
+		var names:Array=groups.keys();names.sort_custom(func(a,b):return String(a).length()>String(b).length())
+		for node in app.yard.cells[id].get_children():
+			if not node is GeometryInstance3D or not node.is_visible_in_tree() or node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:continue
+			if node is MeshInstance3D:
+				if not node.mesh:continue
+				for k in dump_surfaces17(node.mesh,node.material_override):data.objects.append({"mesh":k,"x":xf(node.global_transform)})
+				mesh_nodes+=1;continue
+			if not node is MultiMeshInstance3D or not node.multimesh or not node.multimesh.mesh:continue
+			var raw:=""
+			for candidate in names:
+				if String(node.name)==candidate or String(node.name).begins_with(String(candidate)+"_"):raw=candidate;break
+			if raw.is_empty() or groups[raw].size()!=node.multimesh.instance_count*16:missing.append([id,str(node.name),raw]);continue
+			var p:PackedFloat32Array=groups[raw]
+			if p.is_empty():continue
+			if node.visibility_range_end>0. or node.visibility_range_begin>0.:
+				var center:=Vector3.ZERO
+				if node.has_meta("mainlines_draw13_tier"):center=node.get_meta("mainlines_draw13_tier").shared_aabb.get_center()
+				else:
+					var lo:=Vector3.INF;var hi:=-Vector3.INF
+					for j in range(0,p.size(),16):
+						var q:=Vector3(p[j+3],p[j+7],p[j+11]);lo=lo.min(q);hi=hi.max(q)
+					center=(lo+hi)*.5
+				var distance:=center.distance_to(eye)
+				if (node.visibility_range_begin>0. and distance<node.visibility_range_begin) or (node.visibility_range_end>0. and distance>=node.visibility_range_end):range_skipped+=1;continue
+			var local:String="r17_"+str(id)+"_"+raw
+			if not FileAccess.file_exists(folder+"/"+local+".mm"):write_buffer(local,p)
+			for k in dump_surfaces17(node.multimesh.mesh,node.material_override):data.mm.append({"key":k,"buffer":local})
+			groups_drawn+=1
+	var receipt:Dictionary={"cells":ids,"mesh_nodes":mesh_nodes,"groups_drawn":groups_drawn,"range_skipped":range_skipped,"missing_group_buffers":missing,"actual_multimesh_source_buffer_counts_verified":missing.is_empty(),"gpu_auto_lod_and_fades_not_reconstructed":true}
+	review17_receipts.append(receipt);print("MAINLINES_CPU17_EXPORT ",JSON.stringify(receipt))
+	if not missing.is_empty():push_error("CPU17 missing exact source buffer");app.get_tree().quit(17)
 # Direct CPU skin evaluation for actual resident animated citizens.
 # The same rigid bone weights and actual current skeleton poses as the
 # runtime are used. No replacement/staged mannequin.
@@ -64,7 +157,13 @@ func dump_person(key:String,n:MeshInstance3D)->String:
 			pt+=(t*v[i])*w;no+=(t.basis*norm[i])*w
 		vv[i]=pt;nn[i]=no.normalized()
 	var out:Array=source.duplicate();out[Mesh.ARRAY_VERTEX]=vv;out[Mesh.ARRAY_NORMAL]=nn
-	return dump_arrays(key,out)
+	var saved:=dump_arrays(key,out)
+	if app.args.has("--review-civic17") and not saved.is_empty():
+		var mat:Material=n.material_override if n.material_override else n.mesh.surface_get_material(0)
+		note_material(saved,mat);standard17(saved,mat)
+		if source[Mesh.ARRAY_TEX_UV]!=null:
+			var f:=FileAccess.open(folder+"/"+saved+".uv",FileAccess.WRITE);f.store_buffer(source[Mesh.ARRAY_TEX_UV].to_byte_array());f.close()
+	return saved
 func write_buffer(key:String,data:PackedFloat32Array):
 	var f:=FileAccess.open(folder+"/"+key+".mm",FileAccess.WRITE);f.store_buffer(data.to_byte_array());f.close()
 func release_completed_stage16():
@@ -199,66 +298,71 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 			print("MAINLINES_RAW_FRAME14 ",JSON.stringify(rawmeta))
 		elif im.save_png(folder+"/"+name+".png")!=OK:printerr("Framebuffer not available");app.get_tree().quit(17);return
 	else:
-		var old:=app.yard.get("audit_scene")==null
-		for id in app.yard.cells:
-			var b:PackedFloat32Array=app.yard.audit_buffers.get(id,PackedFloat32Array())
-			var key:=name+"_sec"+str(id)
-			if not b.is_empty():
-				write_buffer(key,b);data.mm.append({"key":"cube","buffer":key})
-			if old:continue
-			var entry:Dictionary=app.yard.audit_scene[id]
-			for region in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground"]:
-				if entry.scenery[region].is_empty():continue
-				var k:=dump_arrays(name+"_"+region+str(id),entry.scenery[region])
-				data.objects.append({"mesh":k,"x":xf(Transform3D.IDENTITY)})
-				var surf:Node=app.yard.cells[id].get_node_or_null(NodePath(region.capitalize()))
-				if surf and surf.mesh:note_material(k,surf.mesh.surface_get_material(0))
-			for rawkey in entry.scenery.groups:
-				var p:PackedFloat32Array=entry.scenery.groups[rawkey]
-				var asset:Mesh=null
-				var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
-				var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if has_lod else "")))
-				if node:
-					# Same near/far geometry nodes as play. In the native
-					# transition margin, CPU diagnostic chooses its midpoint;
-					# shader-dependent fade itself is not reconstructed.
-					if has_lod:
-						var lo:=Vector3.INF;var hi:=-Vector3.INF
-						for j in range(0,p.size(),16):
-							var q:=Vector3(p[j+3],p[j+7],p[j+11]);lo=lo.min(q);hi=hi.max(q)
-						var distance:float=((lo+hi)*.5).distance_to(eye)
-						if distance>node.visibility_range_end:
-							var low_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_1"))
-							if low_node:node=low_node
-						if rawkey.begins_with("tree_") and node.visibility_range_end>0. and distance>node.visibility_range_end:
-							var far_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_2"))
-							if far_node:node=far_node
-					if not has_lod and (node.visibility_range_end>0. or node.visibility_range_begin>0.):
-						var lo:=Vector3.INF;var hi:=Vector3(-INF,-INF,-INF)
-						for j in range(0,p.size(),16):
-							var q:=Vector3(p[j+3],p[j+7],p[j+11]);lo=lo.min(q);hi=hi.max(q)
-						var range_distance:=((lo+hi)*.5).distance_to(eye)
-						if node.visibility_range_end>0. and range_distance>node.visibility_range_end:continue
-						if node.visibility_range_begin>0. and range_distance<node.visibility_range_begin:continue
-					asset=node.multimesh.mesh
-				if not asset:continue
-				var k:=dumpmesh(asset)
-				if k.is_empty():continue
-				var local:String=name+"_"+rawkey+"_"+str(id);write_buffer(local,p);data.mm.append({"key":k,"buffer":local})
+		var cpu17:bool=app.args.has("--review-civic17")
+		if cpu17:scene_nodes17(data,eye)
+		else:
+			var old:=app.yard.get("audit_scene")==null
+			for id in app.yard.cells:
+				var b:PackedFloat32Array=app.yard.audit_buffers.get(id,PackedFloat32Array())
+				var key:=name+"_sec"+str(id)
+				if not b.is_empty():
+					write_buffer(key,b);data.mm.append({"key":"cube","buffer":key})
+				if old:continue
+				var entry:Dictionary=app.yard.audit_scene[id]
+				for region in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground"]:
+					if entry.scenery[region].is_empty():continue
+					var k:=dump_arrays(name+"_"+region+str(id),entry.scenery[region])
+					data.objects.append({"mesh":k,"x":xf(Transform3D.IDENTITY)})
+					var surf:Node=app.yard.cells[id].get_node_or_null(NodePath(region.capitalize()))
+					if surf and surf.mesh:note_material(k,surf.mesh.surface_get_material(0))
+				for rawkey in entry.scenery.groups:
+					var p:PackedFloat32Array=entry.scenery.groups[rawkey]
+					var asset:Mesh=null
+					var has_lod:bool=rawkey.begins_with("tree_") or rawkey.begins_with("house_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
+					var node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+("_0" if has_lod else "")))
+					if node:
+						# Same near/far geometry nodes as play. In the native
+						# transition margin, CPU diagnostic chooses its midpoint;
+						# shader-dependent fade itself is not reconstructed.
+						if has_lod:
+							var lo:=Vector3.INF;var hi:=-Vector3.INF
+							for j in range(0,p.size(),16):
+								var q:=Vector3(p[j+3],p[j+7],p[j+11]);lo=lo.min(q);hi=hi.max(q)
+							var distance:float=((lo+hi)*.5).distance_to(eye)
+							if distance>node.visibility_range_end:
+								var low_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_1"))
+								if low_node:node=low_node
+							if rawkey.begins_with("tree_") and node.visibility_range_end>0. and distance>node.visibility_range_end:
+								var far_node:Node=app.yard.cells[id].get_node_or_null(NodePath(rawkey+"_2"))
+								if far_node:node=far_node
+						if not has_lod and (node.visibility_range_end>0. or node.visibility_range_begin>0.):
+							var lo:=Vector3.INF;var hi:=Vector3(-INF,-INF,-INF)
+							for j in range(0,p.size(),16):
+								var q:=Vector3(p[j+3],p[j+7],p[j+11]);lo=lo.min(q);hi=hi.max(q)
+							var range_distance:=((lo+hi)*.5).distance_to(eye)
+							if node.visibility_range_end>0. and range_distance>node.visibility_range_end:continue
+							if node.visibility_range_begin>0. and range_distance<node.visibility_range_begin:continue
+						asset=node.multimesh.mesh
+					if not asset:continue
+					var k:=dumpmesh(asset)
+					if k.is_empty():continue
+					var local:String=name+"_"+rawkey+"_"+str(id);write_buffer(local,p);data.mm.append({"key":k,"buffer":local})
 		# Train geometry is the exact current train, not a loaded 3D stand-in.
 		for train in app.fleet:
 			for branch in train.cars:
 				if branch.global_position.distance_to(eye)>350.:continue
 				for o in branch.find_children("*","MeshInstance3D",true,false):
 					if not o.mesh or not o.is_visible_in_tree() or o.skin:continue
-					var k:=dumpmesh(o.mesh)
-					if not k.is_empty():data.objects.append({"mesh":k,"x":xf(o.global_transform)})
+					var keys:Array=dump_surfaces17(o.mesh,o.material_override) if cpu17 else [dumpmesh(o.mesh)]
+					for k in keys:
+						if not k.is_empty():data.objects.append({"mesh":k,"x":xf(o.global_transform)})
 			for b in train.bogies:
 				if b.frame.global_position.distance_to(eye)>350.:continue
 				for node in b.frame.find_children("*","MeshInstance3D",true,false):
 					if node.visibility_range_begin>0. or not node.mesh:continue
-					var k:=dumpmesh(node.mesh)
-					if not k.is_empty():data.objects.append({"mesh":k,"x":xf(node.global_transform)})
+					var keys:Array=dump_surfaces17(node.mesh,node.material_override) if cpu17 else [dumpmesh(node.mesh)]
+					for k in keys:
+						if not k.is_empty():data.objects.append({"mesh":k,"x":xf(node.global_transform)})
 		# Include actual, visible and animated civic actors in the exported
 		# scene. This records the live pool, not a camera-only population.
 		for h in app.civic_people.actors:
@@ -523,7 +627,7 @@ func dispatch(scene,nmode:bool):
 		await record("underpass",st-63.7,-3.6,-1.58,0.2,11.9,-1.5,73.)
 		await record("overpass",st-94.,-3.1,10.58,.4,12.,10.1,69.)
 	var out:=FileAccess.open(folder+"/frames.json",FileAccess.WRITE)
-	out.store_string(JSON.stringify({"version":app.BLOCK,"source":"actual FreeCager viewport" if native else "exact resident mesh and transforms; CPU diagnostic","route_id":id,"station":app.NAMES[k],"frames":frames,"slice_materials":slice_materials}));out.close()
+	out.store_string(JSON.stringify({"version":app.BLOCK,"source":"actual FreeCager viewport" if native else "exact resident mesh and transforms; CPU diagnostic","route_id":id,"station":app.NAMES[k],"frames":frames,"slice_materials":slice_materials,"standard_materials":standard_materials,"unsupported_materials":review17_material_unsupported,"review17_receipts":review17_receipts}));out.close()
 	print("MAINLINES_ENVIRONMENT_REVIEW ",folder," rows=",frames.size()," native=",native)
 	if native:
 		# All PNGs/manifest were saved. Drain the actual worker and release

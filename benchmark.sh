@@ -24,6 +24,7 @@ if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
     if [[ "${MAINLINES_BENCH_NATURAL:-0}" == 1 ]];then
       if [[ "$map" != 17 ]];then echo "Natural currently requires D1 (17)."; exit 2;fi
       args+=(--tsw3-natural-verge16)
+      if [[ "${MAINLINES_BENCH_CIVIC17:-0}" == 1 ]];then args+=(--tsw3-civic-study17);fi
     fi
     if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
   fi
