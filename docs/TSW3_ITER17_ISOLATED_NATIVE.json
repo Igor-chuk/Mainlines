@@ -1,0 +1,111 @@
+{
+  "version": "0.5.20.1 actual source; diagnostic app only",
+  "normal_world_not_launched": true,
+  "same_camera": true,
+  "source_sector": 10,
+  "source_camera": [
+    0.902267515659332,
+    0.0,
+    0.431176662445068,
+    0.0648932754993439,
+    0.988609611988068,
+    -0.135793745517731,
+    -0.42626541852951,
+    0.150502756237984,
+    0.89199036359787,
+    1717.03100585938,
+    10.7604827880859,
+    -253.519073486328
+  ],
+  "fov": 57,
+  "far_m": 35,
+  "viewport_resolution": [
+    640,
+    360
+  ],
+  "rendering_method": "CAGE 4.7.2 Mobile Vulkan, Mesa software llvmpipe, no MSAA",
+  "peak_process_HWM_KiB": {
+    "before": 1224176,
+    "after": 2030572
+  },
+  "source_scene_sha256": {
+    "before": "ed25f2eb26d49cc7b689364de6db85546cb8d8d74adc96a622b898f543b13525",
+    "after": "c8dea8ff6f48560476bc7ce751573940e3f0873b451e6423bc740b43d865c51c"
+  },
+  "raw_pixel_sha256": {
+    "before": "cb0b25406c53823c9f5c00a9692984e699272ba0c54a7eb9937f696d01dd1cab",
+    "after": "df6d7b5d8503ef681b66d8ce87b60d69384c1b82390f410827451128acc67f55"
+  },
+  "png_sha256": {
+    "before": "a6ea880ca06a312e7db6fda0ce2cef69bf8b966528f9df4a593cb81e4808d888",
+    "after": "1082cd262ba501516515607379e8c9d6aa7b0e4dd1dfd1ef227a7b8297e1554b"
+  },
+  "comparison_board_sha256": "990c108b9e4cc442059d412096fd8f2a86a0b7bedbc034b60c445963c0978cda",
+  "native_proof_receipts": {
+    "before": {
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "bytes": 691200,
+      "exact_real_mm_buffers": 6,
+      "height": 360,
+      "mode": "RGB",
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "cb0b25406c53823c9f5c00a9692984e699272ba0c54a7eb9937f696d01dd1cab",
+      "renderer": "mobile",
+      "same_source_material_surfaces": 12,
+      "source_camera": [
+        0.902267515659332,
+        0.0,
+        0.431176662445068,
+        0.0648932754993439,
+        0.988609611988068,
+        -0.135793745517731,
+        -0.42626541852951,
+        0.150502756237984,
+        0.89199036359787,
+        1717.03100585938,
+        10.7604827880859,
+        -253.519073486328
+      ],
+      "source_geometry_nodes": 12,
+      "source_new_profile": false,
+      "source_scene": "ed25f2eb26d49cc7b689364de6db85546cb8d8d74adc96a622b898f543b13525",
+      "source_sector": 10.0,
+      "source_sun_energy": 2.26999998092651,
+      "width": 640,
+      "world_fragment_not_game": true
+    },
+    "after": {
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "bytes": 691200,
+      "exact_real_mm_buffers": 18,
+      "height": 360,
+      "mode": "RGB",
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "df6d7b5d8503ef681b66d8ce87b60d69384c1b82390f410827451128acc67f55",
+      "renderer": "mobile",
+      "same_source_material_surfaces": 33,
+      "source_camera": [
+        0.902267515659332,
+        0.0,
+        0.431176662445068,
+        0.0648932754993439,
+        0.988609611988068,
+        -0.135793745517731,
+        -0.42626541852951,
+        0.150502756237984,
+        0.89199036359787,
+        1717.03100585938,
+        10.7604827880859,
+        -253.519073486328
+      ],
+      "source_geometry_nodes": 31,
+      "source_new_profile": true,
+      "source_scene": "c8dea8ff6f48560476bc7ce751573940e3f0873b451e6423bc740b43d865c51c",
+      "source_sector": 10.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 640,
+      "world_fragment_not_game": true
+    }
+  },
+  "scope": "One actual local sector, selected mineral roads and actual authored bed, curb, low foliage/seating/luminaires. Far scene/station/rails/fleet deliberately omitted; no FPS or full world/TSW3 quality proof. Different actual source profile sunlight by design; look at earlier same-neutral-light CPU diagnostic for geometry isolation."
+}
