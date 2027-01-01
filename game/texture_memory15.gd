@@ -52,9 +52,17 @@ static func cached_payload(hash:String,size:int)->PackedByteArray:
 static func cache_payload(hash:String,bytes:PackedByteArray):
 	if sha(bytes)!=hash:return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CACHE))
-	var f:=FileAccess.open(CACHE+"/"+hash+".bin",FileAccess.WRITE)
+	# A previous valid entry must survive a failed partial write. Each
+	# process writes only its own temporary file, validates it and then
+	# atomically replaces the content-addressed derived cache entry.
+	var final:=CACHE+"/"+hash+".bin"
+	var tmp:=final+".partial-"+str(OS.get_process_id())+"-"+str(Time.get_ticks_usec())
+	var f:=FileAccess.open(tmp,FileAccess.WRITE)
 	if not f:return
-	f.store_buffer(bytes);f.close();stats.cold_payloads+=1
+	f.store_buffer(bytes);f.close()
+	if FileAccess.get_sha256(tmp)==hash and DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(final))==OK:
+		stats.cold_payloads+=1
+	else:DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 static func raw_image(path:String)->Image:
 	var im:=Image.load_from_file(path)
 	if not im or im.is_empty():push_error("Missing exact source texture "+path);return null

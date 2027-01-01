@@ -95,9 +95,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_DRAW_STUDY=1' in body: body=body.replace(b'MAINLINES_BENCH_DRAW_STUDY=1',b'MAINLINES_BENCH_DRAW_STUDY=1 MAINLINES_BENCH_GREENBELT=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.17-tsw3-iter14','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 14: separately optional civic green belt and real directed lighting. Camera-independent analytic ambient visibility from actual measured placed scenery mesh bounds and root transforms, independently verified on installed terrain mesh vertex streams. Physical connected public paving, planted relief and layered meadow/thickets/groves. Early light/AO-only actual Mobile Vulkan framebuffer evidence; final full composed native capture unavailable after software cloud exit137. Forward+ modes preserved but physical Arc A770 performance unverified. Previous draw/atmosphere profiles and ordinary gameplay, actual FreeCager 4.7.2/core unchanged. TSW3 visual target remains unmet; public-eye diagnostic is not unrestricted off-station avatar traversal.'},indent=2)+'\n').encode()
+# Independently selectable memory profile; preserve every prior launcher.
+for name,body in list(entries.items()):
+ if '_Greenbelt' in name and name.endswith('.sh'):
+  new=name.replace('_Greenbelt','_Memory')
+  if b'--tsw3-greenbelt-study' in body: body=body.replace(b'--tsw3-greenbelt-study',b'--tsw3-greenbelt-study --tsw3-memory-study')
+  elif b'MAINLINES_BENCH_GREENBELT=1' in body: body=body.replace(b'MAINLINES_BENCH_GREENBELT=1',b'MAINLINES_BENCH_GREENBELT=1 MAINLINES_BENCH_MEMORY=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.18-tsw3-iter15','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 15: optional measured material memory study, actual approved full-mip BC7, exact RG8/R8 alpha, verified source cache and specialised shader bindings. Original visual source images and prior profiles preserved. Actual D1 source image upload payload 376029907 to 264532128 bytes, 31 exact derived resource readbacks and zero unused sampler bindings. No new visual content by this memory-only pass. Native framebuffer results and limitations in docs/TSW3_ITER15_REVIEW.md. Physical Arc A770 1440p60 not verified. All ordinary gameplay and FreeCager 4.7.2/core preserved. TSW3 visual target remains unmet.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.17/'
+folder='Mainlines-0.5.18/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)
