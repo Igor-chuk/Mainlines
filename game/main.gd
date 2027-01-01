@@ -726,6 +726,7 @@ func finish_record():
 	summary["reflection_study22"]=preload("res://material_slice.gd").platform22()
 	summary["perspective_study23"]=preload("res://material_slice.gd").perspective23()
 	summary["district_study24"]=preload("res://material_slice.gd").district24()
+	summary["daylight_study25"]=preload("res://material_slice.gd").daylight25()
 	summary["mineral_bounce22"]=preload("res://material_slice.gd").bounce22()
 	summary["bounce22_max_step_us"]=yard.bounce22_max_step_us
 	summary["memory15_compression"]=memory15.compression()

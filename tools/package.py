@@ -178,9 +178,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_PERSPECTIVE23=1' in body:body=body.replace(b'MAINLINES_BENCH_PERSPECTIVE23=1',b'MAINLINES_BENCH_PERSPECTIVE23=1 MAINLINES_BENCH_DISTRICT24=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.27-tsw3-iter24-district','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 24: linked civilian public district gardens and walkable paving, mature layered botany, canonical relief and physical terrain, genuine deep open/enclosed residential loggias and distinct brick five-storey volumes. Current and old profiles retained. Both 281/281 source gates, 43 native, 39 entry, dedicated district tests and strict 10min streaming passed. Two actual exact-camera 960x540 native local diagnostics, not the full world; TSW3 and physical Arc A770 1440p60 remain unverified. See docs/TSW3_ITER24_REVIEW.md.'},indent=2)+'\n').encode()
+# Independent measured physical daylight profile. Preserve all prior launchers.
+for name,body in list(entries.items()):
+ if '_District24' in name and name.endswith('.sh'):
+  new=name.replace('_District24','_Daylight25')
+  if b'--tsw3-district-study24' in body:body=body.replace(b'--tsw3-district-study24',b'--tsw3-district-study24 --tsw3-daylight-study25')
+  elif b'MAINLINES_BENCH_DISTRICT24=1' in body:body=body.replace(b'MAINLINES_BENCH_DISTRICT24=1',b'MAINLINES_BENCH_DISTRICT24=1 MAINLINES_BENCH_DAYLIGHT25=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.28-tsw3-iter25-daylight','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 25: measured HDR solar/diffuse normalization, unchanged direct sun/exposure, physical mineral mortar and continuous foundation, footprint-aware roughness and broad organic reflectance. Optional Daylight25 profile; all older launchers retained. Actual exact-camera bounded Mobile Vulkan local diagnostic evidence. Not full world; TSW3 and physical Arc A770 1440p60 remain unverified. See docs/TSW3_ITER25_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.27/'
+folder='Mainlines-0.5.28/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

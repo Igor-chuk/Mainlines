@@ -85,10 +85,24 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 				# Larger, low-contrast local mineral flags with real beveled
 				# corners. Substrate is below the flag joints, not coplanar.
 				var cols:=maxi(1,ceili(maxf(w0,w1)/1.12));var c0:=Color("#89877c")
+				# The exact old asphalt substrate remains for its old
+				# profile. New course uses matching per-flag foundation
+				# triangles below the mortar; no long warped quad.
 				if not mineral25:F.quad(roads,ground_point(land,mark,n0,r0[i],PAVE-.022),ground_point(land,mark,n0,r0[i+1],PAVE-.022),ground_point(land,mark,n1,r1[i],PAVE-.022),ground_point(land,mark,n1,r1[i+1],PAVE-.022),c0)
 				for k in cols:
 					var u0:=lerpf(r0[i],r0[i+1],k/float(cols));var u1:=lerpf(r0[i],r0[i+1],(k+1)/float(cols));var v0:=lerpf(r1[i],r1[i+1],k/float(cols));var v1:=lerpf(r1[i],r1[i+1],(k+1)/float(cols))
 					var col:=Color("#898b82").lerp(Color("#a09c91"),.36+.19*sin(j*1.22+k*2.7));var gap:=minf(.003 if mineral25 else .005,minf(u1-u0,v1-v0)*.20)
+					# Continuous mineral structural course. Three
+					# millimetre lap covers numerical misses at row/flag
+					# borders; same local tessellation prevents the
+					# broad subbase from crossing the authored mortar.
+					if mineral25:
+						var f0:=maxf(N0,n0-.003);var f1:=minf(N1,n1+.003)
+						var fa:=ground_point(land,mark,f0,maxf(0.,u0-.003),PAVE-.015)
+						var fb:=ground_point(land,mark,f0,minf(WIDTH,u1+.003),PAVE-.015)
+						var fc:=ground_point(land,mark,f1,minf(WIDTH,v1+.003),PAVE-.015)
+						var fd:=ground_point(land,mark,f1,maxf(0.,v0-.003),PAVE-.015)
+						F.tri(stone,fa,fb,fc,c0);F.tri(stone,fa,fc,fd,c0)
 					# Per-flag mineral mortar support uses the same local
 					# triangulation as the actual stone, so the 6mm bed
 					# cannot cross larger warped quad surfaces.

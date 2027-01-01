@@ -807,7 +807,7 @@ func dispatch(a):
 					ck(fine_people==a.civic_people.actors.size() and fine_people>7 and profile_ids.size()>=4 and person_bad==0,"all actual civic people retain source skinned geometry with varied fabric material instances and valid tangents")
 					var plastic:ShaderMaterial=Slice.material(5)
 					ck(plastic.get_shader_parameter("plastic9_normal")!=null and plastic.get_shader_parameter("plastic9_arm")!=null,"actual licensed molded-plastic microtexture and roughness bound to car interior")
-					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-(.0035 if Slice.light14() else .0031 if Slice.light12() else .0027))<.0001 and absf(a.sun.shadow_blur-(1.08 if Slice.civic17() else 1.10 if Slice.light14() else 1.13 if Slice.light12() else 1.38))<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
+					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-(.0029 if Slice.daylight25() else .0035 if Slice.light14() else .0031 if Slice.light12() else .0027))<.0001 and absf(a.sun.shadow_blur-(1.34 if Slice.daylight25() else 1.08 if Slice.civic17() else 1.10 if Slice.light14() else 1.13 if Slice.light12() else 1.38))<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
 					var original_weather:=Rail.q(22)
 					a._set_weather(0);var clear_sun:float=a.sun.light_energy;var clear_fog:float=a.env.fog_density
 					a._set_weather(2);var storm_sun:float=a.sun.light_energy;var storm_fog:float=a.env.fog_density
@@ -1123,7 +1123,7 @@ func dispatch(a):
 					print("MAINLINES_CIVIC19 ",JSON.stringify(q19))
 					if Slice.platform20():
 						var q20:Dictionary=preload("res://platform20_test.gd").audit(a);modes["platform20"]=q20
-						ck(q20.actual_deck_modules==q20.actual_substrate_modules and q20.actual_deck_modules==q20.published_deck_modules and q20.actual_deck_modules>100 and q20.actual_deck_types.size()==2 and q20.old_paver_overlap==0 and q20.actual_surface_rays>=200 and q20.deck_geometry_bad==0,"actual contiguous station tile panels and unchanged floor, no duplicated old pavers")
+						ck(q20.actual_deck_modules==q20.actual_substrate_modules and q20.actual_deck_modules==q20.published_deck_modules and q20.actual_deck_modules>100 and q20.actual_deck_types.size()==2 and q20.old_paver_overlap==0 and q20.actual_surface_rays>=200 and q20.deck_geometry_bad==0 and (not Slice.daylight25() or q20.actual_mineral25_joint_rays>0 and q20.mineral25_joint_bad==0),"actual contiguous station tile panels and unchanged floor, no duplicated old pavers")
 						ck(q20.actual_fixture_lights>0 and q20.light_bad==0 and q20.actual_ballast_vertices==q20.source_ballast_vertices and q20.actual_ballast_vertices>100 and q20.ballast_bad==0 and q20.physical_shoulder_relief_samples>=100 and q20.physical_shoulder_relief_range_m[0]<-.010 and q20.physical_shoulder_relief_range_m[1]>.010 and q20.unchanged_bearing_bad==0,"actual station area physical ballast relief and actual platform fixture light resources, unchanged visual rail bearing region")
 						ck(q20.actual_stock_glazing_meshes>8 and q20.actual_door_glazing_meshes>20 and q20.glass_bad==0 and q20.actual_lacquer_shells==q20.actual_stock_glazing_meshes and q20.stock_material_bad==0,"actual integrated Ivolga lacquer and symmetric physical optical-depth glazing including animated door leaves")
 						print("MAINLINES_PLATFORM20 ",JSON.stringify(q20))

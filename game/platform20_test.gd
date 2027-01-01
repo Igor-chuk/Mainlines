@@ -12,6 +12,7 @@ static func model_height(mesh:Mesh,x:float,z:float)->float:
 	return h
 static func audit(app)->Dictionary:
 	var decks:=0;var substrates:=0;var source_decks:=0;var deck_bad:=0;var overlap_old_pavers:=0;var types:Dictionary={};var rays:=0;var max_height_error:=0.;var floor_height_range:=[INF,-INF];var seen:Dictionary={};var roof_lamps:=0;var lamp_bad:=0
+	var mineral25_rays:=0;var mineral25_bad:=0;var mineral25_max_error:=0.
 	var ballast_source_vertices:=0;var ballast_actual_vertices:=0;var ballast_bad:=0;var relief_min:=INF;var relief_max:=-INF;var relief_samples:=0;var unchanged_bearing_bad:=0
 	for id in app.yard.audit_scene:
 		var sc:Dictionary=app.yard.audit_scene[id].scenery;var cell:Node=app.yard.cells[id]
@@ -31,6 +32,15 @@ static func audit(app)->Dictionary:
 			if not seen.has(m.get_instance_id()):
 				seen[m.get_instance_id()]=true;var box:=m.get_aabb()
 				if absf(box.size.z-1.999)>.009 or absf(box.end.y-1.476)>.003 or box.size.x>meta.width_m+.001 or meta.tiles!=(8 if meta.width_m<2. else 28):deck_bad+=1
+				if S.daylight25():
+					if not meta.get("mineral25",false):mineral25_bad+=1
+					var inner:float=meta.width_m-.18;var cnt:=2 if meta.width_m<2. else 7
+					for i in range(1,cnt):
+						for z in [-.76,-.28,.22,.73]:
+							var x:float=-inner*.5+i*inner/cnt
+							var h:=model_height(m,x,z)
+							var error:=absf(h-1.469);mineral25_max_error=maxf(mineral25_max_error,error);mineral25_rays+=1
+							if error>.0002:mineral25_bad+=1
 				# Actual center + grout/edge rays. Existing physical
 				# substrate remains beneath the small tile joints.
 				for x in range(1,20):
@@ -88,4 +98,4 @@ static func audit(app)->Dictionary:
 					if not mat.get_meta("mainlines_material_slice",{}).get("actual_optical_depth20",false):continue
 					door_glass+=1
 					if c.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:glass_bad+=1
-	return {"actual_deck_modules":decks,"actual_substrate_modules":substrates,"published_deck_modules":source_decks,"actual_deck_types":types,"old_paver_overlap":overlap_old_pavers,"deck_geometry_bad":deck_bad,"actual_surface_rays":rays,"max_floor_height_error_m":max_height_error,"floor_height_range_m":floor_height_range,"actual_fixture_lights":roof_lamps,"light_bad":lamp_bad,"actual_ballast_vertices":ballast_actual_vertices,"source_ballast_vertices":ballast_source_vertices,"ballast_bad":ballast_bad,"physical_shoulder_relief_samples":relief_samples,"physical_shoulder_relief_range_m":[relief_min,relief_max],"unchanged_bearing_bad":unchanged_bearing_bad,"actual_stock_glazing_meshes":stock_glass,"actual_door_glazing_meshes":door_glass,"glass_bad":glass_bad,"actual_lacquer_shells":shell_finish,"stock_material_bad":stock_material_bad}
+	return {"actual_mineral25_joint_rays":mineral25_rays,"mineral25_joint_bad":mineral25_bad,"max_mineral25_joint_error_m":mineral25_max_error,"actual_deck_modules":decks,"actual_substrate_modules":substrates,"published_deck_modules":source_decks,"actual_deck_types":types,"old_paver_overlap":overlap_old_pavers,"deck_geometry_bad":deck_bad,"actual_surface_rays":rays,"max_floor_height_error_m":max_height_error,"floor_height_range_m":floor_height_range,"actual_fixture_lights":roof_lamps,"light_bad":lamp_bad,"actual_ballast_vertices":ballast_actual_vertices,"source_ballast_vertices":ballast_source_vertices,"ballast_bad":ballast_bad,"physical_shoulder_relief_samples":relief_samples,"physical_shoulder_relief_range_m":[relief_min,relief_max],"unchanged_bearing_bad":unchanged_bearing_bad,"actual_stock_glazing_meshes":stock_glass,"actual_door_glazing_meshes":door_glass,"glass_bad":glass_bad,"actual_lacquer_shells":shell_finish,"stock_material_bad":stock_material_bad}

@@ -243,7 +243,7 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 		# diffuse cubemap is scaled to the unchanged direct game sun;
 		# the analytic moving sky remains a separate weather model.
 		e.ambient_light_energy=lerpf(.066,lerpf(.68,.82,cloud),day) if live else .94
-		e.fog_density=lerpf(.00145,.00225,cloud)
+		e.fog_density=lerpf(.00145,.00305,cloud)
 		e.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL if live else Sky.PROCESS_MODE_QUALITY
 	if not live:
 		sun.rotation_degrees=Vector3(-39.,-130.,0.) if civic_light else Vector3(-48.,-28.,0.) if green_light else Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)

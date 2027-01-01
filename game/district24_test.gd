@@ -61,7 +61,9 @@ static func run(a):
 				r.actual_paths+=1
 				for p in row.points:
 					var err:float=absf(maxf(Test17.at_height(stone,p),Test17.at_height(roads,p))-p.y);r.path_hits+=1;r.max_path_m=maxf(r.max_path_m,err)
-					if err>.045:r.path_bad+=1
+					if err>.045:
+						r.path_bad+=1
+						if r.path_bad<10:print("DISTRICT24_PATH_BAD ",p," err=",err)
 			for receipt in receipts:
 				var mark:float=receipt.mark
 				if S.daylight25():
@@ -95,7 +97,9 @@ static func run(a):
 					if h< -900. or step>=.26:r.walking_bad+=1
 					elif x<-31.73:
 						var p:=Rail.pos(s,x,h);var error:=absf(maxf(Test17.at_height(stone,p),Test17.at_height(roads,p))-p.y)
-						if error>.045:r.walking_bad+=1
+						if error>.045:
+							r.walking_bad+=1
+							if r.walking_bad<12:print("DISTRICT24_WALK_BAD ",p," err=",error)
 					prev=h
 				for n in range(-52,9):
 					var h:float=a.walk_height(mark+n,-41.,mark,-4.1);r.walking_steps+=1
