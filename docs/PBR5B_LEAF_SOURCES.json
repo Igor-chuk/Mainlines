@@ -1,0 +1,156 @@
+[
+  {
+    "source": "grass_atlas.png",
+    "source_sha256": "b59ab63dd82778d848d2f0c54d88e985fca2bbe3eb1eac6541b80b0245a9010f",
+    "dimensions": [
+      512,
+      512
+    ],
+    "method": "analytic cuticle curvature derived solely from real alpha silhouette; approximated botanical dielectric roughness; neutral AO=1, metallic=0; original contact visibility retained; no baked illumination",
+    "normal_orientation": "OpenGL tangent space",
+    "outputs": {
+      "normal": {
+        "file": "grass_atlas_pbr5b_normal.webp",
+        "sha256": "208bb2fe347ba35ad7665341654519f12950f8a92587611ca6df686405efd241",
+        "bytes": 86180
+      },
+      "arm": {
+        "file": "grass_atlas_pbr5b_arm.webp",
+        "sha256": "e3e192c264f55c20f4ef6bdefe465b82de95dbb9f530fbbefc7ec1fe8f3f3d65",
+        "bytes": 27252
+      }
+    }
+  },
+  {
+    "source": "meadow_atlas.png",
+    "source_sha256": "b59ab63dd82778d848d2f0c54d88e985fca2bbe3eb1eac6541b80b0245a9010f",
+    "dimensions": [
+      512,
+      512
+    ],
+    "method": "analytic cuticle curvature derived solely from real alpha silhouette; approximated botanical dielectric roughness; neutral AO=1, metallic=0; original contact visibility retained; no baked illumination",
+    "normal_orientation": "OpenGL tangent space",
+    "outputs": {
+      "normal": {
+        "file": "meadow_atlas_pbr5b_normal.webp",
+        "sha256": "208bb2fe347ba35ad7665341654519f12950f8a92587611ca6df686405efd241",
+        "bytes": 86180
+      },
+      "arm": {
+        "file": "meadow_atlas_pbr5b_arm.webp",
+        "sha256": "e3e192c264f55c20f4ef6bdefe465b82de95dbb9f530fbbefc7ec1fe8f3f3d65",
+        "bytes": 27252
+      }
+    }
+  },
+  {
+    "source": "shrub_atlas.png",
+    "source_sha256": "40ee6aafa4790e5765b97a24b9e74617f7fa7df1dbdd3162bcaad5abda9c3e99",
+    "dimensions": [
+      512,
+      512
+    ],
+    "method": "analytic cuticle curvature derived solely from real alpha silhouette; approximated botanical dielectric roughness; neutral AO=1, metallic=0; original contact visibility retained; no baked illumination",
+    "normal_orientation": "OpenGL tangent space",
+    "outputs": {
+      "normal": {
+        "file": "shrub_atlas_pbr5b_normal.webp",
+        "sha256": "583c1f620767aed6c0e0e62da53fd06720dd9e9baa04cded3e3895f070a688f6",
+        "bytes": 35554
+      },
+      "arm": {
+        "file": "shrub_atlas_pbr5b_arm.webp",
+        "sha256": "cc5be5fb02df85efdbcdd505b0acdac4a2fdf4a1ad1f55f7f29283905ed3b50d",
+        "bytes": 11948
+      }
+    }
+  },
+  {
+    "source": "tree_0_atlas.png",
+    "source_sha256": "4ba714fff2fd2eb0b4561380070ed46d332326d89cde58abcbfb9fd787dae305",
+    "dimensions": [
+      512,
+      512
+    ],
+    "method": "analytic cuticle curvature derived solely from real alpha silhouette; approximated botanical dielectric roughness; neutral AO=1, metallic=0; original contact visibility retained; no baked illumination",
+    "normal_orientation": "OpenGL tangent space",
+    "outputs": {
+      "normal": {
+        "file": "tree_0_atlas_pbr5b_normal.webp",
+        "sha256": "38846bebc3a0fcb699c24df9191f8239c212a6b6de72532728703d5870e6917f",
+        "bytes": 53790
+      },
+      "arm": {
+        "file": "tree_0_atlas_pbr5b_arm.webp",
+        "sha256": "a7ac5fe40ef6fd6a3f43b66a0f882449dcf17cb3c104ab08b0195c4bad52e71a",
+        "bytes": 16702
+      }
+    }
+  },
+  {
+    "source": "tree_1_atlas.png",
+    "source_sha256": "0ed8737fda10a6e99da38ffaca154ab3d74b09b1d31d52390d4b4b1a701d3585",
+    "dimensions": [
+      512,
+      512
+    ],
+    "method": "analytic cuticle curvature derived solely from real alpha silhouette; approximated botanical dielectric roughness; neutral AO=1, metallic=0; original contact visibility retained; no baked illumination",
+    "normal_orientation": "OpenGL tangent space",
+    "outputs": {
+      "normal": {
+        "file": "tree_1_atlas_pbr5b_normal.webp",
+        "sha256": "843f7461ac4f4c042711ffa56013e22469a494c466e85a07b29e4f572da3784f",
+        "bytes": 56064
+      },
+      "arm": {
+        "file": "tree_1_atlas_pbr5b_arm.webp",
+        "sha256": "720c8a92c19e10c54e0df837b09817e1bc4b7190108b3512575af6c6b5587edc",
+        "bytes": 20358
+      }
+    }
+  },
+  {
+    "source": "tree_2_atlas.png",
+    "source_sha256": "a65cc811764024fb7a6ff2c2b63f02cc240ae8d499155201dc574c7fd3a6b982",
+    "dimensions": [
+      512,
+      512
+    ],
+    "method": "analytic cuticle curvature derived solely from real alpha silhouette; approximated botanical dielectric roughness; neutral AO=1, metallic=0; original contact visibility retained; no baked illumination",
+    "normal_orientation": "OpenGL tangent space",
+    "outputs": {
+      "normal": {
+        "file": "tree_2_atlas_pbr5b_normal.webp",
+        "sha256": "300cd76a61ee678cd9df058698d322c1b6b881d60c210e0a50d228a473e0f7f9",
+        "bytes": 54306
+      },
+      "arm": {
+        "file": "tree_2_atlas_pbr5b_arm.webp",
+        "sha256": "e7fff8cedf42120849e22d38b5d3208fb4fc4446df0165f6759bf735910c4652",
+        "bytes": 19616
+      }
+    }
+  },
+  {
+    "source": "tree_3_atlas.png",
+    "source_sha256": "36125408d0ae62ce153ba7a1a74b2b8c02f8e5e3c9531a939346272526c767e6",
+    "dimensions": [
+      512,
+      512
+    ],
+    "method": "analytic cuticle curvature derived solely from real alpha silhouette; approximated botanical dielectric roughness; neutral AO=1, metallic=0; original contact visibility retained; no baked illumination",
+    "normal_orientation": "OpenGL tangent space",
+    "outputs": {
+      "normal": {
+        "file": "tree_3_atlas_pbr5b_normal.webp",
+        "sha256": "9fb3600122aba7937dda06e77d11263ba83f64158ad60f3a8c51343016110423",
+        "bytes": 33064
+      },
+      "arm": {
+        "file": "tree_3_atlas_pbr5b_arm.webp",
+        "sha256": "0a219f47af1c1b2cd54d0331e85f6761eaa852294a0d089f56bbf5e362b5755f",
+        "bytes": 11042
+      }
+    }
+  }
+]

@@ -210,6 +210,8 @@ func copy_context(src:Node,prefix:String,dynamic:bool=false):
 func capture(r,station:float)->bool:
 	app=r.app;folder_=r.folder;focus20=app.args.has("--review-isolated-platform20-focus");compact=app.args.has("--review-isolated-platform20-compact") or focus20;allface22=app.args.has("--review-platform22-allface");wide23=app.args.has("--review-platform23-wide")
 	district_civic24=app.args.has("--review-district24-civic");wide23=wide23 or district_civic24
+	var pbr_view:="cab" if app.args.has("--review-pbr5b-cab") else "saloon" if app.args.has("--review-pbr5b-saloon") else "exterior" if app.args.has("--review-pbr5b-exterior") else ""
+	if not pbr_view.is_empty():wide23=true
 	if wide23:compact=false;focus20=false
 	# At the actual ordinary first service stop, train 0 remains the
 	# genuine initialized six-car Ivolga; no Rail position is overwritten.
@@ -235,6 +237,18 @@ func capture(r,station:float)->bool:
 	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=60. if wide23 else 57.;app.cam.far=64. if district_civic24 else 78. if wide23 else 28. if focus20 else 36. if compact else 44.
 	var wider28:bool=wide23 and app.args.has("--review-district28-wide")
 	if wider28:app.cam.far=108.;app.cam.fov=64.
+	if pbr_view=="exterior":
+		# Same initial genuine train, normal station passenger eye level.
+		eye=Rail.pos(lead+9.3,-3.95,3.18);target=Rail.pos(lead-5.8,-.25,2.86)
+		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=57.;app.cam.far=34.
+	elif pbr_view in ["cab","saloon"]:
+		# Exact ordinary in-game camera. Saloon only turns the player's
+		# head along the actual aisle. No model-only pose or scene light.
+		if pbr_view=="saloon":app.yaw_look=PI
+		app._update_cam(1.)
+		eye=app.cam.global_position;target=eye-app.cam.global_basis.z*20.
+		app.cam.fov=65.;app.cam.far=28.
+
 	var sector:int=app.yard.focus;var coverage:Dictionary=Proof.ownership(app,eye,target,app.cam.far,app.cam.fov)
 	var selected_cells:Array=coverage.cells
 	if not selected_cells.has(sector):selected_cells.append(sector);selected_cells.sort()
@@ -288,6 +302,11 @@ func capture(r,station:float)->bool:
 			summary.source_selection="actual existing player-walkable station terrace, eye 1.71m, real 64m civic district perspective including all visible source urban/ground/nature/props and existing dynamic draws; whole-world and probe faces outside camera omitted; local probe independently disabled"
 			summary["actual_civic_walk_point"]=Proof.vector3(civic_path_point);summary["actual_civic_walk_kind"]=civic_kind;summary["physical_eye_height_m"]=1.71
 
+	if not pbr_view.is_empty():
+		summary["scope_kind"]="actual_pbr5b_"+pbr_view
+		summary["source_selection"]="actual initialized Ivolga and normal game "+pbr_view+" camera; bounded real visible geometry, exact material and source lighting; not full-world"
+		summary["actual_gameplay_role"]=app.role
+		summary["pbr5b"]=preload("res://pbr5b.gd").enabled()
 	if wider28:
 		summary.scope_kind="actual_district28_wider";summary.source_selection="same actual playable platform eye and orientation, 64 degree vertical FOV and 108m far plane, exact visible source cells, original mesh tiers, actual live formations and contact shadows; bounded local native export, no replacement horizon"
 	if allface22:
@@ -385,7 +404,7 @@ func capture(r,station:float)->bool:
 				for body in other.body_frames:poses.append(Proof.transform_array(body.global_transform))
 				summary.actual_other_stock_transforms.append({"actual_id":i,"actual_kind":other.kind,"body_transforms":poses})
 				summary.actual_other_visible_stock_draws+=summary.actual_stock_draws-old_count
-	if not summary.source_buffer_mismatch.is_empty() or (not district_civic24 and (summary.actual_stock_draws==0 or summary.actual_root_section_count==0)) or summary.geometry.is_empty():root.free();printerr("Platform source incomplete ",summary.source_buffer_mismatch);return false
+	if not summary.source_buffer_mismatch.is_empty() or (not district_civic24 and (summary.actual_stock_draws==0 or (summary.actual_root_section_count==0 and not pbr_view in ["cab","saloon"]))) or summary.geometry.is_empty():root.free();printerr("Platform source incomplete ",summary.source_buffer_mismatch);return false
 	if release_source:
 		# All true source pose/geometry/material receipts now exist.
 		# Discard only unused model cache references before packing;

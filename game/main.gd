@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.32-tsw3-iter29-station-finish"
+const BLOCK="0.6.0-pbr5b"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -106,7 +106,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
-	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test") or args.has("--relief27-audit") or args.has("--relief27-test") or args.has("--district28-test") or args.has("--finish29-test")
+	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test") or args.has("--relief27-audit") or args.has("--relief27-test") or args.has("--district28-test") or args.has("--finish29-test") or args.has("--pbr5b-test")
 	add_child(yard)
 	yard.boot()
 	if args.has("--contact26-bake-export"):
@@ -145,6 +145,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--pbr5b-test"):
+		var module=preload("res://pbr5b_test.gd");module.run.call_deferred(self);return
 	if args.has("--finish29-test"):
 		var module=preload("res://finish29_test.gd");module.run.call_deferred(self);return
 	if args.has("--district28-test"):

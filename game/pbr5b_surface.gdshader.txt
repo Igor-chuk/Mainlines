@@ -126,7 +126,8 @@ void fragment(){
  else if(FAMILY==7){ // exterior masonry/station/urban fabric
    bool brick=authored.r>authored.g*1.13&&authored.r>authored.b*1.13;
    bool glass=authored.b>authored.r*1.11&&lightness<.41;
-   slot=glass?2:(brick?1:0);r=glass?.18:.84;relative=glass?.05:.50;strength=glass?.01:.42;coat=glass?.32:0.;
+   bool timber=authored.r>authored.g*1.08&&authored.g>authored.b*1.22&&lightness<.47;
+   slot=glass?2:(timber?3:brick?1:0);r=glass?.18:.84;relative=glass?.05:.50;strength=glass?.01:.42;coat=glass?.32:0.;
  }
  else if(FAMILY==8){ // actual instanced rail and civil voxels, authored colour roles
    bool railhead=match_color(authored,vec3(.498,.557,.576))<.055;
@@ -144,6 +145,10 @@ void fragment(){
  else if(FAMILY==10){ // flora, actual spatial meshes
    bool green=authored.g>authored.r*1.03&&authored.g>authored.b*1.07;
    slot=green?1:0;r=green?.77:.91;relative=green?.16:.57;strength=green?.17:.63;spec=.34;
+ }
+ else if(FAMILY==12){ // architectural roofing and canopy cladding
+   bool mineral=lightness>.58&&chroma<.10;bool bitumen=lightness<.28;
+   slot=mineral?2:bitumen?1:0;r=mineral?.83:bitumen?.91:.58;metal=0.;strength=mineral?.4:bitumen?.45:.17;relative=.35;coat=slot==0?.09:0.;
  }
  else if(FAMILY==11){ // painted / wood or industrial fittings
    bool bare=lightness>.48&&chroma<.10;

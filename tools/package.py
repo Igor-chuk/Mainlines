@@ -220,9 +220,20 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_DISTRICT28=1' in body:body=body.replace(b'MAINLINES_BENCH_DISTRICT28=1',b'MAINLINES_BENCH_DISTRICT28=1 MAINLINES_BENCH_FINISH29=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.32-tsw3-iter29-station-finish','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 29: corrected placeholder station sign, original two-sided civilian information cases, actual independent panel finish and transparent glazing, physical lawn/stone variation and safe exterior verge. Exact same-candidate CPU memo and conservative ambient bin optimization. Optional Finish29 profile; all prior launchers retained. Actual bounded native comparisons, not full-world render; TSW3 and physical Arc A770 1440p60 unverified. See docs/TSW3_ITER29_REVIEW.md.'},indent=2)+'\n').encode()
+# Stage 5B is separately selectable on the finished .32 geometry and
+# original ordinary route selection. No existing launcher is overwritten.
+entries['Играть_PBR5B.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method forward_plus -- --pbr5b "$@"\n'
+entries['Играть_PBR5B_Mobile.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method mobile -- --pbr5b "$@"\n'
+for name,body in list(entries.items()):
+ if '_Finish29' in name and name.endswith('.sh'):
+  new=name.replace('_Finish29','_PBR5B')
+  if b'--tsw3-surface-finish29' in body:body=body.replace(b'--tsw3-surface-finish29',b'--tsw3-surface-finish29 --pbr5b')
+  elif b'MAINLINES_BENCH_FINISH29=1' in body:body=body.replace(b'MAINLINES_BENCH_FINISH29=1',b'MAINLINES_BENCH_FINISH29=1 MAINLINES_BENCH_PBR5B=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.6.0-pbr5b','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-pbr-materials','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 5B independently selectable physical materials, actual co-registered licensed maps for rolling stock, rail, road, masonry, vegetation, interior surfaces; retains .32 geometry, scene lighting, physics, legacy profiles and launchers. Bounded actual native evidence is not GPU performance; A770 1440p60 unverified. See docs/PBR5B_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.32/'
+folder='Mainlines-0.6.0/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

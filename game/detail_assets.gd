@@ -66,6 +66,7 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 		if key.begins_with("tree_opaque_"):
 			source=preload("res://material_slice.gd").opaque_foliage(atlas,source.albedo_texture);m.set_meta("mainlines_opaque_tree_mesh",key)
 		elif not opaque_texture:source=preload("res://material_slice.gd").foliage(atlas,source.albedo_texture,source)
+		if OS.get_cmdline_user_args().has("--pbr5b"):source.set_meta("mainlines_pbr_atlas",atlas)
 		m.surface_set_material(0,source);atlases[m.get_instance_id()]=ROOT+atlas
 		if opaque_texture:opaque_atlases[m.get_instance_id()]=true
 	if OS.get_cmdline_user_args().has("--environment-review") or OS.get_cmdline_user_args().has("--motion-review"):

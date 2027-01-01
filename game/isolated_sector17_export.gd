@@ -22,9 +22,20 @@ static func material_info(m:Material)->Dictionary:
 			for match_ in regex.search_all(code):
 				var parameter:String=match_.get_string(1);var value_:Variant=m.get_shader_parameter(parameter)
 				if value_ is Texture2D:textures[parameter]=[value_.get_width(),value_.get_height()]
-		return {"type":"ShaderMaterial","shader_sha256":code.sha256_text(),"texture_dimensions":textures}
+		var result:Dictionary={"type":"ShaderMaterial","shader_sha256":code.sha256_text(),"texture_dimensions":textures}
+		if m.has_meta("mainlines_pbr5b"):result["pbr5b"]=m.get_meta("mainlines_pbr5b")
+		return result
 	if m is StandardMaterial3D:
-		return {"type":"StandardMaterial3D","roughness":m.roughness,"metallic":m.metallic,"albedo":[m.albedo_color.r,m.albedo_color.g,m.albedo_color.b,m.albedo_color.a],"vertex_color":m.vertex_color_use_as_albedo,"texture_dimensions":[m.albedo_texture.get_width(),m.albedo_texture.get_height()] if m.albedo_texture else []}
+		var result:Dictionary={"type":"StandardMaterial3D","roughness":m.roughness,"metallic":m.metallic,"albedo":[m.albedo_color.r,m.albedo_color.g,m.albedo_color.b,m.albedo_color.a],"vertex_color":m.vertex_color_use_as_albedo,"texture_dimensions":[m.albedo_texture.get_width(),m.albedo_texture.get_height()] if m.albedo_texture else []}
+		if m.has_meta("mainlines_pbr5b"):
+			result["pbr5b"]=m.get_meta("mainlines_pbr5b")
+			var bindings:Dictionary={}
+			for name_ in ["albedo_texture","normal_texture","roughness_texture","metallic_texture","ao_texture"]:
+				var v:Variant=m.get(name_)
+				if v is Texture2D:bindings[name_]=[v.get_width(),v.get_height()]
+			result["pbr5b_bindings"]=bindings
+			result["pbr5b_ARM_channels"]=[m.ao_texture_channel,m.roughness_texture_channel,m.metallic_texture_channel]
+		return result
 	return {"type":m.get_class()}
 static func mesh_materials(mesh:Mesh,override_:Material)->Array:
 	var out:Array=[]

@@ -415,7 +415,7 @@ func dispatch(scene,nmode:bool):
 	# exports where available rather than adding replacement props.
 	if app.args.has("--review-isolated-platform20") and not native:
 		# Initial ordinary passenger service, not a bespoke positioned train.
-		var plan:Dictionary=app.desk.default_plan();plan.conditions=0;plan.start=462;app.start_role("ride",plan)
+		var plan:Dictionary=app.desk.default_plan();plan.conditions=0;plan.start=462;app.start_role("electric" if app.args.has("--review-pbr5b-cab") else "ride",plan)
 		if not app.started:app.get_tree().quit(17);return
 		app.set_physics_process(false);app.paused_local=true;app.loading_start=false
 		var lead:=Rail.q(100,0)*.001

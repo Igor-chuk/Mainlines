@@ -9,6 +9,7 @@ static var bound:Dictionary={}
 static var stats:Dictionary={}
 static var asset_means:Dictionary={}
 static var audit:=false
+static var atlas_maps:Dictionary={}
 const MAPS={
  0:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
  1:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
@@ -17,11 +18,12 @@ const MAPS={
  4:[["lawn_dense","forest_detail","ground","ground"],[1.4,3.15,2.,2.]],
  5:[["road","pavers","grass_detail","road"],[3.,1.5873,2.5126,3.]],
  6:[["ballast_coarse","ground","forest_detail","ballast"],[2.,2.,3.15,2.]],
- 7:[["plaster_detail","brick_detail","plastic9","steel5b"],[1.,3.,.20,.42]],
+ 7:[["plaster_detail","brick_detail","plastic9","wood_detail"],[1.,3.,.20,2.]],
  8:[["steel5b","concrete_detail","road","steel5b"],[.42,1.,3.,.42]],
  9:[["concrete_detail","steel5b","wood_detail","steel5b"],[1.,.42,2.,.42]],
  10:[["bark_physical","grass_detail","wood_detail","grass_detail"],[.42,2.5126,2.,2.5126]],
  11:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
+ 12:[["paint5b","road","concrete_detail","wood_detail"],[.32,3.,1.,2.]],
 }
 static func enabled()->bool:
  if _enabled<0:_enabled=int(OS.get_cmdline_user_args().has("--pbr5b"));audit=OS.get_cmdline_user_args().has("--pbr5b-test")
@@ -62,6 +64,46 @@ static func warm():
  if not enabled():return
  for i in MAPS:profile(i)
  profile(0,true);profile(1,true)
+ for atlas in ["tree_0_atlas","tree_1_atlas","tree_2_atlas","tree_3_atlas","grass_atlas","meadow_atlas","shrub_atlas"]:
+  leaf_maps(atlas+".png")
+static func leaf_maps(atlas:String)->Dictionary:
+ var key:=atlas.get_basename().replace("_bleed","")
+ if atlas_maps.has(key):return atlas_maps[key]
+ var d:Dictionary={}
+ for channel in ["normal","arm"]:
+  var path:String="res://assets/detail/"+key+"_pbr5b_"+channel+".webp"
+  if not FileAccess.file_exists(path):return {}
+  var im:=Image.load_from_file(path);im.generate_mipmaps();d[channel]=ImageTexture.create_from_image(im)
+ atlas_maps[key]=d;return d
+static func leaf_variant(old:ShaderMaterial,atlas:String)->Material:
+ var maps:=leaf_maps(atlas)
+ if maps.is_empty():return old
+ var code:String=old.shader.code
+ var start:=code.find("void fragment")
+ if start<0:return old
+ code=code.insert(start,"uniform sampler2D leaf_normal5b:hint_normal,filter_linear_mipmap_anisotropic,repeat_disable;\nuniform sampler2D leaf_arm5b:filter_linear_mipmap_anisotropic,repeat_disable;\n")
+ var tail:="""
+ // Original UV/alpha, actual crown AO and source colour unchanged.
+ vec3 leaf_arm_phys5b=texture(leaf_arm5b,UV).rgb;
+ METALLIC=leaf_arm_phys5b.b;ROUGHNESS=clamp(leaf_arm_phys5b.g,.57,1.);
+ AO*=leaf_arm_phys5b.r;
+ vec3 leaf_n5b=texture(leaf_normal5b,UV).rgb*2.-1.;
+ vec3 dp1_5b=dFdx(VERTEX),dp2_5b=dFdy(VERTEX);
+ vec2 du1_5b=dFdx(UV),du2_5b=dFdy(UV);
+ float det5b=du1_5b.x*du2_5b.y-du1_5b.y*du2_5b.x;
+ if(abs(det5b)>1.e-10){
+   vec3 tangent5b=normalize((dp1_5b*du2_5b.y-dp2_5b*du1_5b.y)*sign(det5b));
+   tangent5b=normalize(tangent5b-NORMAL*dot(tangent5b,NORMAL));
+   vec3 bitan5b=normalize(cross(NORMAL,tangent5b))*sign(det5b);
+   vec3 leaf_norm5b=normalize(tangent5b*leaf_n5b.x+bitan5b*leaf_n5b.y+NORMAL*leaf_n5b.z);
+   float leaf_resolution5b=1.-smoothstep(.7,5.,max(length(du1_5b),length(du2_5b))*512.);
+   NORMAL=normalize(mix(NORMAL,leaf_norm5b,.44*leaf_resolution5b));
+ }
+ """
+ code=code.insert(code.rfind("}"),tail)
+ var m:=clone_shader(old,code,"leaf_atlas_PBR")
+ m.set_shader_parameter("leaf_normal5b",maps.normal);m.set_shader_parameter("leaf_arm5b",maps.arm)
+ return m
 static func clone_shader(m:ShaderMaterial,code:String,tag:String)->ShaderMaterial:
  var id:=str(m.get_instance_id())+":"+tag
  if patched.has(id):return patched[id]
@@ -84,6 +126,12 @@ static func calibrated_glass(old:StandardMaterial3D,kind:String)->Material:
  m.set_meta("mainlines_pbr5b",{"role":"glazing_"+kind,"dielectric":true,"preserved_alpha":true})
  patched[id]=m;return m
 static func stock_material(key:String,old:Material,kind:int)->Material:
+ if key=="stock" && old is StandardMaterial3D && not old.vertex_color_use_as_albedo:
+  var solid:=old.duplicate() as StandardMaterial3D
+  solid.metallic=.87;solid.roughness=.49;solid.normal_enabled=true;solid.normal_texture=preload("res://material_slice.gd").texture("steel5b_normal");solid.normal_scale=.15
+  solid.roughness_texture=preload("res://material_slice.gd").texture("steel5b_arm");solid.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+  solid.metallic_texture=solid.roughness_texture;solid.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE;solid.ao_enabled=true;solid.ao_texture=solid.roughness_texture;solid.ao_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED
+  solid.uv1_scale=Vector3(1.27,2.38,1.);solid.set_meta("mainlines_pbr5b",{"role":"exposed_coupler_steel"});return solid
  if key.contains("speed")||key.contains("needle")||key.contains("visual_meter")||key.contains("lens_light"):return old
  if old is StandardMaterial3D and old.emission_enabled:return old
  if key.contains("glass")||key.contains("optical_covers"):
@@ -109,7 +157,8 @@ static func terrain_family(key:String)->int:
  if key=="relief27_masonry":return 7
  return -1
 static func family_for(key:String)->int:
- if key.begins_with("sleeper")||key.begins_with("canopy")||key.begins_with("track10_")||key.contains("platform"):return 9
+ if key.begins_with("canopy")||key.contains("roof"):return 12
+ if key.begins_with("sleeper")||key.begins_with("track10_")||key.contains("platform"):return 9
  if key.begins_with("stone")||key.contains("rock"):return 6
  if key.begins_with("tree")||key.begins_with("forest")||key.begins_with("shrub")||key.begins_with("nature_")||key.contains("verge")||key.contains("lawn")||key.contains("leaves"):return 10
  if key.begins_with("car_")||key.begins_with("bus")||key.begins_with("roadcar")||key.contains("railings")||key.contains("railing"):return 11
@@ -134,6 +183,12 @@ static func calibrate_existing(old:Material,key:String)->Material:
     elif old.metallic_texture:n.metallic=1.;n.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
     n.normal_scale=clampf(n.normal_scale,.62,1.)
     n.ao_light_affect=.07
+   if old.has_meta("mainlines_pbr_atlas"):
+    var leaf:=leaf_maps(String(old.get_meta("mainlines_pbr_atlas")))
+    if not leaf.is_empty():
+     n.normal_enabled=true;n.normal_texture=leaf.normal;n.normal_scale=.35
+     n.roughness=1.;n.roughness_texture=leaf.arm;n.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+     n.metallic=0.;n.ao_enabled=true;n.ao_texture=leaf.arm;n.ao_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED;n.ao_light_affect=.065
    n.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
    n.set_meta("mainlines_pbr5b",{"role":"calibrated_UV_CC0","preserved_UV":true,"has_albedo":n.albedo_texture!=null,"has_normal":n.normal_enabled&&n.normal_texture!=null,"has_roughness":n.roughness_texture!=null,"has_AO":n.ao_enabled&&n.ao_texture!=null})
    patched[id]=n;return n
@@ -161,17 +216,14 @@ static func calibrate_existing(old:Material,key:String)->Material:
    if mode==8:return profile(8)
   if old.has_meta("mainlines_bark_pbr"):
    return clone_shader(old,code.replace("ROUGHNESS=","METALLIC=0.; ROUGHNESS="),"physical_bark")
-  if code.contains("foliage_atlas")&&code.contains("ROUGHNESS="):
-   # Retain exact source atlas/alpha and crown visibility. A small,
-   # analytically authored leaf cuticle anisotropy uses only actual UVs;
-   # no decoded photo shadows are baked into roughness or AO.
-   var pbr:=code.replace("ROUGHNESS=mix(.92,.74,green);","METALLIC=0.;\n float cuticle5b=.5+.5*sin(UV.x*836.+sin(UV.y*419.)*.32);\n float fine5b=1.-smoothstep(.035,.22,max(length(dFdx(UV*133.)),length(dFdy(UV*133.))));\n ROUGHNESS=mix(.92,.62+.10*mix(.5,cuticle5b,fine5b),green);")
-   return clone_shader(old,pbr,"leaf_atlas_dielectric")
+  if code.contains("foliage_atlas")&&old.has_meta("mainlines_pbr_atlas"):
+   return leaf_variant(old,String(old.get_meta("mainlines_pbr_atlas")))
   if old.has_meta("mainlines_contact26_receiver"):
    var id:=str(old.get_instance_id())+":contact_uv"
    if patched.has(id):return patched[id]
    var n:=old.duplicate() as ShaderMaterial
-   n.set_shader_parameter("normal_gain",clampf(float(old.get_shader_parameter("normal_gain"))*1.08,.40,1.))
+   var prior:Variant=old.get_shader_parameter("normal_gain")
+   if prior!=null:n.set_shader_parameter("normal_gain",clampf(float(prior)*1.08,.40,1.))
    n.set_meta("mainlines_pbr5b",{"role":"real_UV_contact_receiver","preserved_actual_AO":true});patched[id]=n;return n
   # The later carefully calibrated plaza/foliage/wall shader families
   # already use true PBR with exact physical map scale. Preserve them.
