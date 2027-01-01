@@ -1,0 +1,320 @@
+{
+  "base_sha": "78068188f45c4b5e2ecaf82fc5463a48185fce331b8ee093b6c3244abf25d453",
+  "chain": [
+    {
+      "delta": "Mainlines-0.5.8-to-0.5.9-update.zip",
+      "sha256": "8f28fcaf9178a6ea4cba879a430c0971d1671c3436d44fbc79f62d202cdff5fa",
+      "base_chain_sha": "78068188f45c4b5e2ecaf82fc5463a48185fce331b8ee093b6c3244abf25d453",
+      "target_archive_sha": "ce514040747da735bccc3acd43459ea45def501f96132ac24eb05255815e4efb",
+      "target_commit": "0be2e204261748e913ebc4ba1e936caa3fd2d81be49254c7f763e7516eae6fbd",
+      "files": 461,
+      "reused": 429,
+      "payload": 32,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.9-to-0.5.10-update.zip",
+      "sha256": "965dbdba06fbb6445615e597c96bad3bcc1f11311ec5c689adafddcb853247f4",
+      "base_chain_sha": "ce514040747da735bccc3acd43459ea45def501f96132ac24eb05255815e4efb",
+      "target_archive_sha": "8e7c63867cfb6d672c9002f9c4fd558a02535d2a1ecc90828f2d686b4f97fefd",
+      "target_commit": "e48d0648598bd3a875b17702da971c07d9dfaee24e63d5e54475231ed4b26950",
+      "files": 465,
+      "reused": 439,
+      "payload": 26,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.10-to-0.5.11-Update.zip",
+      "sha256": "8f10033c57f77b49c3d08424c3ca7d14aaf4045b387ab837aae3047598e5b863",
+      "base_chain_sha": "8e7c63867cfb6d672c9002f9c4fd558a02535d2a1ecc90828f2d686b4f97fefd",
+      "target_archive_sha": "b659519550b28b89c5892ee4379a92f8b62666a9e9f42533e7ad8a52188d1343",
+      "target_commit": "8c5a63b12c733d505f4a95b0923f210ae1d416060b52981039e10aa312502249",
+      "files": 474,
+      "reused": 448,
+      "payload": 26,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.11-to-0.5.12-Update.zip",
+      "sha256": "1fad1ac4ef7cb8a520bb07fffcf5e64ddf3384d3898b737edb22a635947f55d7",
+      "base_chain_sha": "b659519550b28b89c5892ee4379a92f8b62666a9e9f42533e7ad8a52188d1343",
+      "target_archive_sha": "db68fb225b3def2ff68d2396dafa02002389610822ae96a2af5ab09626f02ea8",
+      "target_commit": "9d8003fdd0afffe27781bbde41e2d6f0c33f95916cbb421d6b6fc70e332d8183",
+      "files": 486,
+      "reused": 447,
+      "payload": 39,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.12-to-0.5.13-Update.zip",
+      "sha256": "9cc9cdb56e9cffbf1e58f304d83630b058d814de7f79b35e63cee85ebbc8cc25",
+      "base_chain_sha": "db68fb225b3def2ff68d2396dafa02002389610822ae96a2af5ab09626f02ea8",
+      "target_archive_sha": "086e79740c1b160ae45dd3bef86a4bab11f67946f67eefa364e431fa58d0ad7d",
+      "target_commit": "20ae1d04070dd2d95e09a381d654af0afc82eded300dfe7bc006a83961a68de8",
+      "files": 497,
+      "reused": 466,
+      "payload": 31,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.13-to-0.5.14-Update.zip",
+      "sha256": "b8e0333e551d7615cfb3b483c96b6d14f145297953f0ce407af01d9b66335383",
+      "base_chain_sha": "086e79740c1b160ae45dd3bef86a4bab11f67946f67eefa364e431fa58d0ad7d",
+      "target_archive_sha": "15c9ac46e2a6ebe2968f54ad0f001d59f9fc0e955773e93484a335d1221f9e1a",
+      "target_commit": "dd44570387e34342d5a7153b5c5f4cb7c56666726604fcf33940739e287f1ec8",
+      "files": 498,
+      "reused": 477,
+      "payload": 21,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.14-to-0.5.15-Update.zip",
+      "sha256": "6ab9048efcfb008354827f246d175ecba899860d6b1f70c48d324b5b5739a5c4",
+      "base_chain_sha": "15c9ac46e2a6ebe2968f54ad0f001d59f9fc0e955773e93484a335d1221f9e1a",
+      "target_archive_sha": "dafb40bdfbdf199c23a9a586a5b15172a8801c42116e74259dd1c8a4008c40f0",
+      "target_commit": "9a31b58bbf6603fe8ca15a0c9abe5940b9f0bc428cba841ea23a95c9d43eef9e",
+      "files": 516,
+      "reused": 476,
+      "payload": 40,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.15-to-0.5.16-Update.zip",
+      "sha256": "3b0db8a67afbe724ded93e51c2088e5994b79731afb28abef07d7c6cf40fd78d",
+      "base_chain_sha": "dafb40bdfbdf199c23a9a586a5b15172a8801c42116e74259dd1c8a4008c40f0",
+      "target_archive_sha": "6c6950296f389226a481fba226d3895e16026905e21689422894969f837b6201",
+      "target_commit": "471446672a1e59566d92bbce675bf620972bd3e858d867817dea0f28778fcf90",
+      "files": 536,
+      "reused": 498,
+      "payload": 38,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.16-to-0.5.17-Update.zip",
+      "sha256": "ab8cb9dd76c7a615de206d6e1457b1b3be1901888757c18bbb46338fb7691b00",
+      "base_chain_sha": "6c6950296f389226a481fba226d3895e16026905e21689422894969f837b6201",
+      "target_archive_sha": "2588786c5a47ff7fb494fd13084d9f648ac9f003c87aa11bbd5c780466dddf8e",
+      "target_commit": "80022539fbc69df70128ebd82d3b1b1557047661427647c2624aec17ac09160b",
+      "files": 555,
+      "reused": 518,
+      "payload": 37,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.17-to-0.5.18-Update.zip",
+      "sha256": "73f3aee931632bea6771e9208cb06696a121c98a0576f8c11863d7cc7789bddd",
+      "base_chain_sha": "2588786c5a47ff7fb494fd13084d9f648ac9f003c87aa11bbd5c780466dddf8e",
+      "target_archive_sha": "2a1e24e8c9bf8cc7047e909dbe8e526f0c0a8a14ff0e5050751a87e8aa6cc5d0",
+      "target_commit": "10a87ebaf97ea281d1cb056bac9e93b7844739d9e2fcc75efb7120e46370153c",
+      "files": 576,
+      "reused": 536,
+      "payload": 40,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.18-to-0.5.19-Update.zip",
+      "sha256": "0b3a7c0aea7f3088772a2d6431cb067d8b8f35547162ead89ce95953f18522ac",
+      "base_chain_sha": "2a1e24e8c9bf8cc7047e909dbe8e526f0c0a8a14ff0e5050751a87e8aa6cc5d0",
+      "target_archive_sha": "4df9bc9daedc3178402d7289c7b89da52659ff22df48c9e743c87a1152ca0d71",
+      "target_commit": "979c47a62f97179dcd76110375ae3dbac2d01b1e48c9121a156cbdc66ebf3824",
+      "files": 594,
+      "reused": 557,
+      "payload": 37,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.19-to-0.5.20.1-Update.zip",
+      "sha256": "b737a98673e16280e0f994877ffd6926cf51fed21cc9d1df968c21ab9b1e272b",
+      "base_chain_sha": "4df9bc9daedc3178402d7289c7b89da52659ff22df48c9e743c87a1152ca0d71",
+      "target_archive_sha": "cac3ef03e0a3cdc8d188bf7ab22deb0613f7dd9be7bad05fcc900ef4c146ed10",
+      "target_commit": "db0ac8086165673917eca9e712224371ff1917987f420408da23acfd9bbf2864",
+      "files": 606,
+      "reused": 573,
+      "payload": 33,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.20.1-to-0.5.21-Update.zip",
+      "sha256": "96b0fa335535f48850ebff84fd00343f273c97901bc580491f2458d4bb640d27",
+      "base_chain_sha": "cac3ef03e0a3cdc8d188bf7ab22deb0613f7dd9be7bad05fcc900ef4c146ed10",
+      "target_archive_sha": "88a783af590d547643fa08dcdb9f4f9ffb3cd527c964af5839474f4918841b03",
+      "target_commit": "9bf0a7f438a9b6d2cd380a88b2f1e099d3004048e2b2f77ee2fe4c880ed0bd64",
+      "files": 620,
+      "reused": 586,
+      "payload": 34,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.21-to-0.5.22-Update.zip",
+      "sha256": "6ce096b20f40fc119547cdcfd716f495b53f900faf16edaed8e54571adfaad95",
+      "base_chain_sha": "88a783af590d547643fa08dcdb9f4f9ffb3cd527c964af5839474f4918841b03",
+      "target_archive_sha": "22664229eb646f8c02cfd944862fd2153bcae4ddfa664251bb598c05aaa2acf0",
+      "target_commit": "0ac187302831cba00df72c36e3a423dbcd377c2d1d78724fb6b8a5b8323151bd",
+      "files": 629,
+      "reused": 598,
+      "payload": 31,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.22-to-0.5.23-Update.zip",
+      "sha256": "3a2a3c93b646625290080178569a3f11041d9f1e819728f6feadc0b92a61cbef",
+      "base_chain_sha": "22664229eb646f8c02cfd944862fd2153bcae4ddfa664251bb598c05aaa2acf0",
+      "target_archive_sha": "49ef7c2d34f9fe95dd82657c6c76ceeb61d477cc8804f5096ddff64d5459af2c",
+      "target_commit": "db07802eade4a35e1b0877ff4478e356e41e3f9f6a037a52a88818f18c35923a",
+      "files": 642,
+      "reused": 606,
+      "payload": 36,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.23-to-0.5.24-Update.zip",
+      "sha256": "c8a0bf4fd003c28a4e4472b894d09a5d89fa13be2a72e810463e38d440a57db8",
+      "base_chain_sha": "49ef7c2d34f9fe95dd82657c6c76ceeb61d477cc8804f5096ddff64d5459af2c",
+      "target_archive_sha": "8433bcf85c2159163c7d80f119bcccb1a3c4b92c10942b8b49354544eb28aea9",
+      "target_commit": "5cecc8eff3fe575d191601a9e00b91bfe8eb7215701cac0a9c2ca19246dabe55",
+      "files": 656,
+      "reused": 619,
+      "payload": 37,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.24-to-0.5.25-Update.zip",
+      "sha256": "abf26d7e914f5daca615f33f1147d44b509c10be9345a4d7f60ff3be8e4a0860",
+      "base_chain_sha": "8433bcf85c2159163c7d80f119bcccb1a3c4b92c10942b8b49354544eb28aea9",
+      "target_archive_sha": "bcf44d7f18ac3f7b9af6b3f9bb1ecdbb5e916e7fdc494d6ce27ce1f5a697199c",
+      "target_commit": "b75929aa00d64cb2a79fd6eefc0e4657a7f89d8ff388035cbe5f80913ffe2bae",
+      "files": 669,
+      "reused": 636,
+      "payload": 33,
+      "verified_manifest": true
+    },
+    {
+      "delta": "Mainlines-0.5.25-to-0.5.26-Update.zip",
+      "sha256": "f0035a15551746bf841bb99252d8c2b21c53277cb18291040bc939b77d3d95be",
+      "base_chain_sha": "bcf44d7f18ac3f7b9af6b3f9bb1ecdbb5e916e7fdc494d6ce27ce1f5a697199c",
+      "target_archive_sha": "f201402a738aa4e02c0d569f788a76b68471dd499ba7b80fda4fc1a8e180393f",
+      "target_commit": "81ccbdd5c0cc33f181f2d9523e8d8666141b3e278d7aacedf56138029149f7c1",
+      "files": 681,
+      "reused": 648,
+      "payload": 33,
+      "verified_manifest": true
+    }
+  ],
+  "exact_final_archive_sha": "f201402a738aa4e02c0d569f788a76b68471dd499ba7b80fda4fc1a8e180393f",
+  "final_files": 682,
+  "full_manifest_sha": "2cee0eb063cb84d05fa2608b8eb292d036f6ddd87148e7f0e50e1cae890609a6",
+  "final_commit": "81ccbdd5c0cc33f181f2d9523e8d8666141b3e278d7aacedf56138029149f7c1",
+  "recovered_district24_source_commit": "321d4542c6ce187908bc35bc708a9f2b93614b7ff0c2e3a6f6e6c3085bed3cfb",
+  "independently_verified_changed_source_blobs": [
+    [
+      "HANDOFF.md",
+      "37d0d143eb731dfdb965ba5d2ec06f35c2c021db5a6b3cb65308ad4b4367b6a3"
+    ],
+    [
+      "PROGRESS.md",
+      "9c708b73078071f2366e709aaa59a9263b7ac66d0b1fd0ff21580e7677e29193"
+    ],
+    [
+      "README.md",
+      "1fb4e9907826cc5c7b9f7cf7160382bc41641ace0869fb3c59bd7bdf798dfcc5"
+    ],
+    [
+      "benchmark.sh",
+      "fa7d351b67f915322c05c2779f4e98b8115935e19ce6f8c8448abdf013b80447"
+    ],
+    [
+      "docs/TSW3_ITER24_REVIEW.md",
+      "3825c739a3bd8e92bfd47165b0456f81d863b6a4273588e7cc0d1c50a232ecd8"
+    ],
+    [
+      "docs/TSW3_ITER24_SCENE_RECEIPT.json",
+      "be1264f80af48ee561fd7180491078a66506e0aaaa93b48e31f95dd118e22164"
+    ],
+    [
+      "game/ambient14.gd",
+      "97e1bc7a3310b3f1ef7d6c4347868f4d4c32fc03a03746f7822b35ecd5e5d151"
+    ],
+    [
+      "game/civic17_forecourt.gd",
+      "630ddf7df2bf7eeed4b37cdaa076555f6b5387f2a93f60ca72b3e069e7a2517e"
+    ],
+    [
+      "game/district24_material_probe.gd",
+      "78cac8c0aa702de843cbef33c22e7acd7c35b35929e57e378fe6b657cce13a84"
+    ],
+    [
+      "game/district24_plaza.gd",
+      "27533a94d662ab6f08aec232d86b92071a519eb02e97024ba967f9442bcfd227"
+    ],
+    [
+      "game/district24_stream_export.gd",
+      "ac8d6103d1175435f03f677e2224d6ad748e669fcd8d315bbb75b5f4be2bbccc"
+    ],
+    [
+      "game/district24_stream_probe.gd",
+      "12fd6e9e5a9640c19ecbfd7089626af1580b88c61174921c75b1095df315a353"
+    ],
+    [
+      "game/district24_terrain.txt",
+      "fcea07bc9f17412da9348667a492adf63d6b2e03fe3ff58bddd1bff5605c4f12"
+    ],
+    [
+      "game/district24_test.gd",
+      "5018daf88ad8289b24fa9647e14b239d8ce16326189a6cbcb743e2de44b9d55b"
+    ],
+    [
+      "game/environment_city.gd",
+      "17c71a6494d14725db0eee7e1a405a73f11ae83090baf84aa43a7b3f814b618e"
+    ],
+    [
+      "game/environment_land.gd",
+      "7ab0122112d866618781dad1f2b6bf7303d42a76f56476cff7b450ef81728152"
+    ],
+    [
+      "game/isolated_sector17_runner.gd",
+      "ca0579403ae673b57a8f6df6014218d3930940fb45fe24928fab9759596f44f2"
+    ],
+    [
+      "game/main.gd",
+      "59ad522f6ce2eac19fa4f49cc85dfa5847ef7353bad06e6ce17c3f5ccc332086"
+    ],
+    [
+      "game/material_slice.gd",
+      "df914864d842d8690506692d59fa0bab1ee2acbed02f6b52d507f4f68305506e"
+    ],
+    [
+      "game/material_slice_test.gd",
+      "8e225e05317c88424e06f0fef9cf0c655ec4fcf26f9b7f075a30692cb0e8f0af"
+    ],
+    [
+      "game/platform20_export.gd",
+      "1374c05d88573156f74e25851faa7a722f4d4e309725523241a5f93f8a892116"
+    ],
+    [
+      "game/urban8.gd",
+      "dac217e000d33ee0aad24621ce082cc54cec2ae5bd599ab19af2d5d3d799c663"
+    ],
+    [
+      "game/yard.gd",
+      "eaefd59dc5cf6f9cce0c394346f759b34faab5603eb9f1ad014cd68b1ac96888"
+    ],
+    [
+      "mainlines.sh",
+      "bb393ab99d2772c89e455d99e7e2c01e3eda185615cd6e7e1f9d9b721475edca"
+    ],
+    [
+      "tools/analyze_profile.py",
+      "a0596fd3adf813032a3a7bdb71bbe992869838660c4a2525b60f2ee8ff23739a"
+    ],
+    [
+      "tools/delta_package.py",
+      "f453a17222c02c40af7174e4c993c43f0f8703627f86d7f485dd2777e00b3110"
+    ],
+    [
+      "tools/package.py",
+      "b5d14766d93b338c422458c25642361918f3333b065cf9573f29cde42e188522"
+    ]
+  ],
+  "runtime_sha256": "96741a168a24f4eb7b9a94e84c22783c6c6ead854f9687be25b88062f064533a",
+  "native_core_sha256": "6335c7943f362b90e466ee7d57b147250bcd56e6bac67315ee91810a1172d0aa"
+}

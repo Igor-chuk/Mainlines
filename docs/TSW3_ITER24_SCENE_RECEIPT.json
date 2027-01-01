@@ -200,6 +200,143 @@
       "same_conservative_selection": true
     },
     "individual_resources_saved_before_ram_limit": 40,
-    "scope": "RAM limit before complete source scene; no claim of native new visual frame"
+    "scope": "historical pre-reset cloud RAM constraint; actual recovered native comparisons subsequently completed"
+  },
+  "recovered_native_ab": {
+    "terrace": {
+      "camera": [
+        0.944357693195343,
+        0.0,
+        -0.328920304775238,
+        -0.00431314995512366,
+        0.999914050102234,
+        -0.0123834144324064,
+        0.328892052173615,
+        0.0131130553781986,
+        0.944276511669159,
+        52.0591468811035,
+        10.5740003585815,
+        -23.6259498596191
+      ],
+      "fov": 60.0,
+      "far_m": 64.0,
+      "source_cells": [
+        0,
+        1,
+        2,
+        121,
+        130
+      ],
+      "ground_ownership": {
+        "cells": [
+          0,
+          1
+        ],
+        "holes": 0,
+        "samples": 357
+      },
+      "unchanged_stock_pose": true,
+      "unchanged_lighting": true,
+      "old": {
+        "scene_sha256": "d71f62be6bd0c471a95e4d57e4ffa8eb8d637a0cb52710f14c400a8465dfe385",
+        "raw_sha256": "3e1dab027404db49fe2a3904686cd2b5ce6bfe06919b5c36ab8264983a783107",
+        "source_draws": 64,
+        "source_materials": 104,
+        "source_resources": {
+          "actual_bound_external_resources": 143,
+          "all_actual_bound_parts_verified": true,
+          "errors": [],
+          "expected_external_resources": 143
+        },
+        "actual_instance_count": 183,
+        "exact_mm_readback": 42,
+        "quantized_mm": 2
+      },
+      "new": {
+        "scene_sha256": "a86bdaeaa45a733f8093552a570a798e5d0aa76be0fcae1fdc10f03cabb7f697",
+        "raw_sha256": "54fa7e89ddd6a838534c357bac52a5ecd07a16ccd9b2b0a9823bec87762a11c8",
+        "source_draws": 85,
+        "source_materials": 138,
+        "source_resources": {
+          "actual_bound_external_resources": 179,
+          "all_actual_bound_parts_verified": true,
+          "errors": [],
+          "expected_external_resources": 179
+        },
+        "actual_instance_count": 280,
+        "exact_mm_readback": 42,
+        "quantized_mm": 16
+      },
+      "pixels_over_3of255": 0.5641203703703703,
+      "scope": "actual camera-frustum native GL Compatibility llvmpipe 960x540, both local probes ablated; not full world, not A770",
+      "board_sha256": "9f0c32705a94aa6a002d21c8d11190e168ca5be9620c721ecd59fcc262ea04b0"
+    },
+    "wide": {
+      "camera": [
+        -0.00302807427942753,
+        0.0,
+        -0.999995410442352,
+        -0.0200231093913317,
+        0.99979954957962,
+        6.06317371421028e-05,
+        0.999794960021973,
+        0.0200232025235891,
+        -0.00302746752277017,
+        90.8978271484375,
+        10.6840000152588,
+        4.92561435699463
+      ],
+      "fov": 60.0,
+      "far_m": 78.0,
+      "source_cells": [
+        1,
+        120,
+        121,
+        130
+      ],
+      "ground_ownership": {
+        "cells": [
+          1,
+          121
+        ],
+        "holes": 0,
+        "samples": 480
+      },
+      "unchanged_stock_pose": true,
+      "unchanged_lighting": true,
+      "old": {
+        "scene_sha256": "1f3ba3a4151679496732990d459f6765a04a5424f968d84bdcdf0f27a05b947d",
+        "raw_sha256": "df46717e57d3b30567c32f01b489524765c41f6eb049590e1d28816717c08a5c",
+        "source_draws": 270,
+        "source_materials": 318,
+        "source_resources": {
+          "actual_bound_external_resources": 309,
+          "all_actual_bound_parts_verified": true,
+          "errors": [],
+          "expected_external_resources": 309
+        },
+        "actual_instance_count": 3828,
+        "exact_mm_readback": 134,
+        "quantized_mm": 9
+      },
+      "new": {
+        "scene_sha256": "17036781e510f0d71aa9c3202747cbf95b272eeb7b0737219e78e0cf99b1a06f",
+        "raw_sha256": "f9ba9346657250de68b395b4be5959e7c6f5f8a7ce2ea3101589d723673cc51e",
+        "source_draws": 295,
+        "source_materials": 352,
+        "source_resources": {
+          "actual_bound_external_resources": 317,
+          "all_actual_bound_parts_verified": true,
+          "errors": [],
+          "expected_external_resources": 317
+        },
+        "actual_instance_count": 3920,
+        "exact_mm_readback": 139,
+        "quantized_mm": 23
+      },
+      "pixels_over_3of255": 0.11476466049382716,
+      "scope": "actual camera-frustum native GL Compatibility llvmpipe 960x540, both local probes ablated; not full world, not A770",
+      "board_sha256": "725c43befe130fcf6c50b27c4e8c142c381ac2c64fee4d686284a16058c3b829"
+    }
   }
 }
