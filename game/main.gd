@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.11.0-expansion9b"
+const BLOCK="0.12.0-optimization10"
 const Sound8=preload("res://sound8.gd")
 var sound8:Sound8
 const Effects7=preload("res://effects7.gd")
@@ -55,6 +55,10 @@ var frame_at:=0
 var frame_n:=0
 var record_frames:=PackedInt64Array()
 var record_sectors:=PackedInt32Array()
+var record_render_cpu_us:=PackedInt64Array()
+var record_render_gpu_us:=PackedInt64Array()
+var render_timer_enabled:=false
+var render_timer_viewport:=RID()
 var record_pos:=0
 var profile_thread:=Thread.new()
 var trip_weather:=-1
@@ -691,7 +695,15 @@ func _process(delta):
 		recent_frames[frame_at]=us;frame_at=(frame_at+1)%recent_frames.size();frame_n=mini(frame_n+1,recent_frames.size())
 		if recording:
 			if record_pos<record_frames.size():
-				record_frames[record_pos]=us;record_sectors[record_pos]=yard.focus;record_pos+=1
+				record_frames[record_pos]=us;record_sectors[record_pos]=yard.focus
+				if render_timer_enabled:
+					# Previous available rendering-server sample. No sync/readback
+					# stall; this is actual renderer CPU/GPU, not frame interval.
+					var cpu_ms:=RenderingServer.viewport_get_measured_render_time_cpu(render_timer_viewport)
+					var gpu_ms:=RenderingServer.viewport_get_measured_render_time_gpu(render_timer_viewport)
+					record_render_cpu_us[record_pos]=roundi(cpu_ms*1000.) if is_finite(cpu_ms) and cpu_ms>0. else -1
+					record_render_gpu_us[record_pos]=roundi(gpu_ms*1000.) if is_finite(gpu_ms) and gpu_ms>0. else -1
+				record_pos+=1
 			else:overflow=true
 		elapsed_us+=us
 		var alpha:=clampf(Engine.get_physics_interpolation_fraction(),0.,1.)
@@ -780,6 +792,10 @@ func toggle_record():
 	if profile_thread.is_started():panel.notice("Завершается предыдущая запись");return
 	report_saved=""
 	record_frames.resize(500000);record_sectors.resize(500000)
+	render_timer_enabled=DisplayServer.get_name()!="headless" and RenderingServer.has_method("viewport_set_measure_render_time")
+	if render_timer_enabled:
+		render_timer_viewport=get_viewport().get_viewport_rid();RenderingServer.viewport_set_measure_render_time(render_timer_viewport,true)
+		record_render_cpu_us.resize(500000);record_render_cpu_us.fill(-1);record_render_gpu_us.resize(500000);record_render_gpu_us.fill(-1)
 	record_pos=0;overflow=false;recording=true
 	panel.notice("Запись включена. F8: сохранить отчёт")
 func finish_record():
@@ -788,9 +804,17 @@ func finish_record():
 	# Transfer ownership, without sorting, serializing or writing to disk in the render callback.
 	var frames:=record_frames
 	var sectors:=record_sectors
-	record_frames=PackedInt64Array();record_sectors=PackedInt32Array()
+	var render_cpu:=record_render_cpu_us;var render_gpu:=record_render_gpu_us
+	var timer_requested:=render_timer_enabled
+	if render_timer_enabled:RenderingServer.viewport_set_measure_render_time(render_timer_viewport,false);render_timer_enabled=false
+	record_frames=PackedInt64Array();record_sectors=PackedInt32Array();record_render_cpu_us=PackedInt64Array();record_render_gpu_us=PackedInt64Array()
 	var summary={"route_id":Rail.q(231),"route_name":route_name,"route_blocks":Rail.q(17),"gauge_mm":Rail.q(237),"sandbox":Rail.q(240),"focus_not_resident_frames":center_miss,"version":BLOCK,"display":DisplayServer.get_name(),"driver":RenderingServer.get_current_rendering_driver_name(),"adapter":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().get_visible_rect().size),"window_px":str(DisplayServer.window_get_size()),"samples":record_pos,"overflow":overflow,"kernel_ticks":Rail.q(20),"world_m":Rail.q(114,current)*.001,"sectors":visit.size(),"visible_commits":yard.loaded_count,"max_commit_us":yard.longest_commit_us,"max_worker_us":yard.longest_build_us,"peak_requests":yard.peak_queue,"peak_ready":yard.peak_ready}
 	summary["renderer"]=RenderingServer.get_current_rendering_method()
+	summary["renderer_timing_requested"]=timer_requested
+	summary["renderer_timing_method"]="previous available actual viewport render query (ms converted to us); no GPU claim on headless/software"
+	summary["perf10_legacy"]=args.has("--perf10-legacy")
+	summary["perf10_material_cache"]=preload("res://pbr5b.gd").material_receipt10()
+	summary["perf10_native_query"]=Rail.native10!=null
 	summary["render_scale_3d"]=get_viewport().scaling_3d_scale
 	var target_texture:=get_viewport().get_texture()
 	summary["render_target_px"]=str(Vector2i(target_texture.get_size())) if target_texture else "(0, 0)"
@@ -831,9 +855,20 @@ func finish_record():
 	summary["geometry_ambient"]=preload("res://material_slice.gd").ambient14()
 	summary["draw_tiers"]=preload("res://material_slice.gd").draw_lod13()
 	var base:=ProjectSettings.globalize_path("user://benchmarks/run-"+str(int(Time.get_unix_time_from_system()))+"-"+str(Time.get_ticks_msec()))
-	var err:=profile_thread.start(_write_profile.bind(base,summary,frames,sectors,record_pos))
+	var err:=profile_thread.start(_write_profile.bind(base,summary,frames,sectors,record_pos,render_cpu,render_gpu))
 	if err!=OK:printerr("Profile writer failed: ",err);panel.notice("Не открылся поток записи профиля")
-static func _write_profile(base:String,summary:Dictionary,frames:PackedInt64Array,sectors:PackedInt32Array,n:int)->Dictionary:
+static func _render_time_receipt10(data:PackedInt64Array,n:int)->Dictionary:
+	var sorted:=PackedInt64Array();var total:=0
+	for i in mini(n,data.size()):
+		if data[i]>0:sorted.append(data[i]);total+=data[i]
+	sorted.sort();var count:=sorted.size();var receipt:Dictionary={"valid_samples":count,"requested_samples":n if not data.is_empty() else 0}
+	if count>0:
+		for pct in [50,95,99,100]:receipt["p%d_ms"%pct]=sorted[clampi(ceili(float(pct)*count/100.)-1,0,count-1)]*.001
+		receipt["mean_ms"]=float(total)/count*.001
+	return receipt
+static func _write_profile(base:String,summary:Dictionary,frames:PackedInt64Array,sectors:PackedInt32Array,n:int,render_cpu:PackedInt64Array,render_gpu:PackedInt64Array)->Dictionary:
+	summary["renderer_cpu_time"]= _render_time_receipt10(render_cpu,n)
+	summary["renderer_gpu_time"]= _render_time_receipt10(render_gpu,n)
 	var sorted:=frames.slice(0,n)
 	sorted.sort()
 	var total:int=0
@@ -850,8 +885,8 @@ static func _write_profile(base:String,summary:Dictionary,frames:PackedInt64Arra
 	var j:=FileAccess.open(base+".json",FileAccess.WRITE)
 	var f:=FileAccess.open(base+".csv",FileAccess.WRITE)
 	if not f or not j:return {"ok":false}
-	j.store_string(JSON.stringify(summary,"\t")+"\n");f.store_line("frame,wall_us,sector")
-	for i in n:f.store_line("%d,%d,%d"%[i,frames[i],sectors[i]])
+	j.store_string(JSON.stringify(summary,"\t")+"\n");f.store_line("frame,wall_us,sector,renderer_cpu_us,renderer_gpu_us")
+	for i in n:f.store_line("%d,%d,%d,%d,%d"%[i,frames[i],sectors[i],render_cpu[i] if i<render_cpu.size() else -1,render_gpu[i] if i<render_gpu.size() else -1])
 	f.close();j.close()
 	return {"ok":true,"summary":summary,"file":base+".json"}
 func _drain_profile(wait:bool=false):
@@ -863,6 +898,7 @@ func _drain_profile(wait:bool=false):
 		if is_instance_valid(panel):panel.notice("Отчёт сохранён: F8 / benchmarks")
 	else:printerr("Could not save frame profile.")
 func _exit_tree():
+	if render_timer_enabled:RenderingServer.viewport_set_measure_render_time(render_timer_viewport,false);render_timer_enabled=false
 	if sound8:sound8.close()
 	if weather7:weather7.close()
 	_drain_profile(true)

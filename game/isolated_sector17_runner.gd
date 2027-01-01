@@ -217,7 +217,13 @@ func capture():
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--isolated-platform21-settle="):settle_frames=clampi(arg.get_slice("=",1).to_int(),2,18)
 	print("MAINLINES_ISOLATED17_DRAW_BEGIN ",JSON.stringify({"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"actual_mesh_nodes":mesh_count,"actual_material_surfaces":source_materials,"exact_real_mm_readback":buffers,"native_compat_quantized_color_groups":quantized_buffers,"native_compat_max_color_delta":max_color_delta,"instance_count":instance_count,"unchanged_actual_camera":expected.camera,"far":camera.far,"fov":camera.fov,"source_scene":expected.scene_sha256,"actual_sun_energy":sun.light_energy,"actual_ambient":environment.environment.ambient_light_energy,"world_fragment_not_game":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}))
-	for step in settle_frames:await process_frame;await RenderingServer.frame_post_draw
+	var measured_frames10:Array=[]
+	var measure10:=OS.get_cmdline_user_args().has("--isolated-perf10-render-timer")
+	if measure10:RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
+	for step in settle_frames:
+		await process_frame;await RenderingServer.frame_post_draw
+		if measure10:measured_frames10.append({"frame":step,"cpu_ms":RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()),"gpu_ms":RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())})
+	if measure10:RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),false)
 	var im:Image=root.get_texture().get_image()
 	if not im or im.is_empty():fail("no native framebuffer");return
 	if im.get_format() not in [Image.FORMAT_RGBA8,Image.FORMAT_RGB8]:im.convert(Image.FORMAT_RGBA8)
@@ -245,6 +251,7 @@ func capture():
 			particle_bounds.append({"name":String(p.name),"emitting":p.emitting,"actual_capture_aabb":values,"finite_active_bounds":finite})
 		receipt["effects7_native_particle_bounds"]=particle_bounds
 	receipt["source_lighting6"]=expected.get("source_lighting6",false);receipt["lighting6_actual"]=expected.get("lighting6_actual",{});receipt["lighting6_state"]=expected.get("lighting6_state",{});receipt["real_viewport_scale"]=root.scaling_3d_scale
+	if measure10:receipt["perf10_actual_viewport_render_time"]={"samples":measured_frames10,"scope":"bounded native scene only, zero is unsupported/no sample; software adapter is not Arc A770"}
 	if temporal6:
 		# Additional real readbacks, never a repeated/duplicated image.
 		var samples:Array=[]

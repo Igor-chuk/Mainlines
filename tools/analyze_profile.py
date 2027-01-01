@@ -11,6 +11,15 @@ one=max(1,math.ceil(.01*len(a))); low=1e6*one/sum(a[-one:]); fps=1e6*len(a)/sum(
 metrics={'samples':len(a),'seconds':round(sum(a)/1e6,3),'mean_fps':round(fps,2),'one_percent_low_fps':round(low,2),'p50_ms':pick(.5),'p95_ms':pick(.95),'p99_ms':pick(.99),'worst_ms':a[-1]/1000,'frames_over_16_667ms':sum(x>16667 for x in a),'frames_over_33_334ms':sum(x>33334 for x in a),'frames_over_100ms':sum(x>100000 for x in a),'distinct_sample_sectors':len({r['sector'] for r in rows})}
 assert j['samples']==len(a) and abs(j['p99_ms']-metrics['p99_ms'])<1e-4 and j['over_100ms']==metrics['frames_over_100ms']
 if 'over_16_667ms' in j:assert j['over_16_667ms']==metrics['frames_over_16_667ms'] and j['over_33_334ms']==metrics['frames_over_33_334ms']
+# Independently audit the actual optional rendering-server measurements.
+# Unsupported or headless samples are -1 and never treated as zero GPU time.
+for key,column in [('renderer_cpu_time','renderer_cpu_us'),('renderer_gpu_time','renderer_gpu_us')]:
+ if key not in j:continue
+ values=sorted(int(r.get(column,-1)) for r in rows if int(r.get(column,-1))>0)
+ assert len(values)==j[key]['valid_samples'],(key,'sample count')
+ if values:
+  for pct in (50,95,99,100):assert abs(j[key][f'p{pct}_ms']-values[math.ceil(pct*len(values)/100)-1]/1000)<1e-4,(key,pct)
+ metrics[key]=j[key]
 print(json.dumps(metrics,ensure_ascii=False,indent=2))
 dimensions=tuple(map(int,re.findall(r'\d+',j.get('window_px',''))))
 render_target=tuple(map(int,re.findall(r"\d+",j.get("render_target_px",""))))
