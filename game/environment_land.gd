@@ -33,6 +33,8 @@ var relief27_masonry:=PackedFloat32Array()
 var relief27_earth:=PackedFloat32Array()
 var relief27_lots:Array=[]
 var relief27_rejections:Array=[]
+var relief27_frontage_plan:Array=[]
+var relief27_frontage_receipts:Array=[]
 var verge16:=false
 var verge_bounds16:=Vector2(0.,1.)
 var map_id:=0
@@ -152,6 +154,9 @@ func setup():
 	for item in landmarks:
 		var p:Vector3=item.p
 		item.height=hill(p,nearest(p,tile_plan[item.tile].refs))
+	if relief27:
+		relief27_frontage_plan=plan_relief27_frontage()
+		print("MAINLINES_RELIEF27_FRONTAGE_PLAN ",relief27_frontage_plan.size())
 # An ordinary public garden on the exterior sides of two fictional
 # suburban stations. The real game station modules and their unchanged
 # bridge, hall, plaza and platform envelopes define the reserved plan.
@@ -1922,6 +1927,69 @@ func green14_planting(groups:Dictionary,roads:PackedFloat32Array,paths:Array,bas
 				inst(groups,"tree_%d__green14_grove"%kind,p,Vector3(h*.93,h,h*1.07),rng.randf()*TAU)
 				green14_record(roots,Vector2(p.x,p.z),"tree");trees+=1
 
+# A public space needs a real urban edge. Re-house the street frontage
+# outside its actual occupied polygon, using stable public-boundary / road
+# axes rather than the review camera. Plan first, before generic lots.
+func plan_relief27_frontage()->Array:
+	var chosen:Array=[]
+	for area in relief27_public_footprints:
+		var mark:float=area.mark;var node:int=area.node
+		var intents:=[{"n":-44.,"variant":3,"type":"residential"},{"n":-9.,"variant":5,"type":"residential"},{"n":12.,"variant":0,"type":"residential"},{"n":-36.,"variant":3,"type":"commercial"}]
+		for intent in intents:
+			var dim:Vector2=City.envelope(node,intent.variant) if intent.type=="residential" else Vector2(10.6,8.80)
+			var find:=false
+			# Search nearest genuinely buildable street-facing rectangle.
+			# The central through-connection remains open by the existing
+			# authored station-landscape exclusion, and streets stay clear.
+			for extra in [0.,4.,8.,12.,16.,20.,24.,28.]:
+				if find:break
+				for delta in [0.,-4.,4.,-8.,8.,-12.,12.]:
+					var ss:=mark+float(intent.n)+float(delta)
+					var lateral:float=-56.04-dim.y*.5-2.0-extra
+					var p:=Rail.pos(ss,lateral);p.y=0.
+					var front:=Rail.pos(ss,lateral+3.)-p;front.y=0.
+					var dir:=Vector3(signf(front.x),0,0) if absf(front.x)>absf(front.z) else Vector3(0,0,signf(front.z))
+					var angle:=atan2(dir.x,dir.z);var footprint:=Vector2(dim.y,dim.x) if absf(dir.x)>.5 else dim
+					var rect:=Rect2(Vector2(p.x,p.z)-footprint*.5-Vector2.ONE*.55,footprint+Vector2.ONE*1.10)
+					if Relief27.blocked(rect,relief27_public_footprints,.65):continue
+					var ok:=true
+					for other in chosen:
+						if rect.grow(1.65).intersects(other.rect):ok=false;break
+					if not ok:continue
+					var low:=INF;var high:=-INF
+					for sx in [-1.,0.,1.]:
+						for sz in [-1.,0.,1.]:
+							var q:=p+Vector3(sx*(footprint.x*.5+.35),0.,sz*(footprint.y*.5+.35))
+							var t:=Vector2i(floori(q.x/SIZE),floori(q.z/SIZE));if not tile_plan.has(t):ok=false;break
+							var refs:Array=tile_plan[t].refs;var nr:=nearest(q,refs)
+							if nr[0]<38. or reserved(q,.7) or not river_hit(q).is_empty() or road_reserve(nr,4.7) or not flank_street_clear(q,refs) or not station_landscape_clear(q,.45):ok=false;break
+							var h:=ground_at(q);low=minf(low,h);high=maxf(high,h)
+						if not ok:break
+					if not ok or high-low>2.75:continue
+					var tk:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE));p.y=high+.035
+					chosen.append({"pos":p,"angle":angle,"rect":rect,"tile":tk,"node":node,"variant":intent.variant,"type":intent.type,"dim":dim,"foot":footprint,"low":low,"high":high,"mark":mark})
+					find=true;break
+	return chosen
+func place_relief27_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Array,occupied:Array,refs:Array,key:Vector2i):
+	if not relief27:return
+	var tile_rect:=Rect2(Vector2(key.x*SIZE,key.y*SIZE),Vector2.ONE*SIZE)
+	for plan in relief27_frontage_plan:
+		if plan.rect.intersects(tile_rect):occupied.append(plan.rect)
+	for plan in relief27_frontage_plan:
+		if plan.tile!=key:continue
+		var p:Vector3=plan.pos;var base_p:=p;base_p.y=plan.low-.12;var foot:Vector2=plan.foot
+		if plan.high-plan.low>.10:relief27_foundation(groups,base_p,p,Vector3(foot.x+.18,plan.high-plan.low+.12,foot.y+.18),"public_frontage",true)
+		var model:="town_%d_%d"%[plan.node,plan.variant] if plan.type=="residential" else "infill_3"
+		inst(groups,model+"__relief27_frontage",p,Vector3.ONE,plan.angle)
+		# Reuse the actual storefront walkway/sidewalk connector (not a
+		# new player role/physics system) and reserve its exact clear lot.
+		var own:Rect2=plan.rect;var trial:Array=occupied.duplicate();trial.erase(own);trial.append(own)
+		var before:=paths.size();var connected:=urban8_frontage(groups,roads,paths,p,plan.angle,plan.dim.x,plan.dim.y,trial,refs)
+		for j in range(before,paths.size()):paths[j]["relief27_frontage"]=true
+		for rect in trial:
+			if not occupied.has(rect):occupied.append(rect)
+		relief27_frontage_receipts.append({"model":model,"type":plan.type,"center":[p.x,p.y,p.z],"rect":[own.position.x,own.position.y,own.size.x,own.size.y],"actual_paved_frontage":connected,"actual_new_paths":paths.size()-before,"actual_public_overlap":Relief27.overlap_area(own,relief27_public_footprints)})
+
 func relief27_blocked_lot(rect:Rect2,kind:String)->bool:
 	if not relief27:return false
 	var intersect:=Relief27.overlap_area(rect,relief27_public_footprints)
@@ -2031,6 +2099,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						inst(groups,"streetprop_4",pos,Vector3(.92,.9,.80),PI*.5)
 		if map_id==17 and preload("res://material_slice.gd").refinement8():urban8_streets(roads,street_start)
 		var corridor_lots:Array=[]
+		if relief27:place_relief27_frontage(groups,roads,paths,corridor_lots,refs,key);tile_lots.append_array(corridor_lots)
 		if corridor11 and to[1] in [18,19] and near[0]<136.:
 			corridor11_houses(groups,roads,field,paths,base,key,corridor_lots,refs)
 			tile_lots.append_array(corridor_lots)
@@ -2680,12 +2749,12 @@ func green14_clear_walk_cover(groups:Dictionary,paths:Array):
 
 
 func generate(id:int)->Dictionary:
-	relief27_masonry=PackedFloat32Array();relief27_earth=PackedFloat32Array();relief27_lots=[];relief27_rejections=[]
+	relief27_masonry=PackedFloat32Array();relief27_earth=PackedFloat32Array();relief27_lots=[];relief27_rejections=[];relief27_frontage_receipts=[]
 	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[];var field:=PackedFloat32Array()
 	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths,field)
 	if green14:green14_clear_walk_cover(groups,paths)
 	var cleared:Dictionary=Relief27.clear_generic_intrusions(groups,relief27_public_footprints) if relief27 else {}
-	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths,"relief27_masonry":mesh_arrays(relief27_masonry),"relief27_earth":mesh_arrays(relief27_earth),"relief27_receipts":relief27_lots,"relief27_rejections":relief27_rejections,"relief27_cleared_generic":cleared}
+	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths,"relief27_masonry":mesh_arrays(relief27_masonry),"relief27_earth":mesh_arrays(relief27_earth),"relief27_receipts":relief27_lots,"relief27_rejections":relief27_rejections,"relief27_cleared_generic":cleared,"relief27_frontage_receipts":relief27_frontage_receipts}
 static func mesh_arrays(data:PackedFloat32Array)->Array:
 	if data.is_empty():return []
 	var count:=data.size()/10

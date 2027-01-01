@@ -252,7 +252,7 @@ func capture(r,station:float)->bool:
 		var photo25:ShaderMaterial=app.env.sky.sky_material
 		summary.daylight25_actual_lighting["calibrated"]=photo25.get_shader_parameter("calibrated_daylight25")
 		summary.daylight25_actual_lighting["direct_normal"]=photo25.get_shader_parameter("direct_normal25")
-	summary["source_district24"]=S.district24();summary["district_civic24"]=district_civic24;summary["source_perspective23"]=S.perspective23();summary["source_reflection22"]=S.platform22();summary["actual_bounce22_lights"]=[];summary["actual_bounce22_source"]={}
+	summary["source_relief27"]=S.relief27();summary["source_district24"]=S.district24();summary["district_civic24"]=district_civic24;summary["source_perspective23"]=S.perspective23();summary["source_reflection22"]=S.platform22();summary["actual_bounce22_lights"]=[];summary["actual_bounce22_source"]={}
 	if S.reflection21():
 		# Normal actual game probe lifecycle, after the actual source
 		# wanted cells settled. Capture the very same probe properties.

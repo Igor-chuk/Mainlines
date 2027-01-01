@@ -34,6 +34,7 @@ if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
       if [[ "${MAINLINES_BENCH_DISTRICT24:-0}" == 1 ]];then args+=(--tsw3-district-study24);fi
       if [[ "${MAINLINES_BENCH_DAYLIGHT25:-0}" == 1 ]];then args+=(--tsw3-daylight-study25);fi
       if [[ "${MAINLINES_BENCH_CONTACT26:-0}" == 1 ]];then args+=(--tsw3-contact-study26);fi
+      if [[ "${MAINLINES_BENCH_RELIEF27:-0}" == 1 ]];then args+=(--tsw3-civic-relief27);fi
     fi
     if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
   fi

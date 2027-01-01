@@ -58,6 +58,9 @@ var route_public_walks:Array=[]
 var route_civic17_stone:=PackedFloat32Array()
 var route_district24_stone:=PackedFloat32Array()
 var route_district24_soil:=PackedFloat32Array()
+var route_relief27_masonry:=PackedFloat32Array()
+var route_relief27_earth:=PackedFloat32Array()
+var route_relief27_receipts:Array=[]
 var route_district24_receipts:Array=[]
 var route_civic17_receipts:Array=[]
 var civic17_footprints:Array=[]
@@ -454,6 +457,7 @@ func _worker():
 		route_public_walks=[]
 		route_civic17_stone=PackedFloat32Array();route_civic17_receipts=[]
 		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[]
+		route_relief27_masonry=PackedFloat32Array();route_relief27_earth=PackedFloat32Array();route_relief27_receipts=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
@@ -468,6 +472,12 @@ func _worker():
 		scenery["station_ground"]=Land.mesh_arrays(route_station_ground)
 		scenery["civic17_stone"]=Land.mesh_arrays(route_civic17_stone);scenery["civic17_receipts"]=route_civic17_receipts
 		scenery["district24_stone"]=Land.mesh_arrays(route_district24_stone);scenery["district24_soil"]=Land.mesh_arrays(route_district24_soil);scenery["district24_receipts"]=route_district24_receipts
+		for q in [["relief27_masonry",route_relief27_masonry],["relief27_earth",route_relief27_earth]]:
+			var ar:=Land.mesh_arrays(q[1]);if ar.is_empty():continue
+			if scenery[q[0]].is_empty():scenery[q[0]]=ar
+			else:
+				for idx in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR]:scenery[q[0]][idx].append_array(ar[idx])
+		scenery.relief27_receipts.append_array(route_relief27_receipts)
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
 			if scenery.roads.is_empty():scenery.roads=room
@@ -1199,7 +1209,9 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	if typ==11 and not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow"):Land.inst(current_groups,"concourse7_glass",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==11 and preload("res://material_slice.gd").civic19() and not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow"):Land.inst(current_groups,"concourse19_soffit",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if k==Rail.q(243):Land.inst(current_groups,"station_0",Rail.pos(mark-22.,17.35,0.),Vector3.ONE,-ang)
-	if typ==11:
+	if map_id==17 and S22.relief27() and typ!=11:
+		route_relief27_receipts.append(preload("res://civic_relief27.gd").station_deck(land,route_relief27_masonry,route_relief27_earth,current_groups,mark))
+	elif typ==11:
 		Land.inst(current_groups,"civic7_deck",Rail.pos(mark-22.,-23.25,0.),Vector3.ONE,-ang)
 		Land.inst(current_groups,"civic7_deck_link",Rail.pos(mark-22.,-15.67,0.),Vector3.ONE,-ang)
 	else:

@@ -1,0 +1,254 @@
+{
+  "access_path_bad": 0,
+  "access_path_samples": 80,
+  "access_paths": 8,
+  "actual_building_roots": 208,
+  "actual_earth_vertices": 64152,
+  "actual_foundations": 70,
+  "actual_masonry_vertices": 1018914,
+  "actual_source_instance_buffers": 160,
+  "actual_walking_steps": 446,
+  "bad_examples": [],
+  "bank_bad": 0,
+  "bank_roots": 3179,
+  "bank_toe_bad": 0,
+  "bank_toes": 2764,
+  "banks": 91,
+  "building_area": 0.0,
+  "building_overlap": 0,
+  "foundation_overlaps": 0,
+  "frontage_bad": 0,
+  "frontage_buildings": 5,
+  "frontage_connected": 1,
+  "frontage_examples": [
+    {
+      "actual_new_paths": 2,
+      "actual_paved_frontage": true,
+      "actual_public_overlap": 0.0,
+      "center": [
+        82.0185241699219,
+        7.0683445930481,
+        -84.3418121337891
+      ],
+      "model": "town_18_5",
+      "rect": [
+        70.8185195922852,
+        -93.491813659668,
+        22.3999996185303,
+        18.3000011444092
+      ],
+      "type": "residential"
+    },
+    {
+      "actual_new_paths": 0,
+      "actual_paved_frontage": false,
+      "actual_public_overlap": 0.0,
+      "center": [
+        -35.329662322998,
+        8.1264476776123,
+        90.1000671386719
+      ],
+      "model": "town_18_3",
+      "rect": [
+        -46.5296592712402,
+        80.950065612793,
+        22.3999996185303,
+        18.3000011444092
+      ],
+      "type": "residential"
+    },
+    {
+      "actual_new_paths": 0,
+      "actual_paved_frontage": false,
+      "actual_public_overlap": 0.0,
+      "center": [
+        -82.1786651611328,
+        7.10436868667603,
+        86.3350677490234
+      ],
+      "model": "town_18_5",
+      "rect": [
+        -93.3786697387695,
+        77.1850662231445,
+        22.3999996185303,
+        18.3000011444092
+      ],
+      "type": "residential"
+    },
+    {
+      "actual_new_paths": 0,
+      "actual_paved_frontage": false,
+      "actual_public_overlap": 0.0,
+      "center": [
+        -93.0728607177734,
+        7.6085524559021,
+        109.537971496582
+      ],
+      "model": "town_18_0",
+      "rect": [
+        -104.27286529541,
+        100.387969970703,
+        22.3999996185303,
+        18.3000011444092
+      ],
+      "type": "residential"
+    },
+    {
+      "actual_new_paths": 0,
+      "actual_paved_frontage": false,
+      "actual_public_overlap": 0.0,
+      "center": [
+        -32.6081085205078,
+        8.74255847930908,
+        106.169319152832
+      ],
+      "model": "infill_3",
+      "rect": [
+        -38.4581069946289,
+        101.219314575195,
+        11.7000007629395,
+        9.90000057220459
+      ],
+      "type": "commercial"
+    }
+  ],
+  "frontage_paths": 2,
+  "generic_roots_cleared": 11,
+  "ground_anchor_bad": 0,
+  "headless_uses_exact_published_instance_buffer": true,
+  "instance_buffer_bad": 0,
+  "masonry_blocks": 28696,
+  "max_ground_error_m": 4.75142275746521e-07,
+  "max_root_error_m": 0.0020594596862793,
+  "max_walk_step_m": 0.00124311438363733,
+  "max_wall_hit_m": 0.18000203371048,
+  "mound_bad": 0,
+  "mound_roots": 88,
+  "old_plinth_area": 0.0,
+  "old_plinth_overlap": 0,
+  "pass": true,
+  "plaza_pads": 18,
+  "plaza_prop_foot_bad": 0,
+  "plaza_prop_foot_contacts": 2574,
+  "plaza_prop_types": {
+    "civic7_pergola": 2,
+    "relief27_bikes": 2,
+    "relief27_bins": 4,
+    "relief27_bollard": 10
+  },
+  "plaza_root_bad": 0,
+  "plaza_roots": 18,
+  "public_footprints": 4,
+  "rejected_area": 3851.00024414062,
+  "rejected_examples": [
+    {
+      "actual_public_overlap_m2": 27.7407836914062,
+      "bounds": [
+        0.972507476806641,
+        -58.7924957275391,
+        24.5,
+        12.6999998092651
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 135.178344726562,
+      "bounds": [
+        20.5608100891113,
+        -60.3182373046875,
+        24.5,
+        12.6999998092651
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 112.722778320312,
+      "bounds": [
+        49.1692047119141,
+        -67.3843154907227,
+        12.6999998092651,
+        24.5
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 127.0,
+      "bounds": [
+        66.3831558227539,
+        -64.8769149780273,
+        12.6999998092651,
+        24.5
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 4.93994140625,
+      "bounds": [
+        83.4927673339844,
+        -60.2498245239258,
+        24.5,
+        12.6999998092651
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 6.58053588867188,
+      "bounds": [
+        7.59794235229492,
+        -44.0807838439941,
+        13.8999996185303,
+        19.8999996185303
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 270.614593505859,
+      "bounds": [
+        25.5466690063477,
+        -42.5671806335449,
+        19.8999996185303,
+        13.8999996185303
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 209.001892089844,
+      "bounds": [
+        46.1244277954102,
+        -42.472972869873,
+        13.8999996185303,
+        19.8999996185303
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 233.818786621094,
+      "bounds": [
+        65.8919143676758,
+        -42.6700477600098,
+        13.8999996185303,
+        19.8999996185303
+      ],
+      "family": "corridor11"
+    },
+    {
+      "actual_public_overlap_m2": 2.6556396484375,
+      "bounds": [
+        85.0461044311523,
+        -42.7459831237793,
+        19.8999996185303,
+        13.8999996185303
+      ],
+      "family": "corridor11"
+    }
+  ],
+  "rejected_lots": 33,
+  "station_decks": 2,
+  "station_floor_bad": 0,
+  "station_floor_samples": 114,
+  "surface_bad": 0,
+  "walking_bad": 0,
+  "wall_bad": 0,
+  "wall_rays": 1492,
+  "wall_sections": 5758
+}
