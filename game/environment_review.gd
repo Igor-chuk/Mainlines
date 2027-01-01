@@ -69,6 +69,8 @@ func write_buffer(key:String,data:PackedFloat32Array):
 func ready_at(s:float)->bool:
 	app.yard.center(s)
 	var deadline:=Time.get_ticks_msec()+60000
+	var staged:bool=native and app.args.has("--review-staged16")
+	var previous:int=app.yard.cells.size()
 	while Time.get_ticks_msec()<deadline:
 		if app.yard.cells.size()>=app.yard.wanted.size():return true
 		# A software Vulkan diagnostic frame is extremely expensive.
@@ -78,6 +80,19 @@ func ready_at(s:float)->bool:
 		if native:
 			for j in 24:
 				app.yard.pump()
+				if staged and app.yard.cells.size()>=previous+6 and app.yard.cells.size()<app.yard.wanted.size():
+					# Diagnostic pre-warming only. Every intermediate frame
+					# uses real published cells; never export those partial
+					# frames. The final camera and all wanted cells match.
+					previous=app.yard.cells.size()
+					var begin:=Time.get_ticks_msec()
+					if app.args.has("--review-cull16"):
+						print("MAINLINES_CULL16 ",JSON.stringify(preload("res://visibility16.gd").evaluate(app,true)))
+					print("MAINLINES_NATIVE16_STAGE_BEGIN ",JSON.stringify(preload("res://draw_budget16.gd").native_counts(app)))
+					await app.get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					print("MAINLINES_NATIVE16_STAGE_END ",JSON.stringify(preload("res://draw_budget16.gd").native_counts(app)))
+					deadline+=Time.get_ticks_msec()-begin
 				if app.yard.cells.size()>=app.yard.wanted.size():return true
 			# Do not render an incomplete software frame while waiting.
 			# This is a paused capture, not a live game/physics tick.
@@ -90,15 +105,26 @@ func record(name:String,s:float,lateral:float,up:float,ds:float,dl:float,dh:floa
 	var eye:=Rail.pos(s,lateral,up);var target:=Rail.pos(s+ds,dl,dh)
 	await record_view(name,s,eye,target,fov)
 func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
+	if native and app.args.has("--review-staged16"):
+		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=fov;app.panel.hide()
 	if not await ready_at(s):return
 	app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=fov;app.panel.hide()
 	app.civic_people.update(1.,app)
 	var data:Dictionary={"name":name,"eye":xf(app.cam.global_transform),"fov":fov,"objects":[],"mm":[]}
+	if app.args.has("--draw-budget16") and not native:
+		data["draw_budget16"]=preload("res://draw_budget16.gd").audit(app)
+		data["visibility16_estimate"]=preload("res://visibility16.gd").evaluate(app,false)
+		print("MAINLINES_DRAW_BUDGET16 ",JSON.stringify(data))
+		frames.append(data);return
 	if app.args.has("--draw-budget13") and not native:
 		data["draw_budget13"]=preload("res://draw_budget13.gd").audit(app)
 		print("MAINLINES_DRAW_BUDGET13 ",JSON.stringify(data))
 		frames.append(data);return
 	if native:
+		if app.args.has("--review-cull16"):
+			var culled:Dictionary=preload("res://visibility16.gd").evaluate(app,true)
+			print("MAINLINES_CULL16 ",JSON.stringify(culled))
+			if not culled.allowed or not culled.source_nodes_unchanged:printerr("Conservative visibility experiment not available");app.get_tree().quit(17);return
 		if preload("res://texture_budget15.gd").enabled():
 			# Actual live ImageTexture uploads and shader bindings. No GPU
 			# readback/copy here; that would distort the native memory test.
@@ -117,6 +143,11 @@ func record_view(name:String,s:float,eye:Vector3,target:Vector3,fov:float):
 		var warm_frames:int=6 if app.get_viewport().use_taa else 2
 		for _j in warm_frames:await app.get_tree().process_frame
 		await RenderingServer.frame_post_draw
+		if app.args.has("--review-native16"):
+			var actual_eye:Array=xf(app.cam.global_transform)
+			var exact_camera:bool=actual_eye==data.eye and app.cam.fov==data.fov
+			print("MAINLINES_NATIVE16_FINAL ",JSON.stringify({"exact_camera_after_draw":exact_camera,"requested_eye":data.eye,"actual_eye":actual_eye,"actual_counts":preload("res://draw_budget16.gd").native_counts(app)}))
+			if not exact_camera:printerr("Camera changed during native render");app.get_tree().quit(17);return
 		if app.args.has("--review-memory12"):
 			# Actual engine statistics at the frame being captured, not
 			# physical GPU proof when the active renderer is software.
@@ -238,6 +269,9 @@ func dispatch(scene,nmode:bool):
 	folder=ProjectSettings.globalize_path("user://environment-review")
 	DirAccess.make_dir_recursive_absolute(folder)
 	app.set_physics_process(false);app.paused_local=true;app.yard.audit_mode=true
+	# Keep the requested inspection camera immutable through actual
+	# rendered frames. Ordinary gameplay driver/camera behavior unchanged.
+	if native and app.args.has("--review-native16"):app.set_process(false)
 	# Optional additional diagnostic uses actual player-selectable live
 	# weather/time in a normal route plan, not a bespoke screenshot sky.
 	var live_condition:=-1;var minute:=465

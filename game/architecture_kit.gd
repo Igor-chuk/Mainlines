@@ -280,6 +280,7 @@ class Assembly:
 			else:importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,glass.surface_get_arrays(0),[],{},owner.source_material(1),key+"_shop_glass")
 		importer.generate_lods(22.,44.,[])
 		var m:=importer.get_mesh()
+		if preload("res://shadow16.gd").active():preload("res://shadow16.gd").attach_importer(importer,m,key)
 		if not shop_pair.is_empty():m.set_meta("mainlines_shop_glass9",shop_pair)
 		if preload("res://material_slice.gd").light12():preload("res://far_lod12.gd").attach(importer,m,key)
 		var lods:Array=[]
