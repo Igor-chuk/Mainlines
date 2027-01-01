@@ -82,7 +82,7 @@ static func apply(imp:ImporterMesh,key:String)->ImporterMesh:
 				if v<.97:touched+=1
 			a[Mesh.ARRAY_COLOR]=col;m=material_for(m);count+=1
 		n.add_surface(Mesh.PRIMITIVE_TRIANGLES,a,[],{},m,imp.get_surface_name(i))
-	summary[key]={"source_geometry_sha":sha,"opaque_surfaces":count,"vertices":used,"occluded":touched,"min":min_a,"mean":mean/maxi(used,1),"bvh_rays":entry.rays}
+	summary[key]={"source_geometry_sha":sha,"opaque_surfaces":count,"vertices":used,"occluded":touched,"min":min_a,"mean":mean/maxi(used,1),"bvh_rays":entry.rays,"sample_support":entry.get("support_filter",{})}
 	return n
 static func observe(imp:ImporterMesh,mesh:ArrayMesh,key:String):
 	if not eligible(key) or not (exporting() or (enabled() and summary.has(key))):return

@@ -197,7 +197,7 @@ func dispatch(a):
 					ck(not m.shader.code.contains("uniform sampler2D "+slot),"actual unused physical sampler omitted "+str(mode)+letter+field)
 	if Slice.cinematic():
 		var e:Environment=a.env
-		ck(e.has_meta("mainlines_cinematic_slice") and e.fog_sky_affect==0. and e.fog_aerial_perspective>.6 and e.tonemap_mode==Environment.TONE_MAPPER_AGX,"physical atmosphere and HDR tone mapping configured on real world")
+		ck(e.has_meta("mainlines_cinematic_slice") and e.fog_sky_affect==0. and (absf(e.fog_aerial_perspective-.32)<.001 if Slice.contact26() else e.fog_aerial_perspective>.6) and e.tonemap_mode==Environment.TONE_MAPPER_AGX,"physical atmosphere and HDR tone mapping configured on real world")
 		ck(a.sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and a.sun.directional_shadow_blend_splits,"actual four blended directional shadow cascades")
 		var high:bool=e.get_meta("mainlines_cinematic_slice").forward_plus
 		ck(e.ssao_enabled==high and e.ssil_enabled==high and e.ssr_enabled==high and e.volumetric_fog_enabled==high and a.get_viewport().use_taa==high,"renderer-supported screen-space/froxel/TAA bindings, Mobile does not falsely enable")

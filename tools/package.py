@@ -186,9 +186,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_DISTRICT24=1' in body:body=body.replace(b'MAINLINES_BENCH_DISTRICT24=1',b'MAINLINES_BENCH_DISTRICT24=1 MAINLINES_BENCH_DAYLIGHT25=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.28-tsw3-iter25-daylight','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 25: measured HDR solar/diffuse normalization, unchanged direct sun/exposure, physical mineral mortar and continuous foundation, footprint-aware roughness and broad organic reflectance. Optional Daylight25 profile; all older launchers retained. Two actual exact-camera bounded Mobile Vulkan pairs and a separate real bounded Forward+ pair with actual source SSAO and froxel fog. Full previous source regressions pass. Not full world; TSW3 and physical Arc A770 1440p60 remain unverified. See docs/TSW3_ITER25_REVIEW.md.'},indent=2)+'\n').encode()
+# Independently selectable experimentally measured local contact profile.
+for name,body in list(entries.items()):
+ if '_Daylight25' in name and name.endswith('.sh'):
+  new=name.replace('_Daylight25','_Contact26')
+  if b'--tsw3-daylight-study25' in body:body=body.replace(b'--tsw3-daylight-study25',b'--tsw3-daylight-study25 --tsw3-contact-study26')
+  elif b'MAINLINES_BENCH_DAYLIGHT25=1' in body:body=body.replace(b'MAINLINES_BENCH_DAYLIGHT25=1',b'MAINLINES_BENCH_DAYLIGHT25=1 MAINLINES_BENCH_CONTACT26=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.29-tsw3-iter26-contact','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 26: measured native atmospheric ablations, precise BVH facade contacts and far LOD, physical canopy and foliage contact, unchanged global direct sun/ambient/exposure. Optional Contact26 profile; all previous launchers retained. Actual bounded Forward+ verification, not full world. TSW3 and physical Arc A770 1440p60 remain unverified. See docs/TSW3_ITER26_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.28/'
+folder='Mainlines-0.5.29/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)
