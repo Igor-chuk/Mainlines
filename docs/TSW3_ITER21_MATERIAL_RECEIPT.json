@@ -1,0 +1,132 @@
+{
+  "actual_framebuffer": true,
+  "actual_production_materials": [
+    {
+      "actual_material_meta": {
+        "cinematic": true,
+        "mode": 22,
+        "scales": [
+          9.5,
+          2.4,
+          0.75
+        ],
+        "texture_gain": 1.0,
+        "textures": [
+          "plastic9",
+          "plastic9",
+          "ground"
+        ]
+      },
+      "renderer_aware": true,
+      "sample": "red_lacquer",
+      "shader_sha256": "4adfd7bd6bf29f778b1f08aef51a274e607a9ef3384c0cb5efa718a899981acc"
+    },
+    {
+      "actual_material_meta": {
+        "cinematic": true,
+        "mode": 22,
+        "scales": [
+          9.5,
+          2.4,
+          0.75
+        ],
+        "texture_gain": 1.0,
+        "textures": [
+          "plastic9",
+          "plastic9",
+          "ground"
+        ]
+      },
+      "renderer_aware": true,
+      "sample": "black_composite",
+      "shader_sha256": "4adfd7bd6bf29f778b1f08aef51a274e607a9ef3384c0cb5efa718a899981acc"
+    },
+    {
+      "actual_material_meta": {
+        "civic18_physical": true,
+        "gradient_mip": true,
+        "mode": 26,
+        "no_doubled_tile_grid": true,
+        "scales": [
+          0.78,
+          1.31,
+          1.31
+        ],
+        "textures": [
+          "concrete_detail",
+          "plaster_detail",
+          "plaster_detail"
+        ]
+      },
+      "renderer_aware": true,
+      "sample": "platform_mineral",
+      "shader_sha256": "7a7d14bd41e7a217dcc5b06270dbc440f2b8289686775747c2af1ca10abcb0bb"
+    },
+    {
+      "actual_material_meta": {
+        "cinematic": true,
+        "mode": 21,
+        "scales": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "texture_gain": 1.0,
+        "textures": [
+          "plastic9",
+          "plastic9",
+          "plastic9"
+        ]
+      },
+      "renderer_aware": true,
+      "sample": "canopy_paint",
+      "shader_sha256": "2224dc471c7e88a5a7b0371d2e6059731558e70d91fb796f89c22b214a495f60"
+    },
+    {
+      "actual_material_meta": {
+        "actual_calibrated_optics21": true,
+        "actual_optical_depth20": true,
+        "mode": 6,
+        "refined_glass": true,
+        "symmetric_fresnel_transmission": true
+      },
+      "renderer_aware": true,
+      "sample": "windshield",
+      "shader_sha256": "4bc8e3b70dd6a55694262f406384787d424b1e2453f4c4d286bc40a8c249e786"
+    }
+  ],
+  "actual_sample_rgb": [
+    [
+      255,
+      56,
+      62
+    ],
+    [
+      49,
+      62,
+      72
+    ],
+    [
+      190,
+      193,
+      192
+    ],
+    [
+      221,
+      225,
+      221
+    ],
+    [
+      44,
+      61,
+      77
+    ]
+  ],
+  "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "height": 540,
+  "raw_sha256": "4e576461c69217f9a4f844f2656995dde4604871e940e8ab2e078600ab12ddf4",
+  "renderer": "mobile",
+  "width": 960,
+  "shader_or_script_error": false,
+  "scope": "Small genuine production-material swatches in standalone FreeCager native viewport; real physical maps, not gameplay or performance proof."
+}

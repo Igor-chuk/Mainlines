@@ -1,0 +1,132 @@
+{
+  "actual_new_scene_checks": 275,
+  "new_scene_failures": [],
+  "previous_Platform20_actual_checks": 272,
+  "previous_failures": [],
+  "actual_retained_Platform20": {
+    "actual_ballast_vertices": 56160,
+    "actual_deck_modules": 392,
+    "actual_deck_types": {
+      "1.25": 80,
+      "4.35": 312
+    },
+    "actual_door_glazing_meshes": 144,
+    "actual_fixture_lights": 26,
+    "actual_lacquer_shells": 18,
+    "actual_stock_glazing_meshes": 18,
+    "actual_substrate_modules": 392,
+    "actual_surface_rays": 418,
+    "ballast_bad": 0,
+    "deck_geometry_bad": 0,
+    "floor_height_range_m": [
+      1.46549999713898,
+      1.47618770599365
+    ],
+    "glass_bad": 0,
+    "light_bad": 0,
+    "max_floor_height_error_m": 0.00618770599365237,
+    "old_paver_overlap": 0,
+    "physical_shoulder_relief_range_m": [
+      -0.0353116989135742,
+      0.035651683807373
+    ],
+    "physical_shoulder_relief_samples": 540,
+    "published_deck_modules": 392,
+    "source_ballast_vertices": 56160,
+    "stock_material_bad": 0,
+    "unchanged_bearing_bad": 0
+  },
+  "actual_new_Envelope21": {
+    "actual_active_station_probes": 1,
+    "actual_enamel_shells": 18,
+    "actual_glazing_meshes": 18,
+    "actual_light_guide_instances": 6,
+    "actual_moving_human_draw_layer4": 39,
+    "actual_optical_cover_instances": 6,
+    "actual_optical_models": [
+      {
+        "actual_triangles": 280,
+        "actual_vertices": 208,
+        "covered_rays": 104,
+        "emitter_ray_samples": 104,
+        "invalid_normal_vertices": 0,
+        "maximum_actual_separation_m": 0.00784273445606232,
+        "minimum_actual_separation_m": 0.00760626001283526
+      }
+    ],
+    "actual_probe_properties": {
+      "actual_resident_cells": 18,
+      "actual_station_index": 1,
+      "actual_update_once": true,
+      "max_capture_distance_m": 38.0,
+      "real_size": [
+        26.0,
+        9.0,
+        38.0
+      ],
+      "static_cull_mask": 1,
+      "stock_reflection_mask": 2
+    },
+    "actual_static_world_draw_layer1": 13404,
+    "actual_stock_draw_layer2": 552,
+    "calibrated_color_resource_checks": 14,
+    "color_bad": 0,
+    "layer_bad": 0,
+    "optics_bad": 0,
+    "probe_bad": 0,
+    "probe_created": 1,
+    "probe_released": 0
+  },
+  "strict_new_10min_tour": {
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "loaded": 78,
+    "max_commit_ms": 9.963,
+    "max_worker_ms": 2467.448,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 133485,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "station_probe21_created": 4,
+    "station_probe21_live": 0,
+    "station_probe21_released": 4,
+    "tile_builds": 639,
+    "visited": 33,
+    "wall_s": 53.789279
+  },
+  "actual_initial_prefetch": {
+    "actual_initial_wanted": 18,
+    "actual_resident": 18,
+    "wait_ms": 19477,
+    "worker_still_asynchronous": true
+  },
+  "ordinary_entry": {
+    "failed": [],
+    "live_sectors": 11,
+    "passed": 39,
+    "renderer": "headless",
+    "sector_instances": 22868,
+    "workers": 1
+  },
+  "actual_roundtrip": {
+    "actual_instance_count": 1072,
+    "material_surfaces": 95,
+    "mesh_nodes": 93,
+    "native_draw": false,
+    "native_mesh_instance_readback": false,
+    "source_scene": "215573d7ecc9241307f26ea973ec9de95ec3847226348817ec4fec7efdb20046",
+    "verified_source_published_buffers_only": true
+  },
+  "actual_driver_pose": {
+    "actual_binds": 14,
+    "actual_bones": 14,
+    "max_matrix_component_delta": 2.38418578685229e-07,
+    "node": "SourceDraw_71"
+  },
+  "mode": "Actual source scene gates and actual user entry in headless; native fragment/material receipts separate; no hardware FPS."
+}

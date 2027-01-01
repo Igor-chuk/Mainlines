@@ -718,6 +718,8 @@ func finish_record():
 	summary["civic_material18"]=preload("res://material_slice.gd").civic18()
 	summary["civic_station19"]=preload("res://material_slice.gd").civic19()
 	summary["platform_study20"]=preload("res://material_slice.gd").platform20()
+	summary["envelope_study21"]=preload("res://material_slice.gd").platform21()
+	summary["station_reflection21"]=preload("res://material_slice.gd").reflection21()
 	summary["memory15_compression"]=memory15.compression()
 	summary["memory15_shader"]=memory15.shader_study()
 	summary["memory15_exact_dedup"]=memory15.dedup()
