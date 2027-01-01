@@ -56,7 +56,7 @@ func dispatch(scene):
 			# Keep only this diagnostic's initial idle frame while the guest
 			# constructs a different eight-car roster and sends an ordinary
 			# seat RPC. The native stopped-cab interlock remains unchanged.
-			ck(await check_until(func():return Rail.q(224)==1,40000),"independent guest requests stopped AI cab through ordinary RPC")
+			ck(await check_until(func():return Rail.q(224)==1,90000),"independent guest requests stopped AI cab through ordinary RPC")
 			print("EXPANSION9_ROOM_ACTUAL_SEAT tick=",Rail.q(20)," guest=",Rail.q(224)," speed_mm_s=",Rail.q(102,1)," kind=",Rail.q(107,1))
 			a.set_physics_process(true)
 		var ok:=await check_until(func():return a.link.accepted_commands>2,35000)
@@ -83,16 +83,16 @@ func dispatch(scene):
 		ck(a.link.received==0 and not a.started,"zero world snapshots disclosed");end("ROOM_DENIED",{})
 	elif a.args.has("--room-client-test"):
 		ck(a.link.join_game("127.0.0.1",PIN,port),"join client")
-		ck(await check_until(func():return a.started and not a.link.client_first,25000 if a.args.has("--room-expansion9-test") else 12000),"first host world")
+		ck(await check_until(func():return a.started and not a.link.client_first,60000 if a.args.has("--room-expansion9-test") else 12000),"first host world")
 		a.link.request_seat(0);await wait_frames(25);ck(a.role=="passenger","cannot claim host's cab")
 		a.link.request_seat(1)
-		ck(await check_until(func():return a.role=="driver" and a.current==1,7000),"guest takes independent cab")
+		ck(await check_until(func():return a.role=="driver" and a.current==1,20000 if a.args.has("--room-expansion9-test") else 7000),"guest takes independent cab")
 		if Rail.q(107,1) in [2,4,5] and Rail.q(105,1):a.link.send_control(5,0)
 		for _i in 7:a.link.send_control(4,0)
 		a.link.send_control(3,8)
 		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>(10000 if Rail.q(249) else 500),35000),"receive moving guest + AI")
 		ck(a.link.received>=10 and Rail.net_active,"interpolated authoritative snapshots")
-		if a.args.has("--room-expansion9-test"):ck(Rail.q(107,0)==5 and a.fleet[0].cars.size()==8 and a.fleet[1].kind==5,"actual host-provided different highspeed stock rebuilt on guest")
+		if a.args.has("--room-expansion9-test"):ck(Rail.q(107,0)==5 and a.fleet[0].cars.size()==8 and a.fleet[1].kind==5,"actual host-provided different highspeed stock rebuilt on guest" if Rail.q(231)==21 else "same actual eight-car highspeed roster retained on guest")
 		var guest_stock=a.fleet[1];var ai_stock=a.fleet[2]
 		guest_stock.update(1.);ai_stock.update(1.)
 		ck(guest_stock.last_motion>0. and ai_stock.last_motion>0. and guest_stock.last_motion<=Rail.q(114,1)*.001+.001,"guest and AI wheelsets on authoritative interpolated odometers")

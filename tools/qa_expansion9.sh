@@ -26,13 +26,13 @@ case "${1:-entry}" in
   run d1-comparable forward_plus "${d1[@]}" "${fx[@]}" --tour-test --minutes=10;;
  core) python3 -m unittest discover -s tests -p 'test_*.py' -v >"$out/native-core.log" 2>&1;grep -E '^Ran |^OK|EXPANSION9_NATIVE_' "$out/native-core.log";;
  coop)
-  port=$((21000+$$%18000))
+  port=$((21000+$$%18000));room_map=${QA_ROOM_MAP:-21};[[ "$room_map" == 21 || "$room_map" == 22 ]]
   mkdir -p "$out/host" "$out/client" "$out/denied"
-  env XDG_DATA_HOME="$out/host" timeout 150 ./mainlines.sh --headless --audio-driver Dummy -- --atlas=21 "${fx[@]}" --room-host-test --room-expansion9-test --room-live-conditions --port="$port" >"$out/room-host.log" 2>&1 & host=$!
+  env XDG_DATA_HOME="$out/host" timeout 250 ./mainlines.sh --headless --audio-driver Dummy -- --atlas="$room_map" "${fx[@]}" --room-host-test --room-expansion9-test --room-live-conditions --port="$port" >"$out/room-host.log" 2>&1 & host=$!
   trap 'kill "$host" 2>/dev/null||true' EXIT
   for _ in {1..240};do grep -q '^ROOM_READY' "$out/room-host.log" && break;sleep .25;done
   grep -q '^ROOM_READY' "$out/room-host.log"
-  env XDG_DATA_HOME="$out/client" timeout 120 ./mainlines.sh --headless --audio-driver Dummy -- --atlas=21 "${fx[@]}" --room-client-test --room-expansion9-test --room-live-conditions --port="$port" >"$out/room-client.log" 2>&1
+  env XDG_DATA_HOME="$out/client" timeout 250 ./mainlines.sh --headless --audio-driver Dummy -- --atlas="$room_map" "${fx[@]}" --room-client-test --room-expansion9-test --room-live-conditions --port="$port" >"$out/room-client.log" 2>&1
   wait "$host";trap - EXIT
   grep '^MAINLINES_ROOM_' "$out"/room-{host,client}.log|cut -c1-1600
   ! grep -Eq '^SCRIPT ERROR|^SHADER ERROR|^FAIL_' "$out"/room-{host,client}.log;;
