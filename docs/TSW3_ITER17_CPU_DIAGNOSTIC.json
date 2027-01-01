@@ -1,0 +1,87 @@
+{
+  "version": "0.5.20-tsw3-iter17",
+  "renderer": "Blender 4.3.2 Cycles CPU independent diagnostic; not FreeCager framebuffer",
+  "dimensions": [
+    960,
+    540
+  ],
+  "samples": 64,
+  "same_camera": true,
+  "eye_matrix": [
+    -0.722196161746979,
+    0.0,
+    0.691688299179077,
+    -0.0481842048466206,
+    0.997570693492889,
+    -0.0503094308078289,
+    -0.690007984638214,
+    -0.0696617290377617,
+    -0.720441699028015,
+    1729.28796386719,
+    10.7486934661865,
+    -257.849060058594
+  ],
+  "fov_vertical": 54.0,
+  "camera_far": 420.0,
+  "actual_cell_ids": [
+    10,
+    11,
+    109,
+    110,
+    111,
+    112
+  ],
+  "source_buffers": [
+    {
+      "actual_multimesh_source_buffer_counts_verified": true,
+      "cells": [
+        10,
+        11,
+        109,
+        110,
+        111,
+        112
+      ],
+      "gpu_auto_lod_and_fades_not_reconstructed": true,
+      "groups_drawn": 1950,
+      "mesh_nodes": 75,
+      "missing_group_buffers": [],
+      "range_skipped": 3282
+    },
+    {
+      "actual_multimesh_source_buffer_counts_verified": true,
+      "cells": [
+        10,
+        11,
+        109,
+        110,
+        111,
+        112
+      ],
+      "gpu_auto_lod_and_fades_not_reconstructed": true,
+      "groups_drawn": 1955,
+      "mesh_nodes": 91,
+      "missing_group_buffers": [],
+      "range_skipped": 3283
+    }
+  ],
+  "independent_cpu_objects": [
+    6108,
+    6130
+  ],
+  "instanced_triangles": [
+    9879842,
+    9936064
+  ],
+  "render_seconds": [
+    48.79,
+    55.96
+  ],
+  "frame_sha256": {
+    "before": "66f647c207258498fb2b3f1014fc201c85bb82344a0a68cdeac7737708de705b",
+    "after": "af61c87321bb1335b5f63ae3b69c5325d4c94a8bbd69accc67ad0b77218a59d8"
+  },
+  "comparison_board_sha256": "d906ebb52cb605896515858d582916c85c4bc8aeb1306fa56397975b97f86abc",
+  "material_translation": "Source geometry, physical maps, approximate BSDF, common neutral sky/sun; no runtime shader/wind/AA/LOD parity, no TSW3 or A770 claim.",
+  "comparison_control": "0.5.20 source with --native-legacy-civic17: previous 0.5.19 Natural profile; not a separate old executable"
+}
