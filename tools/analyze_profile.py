@@ -10,13 +10,15 @@ pick=lambda x: a[max(0,math.ceil(x*len(a))-1)]/1000
 one=max(1,math.ceil(.01*len(a))); low=1e6*one/sum(a[-one:]); fps=1e6*len(a)/sum(a)
 metrics={'samples':len(a),'seconds':round(sum(a)/1e6,3),'mean_fps':round(fps,2),'one_percent_low_fps':round(low,2),'p50_ms':pick(.5),'p95_ms':pick(.95),'p99_ms':pick(.99),'worst_ms':a[-1]/1000,'frames_over_16_667ms':sum(x>16667 for x in a),'frames_over_33_334ms':sum(x>33334 for x in a),'frames_over_100ms':sum(x>100000 for x in a),'distinct_sample_sectors':len({r['sector'] for r in rows})}
 assert j['samples']==len(a) and abs(j['p99_ms']-metrics['p99_ms'])<1e-4 and j['over_100ms']==metrics['frames_over_100ms']
+if 'over_16_667ms' in j:assert j['over_16_667ms']==metrics['frames_over_16_667ms'] and j['over_33_334ms']==metrics['frames_over_33_334ms']
 print(json.dumps(metrics,ensure_ascii=False,indent=2))
 dimensions=tuple(map(int,re.findall(r'\d+',j.get('window_px',''))))
+render_target=tuple(map(int,re.findall(r"\d+",j.get("render_target_px",""))))
 adapter=j.get('adapter','').lower()
 environ=(j.get('display','').lower()!='headless' and 'a770' in adapter and dimensions==(2560,1440) and j.get('driver','').lower()=='vulkan')
 print('Target hardware metadata:', 'matches Arc A770 / Vulkan / QHD' if environ else 'not confirmed; no A770 performance conclusion')
 scale=j.get("render_scale_3d")
-print("Render profile:",j.get("renderer","not recorded"),"internal scale",scale if scale is not None else "not recorded","optional atmosphere",j.get("lighting_study","not recorded"))
+print("Render profile:",j.get("renderer","not recorded"),"window",dimensions,"target",render_target,"internal scale",scale if scale is not None else "not recorded","optional atmosphere",j.get("lighting_study","not recorded"))
 print("Optional exact draw study:",j.get("draw_study","not recorded"),"explicit tiers",j.get("draw_tiers","not recorded"))
 print("Optional Greenbelt study:",j.get("greenbelt_study","not recorded"),"geometry ambient",j.get("geometry_ambient","not recorded"))
 print("Optional measured memory study:",j.get("memory_study","not recorded"),"compression",j.get("memory15_compression","not recorded"),"shader pruning",j.get("memory15_shader","not recorded"),"exact dedup",j.get("memory15_exact_dedup","not recorded"))
@@ -42,6 +44,6 @@ print("Route:",j.get("route_name","учебный полигон"),"— measured
 meets=(scale is not None and float(scale)>=.999 and metrics['seconds']>=899 and fps>=60 and low>=45 and metrics['frames_over_100ms']==0 and not j.get('overflow',True) and j.get('focus_not_resident_frames',-1)==0 and metrics['distinct_sample_sectors']>=minimum_sectors)
 print('Numeric gate:',('within proposed thresholds' if meets else 'does not establish thresholds') if environ else 'not applicable on this capture')
 if j.get("lighting6"):
- steady=meets and metrics["p95_ms"]<=16.667 and metrics["p99_ms"]<=16.667 and metrics["frames_over_33_334ms"]==0
+ steady=meets and render_target==(2560,1440) and metrics["p95_ms"]<=16.667 and metrics["p99_ms"]<=16.667 and metrics["frames_over_33_334ms"]==0
  print("Strict Stage 6 native 60 FPS frame-time gate:",("within measured thresholds" if steady else "not established") if environ else "not applicable on this capture")
 print('Smooth camera motion and station transitions also require player observation.')

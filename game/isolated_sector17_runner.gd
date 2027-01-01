@@ -147,6 +147,8 @@ func capture():
 	# no-MSAA diagnostic; actual source sun, sky, materials, camera and
 	# stored geometry are otherwise unchanged. No world worker/fleet/UI.
 	root.msaa_3d=Viewport.MSAA_DISABLED;root.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA;root.use_taa=false;root.mesh_lod_threshold=1.55;root.scaling_3d_scale=1.
+	var temporal6:=OS.get_cmdline_user_args().has("--isolated-lighting6-temporal")
+	if temporal6:root.screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED;root.use_taa=true
 	var bounded_forward25:=OS.get_cmdline_user_args().has("--isolated-sector25-bounded-forward") and RenderingServer.get_current_rendering_method()=="forward_plus"
 	if bounded_forward25:
 		# Same documented independent bounded diagnostic budget on both
@@ -203,4 +205,16 @@ func capture():
 	receipt["diagnostic26_no_aerial"]=diagnostic26_no_aerial;receipt["diagnostic26_no_height"]=diagnostic26_no_height;receipt["diagnostic26_no_froxel"]=diagnostic26_no_froxel;receipt["diagnostic26_no_air"]=diagnostic26_no_air;receipt["diagnostic26_no_ssao"]=diagnostic26_no_ao;receipt["source_original26_fog"]=original26_air;receipt["source_original26_ssao"]=original26_ao;receipt["bounded_forward25"]=bounded_forward25;receipt["actual_source_ssao"]=environment.environment.ssao_enabled;receipt["actual_source_ssil"]=environment.environment.ssil_enabled;receipt["actual_source_ssr"]=environment.environment.ssr_enabled;receipt["actual_source_volumetric_fog"]=environment.environment.volumetric_fog_enabled;receipt["source_daylight25"]=expected.get("source_daylight25",false);receipt["daylight25_actual_lighting"]=expected.get("daylight25_actual_lighting",{});receipt["source_district28"]=expected.get("source_district28",false);receipt["wider28"]=expected.get("wider28",false);receipt["source_relief27"]=expected.get("source_relief27",false);receipt["source_district24"]=expected.get("source_district24",false);receipt["district_civic24"]=expected.get("district_civic24",false);receipt["actual_civic_walk_point"]=expected.get("actual_civic_walk_point",[]);receipt["source_perspective23"]=expected.get("source_perspective23",false);receipt["wide23"]=expected.get("wide23",false);receipt["wide23_local_probe_ablated"]=expected.get("wide23_local_probe_ablated",false);receipt["actual_other_visible_stock_draws"]=expected.get("actual_other_visible_stock_draws",0);receipt["actual_main_stock_draws"]=expected.get("actual_main_stock_draws",expected.get("actual_stock_draws",0))
 	receipt["all_face22"]=expected.get("all_face22",false);receipt["all_face_coverage"]=expected.get("all_face_coverage",{});receipt["actual_static_context_draws"]=expected.get("actual_static_context_draws",0);receipt["actual_platform_people_draws"]=expected.get("actual_platform_people_draws",0)
 	receipt["source_lighting6"]=expected.get("source_lighting6",false);receipt["lighting6_actual"]=expected.get("lighting6_actual",{});receipt["lighting6_state"]=expected.get("lighting6_state",{});receipt["real_viewport_scale"]=root.scaling_3d_scale
+	if temporal6:
+		# Additional real readbacks, never a repeated/duplicated image.
+		var samples:Array=[]
+		for i in 3:
+			await process_frame;await RenderingServer.frame_post_draw
+			var other:=root.get_texture().get_image()
+			if not other or other.is_empty():fail("temporal framebuffer");return
+			other.convert(im.get_format())
+			var path:=output+"/temporal-%d.raw"%i
+			var f:=FileAccess.open(path,FileAccess.WRITE);f.store_buffer(other.get_data());f.close()
+			samples.append({"frame":settle_frames+i+1,"sha256":FileAccess.get_sha256(path),"bytes":other.get_data().size()})
+		receipt["temporal_native_taa_samples"]=samples;receipt["taa_diagnostic"]=root.use_taa
 	Proof.write_json(output+"/native-sector17.json",receipt);print("MAINLINES_ISOLATED17_NATIVE ",JSON.stringify(receipt));quit(0)

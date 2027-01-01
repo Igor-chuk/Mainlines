@@ -36,7 +36,8 @@ static func run(app):
 			if exposure!=app.env.tonemap_exposure or tone!=app.env.tonemap_mode:failures.append("grade changed")
 			if absf(app.env.fog_density+app.env.volumetric_fog_density-L.state(L.solar(minute),cloud,.00044+cloud*.00236).extinction)>.000001:failures.append(["extinction split",minute,cloud])
 			if cloud==0.:samples_visual.append(app.env.get_meta("lighting6_actual_state"))
-	if snapshot!=[Rail.q(20),Rail.q(100,0),Rail.q(102,0),Rail.q(103,0),Rail.q(104,0),Rail.q(105,0),Rail.q(22),Rail.q(216),app.cam.global_transform]:failures.append("simulation or camera mutated")
+	var control_unchanged:=snapshot==[Rail.q(20),Rail.q(100,0),Rail.q(102,0),Rail.q(103,0),Rail.q(104,0),Rail.q(105,0),Rail.q(22),Rail.q(216),app.cam.global_transform]
+	if not control_unchanged:failures.append("simulation or camera mutated")
 	app._refresh_weather(false)
 	var plan:Dictionary=app.desk.default_plan();plan.conditions=0;plan.start=462
 	app.start_role("electric" if Rail.q(241,0) and Rail.q(107,0)!=1 else "freight" if Rail.q(241,1) and Rail.q(107,1)==1 else "walk",plan)
@@ -62,12 +63,23 @@ static func run(app):
 			if not lamp or lamp.global_position.distance_to(rows[i].position)>.0001 or lamp.get_meta("mainlines_fixture_source","")!=rows[i].source:mount_errors+=1
 			else:exact_mounts+=1
 	if mount_errors>0 or exact_mounts==0:failures.append(["exact installed fixture position",mount_errors,exact_mounts])
+	var old_probe:ReflectionProbe=null
+	var probe_refresh:=false;var probe_stable:=false
+	if preload("res://material_slice.gd").reflection21():
+		app.yard.update_station_probe21();old_probe=app.yard.station_probe21
+		if not is_instance_valid(old_probe) or not old_probe.enable_shadows:failures.append("actual source reflection probe absent or unshadowed")
+		else:
+			app.yard.update_station_probe21();probe_stable=app.yard.station_probe21==old_probe
+			if not probe_stable:failures.append("unnecessary reflection recapture")
 	L.update(app,0.,true,0.,.00044);app.yard.update_street6()
+	if is_instance_valid(old_probe):
+		app.yard.update_station_probe21();probe_refresh=is_instance_valid(app.yard.station_probe21) and app.yard.station_probe21!=old_probe
+		if not probe_refresh:failures.append("day/night probe failed actual recapture")
 	for lamp in app.yard.lighting6_street_lamps:
 		if not lamp.visible or lamp.light_energy<=0.:failures.append("actual street fixture dark at night")
 	L.update(app,720.,true,0.,.00044);app.yard.update_street6()
 	for lamp in app.yard.lighting6_street_lamps:
 		if lamp.visible or lamp.light_energy>.001:failures.append("street fixture active under daylight")
 	app._refresh_weather(false)
-	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_fixture_roles":roles,"exact_published_mounts":exact_mounts,"mount_errors":mount_errors,"street_fixture_day_night_checks":app.yard.lighting6_street_lamps.size(),"exact_control_clock_camera_unchanged_during_light_updates":true,"physical_gpu_not_verified":true}))
+	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_fixture_roles":roles,"exact_published_mounts":exact_mounts,"mount_errors":mount_errors,"street_fixture_day_night_checks":app.yard.lighting6_street_lamps.size(),"reflection_reuses_same_state":probe_stable,"reflection_refreshes_after_time_seek":probe_refresh,"exact_control_clock_camera_unchanged_during_light_updates":control_unchanged,"physical_gpu_not_verified":true}))
 	app.yard.finish();app.get_tree().quit(0 if failures.is_empty() else 17)

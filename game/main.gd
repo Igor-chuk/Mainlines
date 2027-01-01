@@ -731,6 +731,8 @@ func finish_record():
 	var summary={"route_id":Rail.q(231),"route_name":route_name,"route_blocks":Rail.q(17),"gauge_mm":Rail.q(237),"sandbox":Rail.q(240),"focus_not_resident_frames":center_miss,"version":BLOCK,"display":DisplayServer.get_name(),"driver":RenderingServer.get_current_rendering_driver_name(),"adapter":RenderingServer.get_video_adapter_name(),"resolution":str(get_viewport().get_visible_rect().size),"window_px":str(DisplayServer.window_get_size()),"samples":record_pos,"overflow":overflow,"kernel_ticks":Rail.q(20),"world_m":Rail.q(114,current)*.001,"sectors":visit.size(),"visible_commits":yard.loaded_count,"max_commit_us":yard.longest_commit_us,"max_worker_us":yard.longest_build_us,"peak_requests":yard.peak_queue,"peak_ready":yard.peak_ready}
 	summary["renderer"]=RenderingServer.get_current_rendering_method()
 	summary["render_scale_3d"]=get_viewport().scaling_3d_scale
+	var target_texture:=get_viewport().get_texture()
+	summary["render_target_px"]=str(Vector2i(target_texture.get_size())) if target_texture else "(0, 0)"
 	summary["lighting_study"]=preload("res://material_slice.gd").light12()
 	summary["balanced_study"]=preload("res://material_slice.gd").balanced12()
 	summary["draw_study"]=preload("res://material_slice.gd").draw13()
@@ -772,9 +774,9 @@ static func _write_profile(base:String,summary:Dictionary,frames:PackedInt64Arra
 	var sorted:=frames.slice(0,n)
 	sorted.sort()
 	var total:int=0
-	var over100:int=0
-	for k in sorted:total+=k;over100+=int(k>100000)
-	summary["over_100ms"]=over100
+	var over100:int=0;var late60:int=0;var late30:int=0
+	for k in sorted:total+=k;over100+=int(k>100000);late60+=int(k>16667);late30+=int(k>33334)
+	summary["over_100ms"]=over100;summary["over_16_667ms"]=late60;summary["over_33_334ms"]=late30
 	if n>0:
 		for pct in [50,95,99,100]:summary["p%d_ms"%pct]=sorted[clampi(ceili(float(pct)*n/100.)-1,0,n-1)]*.001
 		summary["mean_fps"]=1.e6*n/maxi(1,total)

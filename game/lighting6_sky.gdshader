@@ -29,22 +29,34 @@ float cloud_layer(vec3 v){
 	return smoothstep(.60-cloudiness*.37,.80-cloudiness*.32,n)*smoothstep(.005,.12,v.y);
 }
 vec3 sky_photo(vec3 direction,bool cubemap){
-	float theta=hdr_disk.y*PI,phi=(hdr_disk.x-.5)*TAU;
-	vec3 src=vec3(sin(phi)*sin(theta),cos(theta),-cos(phi)*sin(theta));
-	// Rodrigues rotation aligns the actual photographed disk and direct
-	// world sun in both altitude and azimuth. Static sky only.
-	vec3 a=cross(solar_direction,src);
-	float c=dot(solar_direction,src);
-	vec3 dir=normalize(direction+cross(a,direction)+cross(a,cross(a,direction))/max(.05,1.+c));
-	vec2 uv=vec2(fract(atan(dir.x,-dir.z)/TAU+.5),acos(clamp(dir.y,-1.,1.))/PI);
-	float angle=acos(clamp(dot(dir,src),-1.,1.));
+	// Horizon-preserving spherical altitude remap. A rigid tilt of
+	// a pure-sky HDR source incorrectly exposed its artificial lower
+	// hemisphere through the actual driver's windscreen. Preserve
+	// the visible world horizon and align the measured disk exactly.
+	float h=asin(clamp(direction.y,-1.,1.));
+	float hs=asin(clamp(solar_direction.y,-1.,1.));
+	float hp=PI*.5-hdr_disk.y*PI;
+	float anchor=max(.01,hs);
+	float w=h<0.?0.:(h<anchor?smoothstep(0.,anchor,h):1.-smoothstep(anchor,PI*.5,h));
+	float mapped_h=clamp(h+(hp-hs)*w,-PI*.5,PI*.5);
+	float az=atan(direction.x,-direction.z)/TAU+.5;
+	float sun_az=atan(solar_direction.x,-solar_direction.z)/TAU+.5;
+	vec2 uv=vec2(fract(az+hdr_disk.x-sun_az),.5-mapped_h/PI);
+	float a=uv.y*PI,b=hdr_disk.y*PI;
+	float angle=acos(clamp(cos(a)*cos(b)+sin(a)*sin(b)*cos((uv.x-hdr_disk.x)*TAU),-1.,1.));
 	vec3 rad=textureLod(sky_radiance,uv,0.).rgb;
 	vec3 annulus=(textureLod(sky_radiance,hdr_disk+vec2(.011,0.),0.).rgb+textureLod(sky_radiance,hdr_disk-vec2(.011,0.),0.).rgb+textureLod(sky_radiance,hdr_disk+vec2(0.,.012),0.).rgb+textureLod(sky_radiance,hdr_disk-vec2(0.,.012),0.).rgb)*.25;
 	rad=mix(annulus,rad,smoothstep(.031416,.041888,angle));
 	// Direct disk never enters the diffuse cubemap. Measured source
 	// direct-normal green irradiance 1.42521964 (previous 5B receipt).
 	if(cubemap)rad=min(rad,vec3(4.))*(sun_strength/1.42521964);
-	else rad*=1.18;
+	else {
+		rad*=1.18;
+		// Near-horizon airlight is a world angular atmospheric term,
+		// not a grade. Preserve photographed cloud structure above it.
+		float air=exp(-max(direction.y,0.)*8.5);
+		rad=mix(rad,vec3(.39,.50,.61)*(0.66+diffuse_level),.26*air*step(0.,direction.y));
+	}
 	rad=mix(rad,vec3(.153,.160,.130)*(diffuse_level+.31*sun_strength*max(solar_direction.y,0.)),smoothstep(0.,.25,-direction.y));
 	return rad;
 }
