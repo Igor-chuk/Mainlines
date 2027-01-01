@@ -40,12 +40,22 @@ var finish29_near_memos:Array=[]
 var finish29_last_refs:= -1
 var finish29_town_memo:Dictionary={}
 var finish29_memo_counts:=[0,0,0,0]
+# Worker-only exact conservative bounds over original ordered reference
+# samples. These are not new geometry/nearest approximations.
+var perf10_nearest_enabled:=false
+var perf10_nearest_audit:=false
+var perf10_ref_blocks:Array=[]
+var perf10_nearest_counts:=[0,0,0,0,0]
+var perf10_nearest_mismatches:=0
 func finish29_begin():
-	if not finish29_land_optimized:return
+	if not finish29_land_optimized and not perf10_nearest_enabled:return
 	finish29_worker_id=OS.get_thread_caller_id();finish29_ref_sets=[];finish29_near_memos=[]
+	perf10_ref_blocks=[];perf10_nearest_counts=[0,0,0,0,0];perf10_nearest_mismatches=0
 	finish29_last_refs=-1;finish29_town_memo={};finish29_memo_counts=[0,0,0,0]
 func finish29_end():
-	finish29_worker_id=-1;finish29_ref_sets.clear();finish29_near_memos.clear();finish29_town_memo.clear()
+	if perf10_nearest_audit and finish29_worker_id>=0:
+		print("MAINLINES_PERF10_NEAREST ",JSON.stringify({"checked_exact":perf10_nearest_counts[0],"block_visits":perf10_nearest_counts[1],"blocks_skipped":perf10_nearest_counts[2],"ref_math_evaluations":perf10_nearest_counts[3],"possible_original_refs":perf10_nearest_counts[4],"mismatches":perf10_nearest_mismatches,"memo_hits":finish29_memo_counts[0],"town_memo_hits":finish29_memo_counts[2]}))
+	finish29_worker_id=-1;finish29_ref_sets.clear();finish29_near_memos.clear();finish29_town_memo.clear();perf10_ref_blocks.clear()
 func finish29_tick(stage:String):
 	if not finish29_profile:return
 	var now:=Time.get_ticks_usec()
@@ -86,6 +96,8 @@ func setup():
 	perspective23=map_id==17 and preload("res://material_slice.gd").perspective23();district24=map_id==17 and preload("res://material_slice.gd").district24()
 	relief27=map_id==17 and preload("res://material_slice.gd").relief27()
 	district28=map_id==17 and preload("res://material_slice.gd").district28()
+	perf10_nearest_enabled=Rail.optimize10 and not OS.get_cmdline_user_args().has("--perf10-no-land-prune") and not OS.get_cmdline_user_args().has("--native-legacy-land29") and not OS.get_cmdline_user_args().has("--native-legacy-worker29")
+	perf10_nearest_audit=OS.get_cmdline_user_args().has("--perf10-nearest-parity")
 	finish29_profile=OS.get_cmdline_user_args().has("--finish29-worker-audit")
 	finish29_land_optimized=map_id==17 and preload("res://material_slice.gd").finish29() and not OS.get_cmdline_user_args().has("--native-legacy-land29") and not OS.get_cmdline_user_args().has("--native-legacy-worker29")
 	district28_worker_optimized=(district28 or OS.get_cmdline_user_args().has("--district28-worker-only")) and not OS.get_cmdline_user_args().has("--native-legacy-worker28")
@@ -319,13 +331,64 @@ func nearest(p:Vector3,refs:Array)->Array:
 			if is_same(finish29_ref_sets[i],refs):index=i;break
 		if index<0:
 			index=finish29_ref_sets.size();finish29_ref_sets.append(refs);finish29_near_memos.append({})
+			if perf10_nearest_enabled:perf10_ref_blocks.append(nearest_blocks10(refs))
 		finish29_last_refs=index
 	var cache:Dictionary=finish29_near_memos[index];var key:=Vector2(p.x,p.z)
 	if cache.has(key):
 		finish29_memo_counts[0]+=1;return cache[key]
-	var result:=nearest_uncached(p,refs);finish29_memo_counts[1]+=1
+	var result:=nearest_bounded10(p,refs,perf10_ref_blocks[index]) if perf10_nearest_enabled and refs.size()>=8 else nearest_uncached(p,refs)
+	if perf10_nearest_audit and perf10_nearest_enabled:
+		perf10_nearest_counts[0]+=1
+		var legacy:=nearest_uncached(p,refs)
+		if legacy!=result:
+			perf10_nearest_mismatches+=1
+			if perf10_nearest_mismatches<=3:printerr("FAIL_PERF10_NEAREST ",p," ",legacy," vs ",result)
+	finish29_memo_counts[1]+=1
 	if cache.size()<24000:cache[key]=result
 	return result
+# Original projection clamps along travel to [-18m,18m]. Every
+# normalized tangent component is below 1 + floating precision; the
+# padded X/Z AABB encloses every projected point (extra .25m guard).
+# Preserve original traversal/tie order. The seed is a bound only, not
+# a selected nearest result. Any rejected block has a rigorous larger
+# squared-distance lower bound, including conservative numeric margin.
+static func nearest_blocks10(refs:Array)->Array:
+	var blocks:Array=[]
+	for start in range(0,refs.size(),8):
+		var end:=mini(start+8,refs.size());var lo:=Vector2(INF,INF);var hi:=Vector2(-INF,-INF)
+		for j in range(start,end):
+			var v:Vector3=refs[j][0];var xz:=Vector2(v.x,v.z);lo=lo.min(xz);hi=hi.max(xz)
+		blocks.append([lo-Vector2.ONE*18.25,hi+Vector2.ONE*18.25,start,end])
+	return blocks
+func nearest_bounded10(p:Vector3,refs:Array,blocks:Array)->Array:
+	if refs.is_empty():return nearest_uncached(p,refs)
+	var seed:Array=refs[refs.size()/2];var seed_v:Vector3=p-seed[0];seed_v.y=0.
+	var seed_t:Vector3=seed[1];var seed_along:=clampf(seed_v.dot(seed_t),-18.,18.)
+	var bound:float=(seed_v-seed_t*seed_along).length_squared()
+	var best:=1.e20;var h:=-3.;var loc:=-1;var id:=-1;var best_ref:Array=[];var best_along:=0.;var best_v:=Vector3.ZERO
+	if perf10_nearest_audit:perf10_nearest_counts[4]+=refs.size()
+	for block in blocks:
+		if perf10_nearest_audit:perf10_nearest_counts[1]+=1
+		var lo:Vector2=block[0];var hi:Vector2=block[1]
+		var dx:=maxf(0.,maxf(lo.x-p.x,p.x-hi.x));var dz:=maxf(0.,maxf(lo.y-p.z,p.z-hi.y))
+		if dx*dx+dz*dz>bound+maxf(.25,bound*.00001):
+			if perf10_nearest_audit:perf10_nearest_counts[2]+=1
+			continue
+		for j in range(int(block[2]),int(block[3])):
+			var r:Array=refs[j];var q:Vector3=r[0];var tangent:Vector3=r[1];var v:Vector3=p-q;v.y=0.
+			var along:=clampf(v.dot(tangent),-18.,18.)
+			var d:=v-tangent*along;var dd:=d.length_squared()
+			if perf10_nearest_audit:perf10_nearest_counts[3]+=1
+			if dd<best:
+				best=dd;h=q.y;loc=r[2];id=r[3];bound=minf(bound,best)
+				if richer_land:best_ref=r;best_along=along;best_v=v
+	if not richer_land:return [sqrt(best),h,loc,id]
+	var road_d:=1.e20;var road_s:=0.;var road_side:=0.
+	if best_ref.size()>5:
+		road_s=best_ref[4]-best_along
+		var tangent:Vector3=best_ref[1]
+		road_d=best_v.dot(Vector3(tangent.z,0,-tangent.x));road_side=best_ref[5]
+	return [sqrt(best),h,loc,id,road_d,road_s,road_side]
 func nearest_uncached(p:Vector3,refs:Array)->Array:
 	# Keep the accepted default fast path byte-for-byte in its result
 	# shape and calculation; only the opt-in geometry experiment asks

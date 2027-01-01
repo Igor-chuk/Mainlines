@@ -15,12 +15,14 @@ static var stock10:=false
 static var optimize10:=false
 static var audio10:=false
 static var material10:=false
+static var material_warm10:=false
 static var readout10:=false
 static func configure10(flags:PackedStringArray):
 	optimize10=not flags.has("--perf10-legacy")
 	stock10=optimize10 and not flags.has("--perf10-no-stock-cache")
 	audio10=optimize10 and not flags.has("--perf10-no-audio-cache")
 	material10=optimize10 and not flags.has("--perf10-no-material-cache")
+	material_warm10=material10 and not flags.has("--perf10-no-material-warm")
 	readout10=optimize10 and not flags.has("--perf10-no-readout-warm")
 	native10=load("res://perf10_clock.gd").new() if optimize10 and not flags.has("--perf10-no-native-fast") else null
 	ClassDB.class_call_static(&"MainlinesRail",&"evaluate",287,int(optimize10 and not flags.has("--perf10-no-pose-cache")))

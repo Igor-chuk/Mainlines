@@ -115,6 +115,8 @@ var missed_visible:=0
 var loaded_count:=0
 var discarded:=0
 var perf10:RefCounted
+var material_warm_us10:=0
+var material_warm_models10:=0
 var longest_commit_us:=0
 var longest_job_us:=0
 var longest_job_name:=""
@@ -274,6 +276,7 @@ func boot():
 			contact26_roofs[tag]=Contact26Platform.source_roof(Station.canopy_mesh(shape,true))
 		# The actual low public furniture roots, not a blanket dark field.
 		for typ in [0,2]:ambient14_models["streetprop_%d"%typ]=Ambient14.model_box(City.street_prop(typ),"contact")
+	if Rail.material_warm10 and preload("res://pbr5b.gd").enabled():warm_materials10(seen)
 	thread.start(_worker)
 
 func finish():
@@ -601,7 +604,7 @@ func _worker():
 		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[];route_finish29_roots=[]
 		route_relief27_masonry=PackedFloat32Array();route_relief27_earth=PackedFloat32Array();route_relief27_receipts=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear();land.district28_ground_cache.clear();land.district28_ground_hits=0;land.district28_ground_misses=0
-		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var parity:bool=OS.get_cmdline_user_args().has("--district28-worker-parity") and id in [1,121];var times:=[];var tick:=Time.get_ticks_usec()
+		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var parity:bool=OS.get_cmdline_user_args().has("--district28-worker-parity") and id in [1,121] or OS.get_cmdline_user_args().has("--perf10-geometry-parity") and id in [0,1,121];var times:=[];var tick:=Time.get_ticks_usec()
 		var step_c:int=perf10.cpu() if perf10!=null else -1
 		if land.district28_worker_optimized:Rail.begin_geometry_worker();S22.begin_config_worker()
 		land.finish29_begin()
@@ -663,6 +666,7 @@ func _worker():
 		if perf10!=null:perf10.add("worker/split",times[-1],perf10.delta_cpu(step_c,perf10.cpu()),true)
 		var rail_stats:=Rail.end_geometry_worker() if land.district28_worker_optimized else []
 		land.finish29_end()
+		if land.perf10_nearest_mismatches>0:ok=false
 		if land.district28_worker_optimized:S22.end_config_worker()
 		if OS.get_cmdline_user_args().has("--finish29-worker-audit"):
 			print("MAINLINES_WORKER29 ",JSON.stringify({"id":id,"land_cpu_us":times[1],"land_stages_us":land.finish29_land_profile,"land_memo_hits_misses":land.finish29_memo_counts,"ambient_cpu_us":times[3],"ambient":scenery.get("ambient14",{}),"tiles":scenery.tiles}))
@@ -1672,6 +1676,85 @@ func draw13_install_tiers(n:MultiMeshInstance3D,parent:Node3D,key:String,rawkey:
 		var shadow:=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if preload("res://material_slice.gd").balanced12() else n.cast_shadow
 		draw13_tier_node(parent,key,rawkey,base,"far",buf,far,Vector2(112.,0.),shared,shadow)
 
+func model_mesh10(model_key:String)->Mesh:
+	return preload("res://relief27_props.gd").mesh_for(model_key) if model_key.begins_with("relief27_") else Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else preload("res://platform20_assets.gd").deck(model_key.ends_with("_well")) if model_key.begins_with("platform20_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_soffit19() if model_key=="concourse19_soffit" else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+func surface_source10(key:String,civic_beds:bool)->Material:
+	var chosen:Material=Assets.material()
+	if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"] and preload("res://material_slice.gd").active():chosen=preload("res://material_slice.gd").material(16 if key=="civic17_stone" else 18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2)
+	if preload("res://material_slice.gd").civic18() and (key=="civic17_stone" or (key=="beds" and civic_beds)):chosen=preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1)
+	if key in ["district24_stone","district24_soil"]:chosen=S22.district24_surface(0 if key=="district24_stone" else 1)
+	if key in ["relief27_masonry","relief27_earth"]:chosen=S22.relief27_surface(0 if key=="relief27_masonry" else 1)
+	return chosen
+func warm_materials10(seen:Dictionary):
+	var begin:=Time.get_ticks_usec();var PBR=preload("res://pbr5b.gd");var Slice=preload("res://material_slice.gd")
+	# Resolve exact already-authored source materials ahead of scenic
+	# publication on the loading stage. No mesh/LOD/binding/scene change.
+	var surfaces:Array[String]=["land","field","roads","ballast","apron","verge16","beds","station_ground"]
+	if Slice.civic17():surfaces.append("civic17_stone")
+	if S22.district24():surfaces.append_array(["district24_stone","district24_soil"])
+	if S22.relief27():surfaces.append_array(["relief27_masonry","relief27_earth"])
+	for key in surfaces:PBR.civil_bound10(surface_source10(key,false),key,false)
+	if Slice.civic18():PBR.civil_bound10(surface_source10("beds",true),"beds",false)
+	var keys:Array[String]=["grass","grass_patch","lawn_blades","stone","stone_dense","paver","tactile","sleeper","rock","detail_city_bench","detail_city_lamp","baybridge","sailboat_0","sailboat_1","concourse_glass"]
+	for r in 4:
+		for variant in 3:
+			for urban in 2:
+				for low in 2:keys.append("house_%d_%d_%d_%d"%[r,variant,urban,low])
+	for k in 4:
+		keys.append("forest_%d"%k)
+		for low in 3:keys.append("tree_%d_%d"%[k,low])
+		for low in 2:keys.append("treemid_%d_%d"%[k,low]);keys.append("car_%d_%d"%[k,low])
+		if Slice.draw13() and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod"):
+			PBR.prepare_civil10(Assets.tree_geometric_lod(k,true),"tree");PBR.prepare_civil10(Assets.forest_tree(k),"tree");PBR.prepare_civil10(Assets.forest_tree(k),"treemid")
+	for k in 2:keys.append("shrub_%d"%k)
+	for k in 11:keys.append("station_%d"%k)
+	if map_id>=21:keys.append_array(["station_12","station_13","station_14"])
+	for k in 3:
+		for metro in 2:keys.append("canopy_%d_%d"%[k,metro])
+	for city in seen:
+		for v in 6:
+			keys.append("townlow_%d_%d"%[city,v]);keys.append("town_%d_%d_0"%[city,v]);keys.append("town_%d_%d_1"%[city,v])
+		if City.style(city) in [1,2,3,5]:
+			for v in 3:
+				keys.append("quarterlow_%d_%d"%[city,v]);keys.append("quarter_%d_%d_0"%[city,v]);keys.append("quarter_%d_%d_1"%[city,v])
+	for item in land.landmarks:
+		for low in 2:keys.append("landmark_%d_%d_%d"%[item.node,item.variant,low])
+	for k in 17:keys.append("streetprop_%d"%k)
+	keys.append_array(["streetprop_1_0","streetprop_1_1"])
+	for k in 4:
+		for low in 2:keys.append("infill_%d_%d"%[k,low])
+	if land.richer_land:keys.append_array(["nature_meadow_0","nature_meadow_1","nature_sward_0","nature_sward_1","nature_sward_2","verge_0","verge_1","verge_2","stone_coarse_0","stone_coarse_1","stone_coarse_2","nature_grass_a","nature_grass_b","nature_fern_a","nature_fern_b","nature_nettle_a","nature_nettle_b","nature_weed","nature_rock_a","nature_rock_b","nature_rock_c","nature_rockface","nature_branches"])
+	if Slice.refinement9():
+		for k in 3:keys.append("nature_turf9_%d"%k)
+	if map_id==17 and Slice.vertical():keys.append_array(["station_11","concourse7_glass","civic7_ring","civic7_pergola","civic7_exercise","civic7_deck","civic7_deck_link","civic7_station_steps"])
+	if map_id==17 and Slice.refinement8():keys.append_array(["platform8_full","platform8_well"])
+	if map_id==17 and Slice.refinement9():keys.append("platform9_lamp")
+	if map_id==17 and Slice.refinement10():
+		keys.append_array(["platform10_board","platform10_bin","platform10_bench","track10_fastener"])
+		for k in 3:
+			for lr in [-1,1]:keys.append("platform10_column_%d_%d"%[k,lr])
+		if S22.finish29():keys.append("platform10_wayfinding29")
+		PBR.prepare_civil10(Station10.track_hardware((gauge_m+.074)*.5,false),"track10_fastener_far")
+	if map_id==17 and Slice.civic17():
+		keys.append("civic17_bench")
+		for k in 3:keys.append("civic17_leaf_%d"%k)
+	if Slice.civic19():
+		keys.append("concourse19_soffit")
+		for k in 3:keys.append("civic17_mulch_%d"%k)
+	if Slice.platform20():keys.append_array(["platform20_full","platform20_well"])
+	if land.corridor11:
+		keys.append("corridor11_garden_railing")
+		for k in 3:keys.append("corridor11_home_%d"%k);keys.append("corridor11_verge_%d"%k)
+		for k in 2:keys.append("corridor11_herb_%d"%k)
+	if S22.relief27():keys.append_array(["relief27_bikes","relief27_bins","relief27_bollard","relief27_pavilion","relief27_hall"])
+	var done:Dictionary={}
+	for key in keys:
+		if done.has(key):continue
+		done[key]=true;var mesh:=model_mesh10(key)
+		if mesh:PBR.prepare_civil10(mesh,key);material_warm_models10+=1
+	material_warm_us10=Time.get_ticks_usec()-begin
+	if OS.get_cmdline_user_args().has("--perf10-profile"):print("MAINLINES_PERF10_MATERIAL_PREWARM models=",material_warm_models10," cpu_wall_us=",material_warm_us10," exact_source_surfaces=",PBR.civil_warm_source10)
+
 func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var scenery:Dictionary=entry.scenery
 	if job.kind=="lighting6_street_fixture":
@@ -1718,26 +1801,19 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar)
-		var chosen:Material=Assets.material()
-		if not Rail.material10:m.surface_set_material(0,chosen)
 		if perf10!=null and perf10.detail:perf10.job_cut("arraymesh_upload")
-		if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"] and preload("res://material_slice.gd").active():
-			chosen=preload("res://material_slice.gd").material(16 if key=="civic17_stone" else 18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2)
-			if not Rail.material10:m.surface_set_material(0,chosen)
-		if preload("res://material_slice.gd").civic18() and (key=="civic17_stone" or (key=="beds" and not scenery.civic17_receipts.is_empty())):
-			# Same previously accepted physical civic material priority.
-			chosen=preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1)
-			if not Rail.material10:m.surface_set_material(0,chosen)
-		if key in ["district24_stone","district24_soil"]:
-			chosen=S22.district24_surface(0 if key=="district24_stone" else 1)
-			if not Rail.material10:m.surface_set_material(0,chosen)
-		if key in ["relief27_masonry","relief27_earth"]:
-			chosen=S22.relief27_surface(0 if key=="relief27_masonry" else 1)
-			if not Rail.material10:m.surface_set_material(0,chosen)
 		if Rail.material10:
+			var chosen:=surface_source10(key,not scenery.civic17_receipts.is_empty())
 			if preload("res://pbr5b.gd").enabled() and key!="water":chosen=preload("res://pbr5b.gd").civil_bound10(chosen,key)
 			m.surface_set_material(0,chosen)
-		elif preload("res://pbr5b.gd").enabled() and key!="water":preload("res://pbr5b.gd").bind_mesh(m,key)
+		else:
+			# Retain the original material assignment/order on legacy runs.
+			m.surface_set_material(0,Assets.material())
+			if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"] and preload("res://material_slice.gd").active():m.surface_set_material(0,preload("res://material_slice.gd").material(16 if key=="civic17_stone" else 18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2))
+			if preload("res://material_slice.gd").civic18() and (key=="civic17_stone" or (key=="beds" and not scenery.civic17_receipts.is_empty())):m.surface_set_material(0,preload("res://material_slice.gd").civic18_surface(0 if key=="civic17_stone" else 1))
+			if key in ["district24_stone","district24_soil"]:m.surface_set_material(0,S22.district24_surface(0 if key=="district24_stone" else 1))
+			if key in ["relief27_masonry","relief27_earth"]:m.surface_set_material(0,S22.relief27_surface(0 if key=="relief27_masonry" else 1))
+			if preload("res://pbr5b.gd").enabled() and key!="water":preload("res://pbr5b.gd").bind_mesh(m,key)
 		if perf10!=null and perf10.detail:perf10.job_cut("material_bind")
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
 		if key=="verge16":
@@ -1750,7 +1826,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=preload("res://relief27_props.gd").mesh_for(model_key) if model_key.begins_with("relief27_") else Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else preload("res://platform20_assets.gd").deck(model_key.ends_with("_well")) if model_key.begins_with("platform20_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_soffit19() if model_key=="concourse19_soffit" else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=model_mesh10(model_key)
 	if perf10!=null and perf10.detail:perf10.job_cut("model_lookup")
 	if not mesh:failures+=1;return
 	if preload("res://pbr5b.gd").enabled():preload("res://pbr5b.gd").bind_mesh(mesh,model_key)

@@ -19,6 +19,7 @@ static var civil_bind_hits10:=0
 static var civil_bind_misses10:=0
 static var civil_bind_checks10:=0
 static var civil_bind_errors10:=0
+static var civil_warm_source10:=0
 const MAPS={
  0:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
  1:[["paint5b","steel5b","rubber5b","steel5b"],[.32,.42,.75,.42]],
@@ -308,7 +309,7 @@ static func calibrate_existing(old:Material,key:String)->Material:
 static func civil_uncached10(old:Material,key:String)->Material:
  var value:Material=old if old and old.has_meta("mainlines_pbr5b") else calibrate_existing(old,key)
  return preload("res://effects7.gd").material(value,key,-1)
-static func civil_bound10(old:Material,key:String)->Material:
+static func civil_bound10(old:Material,key:String,actual_binding:bool=true)->Material:
  if not old:return old
  var already:=old.has_meta("mainlines_pbr5b")
  var source_code:String=old.shader.code if old is ShaderMaterial and old.shader else ""
@@ -326,11 +327,17 @@ static func civil_bound10(old:Material,key:String)->Material:
   # Original resolver already reuses its own material variants. Compare
   # the actual resource identity, not merely a shader name or count.
   if civil_uncached10(old,key)!=result:civil_bind_errors10+=1;printerr("FAIL_PERF10_MATERIAL ",key)
- if not already:note(key,"changed" if result!=old else "retained")
+ if actual_binding and not already:note(key,"changed" if result!=old else "retained")
+ if not actual_binding:civil_warm_source10+=1
  return result
+static func prepare_civil10(mesh:Mesh,key:String):
+ if not mesh:return
+ # Do not assign any material to the mesh here. The exact original
+ # publication order still owns the first real surface assignment.
+ for i in mesh.get_surface_count():civil_bound10(mesh.surface_get_material(i),key,false)
 static func material_receipt10()->Dictionary:
  var fx=preload("res://effects7.gd")
- return {"civil_bind_hits":civil_bind_hits10,"civil_bind_misses":civil_bind_misses10,"actual_cache_entries":civil_bind_cache10.size(),"independent_checks":civil_bind_checks10,"errors":civil_bind_errors10,"exact_fragment_cache_hits":fx.fragment_cache_hits10,"exact_fragment_cache_misses":fx.fragment_cache_misses10}
+ return {"civil_bind_hits":civil_bind_hits10,"civil_bind_misses":civil_bind_misses10,"actual_cache_entries":civil_bind_cache10.size(),"prewarmed_original_source_surfaces":civil_warm_source10,"independent_checks":civil_bind_checks10,"errors":civil_bind_errors10,"exact_fragment_cache_hits":fx.fragment_cache_hits10,"exact_fragment_cache_misses":fx.fragment_cache_misses10}
 static func bind_mesh(mesh:Mesh,key:String,stock_kind:int=-1):
  if not enabled()||not mesh:return
  var actual_key:String=String(mesh.get_meta("mainlines_pbr_key",key))
