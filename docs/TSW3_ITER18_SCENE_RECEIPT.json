@@ -1,0 +1,123 @@
+{
+  "actual_new_scene_checks": 266,
+  "new_scene_failures": [],
+  "previous_Civic17_actual_checks": 262,
+  "previous_failures": [],
+  "actual_retained_Civic17_geometry": {
+    "actual_path_ray_checks": 224,
+    "actual_rooted_plants": 444,
+    "actual_station_forecourts": 2,
+    "actual_stone_vertices": 180180,
+    "actual_walking_checks": 674,
+    "bench_bad": 0,
+    "bench_count": 8,
+    "max_adjacent_walk_step_m": 0.145,
+    "max_path_surface_error_m": 0.0372648239135742,
+    "max_root_surface_error_m": 0.0160589218139648,
+    "max_walk_surface_error_m": 0.0330600738525391,
+    "native_transform_readback": false,
+    "new_botanical_mesh_variants": {
+      "0": 1365,
+      "1": 1365,
+      "2": 1365
+    },
+    "path_bad": 0,
+    "paver_height_bad": 0,
+    "published_paths": 4,
+    "root_bad": 0,
+    "source_rooted_plants": 444,
+    "source_stone_vertices": 180180,
+    "stone_bad": 0,
+    "walk_bad": 0
+  },
+  "actual_new_local_Civic18": {
+    "actual_bound_physical_map_checks": 12,
+    "actual_mineral_nodes": 16,
+    "actual_shadow_enabled": true,
+    "actual_smooth_botanical_variants": {
+      "0": {
+        "leaf_uvs": 1365,
+        "physical_leaves": 15,
+        "triangles": 1980,
+        "varying_adjacent_normals": 1098,
+        "vertices": 1365
+      },
+      "1": {
+        "leaf_uvs": 1365,
+        "physical_leaves": 15,
+        "triangles": 1980,
+        "varying_adjacent_normals": 1028,
+        "vertices": 1365
+      },
+      "2": {
+        "leaf_uvs": 1365,
+        "physical_leaves": 15,
+        "triangles": 1980,
+        "varying_adjacent_normals": 1117,
+        "vertices": 1365
+      }
+    },
+    "actual_soil_nodes": 4,
+    "actual_soil_vertices": 31872,
+    "bad_texture": 0,
+    "interior_soil_samples": 96,
+    "leaf_normal_uv_triangle_bad": 0,
+    "local_actual_cells": 2,
+    "material_bad": 0,
+    "max_actual_relief_delta_m": 0.0782670974731445,
+    "max_soil_ray_error_m": 0.00896644592285156,
+    "min_actual_relief_delta_m": -0.0207862854003906,
+    "outside_scope_bad": 0,
+    "shadow_bias": 0.0280000008642673,
+    "shadow_normal_bias": 0.159999996423721,
+    "soil_boundary_bad": 0,
+    "soil_boundary_samples": 80,
+    "soil_ray_bad": 0,
+    "source_texture_sets": {
+      "0": [
+        "concrete_detail",
+        "plaster_detail",
+        "plaster_detail"
+      ],
+      "1": [
+        "forest_detail",
+        "ground",
+        "ground"
+      ]
+    }
+  },
+  "strict_new_10min_tour": {
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "loaded": 77,
+    "max_commit_ms": 10.793,
+    "max_worker_ms": 2812.889,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 134109,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "tile_builds": 634,
+    "visited": 33,
+    "wall_s": 55.619565
+  },
+  "actual_initial_prefetch": {
+    "actual_initial_wanted": 18,
+    "actual_resident": 18,
+    "wait_ms": 19518,
+    "worker_still_asynchronous": true
+  },
+  "ordinary_entry": {
+    "failed": [],
+    "live_sectors": 11,
+    "passed": 39,
+    "renderer": "headless",
+    "sector_instances": 22868,
+    "workers": 1
+  },
+  "mode": "actual CAGE headless non-GPU; native visual evidence separate"
+}

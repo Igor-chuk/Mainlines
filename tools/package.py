@@ -120,9 +120,17 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_NATURAL=1' in body:body=body.replace(b'MAINLINES_BENCH_NATURAL=1',b'MAINLINES_BENCH_NATURAL=1 MAINLINES_BENCH_CIVIC17=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.20.1-tsw3-iter17-streaming','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 17: optional real playable Kuntsevskaya civic forecourt, original curved planted beds and real mineral paver/curb geometry, native material/lighting profile, physically connected entrance and walkway. Actual 262 installed scene gates / 180180 exact stone vertices / 444 rooted plants / 674 walking checks. Earlier Natural, Memory, Greenbelt, Draw, Atmosphere and default preserved. Streaming follow-up: asynchronous full initial wanted-set readiness and visible actual progress. Strict 3- and 10-minute accelerated scene tours pass without any focus miss. Evidence and limits in docs/TSW3_ITER17_REVIEW.md. Full scene TSW3 visual and physical A770 1440p60 remain unverified.'},indent=2)+'\n').encode()
+# Separate opt-in local PBR correction, preserving the stable Civic17.
+for name,body in list(entries.items()):
+ if '_Civic17' in name and name.endswith('.sh'):
+  new=name.replace('_Civic17','_Civic18')
+  if b'--tsw3-civic-study17' in body:body=body.replace(b'--tsw3-civic-study17',b'--tsw3-civic-study17 --tsw3-civic-material18')
+  elif b'MAINLINES_BENCH_CIVIC17=1' in body:body=body.replace(b'MAINLINES_BENCH_CIVIC17=1',b'MAINLINES_BENCH_CIVIC17=1 MAINLINES_BENCH_CIVIC18=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.5.21-tsw3-iter18-material','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-tsw3-persistent','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Persistent iteration 18: separate optional measured native shadow-acne correction, physically filtered mineral material without double tile seam grid, real soil relief, smooth original curved botanical geometry and physical leaf pigment. Local actual 266 scene gates and original connected walk/streaming retained. See docs/TSW3_ITER18_REVIEW.md for local actual native evidence and limits. Whole world native cloud render and TSW3/A770 1440p60 remain unverified.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.5.20.1/'
+folder='Mainlines-0.5.21/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

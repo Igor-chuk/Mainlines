@@ -1,0 +1,136 @@
+{
+  "version": "0.5.21-tsw3-iter18-material source checkpoint on 0.5.20.1 executable label",
+  "source_checkpoint": "910d6167756ddd1dfcef059d7c0819db073d60597787277bbb59f8517edce9ea",
+  "same_camera": true,
+  "same_source_sun_energy": 2.38000011444092,
+  "source_sector": 10,
+  "fov": 57,
+  "far_m": 35,
+  "viewport_resolution": [
+    640,
+    360
+  ],
+  "source_camera": [
+    0.902267515659332,
+    0.0,
+    0.431176662445068,
+    0.0648932754993439,
+    0.988609611988068,
+    -0.135793745517731,
+    -0.42626541852951,
+    0.150502756237984,
+    0.89199036359787,
+    1717.03100585938,
+    10.7604827880859,
+    -253.519073486328
+  ],
+  "renderer": "actual CAGE 4.7.2 Mobile Vulkan, software llvmpipe, no MSAA, not whole game",
+  "peak_hwm_KiB": {
+    "before": 2030572,
+    "after": 1792276
+  },
+  "raw_pixel_sha256": {
+    "before": "df6d7b5d8503ef681b66d8ce87b60d69384c1b82390f410827451128acc67f55",
+    "after": "5aa0cfb15ddf1e9535a63d0092dcaa5fba4d137746ddd15f3161dc4465802f86"
+  },
+  "png_sha256": {
+    "before": "1082cd262ba501516515607379e8c9d6aa7b0e4dd1dfd1ef227a7b8297e1554b",
+    "after": "bd1e2a48676ed0c47c8d419a59451fd56bbcba1209b80b070e258847238a303d"
+  },
+  "comparison_board_sha256": "890ffe82a84aaa8b745a88ea96df5ca755b7041553f81bb7d3fe21007484af16",
+  "native_proof_receipts": {
+    "before": {
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "bytes": 691200,
+      "exact_real_mm_buffers": 18,
+      "height": 360,
+      "mode": "RGB",
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "df6d7b5d8503ef681b66d8ce87b60d69384c1b82390f410827451128acc67f55",
+      "renderer": "mobile",
+      "same_source_material_surfaces": 33,
+      "source_camera": [
+        0.902267515659332,
+        0.0,
+        0.431176662445068,
+        0.0648932754993439,
+        0.988609611988068,
+        -0.135793745517731,
+        -0.42626541852951,
+        0.150502756237984,
+        0.89199036359787,
+        1717.03100585938,
+        10.7604827880859,
+        -253.519073486328
+      ],
+      "source_geometry_nodes": 31,
+      "source_new_profile": true,
+      "source_scene": "c8dea8ff6f48560476bc7ce751573940e3f0873b451e6423bc740b43d865c51c",
+      "source_sector": 10.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 640,
+      "world_fragment_not_game": true
+    },
+    "after": {
+      "actual_shadow_bias": 0.0280000008642673,
+      "actual_shadow_normal_bias": 0.159999996423721,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "bytes": 691200,
+      "diagnostic_shadow_ablation": false,
+      "diagnostic_shadow_probe": false,
+      "exact_real_mm_buffers": 18,
+      "height": 360,
+      "mode": "RGB",
+      "physical_gpu_fps_not_verified": true,
+      "raw_sha256": "5aa0cfb15ddf1e9535a63d0092dcaa5fba4d137746ddd15f3161dc4465802f86",
+      "renderer": "mobile",
+      "same_source_material_surfaces": 34,
+      "source_camera": [
+        0.902267515659332,
+        0.0,
+        0.431176662445068,
+        0.0648932754993439,
+        0.988609611988068,
+        -0.135793745517731,
+        -0.42626541852951,
+        0.150502756237984,
+        0.89199036359787,
+        1717.03100585938,
+        10.7604827880859,
+        -253.519073486328
+      ],
+      "source_geometry_nodes": 32,
+      "source_material18": true,
+      "source_new_profile": true,
+      "source_scene": "ac4cd3ea36fcf4a99336ca8dd75f2d2d6986d7fd2a15f0b02fe1fcf21ab2afcc",
+      "source_sector": 10.0,
+      "source_sun_energy": 2.38000011444092,
+      "width": 640,
+      "world_fragment_not_game": true
+    }
+  },
+  "shadow_diagnostic": {
+    "original_raw_sha256": "df6d7b5d8503ef681b66d8ce87b60d69384c1b82390f410827451128acc67f55",
+    "disabled_control_raw_sha256": "f0844b4f355d00eef62458db92c5a1a713e8fcddcadc3d94b30a8663775e8724",
+    "bias_probe_raw_sha256": "65c9620802598b58bdb10e104a3fc7ec51f6d0bfa7b9fcfd36a65b8eb2c1cdb7",
+    "fixed_roi_pixel_MAD": {
+      "clean_paving": [
+        8.45,
+        1.24
+      ],
+      "soil": [
+        11.659,
+        4.556
+      ],
+      "cast_bench_shadow": [
+        22.007,
+        15.406
+      ]
+    },
+    "new_bias": [
+      0.16,
+      0.028
+    ]
+  },
+  "scope": "Actual local mineral and soil geometry/foliage/seating from one sector; no full world or physical A770 FPS. Old and new match same camera and Sun/ambient; physical bias changed intentionally, not a pure PBR-only ablation."
+}
