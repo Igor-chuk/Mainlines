@@ -451,6 +451,33 @@
       "loop": false,
       "rms_lin": 0.243199,
       "peak_lin": 0.588752
+    },
+    "sapsan_motor": {
+      "file": "sapsan_motor.ogg",
+      "sha256": "087d1a5ca393649fae08739473fb7b9b43f371049fa7261638ac8b0cc1f40099",
+      "bytes": 63397,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.17436,
+      "peak_lin": 0.576958
+    },
+    "sapsan_inverter": {
+      "file": "sapsan_inverter.ogg",
+      "sha256": "11f1026c558b06e171fa5a2edde67774c9539ef4057e3adabdc6c26d7f31c0a5",
+      "bytes": 33282,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.127789,
+      "peak_lin": 0.392062
+    },
+    "horn_sapsan": {
+      "file": "horn_sapsan.ogg",
+      "sha256": "e6b6519e1d6399aaebe9f3662dc2268af6b02c41749a8259264f4a29b5751ab0",
+      "bytes": 13578,
+      "duration": 1.45,
+      "loop": false,
+      "rms_lin": 0.234469,
+      "peak_lin": 0.581577
     }
   }
 }

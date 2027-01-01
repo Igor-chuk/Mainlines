@@ -85,6 +85,8 @@ func refresh():
 	var line:Dictionary=line_for(id);var ns:=PackedStringArray()
 	for c in line.cities:ns.append(str(data.cities[int(c)].local))
 	var traction:String=["без контактной сети","3 кВ DC","25 кВ AC","смешанная DC / AC"][int(line.power)]
+	if line.has("highspeed"):
+		desc.text="Сапсан ЭВС2 • 10 вагонов • 250,39 м\n%s\nПассажирский магистральный коридор (сильное игровое сжатие), собственное расписание и свободный рейс. 1520 мм / %s."%[" → ".join(ns),traction];return
 	if line.has("diameter"):
 		desc.text="МЦД-%d  ·  ЭГЭ2Тв Иволга 3.0  ·  6 вагонов\n%s\nВсе остановки, пассажирские пересадки, собственное игровое расписание. Сокращённая схема."%[int(line.diameter)," → ".join(ns)];return
 	desc.text="%s   ·   %d мм   ·   %s\n%s\nЭС2Г: %s.     2ТЭ25КМ: %s.\n%s"%[tag(id),int(line.gauge_mm),traction," → ".join(ns),reason(line.gauge_mm,line.power,0),reason(line.gauge_mm,line.power,1),"Свободный допуск меняет игровую ходовую / питание. Это не реальная модификация." if sandbox.button_pressed else "Строгий допуск: несовместимый состав не поедет. Если нет допустимого парка, доступна прогулка."]

@@ -321,8 +321,8 @@ func cars(eye:Vector3):
   if car_count==CAR_CAP:break
   var pose:Transform3D=item.pose;var p:=pose.origin
   var z:=Vector2(pose.basis.z.x,pose.basis.z.z).normalized()
-  var roof:float=[4.93,5.36,4.61,5.454][item.kind] # actual model outer shell roof maxima (not raised pantograph)
-  var width:float=[1.78,1.60,1.79,1.57][item.kind]
+  var roof:float=[4.93,5.36,4.61,5.454,4.75][item.kind] # actual model outer shell roof maxima (not raised pantograph)
+  var width:float=[1.78,1.60,1.79,1.57,1.65][item.kind]
   var a:=car_count*4;var b:=(CAR_CAP+car_count)*4
   car_data[a]=p.x;car_data[a+1]=p.z;car_data[a+2]=p.y+roof+.14;car_data[a+3]=float(item.length)*.5+.09
   car_data[b]=z.x;car_data[b+1]=z.y;car_data[b+2]=width;car_data[b+3]=p.y+1.12

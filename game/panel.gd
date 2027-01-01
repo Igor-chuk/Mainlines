@@ -115,10 +115,13 @@ func setup(owner):
 	mv.add_child(label("%s  ·  %.2f км"%[app.route_name,app.Rail.q(244)*.000001],17,MUTED))
 	mv.add_child(HSeparator.new())
 	choices=stack(mv,7)
-	var b=btn(choices,("01   Иволга 3.0   /   рейс МЦД" if app.Rail.q(107,0)==2 else "01   ЭС2Г   /   рейс по расписанию"),func():app.start_role("electric"),true)
+	var b=btn(choices,("01   "+app.Rail.model_name(app.Rail.q(107,0))+"   /   расписание"),func():app.start_role("electric"),true)
 	b.disabled=not app.Rail.q(241,0) or app.Rail.freight(app.Rail.q(107,0))
 	var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1) or not app.Rail.freight(app.Rail.q(107,1))
-	if app.Rail.q(249)==0 and (app.Rail.q(239,3)==0 or app.Rail.q(240)):
+	if app.Rail.q(277):
+		btn(choices,"Свободный скоростной рейс",func():
+			var p:Dictionary=app.desk.default_plan();p.free_run=true;p.conditions=3;app.start_role("electric",p))
+	if app.Rail.q(249)==0 and not app.Rail.q(277) and (app.Rail.q(239,3)==0 or app.Rail.q(240)):
 		btn(choices,"2ТЭ116 «Горбатый»  /  свободный рейс",func():
 			var p:Dictionary=app.desk.default_plan();p.freight_kind=3;p.conditions=3;app.start_role("freight",p))
 	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.freight(app.Rail.q(107,0)) else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,1)

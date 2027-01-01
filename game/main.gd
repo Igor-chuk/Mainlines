@@ -97,7 +97,7 @@ func _ready():
 	Rail.q(230,0);atlas.read_data();workshop.attach_catalog(atlas)
 	var map_arg:=int(args.has("--moscow-route"))
 	for opt in args:
-		if opt.begins_with("--atlas="):map_arg=clampi(opt.get_slice("=",1).to_int(),0,20)
+		if opt.begins_with("--atlas="):map_arg=clampi(opt.get_slice("=",1).to_int(),0,21)
 	if args.has("--sandbox-stock") and map_arg>=2:map_arg+=256
 	Rail.q(230,int(get_tree().get_meta("mainlines_layout",map_arg)))
 	NAMES=atlas.names(Rail.q(231));route_name=atlas.title(Rail.q(231))
@@ -134,7 +134,7 @@ func _ready():
 	_set_weather(0)
 	_menu_view()
 	_ui(0.)
-	if Rail.q(249) and not get_tree().has_meta("rail_transfer") and not get_tree().has_meta("mcd_direct_used"):
+	if (Rail.q(249) or Rail.q(277)) and not get_tree().has_meta("rail_transfer") and not get_tree().has_meta("mcd_direct_used"):
 		for opt in args:
 			if opt.begins_with("--station-node="):
 				var selected:=opt.get_slice("=",1).to_int()
@@ -151,6 +151,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--sapsan-test"):
+		var module=preload("res://expansion9_sapsan_test.gd");module.run.call_deferred(self);return
 	if args.has("--expansion9-test"):
 		var module=preload("res://expansion9_test.gd");module.run.call_deferred(self);return
 	if args.has("--sound8-test") or args.has("--sound8-capture"):
@@ -389,7 +391,7 @@ func start_role(mode:String,plan:Dictionary={}):
 	role=mode
 	if role=="electric" or role=="freight":
 		Rail.q(2,current)
-		Rail.q(8,int(role=="electric" or bool(use_plan.get("freight_schedule",false))))
+		Rail.q(8,int((role=="electric" and not bool(use_plan.get("free_run",false))) or bool(use_plan.get("freight_schedule",false))))
 		role="driver"
 	elif role=="ride":
 		role="passenger"
@@ -548,7 +550,7 @@ func _physics_process(dt):
 			var mark:=Rail.q(15,platform)*.001
 			var sg:=signf(walk_l)
 			var mid:=12.1 if sg>0 else -4.1
-			var ns:=clampf(walk_s+fw,mark-145.,mark+29.)
+			var ns:=clampf(walk_s+fw,mark-(285. if Rail.q(277) else 145.),mark+29.)
 			var nl:=walk_l+lat
 			if _walk_step(walk_s,walk_l,ns,walk_l,mark,mid):
 				walk_level=walk_height(ns,walk_l,mark,mid,walk_level);walk_s=ns
@@ -623,7 +625,7 @@ func _update_cam(alpha:float):
 	elif role=="passenger":
 		s-=inside;lateral=inside_l;y=3.31;b=Rail.basis_at(s,side)
 	else:
-		s-=3.57 if Rail.q(107,current)==0 else 4.25 if Rail.q(107,current)==2 else 2.7 if Rail.q(107,current)==3 else 2.95;y=3.31 if not Rail.freight(Rail.q(107,current)) else 3.56 if Rail.q(107,current)==3 else 3.59;lateral=.67 if not Rail.freight(Rail.q(107,current)) else .58;b=Rail.basis_at(s,side)
+		s-=3.57 if Rail.q(107,current)==0 else 4.25 if Rail.q(107,current)==2 else 4.20 if Rail.q(107,current)==4 else 2.7 if Rail.q(107,current)==3 else 2.95;y=3.35 if Rail.q(107,current)==4 else 3.31 if not Rail.freight(Rail.q(107,current)) else 3.56 if Rail.q(107,current)==3 else 3.59;lateral=0. if Rail.q(107,current)==4 else .67 if not Rail.freight(Rail.q(107,current)) else .58;b=Rail.basis_at(s,side)
 	if role=="platform":
 		cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
 		return

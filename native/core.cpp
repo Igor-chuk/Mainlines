@@ -45,16 +45,23 @@ constexpr double IV_CARS[]={23.8,22.8,22.8,22.8,22.8,23.8};
 constexpr int IV_N=6;
 constexpr double ES_CARS[]={26.031,24.8,24.8,24.8,26.031};
 int wagons();
-int car_count(int kind){return freight_kind(kind)?2+wagons():kind==2?IV_N:5;}
-double unit_length(int kind,int j){return freight_kind(kind)?(j<2?(kind==3?18.15:20.):14.6):kind==2?IV_CARS[j]:ES_CARS[j];}
+int car_count(int kind){return freight_kind(kind)?2+wagons():kind==2?IV_N:kind==4?10:5;}
+double unit_length(int kind,int j){return freight_kind(kind)?(j<2?(kind==3?18.15:20.):14.6):kind==2?IV_CARS[j]:kind==4?(j==0||j==9?26.195:24.75):ES_CARS[j];}
 double unit_back(int kind,int j){double s=unit_length(kind,j)*.5;for(int k=0;k<j;k++)s+=unit_length(kind,k);return s;}
 // Door centre from the outer coupling axis or the start of an intermediate unit.
 // Shared by visual stock and authority; door index increases in running direction.
 constexpr double HEAD_DOORS[]={9.03,19.62}, MID_DOORS[]={6.55,18.22};
-int door_count(int kind){return freight_kind(kind)?0:car_count(kind)*2;}
-double train_mass(int kind){return kind==3?601000.:kind==1?613000.:kind==2?342000.:260200.;}
-double train_length(int kind){return kind==3?109.3:kind==1?113.:kind==2?138.8:126.462;}
-double door_back(int n,int kind=0){int j=n/2,k=n%2;double len=unit_length(kind,j),base=unit_back(kind,j)-len*.5;
+int sapsan_doors(int j){return j==0||j==9||j==4?1:j==5?0:2;}
+int door_count(int kind){return freight_kind(kind)?0:kind==4?15:car_count(kind)*2;}
+double train_mass(int kind){return kind==4?638000.:kind==3?601000.:kind==1?613000.:kind==2?342000.:260200.;}
+double train_length(int kind){return kind==4?250.39:kind==3?109.3:kind==1?113.:kind==2?138.8:126.462;}
+double door_back(int n,int kind=0){
+ if(kind==4){for(int j=0;j<10;j++){int count=sapsan_doors(j);if(n>=count){n-=count;continue;}
+  double base=unit_back(kind,j)-unit_length(kind,j)*.5;
+  if(j==0)return base+8.83;
+  if(j==9)return base+unit_length(kind,j)-8.83;
+  return base+(n==0?1.825:22.925);}return -1.;}
+ int j=n/2,k=n%2;double len=unit_length(kind,j),base=unit_back(kind,j)-len*.5;
  if(kind==2){constexpr double hd[]={10.95,19.65},mid[]={5.30,17.50};return base+(j==0?hd[k]:j==IV_N-1?len-hd[1-k]:mid[k]);}
  return base+(j==0?HEAD_DOORS[k]:j==4?len-HEAD_DOORS[1-k]:MID_DOORS[k]);}
 
@@ -63,10 +70,12 @@ constexpr double NTL[9]={0,.025,.07,.14,.24,.39,.57,.78,1.};
 double curve_acc(double k){return 9.81*.90*std::abs(k);}
 double davis_acc(int kind,double v){
  // Authored test consists in SI, A + B*v + C*v^2 / mass.
+ if(kind==4)return .006+.00032*v+.000020*v*v;
  return freight_kind(kind)?(.0145+.0009*v+.000065*v*v):(.0165+.00118*v+.00015*v*v);
 }
 double rated_force(int kind,int notch,double v){
  // Retain the verified generic force-to-mass model as geometry/formation changes.
+ if(kind==4){double fade=clamp((69.444-v)/2.0,0.,1.);return NTL[notch]*std::min(328000.,8.e6/std::max(1.,v))*fade;}
  if(kind==2){double fade=clamp((44.45-v)/5.,0.,1.);return NTL[notch]*std::min(train_mass(kind)*1.025,5.15e6/std::max(1.,v))*fade;}
  if(kind==3){double fade=clamp((27.78-v)/3.,0.,1.);return NTL[notch]*std::min(550000.,3.55e6/std::max(1.,v))*fade;}
  double scale=kind==1?(613000./386000.):(260200./128000.);
@@ -97,17 +106,18 @@ double consist_mass(int n,int load,int kind=1){return (kind==3?276000.:288000.)+
 constexpr int D=300;
 int st_here(const Train&t){for(int j=0;j<active_stops;j++){double e=std::fabs(wrap(t.s-stations[j]+.5*L)-.5*L);if(e<=7.)return j;}return -1;}
 double signed_gap(double from,double to){return wrap(to-from+.5*L)-.5*L;}
+double platform_tail(){return is_highspeed(layout)?-285.:-145.;}
 int platform_for(const Train&t){
  for(int j=0;j<active_stops;j++){
    // On the branch the middle station has a platform on its outside.
    if(j==station_side && t.side && offset(stations[j])<7.9)continue;
-   if(freight_kind(t.kind)){double a=signed_gap(stations[j],t.s-3.0);if(a>=-145.&&a<=29.)return j;}
-   else for(int n=0;n<door_count(t.kind);n++){double a=signed_gap(stations[j],t.s-door_back(n,t.kind));if(a>=-145.&&a<=29.)return j;}
+   if(freight_kind(t.kind)){double a=signed_gap(stations[j],t.s-3.0);if(a>=platform_tail()&&a<=29.)return j;}
+   else for(int n=0;n<door_count(t.kind);n++){double a=signed_gap(stations[j],t.s-door_back(n,t.kind));if(a>=platform_tail()&&a<=29.)return j;}
  }return -1;
 }
 int platform_mask(const Train&t){int p=platform_for(t);if(p<0||freight_kind(t.kind))return 0;int mask=0;
  for(int n=0;n<door_count(t.kind);n++){double a=signed_gap(stations[p],t.s-door_back(n,t.kind));
-   if(a>=-145.&&a<=29.)mask|=1<<n;}return mask;}
+   if(a>=platform_tail()&&a<=29.)mask|=1<<n;}return mask;}
 void close_doors(Train&t){if(t.doors)t.door_motion=t.door_position;t.doors=false;t.door_mask=0;}
 bool open_doors(Train&t){if(freight_kind(t.kind)||t.v>.08)return false;t.door_mask=platform_mask(t);t.doors=t.door_mask!=0;if(t.doors)t.door_motion=54-t.door_position;return t.doors;}
 void occupy(){
@@ -154,7 +164,10 @@ void body_suspension(Train&t){
  }
 }
 int nearest_next(double s,int kind){int j=-1;for(int k=0;k<active_stops;k++)if((freight_kind(kind)||(sim.stops&(1<<k)))&&(j<0||gap(s,stations[k])<gap(s,stations[j])))j=k;return j;}
-double limit(const Train&t){int b=blk(t.s);if(layout>=2){if(b>=side_b&&b<side_e&&t.side)return 13.;
+double limit(const Train&t){int b=blk(t.s);if(is_highspeed(layout)&&t.kind==4){
+ if(b>=side_b&&b<side_e&&t.side)return 18.;
+ return clamp(std::sqrt(1.05/std::max(.00008,std::abs(train_curvature(t)))),12.,69.444);}
+ if(layout>=2){if(b>=side_b&&b<side_e&&t.side)return 13.;
  return clamp(std::sqrt(1.05/std::max(.0003,std::abs(train_curvature(t)))),12.,freight_kind(t.kind)?24.:34.);}if(b>=side_b&&b<side_e&&t.side)return freight_kind(t.kind)?12.:13.;if((b>=10&&b<=15)||(b>=26))return freight_kind(t.kind)?15.:20.;return freight_kind(t.kind)?17.:25.;}
 int next_stop(int from,int kind){for(int n=1;n<=active_stops;n++){int k=(from+n)%active_stops;if(freight_kind(kind)||((sim.stops>>k)&1))return k;}return (from+1)%active_stops;}
 bool has_pax_service(){for(int i=0;i<N;i++)if(enabled_train(i)&&!freight_kind(roster(i)))return true;return false;}
@@ -170,11 +183,11 @@ void passengers_tick(){
  int k=platform_for(t);if(k<0||!(sim.stops&(1<<k)))continue;int slots=std::min(5,__builtin_popcount(unsigned(t.door_mask)));
  while(slots-->0){int &off=sim.riders[i][k];if(off){off--;sim.finished++;continue;}
  int to=k;for(int off=1;off<active_stops;off++){int cand=(k+off)%active_stops;if((sim.stops&(1<<cand))&&sim.queued[k][cand]){to=cand;break;}}
- if(!(sim.stops&(1<<to))||!sim.queued[k][to]||std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0)>=360)break;
+ if(!(sim.stops&(1<<to))||!sim.queued[k][to]||std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0)>=(t.kind==4?604:360))break;
  sim.queued[k][to]--;sim.riders[i][to]++;sim.boarded++;}
  t.mass=train_mass(t.kind)+75*std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0);
  }}
-int64_t leg_ticks(const Train&t,int from,int to){return std::llround((gap(stations[from],stations[to])/(freight_kind(t.kind)?10.7:14.5)+(freight_kind(t.kind)?22.:18.))*60.);}
+int64_t leg_ticks(const Train&t,int from,int to){if(t.kind==4)return std::llround((gap(stations[from],stations[to])/35.+72.)*60.);return std::llround((gap(stations[from],stations[to])/(freight_kind(t.kind)?10.7:14.5)+(freight_kind(t.kind)?22.:18.))*60.);}
 void reset(){sim=Sim{};sim.stops=(1<<active_stops)-1;seed_demand();for(int i=0;i<N;i++){auto&t=sim.tr[i];int home=spawn_station[i];t.kind=roster(i);t.mass=train_mass(t.kind);t.len=train_length(t.kind);t.s=stations[home];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;if(!freight_kind(t.kind)&&enabled_train(i))open_doors(t);t.door_position=t.doors?54:0;t.door_motion=0;t.target=(home+1)%active_stops;t.last_grade=home;t.due=t.depart+leg_ticks(t,home,t.target);}occupy();}
 
 bool stopped(const Train&t){return t.v<.08;}
@@ -273,9 +286,10 @@ void step(){
 int64_t q(int64_t op,int64_t a){
  if(op>=250&&op<=253)return workshop_op(op,a);
  if(op>=254&&op<=273)return living_op(op,a);
- if(op==275){if(sim.tick!=0||!freight_kind(int(a))||a>3||a<1||is_mcd(layout)||(!adaptation&&compatibility(int(a))))return 0;if(freight_selection!=int(a)){freight_selection=int(a);reset();}return 1;}
+ if(op==275){if(sim.tick!=0||!freight_kind(int(a))||a>3||a<1||(is_mcd(layout)||is_highspeed(layout))||(!adaptation&&compatibility(int(a))))return 0;if(freight_selection!=int(a)){freight_selection=int(a);reset();}return 1;}
  if(op==276)return freight_selection;
- if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>MCD_LAST||(is_custom(id)&&!customs[id-BASE_MAP].used))return 0;configure_world(id,adapt);reset();return 1;}
+ if(op==277)return is_highspeed(layout)?layout-HS_FIRST+1:0;
+ if(op==230){int id=a&255;bool adapt=(a&256)!=0;if(a<0||a>511||id>HS_LAST||(is_custom(id)&&!customs[id-BASE_MAP].used))return 0;configure_world(id,adapt);reset();return 1;}
  if(op==234)return active_stops;if(op==235)return a>=0&&a<active_stops?station_nodes[a]:-1;
  if(op==236)return atlas_region;if(op==237)return atlas_gauge;if(op==238)return atlas_power;
  if(op==249)return is_mcd(layout)?layout-MCD_FIRST+1:0;
@@ -327,7 +341,7 @@ int64_t q(int64_t op,int64_t a){
  occupy();return 1;}
  if(op==901){sim.tr[0].v=sim.tr[0].prev_v=a*.001;return 1;}
  if(op==902){auto&u=sim.tr[1];u.s=wrap(a);u.prev=u.s;u.side=false;occupy();return 1;}
- if(op==904){auto&t=sim.tr[0];t.kind=int(clamp(a,0,3));t.mass=train_mass(t.kind);t.len=train_length(t.kind);return 1;}
+ if(op==904){auto&t=sim.tr[0];t.kind=int(clamp(a,0,4));t.mass=train_mass(t.kind);t.len=train_length(t.kind);return 1;}
  if(op==907){auto&t=sim.tr[0];t.side=bool(a);return 1;}
  if(op==905){auto&u=sim.tr[1];u.v=u.prev_v=a*.001;u.atstop=false;u.brake=0;u.pressure=0;return 1;}
  if(op==906){auto&t=sim.tr[0];t.mass=a;return 1;}
@@ -335,9 +349,9 @@ int64_t q(int64_t op,int64_t a){
  #endif
  if(op==14)return std::llround(L*1000);if(op==15)return (a>=0&&a<active_stops)?std::llround(stations[a]*1000):-1;
  if(op==16)return std::llround(BL*1000);if(op==17)return NB;
- if(op==30)return a>=0&&a<=3?car_count(int(a)):-1;
- if(op==31||op==32){int kind=(a>>4)&15,j=a&15;if(kind>3||j>=car_count(kind))return -1;return std::llround((op==31?unit_length(kind,j):unit_back(kind,j))*1000);}
- if(op==33){int kind=(a>>8)&255,n=a&255;return a>=0&&kind<=3&&n<door_count(kind)?std::llround(door_back(n,kind)*1000):-1;}
+ if(op==30)return a>=0&&a<=4?car_count(int(a)):-1;
+ if(op==31||op==32){int kind=(a>>4)&15,j=a&15;if(kind>4||j>=car_count(kind))return -1;return std::llround((op==31?unit_length(kind,j):unit_back(kind,j))*1000);}
+ if(op==33){int kind=(a>>8)&255,n=a&255;return a>=0&&kind<=4&&n<door_count(kind)?std::llround(door_back(n,kind)*1000):-1;}
  if(op==18)return std::llround(bank((a>>1)*.001,bool(a&1))*1e6);
  switch(op){
  case 0:reset();return 1;
@@ -359,7 +373,7 @@ int64_t q(int64_t op,int64_t a){
  case 5:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(freight_kind(t.kind)||!stopped(t)||t.safety!=NORMAL)return 0;
  if(t.doors){close_doors(t);t.dwell=0;return 1;}return open_doors(t);}
  case 36:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.safety!=NORMAL)return 0;t.manual_emergency=true;t.brake=7;t.traction=0;t.motor=0;return 1;}
- case 6:set_weather_game(int(clamp(a,0,3)),sim.tick==0);return 1;
+ case 6:set_weather_game(int(clamp(a,0,4)),sim.tick==0);return 1;
  case 7:if(!switch_available()){sim.refused++;return 0;}sim.route=int(a!=0);return 1;
  case 8:if(sim.driver<0)return 0;sim.tr[sim.driver].scheduled=(a!=0);if(!a)sim.tr[sim.driver].dwell=0;return 1;
  case 20:return sim.tick; case 21:return sim.driver;case 22:return sim.weather;case 23:return sim.route;case 24:return sim.conflicts;case 25:return sim.emergency;case 26:return sim.refused;

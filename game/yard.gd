@@ -1128,7 +1128,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 				# At stations poles stand outside boarding area, and crossarms clear canopy.
 				for k in Rail.q(234):
 					var d:=s-Rail.q(15,k)*.001
-					if d>=-145. and d<=29.:offset=2.35
+					if d>=(-285. if Rail.q(277) else -145.) and d<=29.:offset=2.35
 				var pole:=Rail.pos(s,offset,3.8,side)
 				box(a,pole,Vector3(.19,7.60,.23),ang,Color("#637475"))
 				box(a,Rail.pos(s,offset,.10,side),Vector3(.42,.52,.45),ang,Color("#989d99"))
@@ -1149,7 +1149,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 # footprint, outside both existing active track bed meshes and raised
 # platform geometry. It has no new rail, route, or operational function.
 func station_ground8(mark:float):
-	for n in range(-146,30,2):
+	for n in range(-286 if Rail.q(277) else -146,30,2):
 		var s:=mark+n;var e:=s+2.
 		for k in 15:
 			var x0:float=-1.85+k*.78;var x1:float=x0+.78
@@ -1181,11 +1181,11 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	district28_station_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ%6]
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
-	if map_id>=17:
+	if map_id>=17 and map_id<=20:
 		steel=Color("#676d70");paving=Color("#c3c4bf");stone=Color("#a7acaa")
 	for lat in [-4.1,12.1]:
 		var sg:=signf(lat)
-		for n in range(-146,30,2):
+		for n in range(-286 if Rail.q(277) else -146,30,2):
 			var a0:=mark+n;var a1:=a0+2.
 			var well:=n>=-84 and n<-64
 			if map_id==17 and preload("res://material_slice.gd").refinement8():
@@ -1213,7 +1213,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				Land.inst(current_groups,"tactile",Rail.pos(a0+.25+i*.50,lat-sg*1.50,1.486),Vector3.ONE,-ang)
 		# Distinct canopy profiles: historic riveted ridge, arched steel shed,
 		# flat modern cantilever and regional wooden eaves. Bridge void kept free.
-		for n in range(-136,22,8):
+		for n in range(-272 if Rail.q(277) else -136,22,8):
 			if n>=-128 and n<=-88:continue
 			var s:float=mark+n
 			# Open-air end of the actual existing long platform. Open and
@@ -1222,7 +1222,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				if n%16==0:Land.inst(current_groups,"platform10_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
 				continue
 			var shape:=1 if typ==11 else 0 if typ==10 else typ%3
-			Land.inst(current_groups,"canopy_%d_%d"%[shape,int(map_id>=17)],Rail.pos(s+3.99,lat,0.),Vector3.ONE,-ang)
+			Land.inst(current_groups,"canopy_%d_%d"%[shape,int(map_id>=17 and map_id<=20)],Rail.pos(s+3.99,lat,0.),Vector3.ONE,-ang)
 			for dx in ([sg*1.63] if perspective23 else [-1.63,1.63]):
 				var top:=Station.canopy_y(dx,shape)-.15
 				if map_id==17 and preload("res://material_slice.gd").refinement10():
@@ -1233,7 +1233,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			for j in 10:
 				var fx:float=-2.30+4.60*j/10.;var gx:float=-2.30+4.60*(j+1)/10.
 				var fy:=Station.canopy_y(fx,shape);var gy:=Station.canopy_y(gx,shape)
-				if map_id>=17 and j in [0,9]:stripe(a,Rail.pos(s,lat+(fx+gx)*.5,(fy+gy)*.5-.27),Rail.pos(s+7.97,lat+(fx+gx)*.5,(fy+gy)*.5-.27),.14,.14,[Color("#e0ad35"),Color("#d86391"),Color("#df8345"),Color("#54b8aa")][map_id-17])
+				if map_id>=17 and map_id<=20 and j in [0,9]:stripe(a,Rail.pos(s,lat+(fx+gx)*.5,(fy+gy)*.5-.27),Rail.pos(s+7.97,lat+(fx+gx)*.5,(fy+gy)*.5-.27),.14,.14,[Color("#e0ad35"),Color("#d86391"),Color("#df8345"),Color("#54b8aa")][map_id-17])
 				stripe(a,Rail.pos(s,lat+fx,fy-.165),Rail.pos(s,lat+gx,gy-.165),.115,.085,steel)
 			for dx in [-1.62,1.62]:
 				var eave_y:=Station.canopy_y(dx,shape);var mid_y:=Station.canopy_y(0.,shape)
@@ -1432,7 +1432,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		route_district24_receipts.append(district)
 	else:
 		var plaza_color:=Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
-		var planted:bool=land.richer_land and map_id>=17 and not OS.get_cmdline_user_args().has("--native-legacy-gardens")
+		var planted:bool=land.richer_land and map_id>=17 and map_id<=20 and not OS.get_cmdline_user_args().has("--native-legacy-gardens")
 		for n in range(-54,10,2):
 			for ix in range(13):
 				var x0:float=-31.60-ix*1.88;var x1:float=x0-1.88

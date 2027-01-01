@@ -21,7 +21,7 @@ class Workshop(unittest.TestCase):
   q(230,0);self.assertTrue(define(0,[9,10,11,12],[2000,2700,3400],[120,-140,40]));q(230,9);self.assertTrue(load(snap));self.assertEqual(dump(),snap)
  def test_invalid_non_mutating_and_route_limits(self):
   self.assertTrue(define(1,[3,4,5],[2100,2800],[30,-90],1435,2));q(230,10);old=q(253);q(230,0)
-  for cities,legs,bends in [([5],[10],[]),([3,3],[2000],[0]),([3,50],[2000],[0]),([3,4],[100],[0]),([3,4],[2000],[390]),([9,14,4],[3000,3000],[0,0])]:
+  for cities,legs,bends in [([5],[10],[]),([3,3],[2000],[0]),([3,255],[2000],[0]),([3,4],[100],[0]),([3,4],[2000],[390]),([9,14,4],[3000,3000],[0,0])]:
    self.assertFalse(define(1,cities,legs,bends))
   q(230,10);self.assertEqual(q(253),old);self.assertFalse(q(241,0));q(230,266);self.assertTrue(q(241,0));self.assertEqual(q(237),1435)
  def test_roundtrip_authored_curves_and_platforms(self):

@@ -1,10 +1,11 @@
 // Fixed-capacity, transactional route authoring. Only the selected, validated alignment can enter the world.
-constexpr int USER_ROUTES=8,BASE_MAP=9,MCD_FIRST=17,MCD_LAST=20,ORIGINAL_CORRIDORS=7;
+constexpr int USER_ROUTES=8,BASE_MAP=9,MCD_FIRST=17,MCD_LAST=20,HS_FIRST=21,HS_LAST=21,ORIGINAL_CORRIDORS=7;
 struct Design{ Corridor route{}; int bends[9]{}; bool used=false; };
 Design customs[USER_ROUTES]{},draft{};int draft_slot=-1,count_added=0;
 bool is_custom(int id){return id>=BASE_MAP&&id<MCD_FIRST;}
 bool is_mcd(int id){return id>=MCD_FIRST&&id<=MCD_LAST;}
-const Corridor &spec(int index){int id=index+2;return is_custom(id)?customs[id-BASE_MAP].route:is_mcd(id)?network[ORIGINAL_CORRIDORS+id-MCD_FIRST]:network[index];}
+bool is_highspeed(int id){return id>=HS_FIRST&&id<=HS_LAST;}
+const Corridor &spec(int index){int id=index+2;return is_custom(id)?customs[id-BASE_MAP].route:is_mcd(id)?network[ORIGINAL_CORRIDORS+id-MCD_FIRST]:is_highspeed(id)?network[11+id-HS_FIRST]:network[index];}
 int design_bend(int k,int i){return customs[k+2-BASE_MAP].bends[i];}
 double cross2(MVec a,MVec b){return a.x*b.z-a.z*b.x;}
 bool proper_cross(MVec a,MVec b,MVec c,MVec d){return cross2(b-a,c-a)*cross2(b-a,d-a)<0&&cross2(d-c,a-c)*cross2(d-c,b-c)<0;}

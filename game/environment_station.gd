@@ -9,7 +9,7 @@ static func walkway(n:float,x:float,mid:float,reference:float=1.47)->float:
 	# Two connected decks each have overlapping ground and raised/lowered
 	# walking surfaces. The current level selects the reachable one; walking
 	# straight along the platform no longer hits an invisible bridge wall.
-	var platform:=n>=-145. and n<=29. and ((x>-6.03 and x<-2.17) or (x>10.17 and x<14.03))
+	var platform:=n>=(-285. if Rail.q(277) else -145.) and n<=29. and ((x>-6.03 and x<-2.17) or (x>10.17 and x<14.03))
 	if n>=-84. and n<-64.8 and (absf(x+4.1)<.82 or absf(x-WALK_X)<.82):
 		return 1.47-clampf(floorf((n+84.)/.48),0.,40.)*.117
 	if n>=-64.8 and n<=-61.9 and x>=-4.9 and x<=WALK_X+.8:
@@ -29,7 +29,8 @@ static func family(node:int,local_id:int,map_id:int,vertical:bool=false)->int:
 	if map_id==0:return local_id%3
 	if map_id==1:return [6,0,6][local_id%3]
 	if vertical and map_id==17 and node==19:return 11
-	if map_id>=17 and node==18:return 10
+	if map_id>=17 and map_id<=20 and node==18:return 10
+	if map_id>=21:return 6 if node in [9,53] else 4 if node in [50,52] else 1
 	if map_id>=17:return 6 if node in [21,24,29,31,37,40,45,46] else 3 if node in [22,23,30,32] else 3 if node%2==0 else 0
 	if node==9:return 6
 	if node==14:return 7

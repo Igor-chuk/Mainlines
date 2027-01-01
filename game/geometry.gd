@@ -3,6 +3,7 @@ extends "res://geometry_common.gd"
 const ES=preload("res://geometry_es2g.gd")
 const IV=preload("res://geometry_ivolga.gd")
 const IV8=preload("res://geometry_ivolga8.gd")
+const SAP=preload("res://geometry_sapsan.gd")
 const T116=preload("res://geometry_2te116.gd")
 const TE=preload("res://geometry_2te25km.gd")
 static func emu_car(axis_len:float,head:bool,panto:bool)->Dictionary:

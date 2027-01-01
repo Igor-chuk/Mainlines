@@ -9,10 +9,10 @@ const Urban8=preload("res://urban8.gd")
 const Slice=preload("res://material_slice.gd")
 const Far12=preload("res://far_lod12.gd")
 static func style(node:int)->int:
-	if node>=18:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
+	if node>=18 and node<50:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
 	if node==1:return 0 # Hanseatic
-	if node in [2,3,5,6,8,17]:return 1 # continuous historical plaster frontage
-	if node in [4,11]:return 2 # large masonry civic rhythms
+	if node in [2,3,5,6,8,17,50,51,53]:return 1 # continuous historical plaster frontage
+	if node in [4,11,52]:return 2 # large masonry civic rhythms
 	if node in [0,7,9,10,12,13,15]:return 3 # metropolitan/industrial mixed
 	if node==14:return 4 # Siberian carved timber
 	if node==16:return 5 # Far Eastern hillside town
@@ -223,7 +223,7 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 		# Moscow needs actual regional housing morphology, not identical
 		# tan European-source windows on every district. Retain the former
 		# mixed historical buildings around the civic landmark lots.
-		if (node==9 or node>=18) and not OS.get_cmdline_user_args().has("--native-legacy-panels") and variant in [1,2,4]:
+		if (node==9 or (node>=18 and node<50)) and not OS.get_cmdline_user_args().has("--native-legacy-panels") and variant in [1,2,4]:
 			var kind:=0 if variant==2 or (suburban and variant==1) else 1
 			var real_floors:=9 if kind==0 else 14 if variant==1 else 16
 			return Far12.select(Panels.building(kind,variant,envelope(node,variant),real_floors),low)
@@ -231,7 +231,7 @@ static func town_house(node:int,variant:int,low:bool)->ArrayMesh:
 		# courtyard blocks, not one repeated architectural language.
 		if variant!=3 or arch_form!=1:
 			return Far12.select(Arch.town(arch_form,variant,envelope(node,variant),floors,suburban),low)
-	if node==9 or node>=18:return Moscow.residential(node,variant,low,envelope(node,variant))
+	if node==9 or (node>=18 and node<50):return Moscow.residential(node,variant,low,envelope(node,variant))
 	var key:="town_%d_%d_%d"%[node if node in [3,5,17] else 40+style(node),variant,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var form:=style(node);var dim:=envelope(node,variant);var w:=dim.x;var l:=dim.y
@@ -358,7 +358,7 @@ static func palace(b:Builder,p:Vector3,w:float,l:float,h:float,wall:Color,trim:C
 	b.block(Vector3(p.x,yy+.27,p.z-l*.5-1.2),Vector3(w*.59,.52,3.8),trim)
 	gable(b,p.x,yy+.54,p.z-l*.5-3.1,w*.59,-1,2,wall,trim)
 static func landmark(node:int,v:int,low:bool)->ArrayMesh:
-	if node==9 or node>=18:return Moscow.landmark(node,v,low)
+	if node==9 or (node>=18 and node<50):return Moscow.landmark(node,v,low)
 	var key:="landmark_%d_%d_%d"%[node,v,int(low)]
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var brick:=Color("#a05c45");var cream:=Color("#d6c6a5");var stone:=Color("#e1d4b8");var green:=Color("#557c70");var slate:=Color("#696b68")

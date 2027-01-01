@@ -21,6 +21,7 @@ var status:Label
 var app
 
 func slot_tag()->String:
+	if Rail.q(277):return "speed-%d-v1"%Rail.q(277)
 	if Rail.q(249):return "mcd-%d-v1"%Rail.q(249)
 	if Rail.q(231)>=9:return "workshop-%d-%d-%d-v1"%[Rail.q(231),Rail.q(240),Rail.q(253)]
 	return "ring-v1" if Rail.q(231)==0 else "moscow-v1" if Rail.q(231)==1 else "atlas-%d-%d-v1"%[Rail.q(231),Rail.q(240)]
@@ -32,14 +33,15 @@ func check(p:Dictionary)->bool:
 	for k in DEFAULT:
 		if not p.has(k):return false
 	for k in p:
-		if not DEFAULT.has(k) and k not in ["freight_schedule","destination","conditions","cargo_job","hints","freight_kind"]:return false
-	for k in ["freight_schedule","cargo_job","hints"]:
+		if not DEFAULT.has(k) and k not in ["freight_schedule","destination","conditions","cargo_job","hints","freight_kind","free_run"]:return false
+	for k in ["freight_schedule","cargo_job","hints","free_run"]:
 		if p.has(k) and typeof(p[k])!=TYPE_BOOL:return false
 	if p.has("conditions"):
 		if typeof(p.conditions) not in [TYPE_INT,TYPE_FLOAT] or p.conditions!=floor(p.conditions) or p.conditions<0 or p.conditions>3:return false
-	if Rail.q(249) and p.train=="freight":return false
+	if (Rail.q(249) or Rail.q(277)) and p.train=="freight":return false
+	if bool(p.get("free_run",false)) and (not Rail.q(277) or p.train!="electric"):return false
 	if p.has("freight_kind"):
-		if p.freight_kind not in [1,3] or (p.freight_kind==3 and (Rail.q(249)!=0 or (Rail.q(239,3)!=0 and not Rail.q(240)))):return false
+		if p.freight_kind not in [1,3] or (p.freight_kind==3 and (Rail.q(249)!=0 or Rail.q(277)!=0 or (Rail.q(239,3)!=0 and not Rail.q(240)))):return false
 	if bool(p.get("cargo_job",false)) and (p.train!="freight" or p.wagons==0):return false
 	if typeof(p.train)!=TYPE_STRING or p.train not in ["electric","freight","ride","walk"]:return false
 	for k in ["version","seed","stops","dwell","start","load","demand","weather","wagons"]:
@@ -74,7 +76,10 @@ func setup(a):
 	add_label(body,"СЛУЖБА ДВИЖЕНИЯ     /     "+app.route_name,23)
 	add_label(body,"Создай рейс и проедь его по своим условиям.",16)
 	var grid:=GridContainer.new();grid.columns=2;body.add_child(grid)
-	pick(grid,"train","Режим",["Иволга 3.0 / расписание","Пассажир / билет","Пешком"] if Rail.q(249) else ["ЭС2Г / расписание","2ТЭ25КМ / свободный","Пассажир / билет","Пешком"],["electric","ride","walk"] if Rail.q(249) else ["electric","freight","ride","walk"])
+	if Rail.q(277):
+		pick(grid,"train","Режим",[Rail.model_name(Rail.q(107,0)),"Пассажир / билет","Пешком"],["electric","ride","walk"])
+		pick(grid,"free_run","Рейс",["Расписание","Свободный"],[false,true])
+	else:pick(grid,"train","Режим",["Иволга 3.0 / расписание","Пассажир / билет","Пешком"] if Rail.q(249) else ["ЭС2Г / расписание","2ТЭ25КМ / свободный","Пассажир / билет","Пешком"],["electric","ride","walk"] if Rail.q(249) else ["electric","freight","ride","walk"])
 	var ns:=Rail.q(234)
 	if ns==3:
 		pick(grid,"stops","Остановки электричек",["Все три",app.NAMES[0]+" → "+app.NAMES[1],app.NAMES[0]+" → "+app.NAMES[2],app.NAMES[1]+" → "+app.NAMES[2]],[7,3,5,6])
@@ -102,7 +107,7 @@ func setup(a):
 	number(grid,"start","Начало суток, минуты от 00:00",0,1439)
 	number(grid,"wagons","Хопперы за двумя секциями",0,9)
 	number(grid,"load","Загрузка вагонов, %",10,100)
-	if Rail.q(249)==0 and (Rail.q(239,3)==0 or Rail.q(240)):pick(grid,"freight_kind","Тепловоз",["2ТЭ25КМ","2ТЭ116 / 1970-е (312–438)"],[1,3])
+	if Rail.q(249)==0 and not Rail.q(277) and (Rail.q(239,3)==0 or Rail.q(240)):pick(grid,"freight_kind","Тепловоз",["2ТЭ25КМ","2ТЭ116 / 1970-е (312–438)"],[1,3])
 	pick(grid,"freight_schedule","Грузовой рейс",["Свободный","Работа по расписанию"],[false,true])
 	pick(grid,"demand","Пассажиропоток",["Без пассажиров","Обычный","Час пик"],[0,1,2])
 	pick(grid,"weather","Начальная погода",["Ясно","Дождь","Снег"],[0,1,2])
@@ -169,6 +174,7 @@ func collect()->Dictionary:
 	if p.train!="freight" or not bool(p.cargo_job):p.erase("cargo_job")
 	if not p.conditions:p.erase("conditions")
 	if int(p.get("freight_kind",1))==1:p.erase("freight_kind")
+	if not bool(p.get("free_run",false)):p.erase("free_run")
 	if p.hints:p.erase("hints")
 	if not bool(p.get("freight_schedule",false)):p.erase("freight_schedule")
 	return p
@@ -188,6 +194,9 @@ func preview():
 	var p:=collect();var names:=PackedStringArray()
 	for i in (Rail.q(234)/2 if Rail.q(231)>=2 else Rail.q(234)):
 		if int(p.stops)&(1<<i):names.append(app.NAMES[i])
+	if Rail.q(277):
+		summary.text="%02d:%02d · %s · ЭВС2 · 10 ваг. · 250,39 м"%[int(p.start)/60,int(p.start)%60," → ".join(names)]
+		return
 	summary.text="%02d:%02d · %s · %d хоп. · %.1f м / 174 м · %.1f т"%[int(p.start)/60,int(p.start)%60," → ".join(names),p.wagons,(36.3 if int(p.get("freight_kind",1))==3 else 40.)+14.6*p.wagons,((276000. if int(p.get("freight_kind",1))==3 else 288000.)+p.wagons*(8400.+566.*p.load))/1000.]
 func show():
 	populate(scenario);panel.popup_centered();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
