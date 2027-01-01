@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // bevel geometry, so there is no second photographed grid of tile seams.
 // Both independent metric maps carry their own co-registered normal/ARM.
 uniform int surface_kind=0;
+uniform bool organic_cover19=false;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -59,6 +60,12 @@ void fragment(){
   vec3 mixed=mix(ca,cb,weight_);
   vec3 tint=clamp(base/max(.055,lum(base)),vec3(.74),vec3(1.27));
   color=mixed*mix(vec3(1.),tint,.29)*(.73+.22*patch)*(1.-.25*damp);
+  if(organic_cover19){
+   // Continuous weathered microzones around actual new organic litter
+   // and clustered planting, not a camera-local paint effect.
+   float humus=smoothstep(.33,.79,noise18(q*.51+vec2(4.7,9.3))*.67+noise18(q*.18)*.33);
+   color*=mix(vec3(1.02),vec3(.62,.67,.59),humus)*(.91+.14*patch);
+  }
   rough=clamp(mix(aa.g,ab.g,weight_)*(.98-.23*damp),.56,.99);
   strength=mix(.15,.83,resolved);
  }

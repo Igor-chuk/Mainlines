@@ -1339,6 +1339,10 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			for li in 4:
 				var z:float=[-13.,-4.5,4.5,13.][li]
 				var fixture:=OmniLight3D.new();fixture.name="VerticalHallLamp_%d_%d"%[j/16,li];fixture.position=root+basis*Vector3(0.,Station.metro7_height(0.,z)-.67,z);fixture.light_color=Color("#e9f1f0");fixture.light_energy=.34;fixture.omni_range=6.9;fixture.shadow_enabled=false;parent.add_child(fixture)
+			if preload("res://material_slice.gd").civic19():
+				for li in 3:
+					var z:float=[-10.5,0.,10.5][li];var x:=lerpf(Station.metro7_eave(z),-3.13,.55)
+					var fixture:=OmniLight3D.new();fixture.name="Civic19CanopyLamp_%d_%d"%[j/16,li];fixture.position=root+basis*Vector3(x,Station.metro7_height(x,z)-.61,z);fixture.light_color=Color("#edf3ef");fixture.light_energy=.34;fixture.omni_range=6.4;fixture.shadow_enabled=false;parent.add_child(fixture)
 			# True extruded enamel civic place sign on the cantilever fascia.
 			var tm:=TextMesh.new();tm.text="КУНЦЕВСКАЯ";tm.font_size=42;tm.pixel_size=.0105;tm.depth=.027
 			var enamel:=StandardMaterial3D.new();enamel.albedo_color=Color("#eceee9");enamel.roughness=.38;enamel.metallic=.06
@@ -1383,6 +1387,11 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if OS.get_cmdline_user_args().has("--native-ablate-fade") and (rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")):
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;n.visibility_range_begin_margin=0.;n.visibility_range_end_margin=0.
 	if model_key.begins_with("corridor11_home_"):n.lod_bias=.85
+	if model_key.begins_with("civic17_mulch_"):
+		n.visibility_range_end=34.;n.visibility_range_end_margin=0.;n.lod_bias=.70
+		# Very small organic fragments keep the real rough surface and
+		# material; avoid a large per-fragment distant shadow workload.
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key.begins_with("corridor11_verge_") or model_key.begins_with("corridor11_herb_"):
 		n.visibility_range_end=48. if model_key.begins_with("corridor11_verge_") else 56.;n.visibility_range_end_margin=0.;n.lod_bias=.56;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model_key in ["grass","grass_patch","lawn_blades","stone","stone_dense","paver","tactile"]:

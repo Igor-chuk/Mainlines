@@ -1097,6 +1097,12 @@ func dispatch(a):
 				ck(q18.soil_boundary_samples>=40 and q18.soil_boundary_bad==0 and q18.interior_soil_samples>50 and q18.soil_ray_bad==0 and q18.max_actual_relief_delta_m>.035 and q18.min_actual_relief_delta_m<.0,"actual continuous three-dimensional organic microrelief and unchanged curb boundary")
 				ck(q18.actual_smooth_botanical_variants.size()==3 and q18.leaf_normal_uv_triangle_bad==0,"actual curved indexed botanical geometry with smooth unit normals and UV")
 				print("MAINLINES_CIVIC18 ",JSON.stringify(q18))
+				if Slice.civic19():
+					var q19:Dictionary=preload("res://civic19_test.gd").audit(a);modes["civic19"]=q19
+					ck(q19.actual_halls>=2 and q19.actual_glazing_instances==q19.actual_halls and q19.actual_soffit_panels>=120 and q19.actual_raked_supports==4*q19.actual_halls and q19.actual_deep_jambs>180 and q19.actual_roof_extent_x<-7.0 and q19.actual_soffit_panel_vertices>200 and q19.actual_support_roof_corner_checks>100 and q19.geometry_bad==0,"actual coherent raked station canopy, solid profiled soffit and recessed facade geometry")
+					ck(q19.actual_deep_glass_vertices>200 and q19.glass_bad==0 and q19.actual_canopy_lamps==3*q19.actual_halls and q19.actual_environment_sky_reflections and q19.actual_shadows_retained,"actual deeper reflective transmissive station panes, physical canopy light sources and retained shadows")
+					ck(q19.actual_clustered_roots==q19.source_clustered_roots and q19.actual_clustered_roots>60 and q19.actual_mulch_clusters==q19.source_mulch_clusters and q19.actual_mulch_clusters>60 and q19.actual_mulch_mesh_variants.size()==3 and q19.root_bad==0 and q19.outside_scope_bad==0,"actual coherent local biological underplanting and organic relief clusters, rooted and scoped")
+					print("MAINLINES_CIVIC19 ",JSON.stringify(q19))
 		if preload("res://texture_budget15.gd").enabled():
 			var Mem=preload("res://texture_memory15.gd")
 			var memory15:Dictionary=preload("res://texture_budget15.gd").audit(a,true);modes["texture_budget15"]=memory15

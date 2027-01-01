@@ -420,7 +420,7 @@ func dispatch(scene,nmode:bool):
 		var eye:=Rail.pos(st-34.,-43.,0.);eye.y=app.yard.land.ground_at(eye)+.18+1.73
 		# Precisely the source-ownership coverage verified to420m.
 		app.cam.far=420.
-		if app.args.has("--review-isolated-sector17") and not native:
+		if (app.args.has("--review-isolated-sector17") or app.args.has("--review-isolated-station19") or app.args.has("--review-isolated-station19-compact")) and not native:
 			if not await ready_at(st):app.get_tree().quit(17);return
 			var ok_:bool=preload("res://isolated_sector17_export.gd").export(self,st);app.yard.finish();app.get_tree().quit(0 if ok_ else 17);return
 		await record_view("civic17_station_eye",st,eye,Rail.pos(st-20.,-12.,4.0),54.)

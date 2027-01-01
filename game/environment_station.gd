@@ -521,7 +521,17 @@ static func modern_concourse(glass:bool=false)->ArrayMesh:
 static func metro7_height(x:float,z:float)->float:
 	return 7.45-.34*x+.030*z+.15*sin(z*.13)
 static func metro7_eave(z:float)->float:
+	if preload("res://material_slice.gd").civic19():return -4.12-3.10*(1.-smoothstep(7.5,19.1,absf(z)))
 	return -3.76-2.0*(1.-smoothstep(5.5,18.9,absf(z)))
+static func raked_support19(b:G.Builder,a:Vector3,c:Vector3,low:Vector2,high:Vector2,col:Color):
+	# Actual tapered rectangular profile along a sloping axis, with real
+	# face normals; not an axis-aligned box or billboard decoration.
+	var axis:Vector3=(c-a).normalized();var u:=Vector3(0.,0.,1.);var v:=axis.cross(u).normalized()
+	var bottom:Array=[];var top:Array=[]
+	for pair in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+		bottom.append(a+u*pair.x*low.x*.5+v*pair.y*low.y*.5);top.append(c+u*pair.x*high.x*.5+v*pair.y*high.y*.5)
+	for i in 4:b.quad(bottom[i],bottom[(i+1)%4],top[(i+1)%4],top[i],col.lightened(.025*(i%2)))
+	b.quad(bottom[0],bottom[3],bottom[2],bottom[1],col.darkened(.13));b.quad(top[0],top[1],top[2],top[3],col)
 static func add_surface(mesh:ArrayMesh,b:G.Builder,key:String,material:Material):
 	var temp:=b.finalize(key)
 	if temp.get_surface_count()==0:return
@@ -536,11 +546,17 @@ static func metro7_glass()->Material:
 		# Real Fresnel/sky-reflective tinted panes; a readably darker
 		# station envelope rather than a uniformly pale glass wall.
 		m.albedo_color=Color(.61,.76,.80,.36);m.roughness=.105;m.metallic_specular=.82;m.clearcoat=.43
+	if preload("res://material_slice.gd").civic19():
+		# True sky/environment reflection via the actual glass BSDF.
+		# Keep transparent depth prepass and smaller roughness; the source
+		# separate glazing still never casts an opaque shadow.
+		m.albedo_color=Color(.56,.71,.76,.295);m.roughness=.062;m.metallic=.025;m.metallic_specular=.90;m.clearcoat=.58;m.clearcoat_roughness=.075
+		m.set_meta("mainlines_civic19_glazing",{"physical_sky_reflection":true,"glass_recess_m":.155,"transparent":true})
 	m.set_meta("mainlines_vertical_station_glazing",true);return m
 static func metropolitan_hall()->ArrayMesh:
-	var key:="stationfamily11"
+	var slice=load("res://material_slice.gd");var station19:bool=slice.civic19()
+	var key:="stationfamily11_civic19" if station19 else "stationfamily11"
 	if G.saved.has(key):return G.saved[key]
-	var slice=load("res://material_slice.gd")
 	var roof:=G.Builder.new();var stone:=G.Builder.new();var steel:=G.Builder.new();var glass:=G.Builder.new();var light:=G.Builder.new();var timber:=G.Builder.new()
 	var graphite:=Color("#434c52");var frame:=Color("#35434a");var polished:=Color("#adbac0");var white:=Color("#d9ddda");var mineral:=Color("#a6aaa5");var darkstone:=Color("#747b7b")
 	stone.block(Vector3(0,.715,0),Vector3(6.40,1.43,36.32),mineral)
@@ -553,6 +569,7 @@ static func metropolitan_hall()->ArrayMesh:
 	for sg in [-1.,1.]:
 		for j in 6:
 			steel.block(Vector3(sg*2.35,1.49,-1.43+j*.55),Vector3(.34,.026,.53),darkstone)
+	var soffit_panels:=0;var raked_pillars:=0;var deep_jambs:=0
 	# Shell: curved-plan cantilever, continuously sloping roof with real
 	# fascia thickness and staggered visible structural underside.
 	for j in 22:
@@ -562,6 +579,18 @@ static func metropolitan_hall()->ArrayMesh:
 		for k in 2:
 			var l:float=xl if k==0 else -3.13;var r:float=-3.13 if k==0 else xa;var ll:float=xll if k==0 else -3.13
 			roof.quad(Vector3(l,metro7_height(l,z)-.39,z),Vector3(r,metro7_height(r,z)-.39,z),Vector3(r,metro7_height(r,zz)-.39,zz),Vector3(ll,metro7_height(ll,zz)-.39,zz),graphite if k==0 else white,Vector3.DOWN)
+			if station19 and k==0:
+				# Pale actual profiled canopy underside retains a dark recessed
+				# backing; both physical slab layers have different height.
+				for panel in 4:
+					var f0:=float(panel)/4.;var f1:=float(panel+1)/4.;var z0:=z+.019;var z1:=zz-.019
+					var p0:=lerpf(metro7_eave(z0)+.07,-3.15,f0)+.013;var p1:=lerpf(metro7_eave(z0)+.07,-3.15,f1)-.013
+					var q0:=lerpf(metro7_eave(z1)+.07,-3.15,f0)+.013;var q1:=lerpf(metro7_eave(z1)+.07,-3.15,f1)-.013
+					if minf(p1-p0,q1-q0)<.025:continue
+					var A:=Vector3(p0,metro7_height(p0,z0)-.455,z0);var B:=Vector3(p1,metro7_height(p1,z0)-.455,z0);var C:=Vector3(q1,metro7_height(q1,z1)-.455,z1);var D:=Vector3(q0,metro7_height(q0,z1)-.455,z1)
+					var panel_col:=Color("#cad1d0").lightened(.025*sin(j*.91+panel));roof.quad(A,B,C,D,panel_col,Vector3.DOWN)
+					for edge in [[A,B],[B,C],[C,D],[D,A]]:roof.quad(edge[0],edge[1],edge[1]+Vector3.UP*.036,edge[0]+Vector3.UP*.036,panel_col.darkened(.12))
+					soffit_panels+=1
 		for ends in [[a,d],[b,c]]:
 			var u:Vector3=ends[0];var v:Vector3=ends[1];roof.quad(u,v,v-Vector3.UP*.43,u-Vector3.UP*.43,graphite)
 		if j%2==0:
@@ -586,7 +615,7 @@ static func metropolitan_hall()->ArrayMesh:
 			if not oc:
 				stone.block(Vector3(x,1.735,(z+zz)*.5),Vector3(.22,.53,zz-z-.012),darkstone)
 				steel.block(Vector3(x,2.055,(z+zz)*.5),Vector3(.17,.085,zz-z-.012),frame)
-				steel.block(Vector3(x,(2.02+top0)*.5,z),Vector3(.115,top0-2.02,.12),frame)
+				steel.block(Vector3(x,(2.02+top0)*.5,z),Vector3(.31 if station19 else .115,top0-2.02,.15 if station19 else .12),frame)
 			else:
 				for zc in [z,zz]:steel.block(Vector3(x,(1.47+top0)*.5,zc),Vector3(.23,top0-1.47,.23),frame)
 				steel.block(Vector3(x,4.27,0),Vector3(.27,.16,4.24),frame)
@@ -594,14 +623,19 @@ static func metropolitan_hall()->ArrayMesh:
 			for sill in [3.83,5.46,7.12,10.]:
 				var top:=minf(sill,minf(top0,top1))
 				if top<=bottom+.11:continue
-				var inset:float=x-sg*.042
+				var inset:float=x-sg*(.155 if station19 else .042)
 				glass.quad(Vector3(inset,bottom+.047,z+.066),Vector3(inset,bottom+.047,zz-.066),Vector3(inset,top-.042,zz-.066),Vector3(inset,top-.042,z+.066),Color.WHITE)
 				panes+=1
-				if top<minf(top0,top1)-.10:steel.block(Vector3(x,top,(z+zz)*.5),Vector3(.075,.078,zz-z-.025),frame)
+				if station19:
+					# Separate recessed narrow inner gasket/metal returns at
+					# both sides of each real glass aperture. No lower door fill.
+					for edge_z in [z+.043,zz-.043]:
+						steel.block(Vector3(inset,(bottom+top)*.5,edge_z),Vector3(.075,maxf(.02,top-bottom-.07),.045),frame.darkened(.15));deep_jambs+=1
+				if top<minf(top0,top1)-.10:steel.block(Vector3(x,top,(z+zz)*.5),Vector3(.26 if station19 else .075,.085 if station19 else .078,zz-z-.025),frame)
 				bottom=top
 			# Triangular top panes directly follow the angled slab without gaps.
 			if absf(top0-top1)>.036:
-				var inset:float=x-sg*.042;var lo:=minf(top0,top1)-.043
+				var inset:float=x-sg*(.155 if station19 else .042);var lo:=minf(top0,top1)-.043
 				glass.quad(Vector3(inset,lo,z+.066),Vector3(inset,lo,zz-.066),Vector3(inset,top1-.033,zz-.066),Vector3(inset,top0-.033,z+.066),Color.WHITE);panes+=1
 			G.beam(steel,Vector3(x,top0,z),Vector3(x,top1,zz),.11,frame);bays+=1
 		for k in [-16.,-11.,-6.,6.,11.,16.]:
@@ -615,16 +649,29 @@ static func metropolitan_hall()->ArrayMesh:
 			var x:float=-3.13+i*6.26/7.;var xx:=x+6.26/7.;var top0:=metro7_height(x,z)-.43;var top1:=metro7_height(xx,z)-.43
 			stone.block(Vector3((x+xx)*.5,1.735,z),Vector3(xx-x,.53,.22),darkstone)
 			steel.block(Vector3(x,(2.02+top0)*.5,z),Vector3(.105,top0-2.02,.115),frame)
-			glass.quad(Vector3(x+.06,2.10,z-sg*.035),Vector3(xx-.06,2.10,z-sg*.035),Vector3(xx-.06,top1-.06,z-sg*.035),Vector3(x+.06,top0-.06,z-sg*.035),Color.WHITE);panes+=1
+			glass.quad(Vector3(x+.06,2.10,z-sg*(.105 if station19 else .035)),Vector3(xx-.06,2.10,z-sg*(.105 if station19 else .035)),Vector3(xx-.06,top1-.06,z-sg*(.105 if station19 else .035)),Vector3(x+.06,top0-.06,z-sg*(.105 if station19 else .035)),Color.WHITE);panes+=1
 			for y in [3.82,5.46]:
 				if y<minf(top0,top1):steel.block(Vector3((x+xx)*.5,y,z),Vector3(xx-x-.012,.075,.09),frame)
 			G.beam(steel,Vector3(x,top0,z),Vector3(xx,top1,z),.12,frame)
 	# Visible cantilever posts and branched supports outside the actual
 	# entry aperture. No rail/civil circulation topology alteration.
-	for z in [-11.4,-3.55,3.55,11.4]:
-		var a:=Vector3(-4.42,1.47,z);var b:=Vector3(-4.42,metro7_height(-4.42,z)-.51,z)
-		G.beveled(steel,(a+b)*.5,Vector3(.29,b.y-a.y,.29),.032,frame)
-		for k in [-1.,1.]:G.beam(steel,b+Vector3.DOWN*.51,Vector3(-3.30,metro7_height(-3.30,z+k*1.35)-.46,z+k*1.35),.12,frame)
+	if station19:
+		# Slanted actual exterior portal frames: a coherent angular roof
+		# wing inspired by the public architectural composition, outside
+		# the unchanged central portal and deck walking corridor.
+		for z in [-14.,-5.15,5.15,14.]:
+			var bottom:=Vector3(-4.62,1.47,z);var x_top:=metro7_eave(z)+.42;var top:=Vector3(x_top,metro7_height(x_top,z)-.48,z)
+			raked_support19(steel,bottom,top,Vector2(.33,.38),Vector2(.47,.52),Color("#abb4b6"));raked_pillars+=1
+			G.beveled(steel,bottom+Vector3.UP*.08,Vector3(.52,.16,.50),.034,frame)
+			for k in [-1.,1.]:G.beam(steel,top+Vector3.DOWN*.39,Vector3(-3.22,metro7_height(-3.22,z+k*1.15)-.47,z+k*1.15),.13,frame)
+		for z in [-12.5,-4.2,4.2,12.5]:
+			var x:float=lerpf(metro7_eave(z),-3.13,.53)
+			light.block(Vector3(x,metro7_height(x,z)-.55,z),Vector3(2.16,.045,.086),white)
+	else:
+		for z in [-11.4,-3.55,3.55,11.4]:
+			var a:=Vector3(-4.42,1.47,z);var b:=Vector3(-4.42,metro7_height(-4.42,z)-.51,z)
+			G.beveled(steel,(a+b)*.5,Vector3(.29,b.y-a.y,.29),.032,frame)
+			for k in [-1.,1.]:G.beam(steel,b+Vector3.DOWN*.51,Vector3(-3.30,metro7_height(-3.30,z+k*1.35)-.46,z+k*1.35),.12,frame)
 	# In-world public ticket furniture, no replicated operational equipment.
 	for z in [-4.6,4.6]:
 		var p:=Vector3(2.52,2.25,z);G.beveled(steel,p,Vector3(.52,1.48,1.10),.063,graphite)
@@ -643,7 +690,7 @@ static func metropolitan_hall()->ArrayMesh:
 		light.block(Vector3(0,3.38,z),Vector3(1.38,.42,.045),Color("#dfe3dd"))
 	var m:=ArrayMesh.new()
 	add_surface(m,stone,"v7_mineral",slice.material(16));add_surface(m,roof,"v7_roof",slice.material(15));add_surface(m,steel,"v7_steel",slice.material(17));add_surface(m,glass,"v7_glazing",metro7_glass());add_surface(m,light,"v7_emit",metro7_lights());add_surface(m,timber,"v7_wood",slice.material(13))
-	m.set_meta("mainlines_vertical_station",{"style":"Kuntsevskaya-inspired original fictional public hall","glazing_panes":panes,"side_bays":bays,"surfaces":m.get_surface_count(),"open_portals":2,"roof_extent":metro7_eave(0.),"height":metro7_height(metro7_eave(0.),0.),"playable_floor":1.47})
+	m.set_meta("mainlines_vertical_station",{"style":"Kuntsevskaya-inspired original fictional public hall","glazing_panes":panes,"side_bays":bays,"surfaces":m.get_surface_count(),"open_portals":2,"roof_extent":metro7_eave(0.),"height":metro7_height(metro7_eave(0.),0.),"playable_floor":1.47,"civic19":station19,"real_soffit_panels":soffit_panels,"raked_supports":raked_pillars,"deep_jambs":deep_jambs,"glass_recess_m":.155 if station19 else .042})
 	G.saved[key]=m;return m
 
 # Actual glass is independently drawn but does not cast opaque/dithered
@@ -651,7 +698,7 @@ static func metropolitan_hall()->ArrayMesh:
 # directional shadows. The complete original six-surface mesh is
 # partitioned without changing any source vertex or triangle.
 static func metro7_hull()->ArrayMesh:
-	var key:="stationfamily11_hull"
+	var key:="stationfamily11_hull_civic19" if preload("res://material_slice.gd").civic19() else "stationfamily11_hull"
 	if G.saved.has(key):return G.saved[key]
 	var source:=metropolitan_hall();var m:=ArrayMesh.new()
 	for j in [0,1,2,4,5]:
@@ -659,7 +706,7 @@ static func metro7_hull()->ArrayMesh:
 	var meta:Dictionary=source.get_meta("mainlines_vertical_station").duplicate();meta["drawn_hull_surfaces"]=5;meta["separate_glazing"]=true
 	m.set_meta("mainlines_vertical_station",meta);G.saved[key]=m;return m
 static func metro7_separate_glass()->ArrayMesh:
-	var key:="concourse7_glass"
+	var key:="concourse7_glass_civic19" if preload("res://material_slice.gd").civic19() else "concourse7_glass"
 	if G.saved.has(key):return G.saved[key]
 	var source:=metropolitan_hall();var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(3));m.surface_set_material(0,source.surface_get_material(3))
 	m.set_meta("mainlines_vertical_station_glass",{"same_source_triangles":source.surface_get_array_index_len(3)/3,"panes":source.get_meta("mainlines_vertical_station").glazing_panes});G.saved[key]=m;return m

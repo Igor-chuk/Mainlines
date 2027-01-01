@@ -15,6 +15,7 @@ static var foliage_materials:Dictionary={}
 static var opaque_foliage_materials:Dictionary={}
 static var opaque_foliage_shader:Shader
 static var bark_materials:Dictionary={}
+static var bark_source_shader:Shader
 static var civic18_surface_shader:Shader
 static func active()->bool:
 	return (OS.get_cmdline_user_args().has("--tsw3-material-slice") or cinematic()) and Rail.q(231) in [5,17]
@@ -61,12 +62,14 @@ static func civic17()->bool:
 	return verge16() and OS.get_cmdline_user_args().has("--tsw3-civic-study17") and not OS.get_cmdline_user_args().has("--native-legacy-civic17")
 static func civic18()->bool:
 	return civic17() and OS.get_cmdline_user_args().has("--tsw3-civic-material18") and not OS.get_cmdline_user_args().has("--native-legacy-civic18")
+static func civic19()->bool:
+	return civic18() and OS.get_cmdline_user_args().has("--tsw3-civic-station19") and not OS.get_cmdline_user_args().has("--native-legacy-civic19")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]
 	if not civic18_surface_shader:
 		civic18_surface_shader=Shader.new();civic18_surface_shader.code=FileAccess.get_file_as_string("res://civic18_surface.gdshader")
-	var m:=ShaderMaterial.new();m.shader=civic18_surface_shader;m.set_shader_parameter("surface_kind",kind)
+	var m:=ShaderMaterial.new();m.shader=civic18_surface_shader;m.set_shader_parameter("surface_kind",kind);m.set_shader_parameter("organic_cover19",civic19())
 	var a:="concrete_detail" if kind==0 else "forest_detail";var b:="plaster_detail" if kind==0 else "ground"
 	var size_a:=.78 if kind==0 else .88;var size_b:=1.31 if kind==0 else .70
 	for field in ["albedo","normal","arm"]:
@@ -300,7 +303,9 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 static func bark_material(kind:int)->ShaderMaterial:
 	var pale:=kind==1
 	if bark_materials.has(pale):return bark_materials[pale]
-	var m:=ShaderMaterial.new();m.shader=preload("res://physical_bark.gdshader")
+	if not bark_source_shader:
+		bark_source_shader=Shader.new();bark_source_shader.code=FileAccess.get_file_as_string("res://physical_bark.gdshader")
+	var m:=ShaderMaterial.new();m.shader=bark_source_shader
 	m.set_shader_parameter("bark_albedo",texture("bark_physical_albedo"));m.set_shader_parameter("bark_normal",texture("bark_physical_normal"));m.set_shader_parameter("bark_arm",texture("bark_physical_arm"));m.set_shader_parameter("pale_bark",pale)
 	m.set_meta("mainlines_bark_pbr",true);bark_materials[pale]=m;return m
 static func foliage(atlas:String,texture_:Texture2D,source:Material)->Material:

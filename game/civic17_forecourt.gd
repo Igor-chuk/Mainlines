@@ -95,7 +95,7 @@ static func curb(land,mark:float,n0:float,n1:float,u0:float,u1:float,sign_:float
 static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFloat32Array,beds:PackedFloat32Array,stone:PackedFloat32Array,paths:Array)->Dictionary:
 	if not clear_land(land,mark):return {"ok":false}
 	var rng:=RandomNumberGenerator.new();rng.seed=170319+roundi(mark)
-	var soil18:=preload("res://material_slice.gd").civic18()
+	var soil18:=preload("res://material_slice.gd").civic18();var civic19:=preload("res://material_slice.gd").civic19();var bed_roots:=PackedVector3Array();var clustered19:=0;var litter19:=0
 	var slab_rows:=0;var bed_rows:=0;var roots:=0;var benches:=0
 	for j in 128:
 		var n0:=N0+j*.5;var n1:=n0+.5;var r0:=row(n0);var r1:=row(n1)
@@ -124,6 +124,7 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 		for bed in [1,3]:
 			var u:=lerpf(r[bed],r[bed+1],.43+.09*sin(n+bed));var p:=surface(land,mark,n,u,true,soil18)
 			var scale_:float=.87+.23*rng.randf();Land.inst(groups,"tree_%d__civic17tree"%posmod(roundi(n)+bed,4),p,Vector3(scale_,scale_*1.09,scale_),rng.randf()*TAU);roots+=1
+			if civic19:bed_roots.append(p)
 	for nidx in range(0,64):
 		var n:=N0+nidx+(.18+.64*rng.randf());var r:=row(n)
 		for bed in [1,3]:
@@ -135,14 +136,46 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 			if nidx%3==0:
 				var u:=center+rng.randf_range(-.37,.37)*half;var p:=surface(land,mark,n,u,true,soil18)
 				var s:=rng.randf_range(.62,1.22);Land.inst(groups,"shrub_%d__civic17bed"%(nidx%2),p,Vector3(s,s*.87,s),rng.randf()*TAU,Color(.86,.95,.81));roots+=1
+				if civic19:bed_roots.append(p)
 			for side in [-1.,1.]:
 				var u:float=center+float(side)*half*rng.randf_range(.45,.72);var p:=surface(land,mark,n,u,true,soil18)
 				var model:="civic17_leaf_%d"%posmod(nidx+bed+int(side),3) if nidx%3!=1 else "nature_fern_b"
 				var s:=rng.randf_range(.80,1.25) if model.begins_with("civic17") else rng.randf_range(.47,.80)
 				Land.inst(groups,model+"__civic17bed",p,Vector3(s,s,s),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(.01,.10)));roots+=1
+				if civic19:bed_roots.append(p)
 			if nidx%2==0:
 				var u:=center+rng.randf_range(-.55,.55)*half;var p:=surface(land,mark,n,u,true,soil18)
 				var s:=rng.randf_range(.52,.98);Land.inst(groups,"verge_%d__civic17bed"%(nidx%3),p,Vector3(s,s*.75,s),rng.randf()*TAU);roots+=1
+				if civic19:bed_roots.append(p)
+	if civic19:
+		# Four beds each have intentionally clustered low biological cover
+		# in irregular patches rather than a symmetric row of isolated plants.
+		# Deterministic root-spacing check, exact soil height, all outside
+		# the existing entrance and longitudinal walking corridors.
+		var organic:=RandomNumberGenerator.new();organic.seed=190731+roundi(mark)
+		for bed in [1,3]:
+			for center_n in [-47.5,-41.0,-34.2,-11.2,-5.7,1.2,5.1]:
+				var side:float=-1. if posmod(roundi(center_n)+bed,2)==0 else 1.
+				for attempt in 11:
+					var nn:float=center_n+organic.randf_range(-1.65,1.65);var rr:=row(nn);var w:float=rr[bed+1]-rr[bed]
+					if w<1.10:continue
+					var frac:float=clampf(.50+side*.19+organic.randf_range(-.24,.24),.15,.85);var u:float=lerpf(rr[bed],rr[bed+1],frac)
+					var p:=surface(land,mark,nn,u,true,soil18);var clear:=true
+					for other in bed_roots:
+						if Vector2(p.x-other.x,p.z-other.z).length()<.46:clear=false;break
+					if not clear:continue
+					var model:="verge_%d"%posmod(attempt+bed,3) if attempt%4!=0 else "civic17_leaf_%d"%posmod(attempt+bed,3)
+					var scale_:float=organic.randf_range(.43,.74) if attempt%4!=0 else organic.randf_range(.48,.67)
+					Land.inst(groups,model+"__civic17bed19",p,Vector3(scale_,scale_*.78,scale_),organic.randf()*TAU,Color(.87,.94,.84));bed_roots.append(p);roots+=1;clustered19+=1
+			# Low real curled leaves and twigs on the freshly sculpted soil.
+			# Small shared clusters, irregular patch rhythm, not flat noise.
+			for center_n in [-47.8,-44.1,-40.5,-36.8,-32.8,-11.7,-8.5,-4.7,-.6,3.8,5.5]:
+				for attempt in 3:
+					var nn:float=center_n+organic.randf_range(-.75,.75);var rr:=row(nn);var w:float=rr[bed+1]-rr[bed]
+					if w<1.25:continue
+					var u:float=lerpf(rr[bed],rr[bed+1],organic.randf_range(.18,.82));var p:=surface(land,mark,nn,u,true,soil18)+Vector3.UP*.010
+					var model:="civic17_mulch_%d__civic19bed"%posmod(attempt+bed+roundi(center_n),3);var scale_:float=organic.randf_range(.80,1.20)
+					Land.inst(groups,model,p,Vector3.ONE*scale_,organic.randf()*TAU,Color.WHITE.darkened(organic.randf_range(.02,.10)));litter19+=1
 	# Physical timber seating in the clear shoulder next to, not on, the
 	# accessible spine. Use actual paving heights and exact roots.
 	for n in [-42.,-5.]:
@@ -170,7 +203,7 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 			height_grid[j*50+i]=p.y
 	paths.append({"points":spine,"offset":PAVE,"kind":"civic17_spine","mark":mark,"width":3.6,"linked":true,"height_grid":height_grid})
 	paths.append({"points":cross,"offset":PAVE,"kind":"civic17_entrance","mark":mark,"width":5.3,"linked":true})
-	return {"ok":true,"pave_rows":slab_rows,"bed_rows":bed_rows,"new_plant_roots":roots,"benches":benches,"mark":mark}
+	return {"ok":true,"pave_rows":slab_rows,"bed_rows":bed_rows,"new_plant_roots":roots,"benches":benches,"civic19_clustered_roots":clustered19,"civic19_mulch_clusters":litter19,"mark":mark}
 
 static func walking_height(published:Dictionary,s:float,x:float,mark:float)->float:
 	var n:=s-mark;var u:=X0-x

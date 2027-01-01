@@ -4,6 +4,7 @@ const Slice=preload("res://material_slice.gd")
 static var cached:Dictionary={}
 static var leaf_mat:StandardMaterial3D
 static var leaf18_mat:ShaderMaterial
+static var mulch19_mat:ShaderMaterial
 static func surface(m:ArrayMesh,b:G.Builder,key:String,material:Material):
 	var one:=b.finalize(key)
 	if one.get_surface_count()==0:return
@@ -93,7 +94,28 @@ static func leaves18(variant:int)->ArrayMesh:
 	if not leaf18_mat:
 		leaf18_mat=ShaderMaterial.new();var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://civic18_leaf.gdshader");leaf18_mat.shader=sh;leaf18_mat.set_meta("mainlines_civic18_leaf",{"linear_pigment":true,"smooth_mesh":true,"physical_vein_uv":true})
 	mesh.surface_set_material(0,leaf18_mat);mesh.set_meta("mainlines_civic17_leaf",{"variant":variant,"physical_leaves":15,"length":.72,"not_card":true,"civic18_smooth":true,"vertices":v.size(),"triangles":indices.size()/3});cached[key]=mesh;return mesh
+static func mulch19(variant:int)->ArrayMesh:
+	var key:="civic19_mulch_%d"%variant
+	if cached.has(key):return cached[key]
+	var b:=G.Builder.new();var rng:=RandomNumberGenerator.new();rng.seed=190073+variant*1739
+	# Actual little organic fragments with curled cross-section. No flat
+	# decal plane. Shared near-field clusters have modest geometry cost.
+	var palette:=[Color("#624a2b"),Color("#765b35"),Color("#493921"),Color("#8a6e42")]
+	for j in 21:
+		var phi:=rng.randf()*TAU;var r:=sqrt(rng.randf())*.26;var p:=Vector3(cos(phi)*r,rng.randf_range(.003,.019),sin(phi)*r)
+		var az:=rng.randf()*TAU;var along:=Vector3(cos(az),0.,sin(az));var lateral:=Vector3(-along.z,0.,along.x);var length:=rng.randf_range(.045,.115);var width:=rng.randf_range(.018,.035)
+		var c:Color=palette[j%palette.size()].darkened(rng.randf_range(-.06,.08));var tip:=p+along*length+Vector3.UP*rng.randf_range(.003,.022)
+		var left:=p+along*length*.46+lateral*width+Vector3.UP*.008;var right:=p+along*length*.46-lateral*width+Vector3.UP*.003;var ridge:=p+along*length*.48+Vector3.UP*.018
+		b.tri(p,left,ridge,c);b.tri(p,ridge,right,c.darkened(.12));b.tri(ridge,left,tip,c.lightened(.08));b.tri(ridge,tip,right,c.darkened(.08))
+	for j in 5:
+		var p:=Vector3(rng.randf_range(-.18,.18),.006,rng.randf_range(-.18,.18));var a:=rng.randf()*TAU;var q:=p+Vector3(cos(a),.024,sin(a))*rng.randf_range(.06,.13)
+		b.cylinder(p,q,rng.randf_range(.004,.008),palette[j%4].darkened(.13),5)
+	var m:=b.finalize(key)
+	if not mulch19_mat:
+		mulch19_mat=ShaderMaterial.new();var sh:=Shader.new();sh.code="shader_type spatial;render_mode cull_disabled,diffuse_burley;void fragment(){vec3 x=COLOR.rgb;ALBEDO=mix(x/12.92,pow(max((x+.055)/1.055,vec3(0.)),vec3(2.4)),step(vec3(.04045),x));ROUGHNESS=.88;SPECULAR=.17;}";mulch19_mat.shader=sh
+	m.surface_set_material(0,mulch19_mat);m.set_meta("mainlines_civic19_mulch",{"variant":variant,"actual_curled_leaves":21,"twigs":5,"real_mesh":true});cached[key]=m;return m
 static func model(key:String)->Mesh:
 	if key=="civic17_bench":return bench()
+	if key.begins_with("civic17_mulch_"):return mulch19(key.get_slice("_",2).to_int())
 	if key.begins_with("civic17_leaf_"):return leaves(key.get_slice("_",2).to_int())
 	return null
