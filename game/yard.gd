@@ -481,15 +481,38 @@ func apron16_color(p:Vector3)->Color:
 	var pick:Array=land.nearest(p,refs)
 	return land.color(p,pick,land.ground_at(p),land.town_at(p))
 func apron16_row(at:float,sg:float,side:bool,inner:Vector3)->Dictionary:
+	var weight:float=land.verge16_weight(Rail.point(at,side))
+	var legacy:Array=[];var legacy_open:=false
+	if weight<1.:
+		legacy=apron_row(at,sg,side,inner)
+		legacy_open=not near_other_game_lane(at,legacy[2],side,3.8) and land.station_landscape_clear(legacy[2],.2) and land.river_hit(legacy[2]).is_empty()
+	if weight<=0.:return {"open":legacy_open,"points":[inner,legacy[1],legacy[2],legacy[2]],"width":apron_width(at,sg),"weight":0.}
 	var w:=apron16_safe_width(at,sg,side)
-	if w<=3.055:return {"open":false,"points":[inner,inner,inner,inner],"width":w}
+	if w<=3.055:
+		if weight<1. and legacy_open:return {"open":true,"points":[inner,legacy[1],legacy[2],legacy[2]],"width":apron_width(at,sg),"weight":0.}
+		return {"open":false,"points":[inner,inner,inner,inner],"width":w,"weight":weight}
 	var mid:=Rail.track_pos(at,sg*lerpf(3.05,w,.31),0.,side)
 	var join:=Rail.track_pos(at,sg*lerpf(3.05,w,.64),0.,side)
 	var outer:=Rail.track_pos(at,sg*w,0.,side)
-	mid.y=land.ground_at(mid)+.065+.026*sin(at*.91+sg*2.1)
-	join.y=land.ground_at(join)+.034+.012*sin(at*.57+sg)
-	outer.y=land.ground_at(outer)+.012
-	return {"open":true,"points":[inner,mid,join,outer],"width":w}
+	if weight<1. and legacy_open:
+		# The old toe is both join and outer at zero weight, so the
+		# extra soil skirt narrows continuously to a degenerate edge.
+		mid=legacy[1].lerp(mid,weight);join=legacy[2].lerp(join,weight);outer=legacy[2].lerp(outer,weight)
+		mid.y=land.ground_at(mid)+lerpf(.048+.018*sin(at*.89+sg*2.1),.065+.026*sin(at*.91+sg*2.1),weight)
+		join.y=land.ground_at(join)+lerpf(.022,.034+.012*sin(at*.57+sg),weight)
+		outer.y=land.ground_at(outer)+lerpf(.022,.012,weight)
+	elif weight<1.:
+		# Where an old toe is intentionally closed, taper the extra
+		# surface to the inherited physical ballast edge instead.
+		mid=inner.lerp(mid,weight);join=inner.lerp(join,weight);outer=inner.lerp(outer,weight)
+		mid.y=land.ground_at(mid)+lerpf(.025,.065+.026*sin(at*.91+sg*2.1),weight)
+		join.y=land.ground_at(join)+lerpf(.025,.034+.012*sin(at*.57+sg),weight)
+		outer.y=land.ground_at(outer)+lerpf(.025,.012,weight)
+	else:
+		mid.y=land.ground_at(mid)+.065+.026*sin(at*.91+sg*2.1)
+		join.y=land.ground_at(join)+.034+.012*sin(at*.57+sg)
+		outer.y=land.ground_at(outer)+.012
+	return {"open":true,"points":[inner,mid,join,outer],"width":w,"weight":weight}
 func apron16_triangle(buf:PackedFloat32Array,a:Vector3,b:Vector3,c:Vector3,ca:Color,cb:Color,cc:Color):
 	if (b-a).cross(c-a).length_squared()<1.e-10:return
 	Land.tri(buf,a,b,c,ca,cb,cc)
@@ -509,7 +532,7 @@ func shoulder_apron16(s:float,e:float,side:bool,a:Array,b:Array):
 			var gravel:=Color("#716e60")
 			var worn:=Color("#83795d").lerp(Color("#6d654e"),.48+.38*sin(at*.61+sg*2.))
 			var toe:=Color("#647f43")
-			var before:=[gravel,worn,toe];var after:=[gravel,worn.lightened(.025*sin(at*.89)),toe]
+			var before:=[gravel,Color("#796e54").lerp(worn,float(last.weight)),Color("#657d42").lerp(toe,float(last.weight))];var after:=[gravel,Color("#796e54").lerp(worn.lightened(.025*sin(at*.89)),float(row.weight)),Color("#657d42").lerp(toe,float(row.weight))]
 			for band in 2:
 				apron16_triangle(route_apron,lap[band],lap[band+1],now[band],before[band],before[band+1],after[band])
 				apron16_triangle(route_apron,lap[band+1],now[band+1],now[band],before[band+1],after[band+1],after[band])
@@ -521,7 +544,7 @@ func shoulder_apron16(s:float,e:float,side:bool,a:Array,b:Array):
 			apron16_triangle(route_verge16,lap[3],now[3],now[2],cb,cd,cc)
 			last=row
 func shoulder_apron(s:float,e:float,side:bool,a:Array,b:Array):
-	if land.verge16:shoulder_apron16(s,e,side,a,b);return
+	if land.verge16 and maxf(land.verge16_weight(Rail.point(s,side)),maxf(land.verge16_weight(Rail.point((s+e)*.5,side)),land.verge16_weight(Rail.point(e,side))))>0.:shoulder_apron16(s,e,side,a,b);return
 	for sg in [-1.,1.]:
 		var k:=0 if sg<0. else a.size()-1
 		var middle_at:=(s+e)*.5

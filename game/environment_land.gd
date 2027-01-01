@@ -25,6 +25,7 @@ var corridor11:=false
 var light12:=false
 var green14:=false
 var verge16:=false
+var verge_bounds16:=Vector2(0.,1.)
 var map_id:=0
 var count:=0
 var unit:=0.
@@ -40,6 +41,7 @@ func setup():
 	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
 	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();verge16=map_id==17 and preload("res://material_slice.gd").verge16();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
+	if verge16:verge_bounds16=preload("res://material_slice.gd").verge16_bounds()
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
 		if map_id==1 and t<0:t=9
@@ -240,6 +242,8 @@ func town_at(p:Vector3)->Array:
 		var d:=Vector2(p.x-t.centre.x,p.z-t.centre.z).length_squared()
 		if d<best:best=d;node=t.node;reg=t.region
 	return [sqrt(best),node,reg]
+func verge16_weight(p:Vector3)->float:
+	return 1.-smoothstep(verge_bounds16.x,verge_bounds16.y,p.x) if verge16 else 0.
 func verge16_ecology(p:Vector3,pick:Array)->Vector3:
 	var d:float=pick[0]
 	var broad:=.50+.32*sin(p.x*.109+p.z*.073+1.6*sin(p.z*.037))+.18*cos(p.z*.214-p.x*.081)
@@ -250,13 +254,13 @@ func verge16_ecology(p:Vector3,pick:Array)->Vector3:
 	var dry:=smoothstep(.38,.77,.5+.5*sin(p.x*.21+p.z*.33+1.4*sin(p.x*.071)))
 	return Vector3(cover,wet,dry)
 func verge16_clear(p:Vector3,pick:Array,margin:float=.36)->bool:
-	return pick[0]>3.65 and pick[0]<32. and corridor11_soft_station_clear(p) and not reserved(p,margin+.4) and not road_reserve(pick,4.6+margin) and river_hit(p).is_empty()
+	return verge16_weight(p)>0. and pick[0]>3.65 and pick[0]<32. and corridor11_soft_station_clear(p) and not reserved(p,margin+.4) and not road_reserve(pick,4.6+margin) and river_hit(p).is_empty()
 func verge16_ground_color(p:Vector3,pick:Array,base:Color)->Color:
 	var d:float=pick[0];var e:=verge16_ecology(p,pick)
 	var dry:=Color("#a29465").lerp(Color("#6d654f"),e.y*.75)
 	var thick:=Color("#466c36").lerp(Color("#8a8b48"),e.z*.31)
 	var tone:=dry.lerp(thick,e.x)
-	var weight:=smoothstep(3.2,5.25,d)*(1.-smoothstep(24.,37.,d))*.91
+	var weight:=smoothstep(3.2,5.25,d)*(1.-smoothstep(24.,37.,d))*.91*verge16_weight(p)
 	return base.lerp(tone,weight)
 func hill(p:Vector3,pick:Array)->float:
 	var x:=p.x;var z:=p.z;var node:int=pick[2];var d:float=pick[0]
@@ -330,7 +334,7 @@ func hill(p:Vector3,pick:Array)->float:
 		# outside the unchanged fictional game track envelope.
 		var toe:=smoothstep(4.5,7.3,d)*(1.-smoothstep(11.,16.8,d))
 		var outer:=smoothstep(8.4,12.,d)*(1.-smoothstep(18.,26.,d))
-		relief+=toe*(.11+.32*e.x-.22*e.y)+outer*(.12+.40*e.x)
+		relief+=verge16_weight(p)*(toe*(.11+.32*e.x-.22*e.y)+outer*(.12+.40*e.x))
 	var river:=river_hit(p,true)
 	if not river.is_empty():
 		var edge_:float=river.edge
@@ -361,7 +365,7 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 			var mask:=green14_mask(p,pick)
 			col=col.lerp(Color("#527043"),mask*.68)
 			col=col.lerp(Color("#897c5b"),(1.-smoothstep(.17,.43,mask))*.18*smoothstep(6.,12.,pick[0])*(1.-smoothstep(26.,38.,pick[0])))
-		if verge16 and track_dist>3.2 and track_dist<37. and not reserved(p,.40) and not road_reserve(pick,4.4):
+		if verge16_weight(p)>0. and track_dist>3.2 and track_dist<37. and not reserved(p,.40) and not road_reserve(pick,4.4):
 			col=verge16_ground_color(p,pick,col)
 		return col
 	var crop:=sin(p.x*.008+p.z*.019)*sin(p.x*.018-p.z*.011)
@@ -440,7 +444,8 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 	var p:=Vector3((ix+(1./3. if half==0 else 2./3.))*8.,0.,(iz+(1./3. if half==0 else 2./3.))*8.)
 	var tile:=Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))
 	var t:=town_at(p)
-	if verge16 and t[1] in [18,19]:
+	var natural_weight:=verge16_weight(p);var natural_delta:=0.;var natural_hit:=false
+	if natural_weight>0. and t[1] in [18,19]:
 		var refs16:Array=tile_plan.get(tile,{}).get("refs",[])
 		var pick16:=nearest(p,refs16);micro_pick_cache[key]=pick16
 		if pick16[0]>4.8 and pick16[0]<30. and verge16_clear(p,pick16) and flank_street_clear(p,refs16):
@@ -448,7 +453,8 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 			var n:=.56*sin(p.x*.53+1.2*sin(p.z*.29))+.28*cos(p.z*.83-p.x*.34)+.16*sin(p.x*1.05+p.z*.61)
 			var amp:float=(.16+.19*eco.x)*smoothstep(4.8,7.4,pick16[0])*(1.-smoothstep(23.,30.,pick16[0]))
 			var delta:=n*amp-.085*eco.y
-			micro_cache[key]=delta;return delta
+			natural_delta=delta;natural_hit=true
+			if natural_weight>=1.:micro_cache[key]=delta;return delta
 	if light12 and t[1] in [18,19]:
 		var refs12:Array=tile_plan.get(tile,{}).get("refs",[])
 		var pick12:=nearest(p,refs12);micro_pick_cache[key]=pick12
@@ -456,19 +462,23 @@ func micro_delta(ix:int,iz:int,half:int)->float:
 			var n:=.55*sin(p.x*.44+.72*sin(p.z*.21))+.30*cos(p.z*.53-p.x*.28)+.15*sin(p.x*.94+p.z*.53)
 			var amp:=.15+.12*(.5+.5*cos(p.x*.11+p.z*.087))
 			var delta:=n*amp
+			if natural_hit:delta=lerpf(delta,natural_delta,natural_weight)
 			micro_cache[key]=delta;return delta
 	if t[0]<urban_radius(t[1]) or t[0]<47. or reserved(p,2.):
-		micro_cache[key]=0.;return 0.
+		var zero:=natural_delta*natural_weight if natural_hit else 0.
+		micro_cache[key]=zero;return zero
 	var refs:Array=tile_plan.get(tile,{}).get("refs",[])
 	var pick:=nearest(p,refs);micro_pick_cache[key]=pick;var distance:float=pick[0]
 	if distance>=180.:
-		micro_cache[key]=0.;return 0.
+		var zero:=natural_delta*natural_weight if natural_hit else 0.
+		micro_cache[key]=zero;return zero
 	var noise:=.58*sin(p.x*.57+.42*sin(p.z*.21))+.30*cos(p.z*.72-p.x*.21)+.12*sin(p.x*.94+p.z*.53)
 	var amp:=(.29 if t[1] in [12,14,15,16] else .19)*(1.-smoothstep(100.,180.,distance))
 	var shoulder:=smoothstep(4.5,9.5,distance)
 	var river:=river_hit(p)
 	if not river.is_empty():amp*=smoothstep(.85,5.5,float(river.edge))
 	var h:float=noise*amp*shoulder
+	if natural_hit:h=lerpf(h,natural_delta,natural_weight)
 	micro_cache[key]=h;return h
 # Fine piecewise-linear relief, nested INSIDE the three centroid
 # triangles. All original coarse edges and their heights stay unchanged.
@@ -488,7 +498,8 @@ func fine_deltas(ix:int,iz:int,half:int)->Vector3:
 	var refs:Array=meta.refs;var near_:Array=micro_pick_cache.get(key,[])
 	if near_.is_empty():near_=nearest(center,refs)
 	var t:=town_at(center)
-	if verge16 and t[1] in [18,19]:
+	var natural_weight:=verge16_weight(center);var natural_relief:=Vector3.ZERO;var natural_hit:=false
+	if natural_weight>0. and t[1] in [18,19]:
 		var r16:=Vector3.ZERO
 		for j in 3:
 			var q:Vector3=(corner[j]+corner[(j+1)%3]+center)/3.
@@ -498,17 +509,23 @@ func fine_deltas(ix:int,iz:int,half:int)->Vector3:
 			var n:=.51*sin(q.x*1.19+.7*sin(q.z*.84))+.32*cos(q.z*1.63-q.x*.56)+.17*sin(q.x*.91-q.z*1.28)
 			r16[j]=n*(.095+.12*eco.x)*smoothstep(4.9,7.8,pick16[0])-.05*eco.y
 		if r16.length_squared()>1.e-10:
-			fine_cache[key]=r16;return r16
+			natural_relief=r16;natural_hit=true
+			if natural_weight>=1.:fine_cache[key]=r16;return r16
 	if light12 and t[1] in [18,19] and soil12_patch(ix,iz,half,refs):
 		var relief:=Vector3.ZERO
 		for j in 3:
 			var q:Vector3=(corner[j]+corner[(j+1)%3]+center)/3.
 			var n:=.55*sin(q.x*1.12+.6*sin(q.z*.84))+.29*cos(q.z*1.71-q.x*.54)+.16*sin(q.x*.92-q.z*1.31)
 			relief[j]=n*(.095+.065*(.5+.5*cos(q.x*.33+q.z*.19)))
+		if natural_hit:relief=relief.lerp(natural_relief,natural_weight)
 		fine_cache[key]=relief;return relief
-	if near_[0]<3.4 or near_[0]>91. or t[0]<39. or reserved(center,2.):fine_cache[key]=Vector3.ZERO;return Vector3.ZERO
+	if near_[0]<3.4 or near_[0]>91. or t[0]<39. or reserved(center,2.):
+		var zero:=natural_relief*natural_weight if natural_hit else Vector3.ZERO
+		fine_cache[key]=zero;return zero
 	var urban:bool=t[0]<urban_radius(t[1]);var r:=river_hit(center)
-	if not r.is_empty() and r.edge<2.1:fine_cache[key]=Vector3.ZERO;return Vector3.ZERO
+	if not r.is_empty() and r.edge<2.1:
+		var zero:=natural_relief*natural_weight if natural_hit else Vector3.ZERO
+		fine_cache[key]=zero;return zero
 	var result:=Vector3.ZERO
 	for j in 3:
 		var k:=(j+1)%3;var q:Vector3=(corner[j]+corner[k]+center)/3.
@@ -527,6 +544,7 @@ func fine_deltas(ix:int,iz:int,half:int)->Vector3:
 		# No actual railway cross-section or operating parameters copied.
 		var eroded:float=0. if urban else -.065*smoothstep(4.5,7.1,lateral)*(1.-smoothstep(9.,15.,lateral))*(.5+.5*sin(q.x*.68+q.z*.29))
 		result[j]=cross*amp+eroded
+	if natural_hit:result=result.lerp(natural_relief,natural_weight)
 	fine_cache[key]=result;return result
 # Barycentric evaluation matches the *exact* final triangles. The edge
 # opposite the minimum original weight contains the subtriangle. Its
@@ -1789,13 +1807,15 @@ func verge16_planting(groups:Dictionary,paths:Array,base:Vector3,key:Vector2i,oc
 		var p:=base+Vector3((x+.10+.78*rng.randf())*SIZE/60.,0.,(z+.10+.78*rng.randf())*SIZE/60.)
 		var nr:=nearest(p,refs);var d:float=nr[0]
 		if d<4.65 or d>12.85:continue
+		var w:=verge16_weight(p)
+		if w<=0. or (w<1. and rng.randf()>w):continue
 		var eco:=verge16_ecology(p,nr)
 		if eco.x<.30 or rng.randf()>eco.x*.87:continue
 		for i in 2:
 			if count_>=112:return
 			var a:=rng.randf()*TAU;var r:=rng.randf_range(.15,.83)
 			var q:=p+Vector3(cos(a)*r,0,sin(a)*r)
-			if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or not green14_plant_clear(q,refs,occupied,paths,.34,true):continue
+			if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or verge16_weight(q)<=0. or not green14_plant_clear(q,refs,occupied,paths,.34,true):continue
 			q.y=ground_at(q)+.013
 			var width:=rng.randf_range(1.10,1.84);var h:=rng.randf_range(.58,1.16)
 			var v:=2 if eco.z>.70 else posmod(x+z+i,2)
@@ -1824,7 +1844,7 @@ func green14_planting(groups:Dictionary,roads:PackedFloat32Array,paths:Array,bas
 				if floori(q.x/SIZE)!=key.x or floori(q.z/SIZE)!=key.y or not green14_plant_clear(q,refs,occupied,paths,.32,true):continue
 				q.y=ground_at(q)+.012;var a:=rng.randf()
 				var model:="verge_%d"%posmod(x+z+j,3) if dist<6.8 or a<(.72 if dist<12.5 else .50) else ("nature_fern_b" if a<.85 else "nature_nettle_a")
-				if verge16 and nearest(q,refs)[0]<5.65:model="verge_%d"%posmod(x+z+j,3)
+				if verge16_weight(q)>0. and nearest(q,refs)[0]<5.65:model="verge_%d"%posmod(x+z+j,3)
 				var scale_:float=rng.randf_range(.85,1.48)*size_
 				inst(groups,model+"__green14_meadow",q,Vector3(scale_,scale_*rng.randf_range(.85,1.38),scale_),ang)
 				patches+=1

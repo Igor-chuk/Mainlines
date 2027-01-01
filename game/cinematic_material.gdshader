@@ -13,6 +13,7 @@ uniform bool cab_finish10=false;
 uniform bool ground_finish12=false;
 uniform bool ground_ambient14=false;
 uniform bool natural_verge16=false;
+uniform vec2 verge_bounds16=vec2(0.,1.);
 uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_arm:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -67,6 +68,7 @@ void fragment(){
 	vec3 n=normalize(world_n);
 	bool local_coords=slice_mode==4||slice_mode==5||slice_mode==22||slice_mode==23;
 	vec3 p=local_coords?object_p:world_p;
+	float verge_weight16=natural_verge16?1.-smoothstep(verge_bounds16.x,verge_bounds16.y,p.x):0.;
 	vec3 nn=local_coords?normalize(object_n):n;
 	vec3 bump=nn;
 	vec3 albedo=base;
@@ -91,12 +93,12 @@ void fragment(){
 			float worn=smoothstep(.56,.83,patch);
 			float grass=clamp(.89+.11*green-.47*worn-.71*forest,.13,.985);
 			float litter=clamp(forest*.81+.29*worn*(.4+.6*(1.-green)),.0,.90);
-			if(natural_verge16){
+			if(natural_verge16&&verge_weight16>0.){
 				// Actual biome pigment from the shared relief/planting
 				// generator distinguishes lush grass, exposed earth and
 				// damp litter instead of a uniform olive lawn.
-				grass=clamp(.24+.78*green-.48*worn-.48*forest,.12,.985);
-				litter=clamp(forest*.65+.36*worn*(1.-green),.0,.82);
+				grass=mix(grass,clamp(.24+.78*green-.48*worn-.48*forest,.12,.985),verge_weight16);
+				litter=mix(litter,clamp(forest*.65+.36*worn*(1.-green),.0,.82),verge_weight16);
 			}
 			vec3 field=mix(mix(a,b,grass),d,litter);
 			vec3 avg=mix(mix(vec3(.31948,.23603,.10597),vec3(.12623,.16092,.03455),grass),vec3(.15185,.10909,.06325),litter);
@@ -109,11 +111,11 @@ void fragment(){
 			strength=mix(.16,.91,resolved);
 			rough=mix(.90,clamp(arm.g*(1.-.17*damp),.65,.99),resolved);
 			ao=mix(1.,clamp(arm.r,.40,1.),resolved);
-			if(natural_verge16){
+			if(natural_verge16&&verge_weight16>0.){
 				float moisture=smoothstep(.33,.79,vnoise(q*.16+vec2(8.7,3.8))*.72+vnoise(q*.54)*.28);
-				albedo*=mix(.96,.69,moisture*(1.-grass*.46))*mix(vec3(1.),tint_ratio(base),.28);
-				rough=clamp(rough*(1.-.22*moisture*(1.-grass*.52)),.56,.99);
-				strength=mix(.19,.97,resolved);ao=mix(1.,clamp(arm.r,.32,1.),resolved);
+				albedo*=mix(vec3(1.),mix(.96,.69,moisture*(1.-grass*.46))*mix(vec3(1.),tint_ratio(base),.28),verge_weight16);
+				rough=mix(rough,clamp(rough*(1.-.22*moisture*(1.-grass*.52)),.56,.99),verge_weight16);
+				strength=mix(strength,mix(.19,.97,resolved),verge_weight16);ao=mix(ao,mix(1.,clamp(arm.r,.32,1.),resolved),verge_weight16);
 			}
 		}else if(green_meadow){
 			float healthy=clamp((.68+.26*green+.12*sin(macro*3.1416))*(1.-forest*.86),.11,.96);
@@ -216,14 +218,14 @@ void fragment(){
 			bump=normalize(mix(gn,vn,edge));
 			rough=clamp(arm.g*(1.-.17*damp),.65,.99);
 			strength=.92;ao=clamp(arm.r,.40,1.);
-			if(natural_verge16){
+			if(natural_verge16&&verge_weight16>0.){
 				// Damp crushed stone pores and a broken earthy toe. The
 				// existing full rail bed remains; only its material
 				// mixture and separately generated shoulder change.
 				float wet=smoothstep(.39,.84,vnoise(q*.37+vec2(3.2,9.3)));
-				albedo*=mix(1.,.73,wet*(.66+.34*edge));
-				rough=clamp(rough*(1.-.19*wet),.60,.99);
-				strength=.97;ao=clamp(arm.r,.32,1.);
+				albedo*=mix(1.,mix(1.,.73,wet*(.66+.34*edge)),verge_weight16);
+				rough=mix(rough,clamp(rough*(1.-.19*wet),.60,.99),verge_weight16);
+				strength=mix(strength,.97,verge_weight16);ao=mix(ao,clamp(arm.r,.32,1.),verge_weight16);
 			}
 		}
 	}else if(slice_mode==2){
@@ -528,7 +530,7 @@ void fragment(){
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;
 	if(ground_ambient14&&(slice_mode==0||slice_mode==1||slice_mode==2||slice_mode==18)){ao*=COLOR.a;}
 	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:(slice_mode==16?.55:.36);
-	if(natural_verge16&&(slice_mode==0||slice_mode==1)){AO_LIGHT_AFFECT=slice_mode==0?.58:.62;}
+	if(natural_verge16&&verge_weight16>0.&&(slice_mode==0||slice_mode==1)){AO_LIGHT_AFFECT=mix(AO_LIGHT_AFFECT,slice_mode==0?.58:.62,verge_weight16);}
 	vec3 adjusted=normalize(mix(nn,bump,strength));
 	if(local_coords){adjusted=normalize(basis_x*adjusted.x+basis_y*adjusted.y+basis_z*adjusted.z);}
 	NORMAL=normalize((VIEW_MATRIX*vec4(adjusted,0.)).xyz);

@@ -104,7 +104,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
-	yard.audit_mode=Geom.audit or args.has("--material-slice-test")
+	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test")
 	add_child(yard)
 	yard.boot()
 	for i in 3:
@@ -138,6 +138,8 @@ func _ready():
 		var module=preload("res://mcd_test.gd");module.run.call_deferred(self);return
 	if args.has("--cab10-test"):
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
+	if args.has("--verge16-scope-test"):
+		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
 	if args.has("--material-slice-test"):
 		var module=preload("res://material_slice_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-test"):

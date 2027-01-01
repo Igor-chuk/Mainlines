@@ -53,6 +53,19 @@ static func composition14()->bool:
 	return green14() and not OS.get_cmdline_user_args().has("--native-legacy-green14")
 static func verge16()->bool:
 	return Rail.q(231)==17 and green14() and OS.get_cmdline_user_args().has("--tsw3-natural-verge16") and not OS.get_cmdline_user_args().has("--native-legacy-verge16")
+# Local fictional D1 suburban transition. Derive a separating band
+# from the installed game route's west-end and next town centers. The
+# new profile reaches its exact old endpoint before the next urban zone.
+static func verge16_bounds()->Vector2:
+	var suburban_max:float=-INF;var other_min:float=INF
+	if Rail.q(231)!=17:return Vector2(0.,1.)
+	for i in Rail.q(234):
+		var x:=Rail.point(Rail.q(15,i)*.001-20.).x
+		if Rail.q(235,i) in [18,19]:suburban_max=maxf(suburban_max,x)
+		else:other_min=minf(other_min,x)
+	var gap:=other_min-suburban_max
+	if not is_finite(gap) or gap<=1.:return Vector2(0.,1.)
+	return Vector2(suburban_max+gap*.25,suburban_max+gap*.50)
 static func texture(key:String)->Texture2D:
 	if maps.has(key):return maps[key]
 	var Mem=preload("res://texture_memory15.gd")
@@ -214,7 +227,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("organic_ground9",refinement9())
 		m.set_shader_parameter("cab_finish10",refinement10())
 		m.set_shader_parameter("ground_finish12",light12())
-		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16())
+		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
 		if mode==5 and refinement9():
 			for slot in ["plastic9_albedo","plastic9_normal","plastic9_arm"]:
 				if sampler15_needed(mode,slot):m.set_shader_parameter(slot,texture(slot))

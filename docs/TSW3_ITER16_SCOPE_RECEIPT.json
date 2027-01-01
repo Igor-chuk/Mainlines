@@ -1,0 +1,45 @@
+{
+  "boundary_scene": {
+    "actual_cells": 18,
+    "actual_new_roots": 1077,
+    "actual_skirt_max_x": 2273.06030273438,
+    "actual_skirt_vertices": 30954,
+    "fade_triangles": 1009,
+    "inside_triangles": 3299,
+    "out_of_scope_roots": 0,
+    "outside_bad": 0,
+    "outside_exact_legacy_samples": 1846,
+    "outside_legacy_max_error_m": 6.2977754457183e-05,
+    "outside_triangles": 1909,
+    "wanted": 18
+  },
+  "bounds_game_x": [
+    2014.83837890625,
+    2272.86352539062
+  ],
+  "checks": 11,
+  "endpoint_row_checks": 78,
+  "failed": [],
+  "ground_endpoint_checks": 12,
+  "max_exact_endpoint_error_m": 0.0,
+  "max_near_endpoint_ground_delta_m": 1.92917842518625e-05,
+  "max_near_zero_skirt_width_m": 0.00427241344004869,
+  "max_per_m_weight_step": 0.00581331474987334,
+  "mode": "headless actual game scene, not native visual/FPS",
+  "outside_scene": {
+    "actual_cells": 18,
+    "actual_new_roots": 0,
+    "actual_skirt_max_x": null,
+    "actual_skirt_vertices": 0,
+    "fade_triangles": 0,
+    "inside_triangles": 0,
+    "out_of_scope_roots": 0,
+    "outside_bad": 0,
+    "outside_exact_legacy_samples": 6250,
+    "outside_legacy_max_error_m": 0.000122300520395635,
+    "outside_triangles": 6250,
+    "wanted": 18
+  },
+  "taper_samples": 44,
+  "width": 258.025146484375
+}
