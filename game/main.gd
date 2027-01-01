@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.26-tsw3-iter23-perspective"
+const BLOCK="0.5.27-tsw3-iter24-district"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -106,7 +106,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
-	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test")
+	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test")
 	add_child(yard)
 	yard.boot()
 	for i in 3:
@@ -142,6 +142,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--district24-test"):
+		var module=preload("res://district24_test.gd");module.run.call_deferred(self);return
 	if args.has("--material-slice-test"):
 		var module=preload("res://material_slice_test.gd");module.run.call_deferred(self);return
 	if args.has("--environment-test"):
@@ -523,6 +525,7 @@ func walk_height(s:float,x:float,mark:float,mid:float,reference:float=1.47)->flo
 	var old:=Station.walkway(s-mark,x,mid,reference)
 	if old>-900.:return old
 	if mid<0. and yard and preload("res://civic17_forecourt.gd").active_for(platform):return preload("res://civic17_forecourt.gd").walking_height(yard.public_walks,s,x,mark)
+	if mid<0. and yard and preload("res://material_slice.gd").district24() and Rail.q(235,platform)==18:return preload("res://district24_plaza.gd").walking_height(yard.public_walks,s,x,mark)
 	return old
 func _walkable(s:float,x:float,mark:float,mid:float)->bool:
 	return walk_height(s,x,mark,mid)>-900.
@@ -722,6 +725,7 @@ func finish_record():
 	summary["station_reflection21"]=preload("res://material_slice.gd").reflection21()
 	summary["reflection_study22"]=preload("res://material_slice.gd").platform22()
 	summary["perspective_study23"]=preload("res://material_slice.gd").perspective23()
+	summary["district_study24"]=preload("res://material_slice.gd").district24()
 	summary["mineral_bounce22"]=preload("res://material_slice.gd").bounce22()
 	summary["bounce22_max_step_us"]=yard.bounce22_max_step_us
 	summary["memory15_compression"]=memory15.compression()

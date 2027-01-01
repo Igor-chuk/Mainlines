@@ -254,6 +254,18 @@ func capture(r,station:float)->bool:
 		selected_cells=app.yard.cells.keys();selected_cells.sort()
 		summary.scope_kind="actual_platform23_wide_allface" if wide23 else "actual_platform22_allface"
 		summary.source_selection="actual 78m wide eye-level camera plus all six actual 38m probe frusta; all static source groups considered, real LOD and complete original source batch bounds" if wide23 else "same 28m camera plus all six actual bounded station-probe frusta (38m + conservative 1.55m source margin); all installed static mesh and MM groups considered, original source range/LOD and full source batch bounds; actual ordinary public signage and visible posed waiting people; distant world and other moving stock omitted"
+	# A memory-bounded export may release already verified source cells
+	# after exact visible meshes and instance rows are captured. Selection
+	# and source data are unchanged, and this one-shot diagnostic never
+	# resumes the game. This prevents a second complete live source copy
+	# from coexisting with serialization on constrained cloud RAM.
+	var release_source:bool=app.args.has("--review-district24-release-source") and wide23 and not allface22
+	summary["diagnostic_release_verified_source_cells"]=release_source
+	var released:Array=[]
+	if release_source:
+		app.set_process(false);app.yard.finish();app.yard.ready_data.clear()
+		app.yard.land.vertex_cache.clear();app.yard.land.micro_cache.clear();app.yard.land.fine_cache.clear();app.yard.land.micro_pick_cache.clear();app.yard.land.soil12_cache.clear()
+		print("MAINLINES_DISTRICT24_EXPORT_BEGIN ",selected_cells)
 	for id in selected_cells:
 		if not app.yard.audit_scene.has(id) or not app.yard.audit_buffers.has(id):root.free();printerr("An actual resident source cell lacks its audit buffers",id);return false
 		var entry:Dictionary=app.yard.audit_scene[id];var groups:Dictionary=entry.scenery.groups
@@ -274,6 +286,14 @@ func capture(r,station:float)->bool:
 				if raw.is_empty():summary.source_buffer_mismatch.append(String(node.name));continue
 				if compact and not allface22 and not (raw.begins_with("platform") or raw.begins_with("canopy") or raw.begins_with("track10") or raw.begins_with("sleeper") or raw.begins_with("stone") or raw.begins_with("paver") or raw.begins_with("tactile") or raw.begins_with("station_") or raw.begins_with("concourse_") or raw.begins_with("concourse7_") or raw.begins_with("concourse19_")):continue
 				copy_group(node,groups[raw],id,String(node.name))
+		if release_source:
+			# The isolated clone owns references to all included meshes.
+			# Unrelated worker arrays/instances are freed only after this
+			# source cell has been independently audited and copied.
+			app.yard.audit_scene.erase(id);app.yard.audit_buffers.erase(id);app.yard.cells.erase(id)
+			source.free();entry={};groups={};released.append(id)
+			print("MAINLINES_DISTRICT24_EXPORT_CELL ",id," actual_draws=",summary.geometry.size())
+	summary["diagnostic_released_source_cells"]=released
 	if allface22 or wide23:
 		# Original game public signs, original terrain backstop and actual
 		# waiting figures, not a separately staged display scene. Dynamic
@@ -304,6 +324,14 @@ func capture(r,station:float)->bool:
 				summary.actual_other_stock_transforms.append({"actual_id":i,"actual_kind":other.kind,"body_transforms":poses})
 				summary.actual_other_visible_stock_draws+=summary.actual_stock_draws-old_count
 	if not summary.source_buffer_mismatch.is_empty() or (not district_civic24 and (summary.actual_stock_draws==0 or summary.actual_root_section_count==0)) or summary.geometry.is_empty():root.free();printerr("Platform source incomplete ",summary.source_buffer_mismatch);return false
+	if release_source:
+		# All true source pose/geometry/material receipts now exist.
+		# Discard only unused model cache references before packing;
+		# referenced exact mesh/material objects remain owned by clone.
+		app.yard.mesh_cache.clear()
+		preload("res://architecture_kit.gd").catalog.clear();preload("res://architecture_kit.gd").nature_cache.clear()
+		preload("res://urban8.gd").cached.clear()
+		print("MAINLINES_DISTRICT24_EXPORT_PACK ",summary.geometry.size())
 	var scene:=PackedScene.new();var status:=scene.pack(root)
 	if status==OK:status=ResourceSaver.save(scene,folder_+"/actual-sector17.scn",ResourceSaver.FLAG_COMPRESS|ResourceSaver.FLAG_BUNDLE_RESOURCES)
 	root.free()

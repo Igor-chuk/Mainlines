@@ -42,6 +42,26 @@ static func trim(land,mark:float,n0:float,n1:float,u0:float,u1:float,w0:float,w1
 		a.append(ground_point(land,mark,n0,u0+sign_*pt.x*r0,PAVE+pt.y*r0));b.append(ground_point(land,mark,n1,u1+sign_*pt.x*r1,PAVE+pt.y*r1))
 	for i in range(a.size()-1):F.quad(stone,a[i],a[i+1],b[i],b[i+1],Color("#a19d91").lightened(.025*sin(n0*.77+i)))
 static func clear(land,mark:float)->bool:return F.clear_land(land,mark)
+static func walkable(n:float,x:float)->bool:
+	var u:=X0-x
+	if n<N0+.35 or n>N1-.35 or u<.1 or u>WIDTH-.35:return false
+	if not ((n>=-24.65 and n<=-19.35) or (u>=8.75 and u<=11.80)):return false
+	var rr:=row(n)
+	for i in [1,3]:
+		if rr[i+1]-rr[i]>.01 and u>rr[i]-.24 and u<rr[i+1]+.24:return false
+	return true
+static func walking_height(published:Dictionary,s:float,x:float,mark:float)->float:
+	var n:=s-mark;var u:=X0-x
+	if not walkable(n,x):return -999.
+	for paths in published.values():
+		for path in paths:
+			if not path.get("district24",false) or path.kind!="plaza" or absf(path.mark-mark)>.01:continue
+			var grid:PackedFloat32Array=path.height_grid
+			if grid.size()!=129*50:return -999.
+			var j:=clampi(floori((n-N0)*2.),0,127);var i:=clampi(floori(u/WIDTH*49.),0,48)
+			var f:=clampf((n-N0)*2.-j,0.,1.);var g:=clampf(u/WIDTH*49.-i,0.,1.)
+			return lerpf(lerpf(grid[j*50+i],grid[j*50+i+1],g),lerpf(grid[(j+1)*50+i],grid[(j+1)*50+i+1],g),f)-Rail.point(s).y
+	return -999.
 static func plant(groups:Dictionary,land,mark:float,n:float,u:float,key:String,scale_:Vector3,angle:float,tint:Color=Color.WHITE,offset:float=0.):
 	var p:=bed(land,mark,n,u)+Vector3.UP*offset;Land.inst(groups,key,p,scale_,angle,tint)
 static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFloat32Array,soil:PackedFloat32Array,stone:PackedFloat32Array,paths:Array)->Dictionary:
@@ -111,7 +131,10 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 	for n in [-49.,-29.,-13.,5.]:Land.inst(groups,"streetprop_0__district24_plaza_lamp",ground_point(land,mark,n,1.32,PAVE),Vector3.ONE*.97,-ang)
 	var spine:=PackedVector3Array();for n in range(-47,4):spine.append(ground_point(land,mark,n,9.40,.185))
 	var cross:=PackedVector3Array();for i in 49:cross.append(ground_point(land,mark,-22.,.2+i*.5,.185))
-	# Original published NPC promenade is retained exactly (not player
-	# collision); add real connected civic path from the same world data.
-	paths.append({"points":spine,"offset":.185,"kind":"plaza","district24":true,"linked":true,"mark":mark});paths.append({"points":cross,"offset":.185,"kind":"district24_cross","district24":true,"linked":true,"mark":mark})
+	# Original NPC promenade and new civic axis are genuinely linked.
+	# Publish a real height grid to extend existing player-walk collision.
+	var height_grid:=PackedFloat32Array();height_grid.resize(129*50)
+	for j in 129:
+		for i in 50:height_grid[j*50+i]=ground_point(land,mark,N0+j*.5,WIDTH*i/49.,PAVE).y
+	paths.append({"points":spine,"offset":.185,"kind":"plaza","district24":true,"linked":true,"mark":mark,"height_grid":height_grid});paths.append({"points":cross,"offset":.185,"kind":"district24_cross","district24":true,"linked":true,"mark":mark})
 	return {"mark":mark,"roots":planted,"trees":trees,"shrubs":shrubs,"groundcover":sward,"litter":litter,"curb_segments":curb_segments,"paved_flags":paved_cells,"soil_quads":bed_quads,"actual_linked_paths":2,"fictional_civilian":true}
