@@ -12,6 +12,8 @@ const Civic17=preload("res://civic17_assets.gd")
 const Corridor11=preload("res://corridor11_assets.gd")
 const Ambient14=preload("res://ambient14.gd")
 const City=preload("res://environment_city.gd")
+const Bounce22=preload("res://platform22_bounce.gd")
+const S22=preload("res://material_slice.gd")
 var land=Land.new()
 var audit_scene:Dictionary={}
 var ambient14_models:Dictionary={}
@@ -39,6 +41,14 @@ var station_probe21:ReflectionProbe
 var station_probe21_index:int=-1
 var station_probe21_created:int=0
 var station_probe21_released:int=0
+var bounce22_cells:Dictionary={}
+var bounce22_state:RefCounted
+var bounce22_lights:Array[SpotLight3D]=[]
+var bounce22_index:int=-1
+var bounce22_created:=0
+var bounce22_released:=0
+var bounce22_max_step_us:=0
+var bounce22_last_receipt:Dictionary={}
 
 var route_apron:=PackedFloat32Array()
 var route_verge16:=PackedFloat32Array()
@@ -255,6 +265,7 @@ func center(s:float):
 			cells.erase(k)
 			stage_instances.erase(k)
 			audit_scene.erase(k)
+			bounce22_cells.erase(k)
 			public_walks.erase(k)
 	mtx.lock()
 	pending.clear()
@@ -303,8 +314,37 @@ func update_station_probe21():
 	probe.set_meta("mainlines_station_reflection21",{"actual_station_index":nearest,"actual_resident_cells":wanted.size(),"static_world_cull":1,"stock_reflection_layer":2,"actual_update_once":true})
 	add_child(probe);station_probe21=probe;station_probe21_index=nearest;station_probe21_created+=1
 
+func clear_bounce22():
+	for n in bounce22_lights:
+		if is_instance_valid(n):n.hide();n.queue_free();bounce22_released+=1
+	bounce22_lights.clear();bounce22_state=null;bounce22_index=-1
+func update_bounce22():
+	if not S22.bounce22():return
+	var sun:DirectionalLight3D=get_parent().sun
+	if not is_instance_valid(station_probe21) or sun.light_energy<.035 or sun.global_transform.basis.z.y<.13:
+		if bounce22_index>=0:clear_bounce22()
+		return
+	var dir:=sun.global_transform.basis.z.normalized()
+	if bounce22_index!=station_probe21_index or not bounce22_state or dir.dot(bounce22_state.sun_dir)<cos(deg_to_rad(3.)):
+		# Entire actual wanted set must be resident before the direct-sun
+		# geometry is sampled. Recompute incrementally on meaningful sun
+		# direction changes, not for camera movements or every frame.
+		for id in wanted:
+			if not cells.has(id):return
+		clear_bounce22();bounce22_index=station_probe21_index;bounce22_state=Bounce22.new();bounce22_state.begin(self,station_probe21,sun)
+	if not bounce22_state.finished:
+		bounce22_state.step()
+		bounce22_max_step_us=maxi(bounce22_max_step_us,bounce22_state.max_step_us)
+		if bounce22_state.finished:
+			bounce22_last_receipt=bounce22_state.receipt()
+			for light in bounce22_state.emitters(sun):add_child(light);bounce22_lights.append(light);bounce22_created+=1
+	for n in bounce22_lights:
+		var meta:Dictionary=n.get_meta("mainlines_actual_bounce22")
+		n.light_energy=minf(Bounce22.MAX_ENERGY,float(meta.reflection_coeff)*sun.light_energy)
+		n.light_color=sun.light_color.lerp(Color("#e9e9df"),.31)
 func pump():
 	update_station_probe21()
+	update_bounce22()
 	# Main-thread publication is incremental and a cell becomes visible
 	# atomically only after its complete geometry exists. The worker can
 	# continue preparing the next section while we spend bounded draw time.
@@ -334,7 +374,7 @@ func pump():
 			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
 			var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
 			for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
-		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0}
+		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0,"bounce22":[]}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		var job:Dictionary=installing.jobs[installing.index];var job_timer:=Time.get_ticks_usec()
 		_install_job(installing.node,installing.entry,job)
@@ -355,6 +395,7 @@ func pump():
 	peak_instances=maxi(peak_instances,stage_instances.values().reduce(func(x,y):return x+y,0))
 	entry.scenery.erase("chunks")
 	if audit_mode or review_mode:audit_scene[id]=entry
+	if S22.bounce22():bounce22_cells[id]=installing.bounce22
 	if timings.size()<120000:timings.append_array(PackedFloat32Array([float(entry.us),float(installing.peak_slice)]))
 	installing.clear()
 
@@ -1360,6 +1401,9 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if low==0 and S22.bounce22():
+		var source_kind:=Bounce22.kind(rawkey)
+		if source_kind>0:installing.bounce22.append(Bounce22.source_group(source_kind,rawkey,buf,mesh,entry.id))
 	if model_key=="track10_fastener":
 		# Near detailed curved mesh / far simple true 3D approximation,
 		# same retained basis and transforms. No simultaneous alpha fades.

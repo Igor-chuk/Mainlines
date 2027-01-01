@@ -70,6 +70,10 @@ static func platform21()->bool:
 	return platform20() and OS.get_cmdline_user_args().has("--tsw3-envelope-study21") and not OS.get_cmdline_user_args().has("--native-legacy-envelope21")
 static func reflection21()->bool:
 	return platform21() and not OS.get_cmdline_user_args().has("--native-legacy-reflection21")
+static func platform22()->bool:
+	return platform21() and OS.get_cmdline_user_args().has("--tsw3-reflection-study22") and not OS.get_cmdline_user_args().has("--native-legacy-reflection22")
+static func bounce22()->bool:
+	return platform22() and not OS.get_cmdline_user_args().has("--native-legacy-bounce22")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]
@@ -206,7 +210,7 @@ static func optical12(mode:int)->Shader:
 		"green_meadow":not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"),
 		"natural_toe":not OS.get_cmdline_user_args().has("--native-legacy-verge"),
 		"ecological_ground":not OS.get_cmdline_user_args().has("--native-legacy-ecotone"),
-		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14(),"natural_verge16":verge16(),"civic_finish17":civic17(),"platform_finish20":platform20(),"platform_finish21":platform21()}
+		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14(),"natural_verge16":verge16(),"civic_finish17":civic17(),"platform_finish20":platform20(),"platform_finish21":platform21(),"platform_finish22":platform22()}
 	for flag in options:fragment=fragment.replace(flag,"true" if options[flag] else "false")
 	var header:=code.substr(0,begin)
 	if memory_shader:
@@ -254,7 +258,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("organic_ground9",refinement9())
 		m.set_shader_parameter("cab_finish10",refinement10())
 		m.set_shader_parameter("ground_finish12",light12())
-		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("civic_finish17",civic17());m.set_shader_parameter("platform_finish20",platform20());m.set_shader_parameter("platform_finish21",platform21());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
+		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("civic_finish17",civic17());m.set_shader_parameter("platform_finish20",platform20());m.set_shader_parameter("platform_finish21",platform21());m.set_shader_parameter("platform_finish22",platform22());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
 		if mode==5 and refinement9():
 			for slot in ["plastic9_albedo","plastic9_normal","plastic9_arm"]:
 				if sampler15_needed(mode,slot):m.set_shader_parameter(slot,texture(slot))
@@ -271,10 +275,10 @@ static func for_mesh(key:String,glass:bool,existing:Material)->Material:
 		if glass:
 			if refinement8() and (key.begins_with("iv_8_") or (platform20() and key.begins_with("iv_3_leaf"))):
 				if not materials.has(19):
-					var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://ivolga21_glazing.gdshader" if platform21() else "res://ivolga20_glazing.gdshader" if platform20() else "res://ivolga8_glazing.gdshader")
+					var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://ivolga22_glazing.gdshader" if platform22() else "res://ivolga21_glazing.gdshader" if platform21() else "res://ivolga20_glazing.gdshader" if platform20() else "res://ivolga8_glazing.gdshader")
 					var gm:=ShaderMaterial.new();gm.shader=sh
 					if not platform20():gm.set_shader_parameter("finish11",refinement11())
-					gm.set_meta("mainlines_material_slice",{"mode":6,"refined_glass":true,"symmetric_fresnel_transmission":true,"actual_optical_depth20":platform20(),"actual_calibrated_optics21":platform21()});materials[19]=gm
+					gm.set_meta("mainlines_material_slice",{"mode":6,"refined_glass":true,"symmetric_fresnel_transmission":true,"actual_optical_depth20":platform20(),"actual_calibrated_optics21":platform21(),"actual_bonded_pane22":platform22()});materials[19]=gm
 				return materials[19]
 			if not materials.has(6):
 				var m:=existing.duplicate() as StandardMaterial3D

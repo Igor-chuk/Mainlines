@@ -30,6 +30,9 @@ func capture():
 		if r.has("source_transform") and JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(n.transform))))!=JSON.stringify(r.source_transform):failures.append([r.node,"actual source transform"])
 		if JSON.stringify(JSON.parse_string(JSON.stringify(mat)))!=JSON.stringify(r.materials):failures.append([r.node,"material identity",mat,r.materials])
 		else:source_materials+=mat.size()
+		if r.has("source_visibility"):
+			var v:Dictionary=r.source_visibility;var actual_bounds:=[Proof.vector3(n.custom_aabb.position),Proof.vector3(n.custom_aabb.size)]
+			if absf(n.visibility_range_begin-v.begin)>.00001 or absf(n.visibility_range_end-v.end)>.00001 or absf(n.visibility_range_begin_margin-v.begin_margin)>.00001 or absf(n.visibility_range_end_margin-v.end_margin)>.00001 or n.visibility_range_fade_mode!=int(v.fade) or n.layers!=int(v.layers) or JSON.stringify(JSON.parse_string(JSON.stringify(actual_bounds)))!=JSON.stringify(v.full_batch_aabb):failures.append([r.node,"actual source render ranges/bounds/layer"])
 		if r.has("skin_rig"):
 			var sk:Dictionary=r.skin_rig;var rig:Skeleton3D=scene.get_node_or_null(NodePath(sk.node)) as Skeleton3D
 			if not rig or not n.skin or n.skin.get_bind_count()!=int(sk.actual_skin_binds) or n.get_node_or_null(n.skeleton)!=rig:failures.append([r.node,"actual skin rig"])
@@ -74,7 +77,8 @@ func capture():
 			# Source range tier was selected from unchanged camera. The
 			# minimal group contains only actual nearby source instances;
 			# don't let a changed group AABB choose a different tier.
-			dst.visibility_range_begin=0.;dst.visibility_range_end=0.
+			if expected.get("all_face22",false):dst.custom_aabb=n.custom_aabb
+			else:dst.visibility_range_begin=0.;dst.visibility_range_end=0.
 			scene.remove_child(n);n.free();dst.name=r.node;scene.add_child(dst)
 			instance_count+=int(r.instances)
 		else:instance_count+=1
@@ -88,6 +92,12 @@ func capture():
 		if JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(probe.transform))))!=JSON.stringify(receipt_.transform) or JSON.stringify(JSON.parse_string(JSON.stringify(Proof.vector3(probe.size))))!=JSON.stringify(receipt_.size) or absf(probe.max_distance-receipt_.max_distance)>.00001 or probe.box_projection!=receipt_.box_projection or probe.cull_mask!=int(receipt_.cull_mask) or probe.reflection_mask!=int(receipt_.reflection_mask) or probe.update_mode!=int(receipt_.update_mode) or probe.enable_shadows!=receipt_.enable_shadows or absf(probe.intensity-receipt_.intensity)>.00001 or probe.ambient_mode!=int(receipt_.ambient_mode) or absf(probe.blend_distance-receipt_.blend_distance)>.00001:
 			failures.append([receipt_.node,"actual station reflection properties"])
 		actual_probes.append(probe)
+	var actual_bounce22:Array=[]
+	for receipt_ in expected.get("actual_bounce22_lights",[]):
+		var lamp:SpotLight3D=scene.get_node_or_null(NodePath(receipt_.node)) as SpotLight3D
+		if not lamp:failures.append([receipt_.node,"missing real reflected light"]);continue
+		if absf(lamp.light_energy-receipt_.energy)>.00001 or absf(lamp.spot_range-receipt_.range)>.00001 or absf(lamp.spot_angle-receipt_.angle)>.00001 or absf(lamp.spot_attenuation-receipt_.attenuation)>.00001 or absf(lamp.spot_angle_attenuation-receipt_.angle_attenuation)>.00001 or absf(lamp.light_specular-receipt_.specular)>.00001 or lamp.light_cull_mask!=int(receipt_.cull_mask) or lamp.shadow_enabled!=receipt_.shadow_enabled or JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(lamp.transform))))!=JSON.stringify(receipt_.transform) or JSON.stringify(JSON.parse_string(JSON.stringify([lamp.light_color.r,lamp.light_color.g,lamp.light_color.b])))!=JSON.stringify(receipt_.color):failures.append([receipt_.node,"true mineral source properties"])
+		actual_bounce22.append(lamp)
 	var camera:Camera3D=null;var sun:DirectionalLight3D=null;var environment:WorldEnvironment=null
 	for c in scene.get_children():
 		if c is Camera3D:camera=c
@@ -118,6 +128,9 @@ func capture():
 	var probe_ablation:=OS.get_cmdline_user_args().has("--isolated-platform21-no-probe")
 	if probe_ablation:
 		for probe in actual_probes:probe.hide()
+	var bounce_ablation:=OS.get_cmdline_user_args().has("--isolated-platform22-no-bounce")
+	if bounce_ablation:
+		for light in actual_bounce22:light.hide()
 	var settle_frames:=2
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--isolated-platform21-settle="):settle_frames=clampi(arg.get_slice("=",1).to_int(),2,18)
@@ -130,4 +143,6 @@ func capture():
 	if bytes.size()!=im.get_width()*im.get_height()*(4 if mode=="RGBA" else 3):fail("native framebuffer byte count");return
 	DirAccess.make_dir_recursive_absolute(output);var file:=FileAccess.open(output+"/native-sector17.raw",FileAccess.WRITE);file.store_buffer(bytes);file.close()
 	var receipt:Dictionary={"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"width":im.get_width(),"height":im.get_height(),"mode":mode,"bytes":bytes.size(),"raw_sha256":FileAccess.get_sha256(output+"/native-sector17.raw"),"source_scene":expected.scene_sha256,"source_sector":expected.source_sector,"actual_exported_sectors":expected.get("actual_exported_sectors",[expected.source_sector]),"scope_kind":expected.get("scope_kind","local_bed17"),"source_local_lights":expected.get("lights",[]).size(),"source_new_profile":expected.new_profile,"source_material18":expected.get("source_material18",false),"source_station19":expected.get("source_station19",false),"source_platform20":expected.get("source_platform20",false),"source_envelope21":expected.get("source_envelope21",false),"source_reflection21":expected.get("source_reflection21",false),"actual_station_probes":actual_probes.size(),"reflection_probe_ablation":probe_ablation,"settle_frames":settle_frames,"source_ambient":expected.ambient,"source_stock_draws":expected.get("actual_stock_draws",0),"source_root_sections":expected.get("actual_root_section_count",0),"source_label_count":expected.get("labels",[]).size(),"source_camera":expected.camera,"source_geometry_nodes":mesh_count,"same_source_material_surfaces":source_materials,"exact_real_mm_buffers":buffers,"native_compat_quantized_color_groups":quantized_buffers,"native_compat_max_color_delta":max_color_delta,"source_sun_energy":expected.sun_energy,"world_fragment_not_game":true,"physical_gpu_fps_not_verified":true,"diagnostic_shadow_ablation":shadow_ablation,"diagnostic_shadow_probe":shadow_probe,"actual_shadow_normal_bias":sun.shadow_normal_bias,"actual_shadow_bias":sun.shadow_bias}
+	receipt["source_reflection22"]=expected.get("source_reflection22",false);receipt["actual_bounce22_lights"]=actual_bounce22.size();receipt["bounce22_ablation"]=bounce_ablation;receipt["actual_bounce22_source"]=expected.get("actual_bounce22_source",{})
+	receipt["all_face22"]=expected.get("all_face22",false);receipt["all_face_coverage"]=expected.get("all_face_coverage",{});receipt["actual_static_context_draws"]=expected.get("actual_static_context_draws",0);receipt["actual_platform_people_draws"]=expected.get("actual_platform_people_draws",0)
 	Proof.write_json(output+"/native-sector17.json",receipt);print("MAINLINES_ISOLATED17_NATIVE ",JSON.stringify(receipt));quit(0)

@@ -1115,6 +1115,12 @@ func dispatch(a):
 							ck(q21.actual_optical_cover_instances==q21.actual_light_guide_instances and q21.actual_optical_cover_instances>=4 and q21.actual_optical_models.size()>0 and q21.optics_bad==0,"actual separately curved transparent headlight covers over emissive optics, real sample rays and unchanged body geometry")
 							ck(q21.actual_stock_draw_layer2>100 and q21.actual_moving_human_draw_layer4>0 and q21.actual_static_world_draw_layer1>100 and q21.layer_bad==0 and q21.probe_bad==0,"actual separated dynamic draw layers and bounded once-updated static station reflection volume")
 							print("MAINLINES_PLATFORM21 ",JSON.stringify(q21))
+							if Slice.platform22():
+								var q22:Dictionary=preload("res://platform22_test.gd").audit(a);modes["platform22"]=q22
+								ck(q22.actual_glass_models.size()>0 and q22.actual_material_checks>=24 and q22.glass_bad==0,"actual independent curved laminated windshield, continuous bonded edge reveal and physically polished mask")
+								ck(q22.actual_exterior_bounce_draw_nodes>=24 and q22.exterior_layer_bad==0,"actual exterior-only local bounce layer excludes cab, passenger, roof and all other source geometry")
+								ck(q22.actual_bounce_sampler.get("finished",false) and q22.actual_bounce_sampler.actual_roof_boxes>0 and q22.actual_bounce_sampler.tested_direct_sun_rays>0 and q22.actual_bounce_sampler.actual_lit_patches>0 and q22.actual_bounce_lights.size()>0 and q22.actual_bounce_lights.size()<=4 and q22.actual_bounce_source_bad==0,"actual lighting from existing visible mineral deck strips, all sampled direct sunlight rays clear conservatively, bounded upward emitters")
+								print("MAINLINES_PLATFORM22 ",JSON.stringify(q22))
 
 
 		if preload("res://texture_budget15.gd").enabled():

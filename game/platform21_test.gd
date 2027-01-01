@@ -45,17 +45,17 @@ static func audit(app)->Dictionary:
 			if guides.size()!=covers.size():lens_bad+=1
 			for i in covers.size():
 				var n:MeshInstance3D=covers[i];var m:Mesh=n.mesh;var mat:Material=m.surface_get_material(0)
-				if not mat is StandardMaterial3D or mat.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS or mat.roughness>.075 or n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or n.layers!=2 or not m.has_meta("mainlines_actual_optical_covers21"):lens_bad+=1
+				if not mat is StandardMaterial3D or mat.transparency!=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS or mat.roughness>.075 or n.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or n.layers!=(10 if S.platform22() else 2) or not m.has_meta("mainlines_actual_optical_covers21"):lens_bad+=1
 				if not known.has(m.get_instance_id()):
 					known[m.get_instance_id()]=true;var q:=cover_audit(m,guides[i].mesh);rays.append(q)
 					if q.invalid_normal_vertices>0 or q.covered_rays<15 or float(q.covered_rays)/maxi(1,q.emitter_ray_samples)<.76:lens_bad+=1
 			for n in car.find_children("*","MeshInstance3D",true,false):
-				if n.layers==2:stock_layers+=1
+				if n.layers==2 or (S.platform22() and n.layers==10):stock_layers+=1
 				elif n.layers==4:human_layers+=1
 				else:layer_bad+=1
 		for b in train.bogies:
 			for n in b.frame.find_children("*","MeshInstance3D",true,false):
-				if n.layers==2:stock_layers+=1
+				if n.layers==2 or (S.platform22() and n.layers==10):stock_layers+=1
 				else:layer_bad+=1
 	var static_world_layers:=0
 	for cell in app.yard.cells.values():

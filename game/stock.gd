@@ -77,14 +77,17 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 		spans.append(float(design.bogie))
 		var pivot_shift:float=float(design.get("bogie_shift",0.))*(-1. if reversed else 1.)
 		bogie_centers.append(pivot_shift)
-		node_mesh(shell,design.mesh)
+		var shell_mesh:=node_mesh(shell,design.mesh)
+		if kind==2 and preload("res://material_slice.gd").platform22():shell_mesh.layers=10
 		if design.glass:
 			var glass_node:=node_mesh(shell,design.glass)
+			if kind==2 and preload("res://material_slice.gd").platform22():glass_node.layers=10
 			if kind==2 and preload("res://material_slice.gd").refinement8():glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if design.get("lamps"):
 			var optical:=node_mesh(shell,design.lamps);optical.name="Ivolga8VisualLightGuides";optical.visibility_range_end=215.
 		if design.get("optical_covers"):
 			var cover:=node_mesh(shell,design.optical_covers);cover.name="Ivolga21OpticalCovers";cover.visibility_range_end=215.;cover.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if kind==2 and preload("res://material_slice.gd").platform22():cover.layers=10
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
 			if kind==2 and id==0 and preload("res://material_slice.gd").active():
@@ -172,7 +175,7 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 	if kind==2 and preload("res://material_slice.gd").platform21():
 		for car in cars:
 			for visual in car.find_children("*","MeshInstance3D",true,false):
-				if visual.layers!=4:visual.layers=2
+				if visual.layers!=4 and not (preload("res://material_slice.gd").platform22() and visual.layers==10):visual.layers=2
 			for visual_label in car.find_children("*","Label3D",true,false):visual_label.layers=2
 	door_stops.sort()
 func update(alpha:float):

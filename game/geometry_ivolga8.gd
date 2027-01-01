@@ -47,6 +47,39 @@ static func mask(y:float)->float:
 	return c(y,[1.03,1.60,1.67,1.76,1.84,1.99,2.13,2.29,2.64,2.93,3.20,3.58,3.93,4.17,4.31,4.44,4.49,4.54,4.58],[0.,0.,.50,.72,.83,.90,.93,.95,.955,.956,.955,.954,.93,.85,.77,.57,.37,.11,0.])
 static func glass_width(y:float)->float:
 	return c(y,[1.03,2.67,2.70,2.76,2.80,2.86,2.93,3.20,3.58,3.93,4.08,4.17,4.25,4.265,4.29,4.304,4.58],[0.,0.,.38,.67,.80,.855,.885,.905,.906,.89,.86,.81,.72,.68,.54,0.,0.])
+# Curved laminated front glass follows the accepted outer profile, but
+# it is a separate smoothly convex optical surface recessed at its
+# actual bonded edge. The optical crown does not move the aperture or
+# driver/cab datum; its genuine 18mm center-to-edge bow is visual only.
+static func aperture22(y:float)->float:return minf(maxf(0.,mask(y)-.046),glass_width(y))
+static func glass22_lift(t:float,y:float)->float:
+	var w:=maxf(.060,aperture22(y));var edge:=clampf(absf(t)/w,0.,1.)
+	var h:=smoothstep(2.70,2.95,y)*(1.-smoothstep(4.13,4.304,y))
+	return -.027+.018*h*(1.-edge*edge)
+static func glass22_point(a:float,t:float,y:float)->Vector3:return point(a,t,y,glass22_lift(t,y))
+static func glass22_normal(a:float,t:float,y:float)->Vector3:
+	var dy:=glass22_point(a,t,y+.0015)-glass22_point(a,t,y-.0015)
+	var dt:=glass22_point(a,t+.0015,y)-glass22_point(a,t-.0015,y)
+	return dy.cross(dt).normalized()
+static func glass22_patch(g:Builder,a:float,y0:float,y1:float,w0:float,w1:float):
+	var columns:=maxi(2,2*ceili(37.*maxf(w0,w1)));var rows:=maxi(1,ceili((y1-y0)/.042))
+	for j in rows:
+		var f0:=j/float(rows);var f1:=(j+1)/float(rows);var yy0:=lerpf(y0,y1,f0);var yy1:=lerpf(y0,y1,f1)
+		var ww0:=lerpf(w0,w1,f0);var ww1:=lerpf(w0,w1,f1)
+		for i in columns:
+			var t0:=2.*i/float(columns)-1.;var t1:=2.*(i+1)/float(columns)-1.
+			var tt:=[t0*ww0,t1*ww0,t1*ww1,t0*ww1];var yy:=[yy0,yy0,yy1,yy1];var p:Array=[];var ns:Array=[]
+			for k in 4:p.append(glass22_point(a,tt[k],yy[k]));ns.append(glass22_normal(a,tt[k],yy[k]))
+			var at:=g.vertices.size();g.quad(p[0],p[1],p[2],p[3],Color(.10,.17,.22,.79),(ns[0]+ns[1]+ns[2]+ns[3]).normalized());set_smooth(g,at,p,ns)
+static func glass22_reveal(b:Builder,a:float,y0:float,y1:float,w0:float,w1:float,side:float):
+	var rows:=maxi(1,ceili((y1-y0)/.042))
+	for i in rows:
+		var p:=i/float(rows);var q:=(i+1)/float(rows);var ya:=lerpf(y0,y1,p);var yb:=lerpf(y0,y1,q)
+		var ta:=side*lerpf(w0,w1,p);var tb:=side*lerpf(w0,w1,q)
+		# True 31mm bonded rubber/reveal side, continuous actual depth
+		# between the shell lip and the independently curved glass edge.
+		var outer_a:=point(a,ta,ya,.004);var outer_b:=point(a,tb,yb,.004);var inner_a:=glass22_point(a,ta,ya);var inner_b:=glass22_point(a,tb,yb)
+		b.quad(outer_a,outer_b,inner_b,inner_a,Color("#20262a"),Vector3(-side,0,0))
 static func cheek(a:float,sg:float,y:float,t:float)->Vector3:
 	var p:=nose(a,sg,y)
 	var width:=lerpf(1.13,Legacy.IV_W,clampf((y-1.03)/.53,0.,1.)) if y<Legacy.IV_LOW else Legacy.IV_W if y<=Legacy.IV_HIGH else c(y,[Legacy.IV_HIGH,4.30,4.48,4.56,4.58],[1.74,1.68,1.42,.92,0.])
@@ -100,6 +133,7 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,optic:Builder,a:flo
 				var seal0:=minf(cap0,g0+.018);var seal1:=minf(cap1,g1+.018)
 				patch(b,a,y0,y1,minf(sg*cap0,sg*seal0),maxf(sg*cap0,sg*seal0),minf(sg*cap1,sg*seal1),maxf(sg*cap1,sg*seal1),hood,.007)
 				patch(b,a,y0,y1,minf(sg*seal0,sg*g0),maxf(sg*seal0,sg*g0),minf(sg*seal1,sg*g1),maxf(sg*seal1,sg*g1),seal,.004)
+				if preload("res://material_slice.gd").platform22() and (g0>.0001 or g1>.0001):glass22_reveal(b,a,y0,y1,g0,g1,sg)
 				if y0>=1.52:
 					var rr0:=minf(1.,g0+.008);var rr1:=minf(1.,g1+.008)
 					var lip0:=minf(1.,rr0+.057);var lip1:=minf(1.,rr1+.057)
@@ -107,7 +141,9 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,optic:Builder,a:flo
 						patch(ins,a,y0,y1,minf(sg*rr0,sg*lip0),maxf(sg*rr0,sg*lip0),minf(sg*rr1,sg*lip1),maxf(sg*rr1,sg*lip1),Color("#424e55"),-.085)
 					else:lip0=rr0;lip1=rr1
 					patch(ins,a,y0,y1,minf(sg,sg*lip0),maxf(sg,sg*lip0),minf(sg,sg*lip1),maxf(sg,sg*lip1),Color("#9da9ad") if y0>2.65 else Color("#435059"),-.085)
-		if g0>.0001 or g1>.0001:patch(g,a,y0,y1,-g0,g0,-g1,g1,Color(.10,.17,.22,.79),-.012)
+		if g0>.0001 or g1>.0001:
+			if preload("res://material_slice.gd").platform22():glass22_patch(g,a,y0,y1,g0,g1)
+			else:patch(g,a,y0,y1,-g0,g0,-g1,g1,Color(.10,.17,.22,.79),-.012)
 		elif y0>=1.52 and w0<.0001 and w1<.0001:patch(ins,a,y0,y1,-.94,.94,-.94,.94,Color("#aeb6ba"),-.085)
 		# Body cheeks retain the actual cab side opening, now with tapered
 		# rounded corners, an independent gasket and a true inset pane.
@@ -143,13 +179,14 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,optic:Builder,a:flo
 			# Two genuine narrow white guides, slight gap across each lens.
 			for k in [-1.,1.]:
 				var off0:float=k*ws[j]*.21;var off1:float=k*ws[j+1]*.21
-				var width_factor:=.185 if preload("res://material_slice.gd").platform21() else .155
+				var width_factor:=.245 if preload("res://material_slice.gd").platform22() else .185 if preload("res://material_slice.gd").platform21() else .155
 				var u0:float=ws[j]*width_factor;var u1:float=ws[j+1]*width_factor
 				patch(em,a,y0,y1,t0+off0-u0,t0+off0+u0,t1+off1-u1,t1+off1+u1,Color("#e8f4ed"),.051)
 			if preload("res://material_slice.gd").platform21():
 				# Actual separate curved polycarbonate outer cover above
 				# both opaque socket/reflector and the two real guides.
-				var lw0:float=ws[j]*.68;var lw1:float=ws[j+1]*.68
+				var lens_width:=.82 if preload("res://material_slice.gd").platform22() else .68
+				var lw0:float=ws[j]*lens_width;var lw1:float=ws[j+1]*lens_width
 				patch(optic,a,y0,y1,t0-lw0,t0+lw0,t1-lw1,t1+lw1,Color.WHITE,.059)
 		# Real lower resting wiper links and blade along the glass curvature.
 		var pivot:=point(a,sg*.46,2.82,.046);var joint:=point(a,sg*.64,3.05,.047);var tip:=point(a,sg*.67,3.32,.054)
@@ -361,6 +398,8 @@ static func build(len:float,head:bool,panto:bool)->Dictionary:
 		finish11=Finish11.decorate(b,a,end,head,doors,Legacy.IV_W)
 		finish11["surface_family_triangles"]=Finish11.encode_shell(b)
 	var mesh:=b.finalize(key);var glass:=g.finalize(key+"_glass",true);var inner:=ins.finalize(key+"_inside")
+	if head and preload("res://material_slice.gd").platform22():
+		glass.set_meta("mainlines_glass22",{"independent_curved_windshield":true,"window_aperture_unchanged":true,"actual_edge_lift_m":-.027,"actual_max_crown_lift_m":-.009,"bonded_reveal_depth_m":.031,"visual_only":true})
 	if not finish11.is_empty():mesh.set_meta("mainlines_ivolga11_finish",finish11)
 	if not cab10.is_empty():inner.set_meta("mainlines_ivolga10_cab",cab10)
 	mesh.set_meta("mainlines_ivolga8_shell",{"original_reference":"manufacturer ЭГЭ2Тв 3.0 passenger profile, serial photos; photographic approximation","shape":"C1 differentiated front-face / cheek / crown","window_layout":[1,3,1] if head else [2,5,2],"unchanged_door_axes":doors,"kind":"head" if head else "middle"})
@@ -368,7 +407,7 @@ static func build(len:float,head:bool,panto:bool)->Dictionary:
 	var covers:ArrayMesh=null
 	if head:
 		lamps=em.finalize(key+"_lens_light")
-		var light:=StandardMaterial3D.new();light.vertex_color_use_as_albedo=true;light.vertex_color_is_srgb=true;light.roughness=.21;light.metallic_specular=.58;light.emission_enabled=true;light.emission=Color("#e9f2ee");light.emission_energy_multiplier=.83 if preload("res://material_slice.gd").platform21() else .50
+		var light:=StandardMaterial3D.new();light.vertex_color_use_as_albedo=true;light.vertex_color_is_srgb=true;light.roughness=.21;light.metallic_specular=.58;light.emission_enabled=true;light.emission=Color("#e9f2ee");light.emission_energy_multiplier=.99 if preload("res://material_slice.gd").platform22() else .83 if preload("res://material_slice.gd").platform21() else .50
 		lamps.surface_set_material(0,light);lamps.set_meta("mainlines_ivolga8_optical",{"two_lens_housings":2,"guides_per_housing":2,"top_module":1,"real_mesh":true,"visual_only":true})
 	if head and preload("res://material_slice.gd").platform21():
 		covers=optic.finalize(key+"_optical_covers")

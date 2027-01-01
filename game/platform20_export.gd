@@ -12,6 +12,15 @@ var folder_:String
 var eye:Vector3
 var compact:bool=false
 var focus20:bool=false
+var allface22:bool=false
+var probe_origin:=Vector3.ZERO
+var probe_inverse:=Transform3D.IDENTITY
+var probe_far:=0.
+var face_rows:=[0,0,0,0,0,0]
+var face_nodes:=[0,0,0,0,0,0]
+var cube_only_rows:=0
+var cube_only_nodes:=0
+var source_cells_captured:Dictionary={}
 var hashes:Dictionary={}
 func hash_mesh(m:Mesh)->String:
 	var h:String=hashes.get(m.get_instance_id(),"")
@@ -19,7 +28,7 @@ func hash_mesh(m:Mesh)->String:
 	return h
 func row_transform(buf:PackedFloat32Array,j:int)->Transform3D:
 	return Transform3D(Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10])),Vector3(buf[j+3],buf[j+7],buf[j+11]))
-func included(box:AABB,margin:float=4.0)->bool:
+func camera_included(box:AABB,margin:float=4.0)->bool:
 	if not focus20:return Proof.in_view(app.cam,box.get_center(),box.size.length()*.5,margin)
 	# Exact conservative box-vs-camera plane test instead of the broad
 	# circumsphere. This retains real geometry that can intersect the
@@ -34,10 +43,41 @@ func included(box:AABB,margin:float=4.0)->bool:
 	for v in max_plane:
 		if v<-bound:return false
 	return true
+# Test all six actual reflection-capture frusta conservatively using
+# the real installed probe transform and its actual far plane. Unlike
+# the former camera-only proof this includes the geometry behind, above,
+# beside and below the photograph. No sky/ground replacement.
+func probe_faces(box:AABB)->int:
+	if not allface22:return 0
+	var lo:=Vector3.INF;var hi:=-Vector3.INF
+	for x in [box.position.x,box.end.x]:
+		for y in [box.position.y,box.end.y]:
+			for z in [box.position.z,box.end.z]:
+				var p:=probe_inverse*Vector3(x,y,z);lo=lo.min(p);hi=hi.max(p)
+	if lo.x>probe_far or lo.y>probe_far or lo.z>probe_far or hi.x< -probe_far or hi.y< -probe_far or hi.z< -probe_far:return 0
+	var mask_:=0
+	for axis in 3:
+		var a:=(axis+1)%3;var b:=(axis+2)%3
+		var qa:=maxf(0.,maxf(lo[a],-hi[a]));var qb:=maxf(0.,maxf(lo[b],-hi[b]));var cross:=maxf(qa,qb)
+		for i in 2:
+			var far_:=minf(probe_far,hi[axis] if i==0 else -lo[axis]);var near_:=lo[axis] if i==0 else -hi[axis]
+			if near_<=probe_far and far_>=maxf(0.,cross):mask_|=1<<(axis*2+i)
+	return mask_
+func included(box:AABB,margin:float=4.0)->bool:
+	return camera_included(box,margin) or probe_faces(box)!=0
+func count_faces(box:AABB,static_layer:bool)->int:
+	if not allface22 or not static_layer:return 0
+	var mask_:=probe_faces(box)
+	for i in 6:
+		if (mask_&(1<<i))!=0:face_rows[i]+=1
+	if mask_!=0 and not camera_included(box):cube_only_rows+=1
+	return mask_
+func valid_range(src:GeometryInstance3D,d:float)->bool:
+	var margin:=maxf(src.visibility_range_begin_margin,src.visibility_range_end_margin) if allface22 else 0.
+	return not ((src.visibility_range_begin>0. and d<src.visibility_range_begin-margin) or (src.visibility_range_end>0. and d>=src.visibility_range_end+margin))
 func in_distance(src:GeometryInstance3D,center:Vector3)->bool:
-	var d:=eye.distance_to(center)
-	return not ((src.visibility_range_begin>0. and d<src.visibility_range_begin) or (src.visibility_range_end>0. and d>=src.visibility_range_end))
-func copy_mesh(src:GeometryInstance3D,m:Mesh,cell:int,source_path:String,rows:PackedFloat32Array=PackedFloat32Array(),source_instances:int=1):
+	return valid_range(src,eye.distance_to(center)) or (allface22 and src.layers&1!=0 and valid_range(src,probe_origin.distance_to(center)))
+func copy_mesh(src:GeometryInstance3D,m:Mesh,cell:int,source_path:String,rows:PackedFloat32Array=PackedFloat32Array(),source_instances:int=1,full_group_bounds:AABB=AABB(),face_mask:int=0):
 	var n:=MeshInstance3D.new();var no:int=summary.geometry.size()
 	n.name="SourceDraw_%d"%no;n.mesh=m;Proof.common(n,src);Proof.add_owned(root,n);n.transform=src.global_transform
 	for i in m.get_surface_count():
@@ -61,6 +101,17 @@ func copy_mesh(src:GeometryInstance3D,m:Mesh,cell:int,source_path:String,rows:Pa
 					n.set_instance_shader_parameter(param,val)
 					parms[param]=[val.r,val.g,val.b,val.a] if val is Color else val
 			entry["skin_rig"]={"node":String(rig.name),"bone_poses":poses,"actual_skin_binds":src.skin.get_bind_count(),"rig_transform":Proof.transform_array(original.global_transform),"instance_parameters":parms}
+	if allface22:
+		# Retain the actual complete batch bounds for original camera-tier
+		# selection. Rebuilding an MM from only selected rows must not move
+		# its LOD centre, and the original draw's ranges remain active.
+		if not rows.is_empty():n.custom_aabb=full_group_bounds
+		entry["source_visibility"]={"begin":src.visibility_range_begin,"end":src.visibility_range_end,"begin_margin":src.visibility_range_begin_margin,"end_margin":src.visibility_range_end_margin,"fade":src.visibility_range_fade_mode,"layers":src.layers,"full_batch_aabb":[Proof.vector3(n.custom_aabb.position),Proof.vector3(n.custom_aabb.size)]}
+		if rows.is_empty():face_mask=count_faces(src.global_transform*m.get_aabb(),src.layers&1!=0)
+		for i in 6:
+			if (face_mask&(1<<i))!=0:face_nodes[i]+=1
+		entry["all_face_mask"]=face_mask
+		if cell>=0:source_cells_captured[cell]=true
 	if not rows.is_empty():
 		var filename:="sector17_group_%d.mm"%no;var f:=FileAccess.open(folder_+"/"+filename,FileAccess.WRITE);f.store_buffer(rows.to_byte_array());f.close()
 		n.set_meta("source_mm17",filename);n.set_meta("source_num17",rows.size()/16)
@@ -77,31 +128,51 @@ func copy_group(src:MultiMeshInstance3D,buf:PackedFloat32Array,id:int,src_name:S
 	var center:Vector3=src.global_transform*((lo+hi)*.5)
 	if src.has_meta("mainlines_draw13_tier"):center=src.global_transform*src.get_meta("mainlines_draw13_tier").shared_aabb.get_center()
 	if not in_distance(src,center):return
-	var selected:=PackedFloat32Array()
+	var selected:=PackedFloat32Array();var full_bounds:=AABB();var first:=true;var mask_:=0;var any_camera:=false
 	for j in range(0,buf.size(),16):
-		var world_box:AABB=(src.global_transform*row_transform(buf,j))*box
-		if included(world_box,3.8):selected.append_array(buf.slice(j,j+16))
-	if not selected.is_empty():copy_mesh(src,m,id,src_name,selected,src.multimesh.instance_count)
+		var local_box:AABB=row_transform(buf,j)*box;var world_box:AABB=src.global_transform*local_box
+		if allface22:
+			full_bounds=local_box if first else full_bounds.merge(local_box);first=false
+		if included(world_box,3.8):
+			selected.append_array(buf.slice(j,j+16));mask_|=count_faces(world_box,src.layers&1!=0)
+			if allface22 and camera_included(world_box):any_camera=true
+	if not selected.is_empty():
+		if allface22 and not any_camera and mask_!=0:cube_only_nodes+=1
+		copy_mesh(src,m,id,src_name,selected,src.multimesh.instance_count,full_bounds,mask_)
 func copy_lamp(src:OmniLight3D,source_path:String):
-	if not src.is_visible_in_tree() or not Proof.in_view(app.cam,src.global_position,src.omni_range,1.3):return
+	if not src.is_visible_in_tree() or not (Proof.in_view(app.cam,src.global_position,src.omni_range,1.3) or (allface22 and src.global_position.distance_to(probe_origin)<probe_far+src.omni_range)):return
 	# Source visibility fade preserved. Keep all actual local lights with
 	# range intersecting this smaller view, including in-car illumination.
-	if src.distance_fade_enabled and src.global_position.distance_to(eye)>src.distance_fade_begin+src.distance_fade_length:return
+	if src.distance_fade_enabled and minf(src.global_position.distance_to(eye),src.global_position.distance_to(probe_origin) if allface22 else INF)>src.distance_fade_begin+src.distance_fade_length:return
 	var lamp:OmniLight3D=src.duplicate();lamp.name="SourceLamp_%d"%summary.lights.size();Proof.add_owned(root,lamp);lamp.transform=src.global_transform
 	summary.lights.append({"node":String(lamp.name),"source_node":source_path,"transform":Proof.transform_array(src.global_transform),"energy":src.light_energy,"range":src.omni_range})
 func copy_branch(src:Node,prefix:String):
 	if src is Node3D and not src.is_visible_in_tree():return
 	if src is MeshInstance3D and src.mesh:
 		var b:AABB=src.global_transform*src.mesh.get_aabb()
-		if in_distance(src,b.get_center()) and included(b,3.):
+		if in_distance(src,b.get_center()) and camera_included(b,3.):
 			copy_mesh(src,src.mesh,-1,prefix+String(src.name));summary.actual_stock_draws+=1
 	elif src is OmniLight3D:copy_lamp(src,prefix+String(src.name))
 	elif src is Label3D and Proof.in_view(app.cam,src.global_position,1.0,2.0):
 		var label:Label3D=src.duplicate();label.name="SourceLabel_%d"%summary.labels.size();Proof.add_owned(root,label);label.transform=src.global_transform
 		summary.labels.append({"node":String(label.name),"source_node":prefix+String(src.name),"text":src.text,"transform":Proof.transform_array(src.global_transform)})
 	for child in src.get_children():copy_branch(child,prefix+String(src.name)+"/")
+func copy_context(src:Node,prefix:String,dynamic:bool=false):
+	if src is Node3D and not src.is_visible_in_tree():return
+	if src is MeshInstance3D and src.mesh:
+		var b:AABB=src.global_transform*src.mesh.get_aabb()
+		if in_distance(src,b.get_center()) and (camera_included(b) if dynamic else included(b)):
+			copy_mesh(src,src.mesh,-2,prefix+String(src.name))
+			if dynamic:summary.actual_platform_people_draws+=1
+			else:summary.actual_static_context_draws+=1
+	elif src is Label3D:
+		var b:=AABB(src.global_position-Vector3(2.8,.7,2.8),Vector3(5.6,1.4,5.6))
+		if included(b):
+			var label:Label3D=src.duplicate();label.name="SourceLabel_%d"%summary.labels.size();Proof.add_owned(root,label);label.transform=src.global_transform
+			summary.labels.append({"node":String(label.name),"source_node":prefix+String(src.name),"text":src.text,"transform":Proof.transform_array(src.global_transform)})
+	for child in src.get_children():copy_context(child,prefix+String(src.name)+"/",dynamic)
 func capture(r,station:float)->bool:
-	app=r.app;folder_=r.folder;focus20=app.args.has("--review-isolated-platform20-focus");compact=app.args.has("--review-isolated-platform20-compact") or focus20
+	app=r.app;folder_=r.folder;focus20=app.args.has("--review-isolated-platform20-focus");compact=app.args.has("--review-isolated-platform20-compact") or focus20;allface22=app.args.has("--review-platform22-allface")
 	# At the actual ordinary first service stop, train 0 remains the
 	# genuine initialized six-car Ivolga; no Rail position is overwritten.
 	var train=app.fleet[0]
@@ -121,16 +192,40 @@ func capture(r,station:float)->bool:
 	var camera:=Camera3D.new();camera.transform=app.cam.global_transform;camera.fov=app.cam.fov;camera.near=app.cam.near;camera.far=app.cam.far;camera.current=true;Proof.add_owned(root,camera)
 	summary={"source_version":app.BLOCK,"source_sector":sector,"world_fragment_not_game":true,"actual_source_cells":app.yard.cells.keys(),"camera":Proof.transform_array(app.cam.global_transform),"fov":app.cam.fov,"far":app.cam.far,"near":app.cam.near,"material_light_origin":"actual frozen game scene resources","sun_transform":Proof.transform_array(app.sun.global_transform),"sun_energy":app.sun.light_energy,"ambient":app.env.ambient_light_energy,"geometry":[],"source_buffer_mismatch":[],"source_selection":"actual platform/track/canopy, true root section buffers, actual station public furniture, local ground and stone, actual live initial train; compact 36m view omits off-platform city/road/garden groups, distant vegetation and other trains" if compact else "actual visible station/track/canopy, root section voxel buffers, selected true source world meshes/groups and real live initial train; bounded 44m view, no far-world worker, other trains outside selected view","scope_kind":"actual_platform20_focus" if focus20 else "actual_platform20_compact" if compact else "actual_platform20","actual_exported_sectors":selected_cells,"terrain_ownership_coverage":coverage,"lights":[],"labels":[],"new_profile":S.civic17(),"source_material18":S.civic18(),"source_station19":S.civic19(),"source_platform20":S.platform20(),"renderer_target":"Mobile software Vulkan, diagnostic no MSAA; not gameplay settings/FPS","actual_stock_draws":0,"actual_stock_id":0,"actual_stock_kind":train.kind,"actual_stock_car_count":train.cars.size(),"actual_stock_lead_m":lead,"actual_stock_initial_speed_mm_s":Rail.q(102,0),"actual_stock_tick":Rail.q(20),"actual_stock_transforms":[],"actual_root_section_count":0}
 	summary["source_envelope21"]=S.platform21();summary["source_reflection21"]=S.reflection21();summary["actual_station_probes"]=[]
+	summary["all_face22"]=allface22;summary["actual_static_context_draws"]=0;summary["actual_platform_people_draws"]=0
+	summary["source_reflection22"]=S.platform22();summary["actual_bounce22_lights"]=[];summary["actual_bounce22_source"]={}
 	if S.reflection21():
 		# Normal actual game probe lifecycle, after the actual source
 		# wanted cells settled. Capture the very same probe properties.
 		app.yard.update_station_probe21()
 		var original:ReflectionProbe=app.yard.station_probe21
 		if not is_instance_valid(original):root.free();printerr("Actual station probe not active");return false
+		if allface22:probe_origin=original.global_position;probe_inverse=original.global_transform.affine_inverse();probe_far=original.max_distance+1.55
 		var copy:ReflectionProbe=original.duplicate();copy.name="SourceStationProbe21";Proof.add_owned(root,copy);copy.transform=original.global_transform
 		summary.actual_station_probes.append({"node":String(copy.name),"source_node":String(original.name),"transform":Proof.transform_array(original.global_transform),"size":Proof.vector3(original.size),"max_distance":original.max_distance,"box_projection":original.box_projection,"cull_mask":original.cull_mask,"reflection_mask":original.reflection_mask,"update_mode":original.update_mode,"enable_shadows":original.enable_shadows,"intensity":original.intensity,"ambient_mode":original.ambient_mode,"blend_distance":original.blend_distance,"actual_source":original.get_meta("mainlines_station_reflection21")})
+	if S.bounce22():
+		# Complete only the ordinary incremental source-light sampler, on
+		# the frozen actual ordinary scene. The native clone gets the
+		# genuine exact lights, plus their real source patch receipts.
+		for step in 4096:
+			app.yard.update_bounce22()
+			if app.yard.bounce22_state and app.yard.bounce22_state.finished:break
+		if not app.yard.bounce22_state or not app.yard.bounce22_state.finished:root.free();printerr("Actual mineral bounce did not finish");return false
+		summary.actual_bounce22_source=app.yard.bounce22_state.receipt()
+		for light in app.yard.bounce22_lights:
+			var copy:SpotLight3D=light.duplicate();copy.name="SourceBounce22_%d"%summary.actual_bounce22_lights.size();Proof.add_owned(root,copy);copy.transform=light.global_transform
+			summary.actual_bounce22_lights.append({"node":String(copy.name),"source_node":String(light.name),"transform":Proof.transform_array(light.global_transform),"energy":light.light_energy,"color":[light.light_color.r,light.light_color.g,light.light_color.b],"range":light.spot_range,"attenuation":light.spot_attenuation,"angle":light.spot_angle,"angle_attenuation":light.spot_angle_attenuation,"specular":light.light_specular,"cull_mask":light.light_cull_mask,"shadow_enabled":light.shadow_enabled,"actual_source":light.get_meta("mainlines_actual_bounce22")})
 	if focus20:summary.source_selection="same camera, 28m actual platform/front car focus; exact conservative source AABB frustum with 1.55m margin, actual canopy/ground/rail/root geometry, real first train including glazing and driver pose; off-platform city, distant foliage/stock and other trains omitted"
+	if allface22:
+		if probe_far<=0.:root.free();printerr("All-face proof requires actual active source probe");return false
+		# Enumerate all actual installed resident source cells, not only
+		# the camera's terrain ownership. AABB tests then bound the local
+		# exact source subset; unrelated cells are not copied/rendered.
+		selected_cells=app.yard.cells.keys();selected_cells.sort()
+		summary.scope_kind="actual_platform22_allface"
+		summary.source_selection="same 28m camera plus all six actual bounded station-probe frusta (38m + conservative 1.55m source margin); all installed static mesh and MM groups considered, original source range/LOD and full source batch bounds; actual ordinary public signage and visible posed waiting people; distant world and other moving stock omitted"
 	for id in selected_cells:
+		if not app.yard.audit_scene.has(id) or not app.yard.audit_buffers.has(id):root.free();printerr("An actual resident source cell lacks its audit buffers",id);return false
 		var entry:Dictionary=app.yard.audit_scene[id];var groups:Dictionary=entry.scenery.groups
 		var names:Array=groups.keys();names.sort_custom(func(a,b):return String(a).length()>String(b).length())
 		var source:MultiMeshInstance3D=app.yard.cells[id]
@@ -140,15 +235,25 @@ func capture(r,station:float)->bool:
 			if node is OmniLight3D:copy_lamp(node,String(node.name));continue
 			if not node is GeometryInstance3D or not node.is_visible_in_tree():continue
 			if node is MeshInstance3D and node.mesh:
-				if compact and not (String(node.name).begins_with("Land") or String(node.name).begins_with("Ballast") or String(node.name).begins_with("Apron") or String(node.name).begins_with("Station Ground") or String(node.name).begins_with("Field") or String(node.name).begins_with("VerticalHallPlaceSign")):continue
+				if compact and not allface22 and not (String(node.name).begins_with("Land") or String(node.name).begins_with("Ballast") or String(node.name).begins_with("Apron") or String(node.name).begins_with("Station Ground") or String(node.name).begins_with("Field") or String(node.name).begins_with("VerticalHallPlaceSign")):continue
 				if included(node.global_transform*node.mesh.get_aabb(),4.):copy_mesh(node,node.mesh,id,String(node.name))
 			elif node is MultiMeshInstance3D and node.multimesh and node.multimesh.mesh:
 				var raw:=""
 				for candidate in names:
 					if String(node.name)==candidate or String(node.name).begins_with(String(candidate)+"_"):raw=candidate;break
 				if raw.is_empty():summary.source_buffer_mismatch.append(String(node.name));continue
-				if compact and not (raw.begins_with("platform") or raw.begins_with("canopy") or raw.begins_with("track10") or raw.begins_with("sleeper") or raw.begins_with("stone") or raw.begins_with("paver") or raw.begins_with("tactile") or raw.begins_with("station_") or raw.begins_with("concourse_") or raw.begins_with("concourse7_") or raw.begins_with("concourse19_")):continue
+				if compact and not allface22 and not (raw.begins_with("platform") or raw.begins_with("canopy") or raw.begins_with("track10") or raw.begins_with("sleeper") or raw.begins_with("stone") or raw.begins_with("paver") or raw.begins_with("tactile") or raw.begins_with("station_") or raw.begins_with("concourse_") or raw.begins_with("concourse7_") or raw.begins_with("concourse19_")):continue
 				copy_group(node,groups[raw],id,String(node.name))
+	if allface22:
+		# Original game public signs, original terrain backstop and actual
+		# waiting figures, not a separately staged display scene. Dynamic
+		# human layer4 remains excluded from the static reflection capture.
+		for child in app.get_children():
+			if child is MeshInstance3D or (child is Node3D and child.has_meta("mainlines_two_faces")):copy_context(child,"static_context/")
+		for sign_ in app.signals:copy_context(sign_.lamp.get_parent(),"civil_context/")
+		app.crowd.refresh();copy_context(app.crowd,"actual_waiting/",true);copy_context(app.civic_people,"actual_walkers/",true)
+		var selected_actual:Array=source_cells_captured.keys();selected_actual.sort();summary.actual_exported_sectors=selected_actual
+		summary["all_face_coverage"]={"candidate_resident_cells":selected_cells.size(),"selected_source_cells":selected_actual,"face_order":["+X","-X","+Y","-Y","+Z","-Z"],"source_rows_by_face":face_rows,"source_mesh_groups_by_face":face_nodes,"cube_only_rows":cube_only_rows,"cube_only_groups":cube_only_nodes,"actual_probe_far_m":probe_far-1.55,"conservative_clip_margin_m":1.55,"static_geometry_cull_mask":1,"full_source_groups_considered":true}
 	# Actual parent transforms, including current independent suspension,
 	# rolling wheelset poses and current doors; no diagnostic look-alike.
 	for i in train.cars.size():
@@ -163,5 +268,5 @@ func capture(r,station:float)->bool:
 	if status!=OK:printerr("Platform pack failed ",status);return false
 	summary.scene_sha256=FileAccess.get_sha256(folder_+"/actual-sector17.scn");summary.actual_nodes=summary.geometry.size()
 	Proof.write_json(folder_+"/sector17.json",summary)
-	print("MAINLINES_PLATFORM20_EXPORT ",JSON.stringify({"actual_nodes":summary.actual_nodes,"actual_stock_draws":summary.actual_stock_draws,"actual_root_section_count":summary.actual_root_section_count,"actual_exported_sectors":selected_cells,"terrain_ownership_coverage":coverage,"scene_sha256":summary.scene_sha256,"camera":summary.camera,"fov":summary.fov,"far":summary.far}))
+	print("MAINLINES_PLATFORM20_EXPORT ",JSON.stringify({"actual_nodes":summary.actual_nodes,"actual_stock_draws":summary.actual_stock_draws,"actual_root_section_count":summary.actual_root_section_count,"actual_exported_sectors":summary.actual_exported_sectors,"terrain_ownership_coverage":coverage,"scene_sha256":summary.scene_sha256,"camera":summary.camera,"fov":summary.fov,"far":summary.far}))
 	return true

@@ -16,6 +16,7 @@ uniform bool natural_verge16=false;
 uniform bool civic_finish17=false;
 uniform bool platform_finish20=false;
 uniform bool platform_finish21=false;
+uniform bool platform_finish22=false;
 uniform vec2 verge_bounds16=vec2(0.,1.);
 uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -77,6 +78,7 @@ vec3 relative_map(vec3 base,vec3 tex,float amount,float mean){
 	return base*mix(1.,clamp(lum(tex)/mean,.44,1.75),amount);
 }
 void fragment(){
+	bool polished_mask22=false;
 	bool decode_color21=platform_finish21&&OUTPUT_IS_SRGB;
 	vec3 c=COLOR.rgb;vec3 base=linear_rgb(c);float l=lum(c);float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
 	vec3 n=normalize(world_n);
@@ -377,6 +379,16 @@ void fragment(){
 				coat=(hood?.96:.92)*(1.-.77*deposit);
 				coat_rough=.066+.32*deposit+.036*(1.-fine);
 				strength=(.045+.15*deposit)*(.22+.78*fine);
+				if(platform_finish22&&hood){
+					// The actual black front panel is polished composite,
+					// not painted matte rubber. Preserve dark pigment and
+					// let the real all-face environment/physical lights
+					// yield the clear highlight. No emissive or exposure.
+					polished_mask22=true;
+					rough=clamp(.072+.064*(scan.g-.5)+.37*deposit,.058,.58);
+					coat=.96*(1.-.77*deposit);coat_rough=.044+.29*deposit+.030*(1.-fine);
+					strength=(.023+.10*deposit)*(.28+.72*fine);
+				}
 			}
 		}else if(alloy){
 			albedo=mix(base*.70,dusttone,grime*.35);
@@ -566,7 +578,7 @@ void fragment(){
 		}
 	}
 	ALBEDO=decode_color21?linear_to_srgb21(max(albedo,vec3(.004))):max(albedo,vec3(.004));
-	ROUGHNESS=clamp(rough,.12,1.);
+	ROUGHNESS=clamp(rough,polished_mask22?.058:.12,1.);
 	METALLIC=metal;
 	SPECULAR=(platform_finish21&&(slice_mode==22||slice_mode==23))?.50:.44;
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;

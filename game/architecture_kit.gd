@@ -22,7 +22,10 @@ static func source_material(mid:int)->Material:
 	if finishes.has(mid):return finishes[mid]
 	if mid==4:
 		var paint:=ShaderMaterial.new()
-		paint.shader=preload("res://architecture_plaster.gdshader")
+		# Same actual source code, but an explicitly self-contained Shader.
+		# The native all-face scene audit caught a bundled external shader
+		# reference becoming empty on load; never substitute a blank finish.
+		var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://architecture_plaster.gdshader");paint.shader=sh
 		paint.set_shader_parameter("plaster_albedo",texture("mat_4_albedo"))
 		paint.set_shader_parameter("plaster_normal",texture("mat_4_normal"))
 		paint.set_shader_parameter("plaster_arm",texture("mat_4_arm"))
