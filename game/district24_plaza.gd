@@ -32,21 +32,30 @@ static func bed(land,mark:float,n:float,u:float)->Vector3:
 	var bb:=bed_info(n,u);var w:float=bb[1];var l:float=bb[2]
 	var edge:=smoothstep(0.,.78,w);var sculpt:=maxf(0.,1.-l*l)*edge
 	var micro:=.030*sin(n*.73+u*.88)+.027*cos(n*1.63-u*1.17)+.013*sin(n*3.1+u*2.7)
-	return ground_point(land,mark,n,u,PAVE+.11*edge+sculpt*(.14+micro))
+	var terraced:=0.
+	if S.relief27():terraced=(.07*edge+.24*sculpt)*maxf(lobe(n,-48.,-38.),lobe(n,-12.,1.))
+	return ground_point(land,mark,n,u,PAVE+.11*edge+sculpt*(.14+micro)+terraced)
 static func trim(land,mark:float,n0:float,n1:float,u0:float,u1:float,w0:float,w1:float,sign_:float,stone:PackedFloat32Array):
 	# Continuous actual profiled curb with real rounded cap and soil edge.
 	var r0:=smoothstep(0.,.78,w0);var r1:=smoothstep(0.,.78,w1)
 	if maxf(r0,r1)<.001:return
 	var profile:=[Vector2(0.,-.015),Vector2(.016,.095),Vector2(.066,.145),Vector2(.15,.145),Vector2(.19,.109)]
+	if S.relief27():
+		var tier:=.07*maxf(lobe((n0+n1)*.5,-48.,-38.),lobe((n0+n1)*.5,-12.,1.))
+		profile=[Vector2(0.,-.015),Vector2(.012,.065),Vector2(.028,.074),Vector2(.040,.135+tier),Vector2(.065,.145+tier),Vector2(.158,.145+tier),Vector2(.19,.109+tier)]
 	var a:Array=[];var b:Array=[]
 	for pt in profile:
 		a.append(ground_point(land,mark,n0,u0+sign_*pt.x*r0,PAVE+pt.y*r0));b.append(ground_point(land,mark,n1,u1+sign_*pt.x*r1,PAVE+pt.y*r1))
 	for i in range(a.size()-1):F.quad(stone,a[i],a[i+1],b[i],b[i+1],Color("#a19d91").lightened(.025*sin(n0*.77+i)))
 static func clear(land,mark:float)->bool:return F.clear_land(land,mark)
+static func access27(n:float,u:float)->bool:
+	# Two real side approach aisles connect civic rest / bike pockets to
+	# the original cross-axis and longitudinal promenade. No props inside.
+	return ((u>=6.8 and u<=8.4) and ((n>=-34.0 and n<=-24.35) or (n>=-19.75 and n<=-13.2))) or ((n>=-33.8 and n<=-31.9) or (n>=-15.15 and n<=-13.3)) and u>=6.8 and u<=10.5
 static func walkable(n:float,x:float)->bool:
 	var u:=X0-x
 	if n<N0+.35 or n>N1-.35 or u<.1 or u>WIDTH-.35:return false
-	if not ((n>=-24.65 and n<=-19.35) or (u>=8.75 and u<=11.80)):return false
+	if not ((n>=-24.65 and n<=-19.35) or (u>=8.75 and u<=11.80) or (S.relief27() and access27(n,u))):return false
 	var rr:=row(n)
 	for i in [1,3]:
 		if rr[i+1]-rr[i]>.01 and u>rr[i]-.24 and u<rr[i+1]+.24:return false
@@ -91,7 +100,9 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 				if not mineral25:F.quad(roads,ground_point(land,mark,n0,r0[i],PAVE-.022),ground_point(land,mark,n0,r0[i+1],PAVE-.022),ground_point(land,mark,n1,r1[i],PAVE-.022),ground_point(land,mark,n1,r1[i+1],PAVE-.022),c0)
 				for k in cols:
 					var u0:=lerpf(r0[i],r0[i+1],k/float(cols));var u1:=lerpf(r0[i],r0[i+1],(k+1)/float(cols));var v0:=lerpf(r1[i],r1[i+1],k/float(cols));var v1:=lerpf(r1[i],r1[i+1],(k+1)/float(cols))
-					var col:=Color("#898b82").lerp(Color("#a09c91"),.36+.19*sin(j*1.22+k*2.7));var gap:=minf(.003 if mineral25 else .005,minf(u1-u0,v1-v0)*.20)
+					var col:=Color("#898b82").lerp(Color("#a09c91"),.36+.19*sin(j*1.22+k*2.7))
+					if S.relief27() and access27((n0+n1)*.5,(u0+u1+v0+v1)*.25):col=col.lerp(Color("#b4a694"),.40)
+					var gap:=minf(.003 if mineral25 else .005,minf(u1-u0,v1-v0)*.20)
 					# Continuous mineral structural course. Three
 					# millimetre lap covers numerical misses at row/flag
 					# borders; same local tessellation prevents the
@@ -156,6 +167,8 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 					if bed_info(n+q,u+side)[0]!=0:valid=false
 			if valid:Land.inst(groups,"streetprop_2__district24_plaza_bench",ground_point(land,mark,n,u,PAVE),Vector3.ONE,-ang+PI*.5)
 	for n in [-49.,-29.,-13.,5.]:Land.inst(groups,"streetprop_0__district24_plaza_lamp",ground_point(land,mark,n,1.32,PAVE),Vector3.ONE*.97,-ang)
+	var civic27:Dictionary={}
+	if S.relief27():civic27=public27(land,mark,ang,groups,stone,paths)
 	var spine:=PackedVector3Array();for n in range(-47,4):spine.append(ground_point(land,mark,n,9.40,.185))
 	var cross:=PackedVector3Array();for i in 49:cross.append(ground_point(land,mark,-22.,.2+i*.5,.185))
 	# Original NPC promenade and new civic axis are genuinely linked.
@@ -164,4 +177,75 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 	for j in 129:
 		for i in 50:height_grid[j*50+i]=ground_point(land,mark,N0+j*.5,WIDTH*i/49.,PAVE).y
 	paths.append({"points":spine,"offset":.185,"kind":"plaza","district24":true,"linked":true,"mark":mark,"height_grid":height_grid});paths.append({"points":cross,"offset":.185,"kind":"district24_cross","district24":true,"linked":true,"mark":mark})
-	return {"mark":mark,"roots":planted,"trees":trees,"shrubs":shrubs,"groundcover":sward,"litter":litter,"curb_segments":curb_segments,"paved_flags":paved_cells,"soil_quads":bed_quads,"actual_linked_paths":2,"fictional_civilian":true,"mineral25":mineral25,"mortar_depth_m":.006 if mineral25 else .022,"joint_geometry":true}
+	return {"mark":mark,"roots":planted,"trees":trees,"shrubs":shrubs,"groundcover":sward,"litter":litter,"curb_segments":curb_segments,"paved_flags":paved_cells,"soil_quads":bed_quads,"actual_linked_paths":2,"fictional_civilian":true,"mineral25":mineral25,"mortar_depth_m":.006 if mineral25 else .022,"joint_geometry":true,"civic27":civic27}
+
+# Human-scale original rest/active-mobility pockets. Real level mineral
+# pads have closed skirts set into the original uneven paved course. Every
+# point is checked against the actual planted island and player walkable
+# footprints, and against other pad rectangles before any placement.
+static func pad27(land,mark:float,n:float,u:float,span:Vector2,stone:PackedFloat32Array,occupied:Array)->Dictionary:
+	var rect:=Rect2(Vector2(n-span.x*.5,u-span.y*.5),span)
+	for other in occupied:
+		if rect.grow(.35).intersects(other):return {}
+	var l:=INF;var h:=-INF
+	for j in range(ceili(span.x/.35)+1):
+		for k in range(ceili(span.y/.35)+1):
+			var nn:=rect.position.x+span.x*j/float(ceili(span.x/.35));var uu:=rect.position.y+span.y*k/float(ceili(span.y/.35))
+			if nn<N0+.12 or nn>N1-.12 or uu<.12 or uu>WIDTH-.12 or bed_info(nn,uu)[0]!=0 or walkable(nn,X0-uu):return {}
+			var p:=ground_point(land,mark,nn,uu,PAVE);l=minf(l,p.y);h=maxf(h,p.y)
+	if h-l>.43:return {}
+	var top:=h+.038;var nx:=ceili(span.x/.70);var nz:=ceili(span.y/.60)
+	for j in nx:
+		for k in nz:
+			var n0:=rect.position.x+span.x*j/nx;var n1:=rect.position.x+span.x*(j+1)/nx;var u0:=rect.position.y+span.y*k/nz;var u1:=rect.position.y+span.y*(k+1)/nz
+			var a:=ground_point(land,mark,n0,u0,PAVE);var b:=ground_point(land,mark,n0,u1,PAVE);var c:=ground_point(land,mark,n1,u0,PAVE);var d:=ground_point(land,mark,n1,u1,PAVE)
+			var l0:=a;var l1:=b;var l2:=c;var l3:=d;a.y=top;b.y=top;c.y=top;d.y=top
+			var col:=Color("#aaa090").lightened(.025*sin(j*2.71+k*1.87));F.quad(stone,a,b,c,d,col)
+			if j==0:F.quad(stone,l0,l1,a,b,col.darkened(.13))
+			if j==nx-1:F.quad(stone,l2,l3,c,d,col.darkened(.13))
+			if k==0:F.quad(stone,l0,l2,a,c,col.darkened(.13))
+			if k==nz-1:F.quad(stone,l1,l3,b,d,col.darkened(.13))
+	var p:=ground_point(land,mark,n,u,PAVE);p.y=top;occupied.append(rect)
+	return {"center":p,"top":top,"height_span":h-l,"rect":rect,"flags":nx*nz,"lift_m":.038,"root":[p.x,p.y,p.z]}
+static func public27(land,mark:float,ang:float,groups:Dictionary,stone:PackedFloat32Array,paths:Array)->Dictionary:
+	var occupied:Array=[];var pads:Array=[];var planted:=0;var new_paths:=0
+	# The layout repeats civic function, not an identical prop row: timber
+	# resting shelter, occupied bike parking across the plaza approach,
+	# low litter/recycling stations and subdued wayfinding bollards.
+	var modules:=[{"name":"civic7_pergola","span":Vector2(4.0,3.10),"p":[Vector2(-30.1,3.85),Vector2(-28.5,3.85),Vector2(-32.8,3.80),Vector2(-17.2,3.85)]},
+		{"name":"relief27_bikes","span":Vector2(2.50,2.50),"p":[Vector2(-16.1,3.75),Vector2(-14.6,3.70),Vector2(-30.,1.72),Vector2(-33.8,3.8)]},
+		{"name":"relief27_bins","span":Vector2(1.50,.90),"p":[Vector2(-26.6,2.0),Vector2(-25.8,4.35),Vector2(-14.1,1.30),Vector2(-16.55,5.55)]},
+		{"name":"relief27_bins","span":Vector2(1.50,.90),"p":[Vector2(-14.05,1.25),Vector2(-15.3,1.28),Vector2(-34.55,2.0),Vector2(-18.3,2.0)]}]
+	for module in modules:
+		for candidate in module.p:
+			var pad:=pad27(land,mark,candidate.x,candidate.y,module.span,stone,occupied)
+			if pad.is_empty():continue
+			Land.inst(groups,String(module.name)+"__relief27_plaza",pad.center,Vector3.ONE,-ang+PI*.5)
+			pad["kind"]=module.name;pad["n"]=candidate.x;pad["u"]=candidate.y;pads.append(pad);break
+	for p in [Vector2(-33.2,6.20),Vector2(-26.4,6.20),Vector2(-16.9,6.20),Vector2(-13.7,6.20),Vector2(-24.4,2.1),Vector2(-19.1,2.1)]:
+		var pad:=pad27(land,mark,p.x,p.y,Vector2(.40,.40),stone,occupied)
+		if pad.is_empty():continue
+		Land.inst(groups,"relief27_bollard__relief27_plaza",pad.center,Vector3.ONE,-ang);pad["kind"]="relief27_bollard";pad["n"]=p.x;pad["u"]=p.y;pads.append(pad)
+	# Proper playable continuous side aisles: exact original paving height
+	# and no prop on the new or old public walkable surface.
+	for span in [Vector2(-33.0,-22.0),Vector2(-22.0,-13.6)]:
+		var p:=PackedVector3Array()
+		for j in range(ceili(span.y-span.x)+1):p.append(ground_point(land,mark,lerpf(span.x,span.y,j/float(ceili(span.y-span.x))),7.55,.185))
+		paths.append({"points":p,"offset":.185,"kind":"relief27_access","district24":true,"relief27":true,"linked":true,"mark":mark});new_paths+=1
+	for nn in [-32.8,-14.3]:
+		var p:=PackedVector3Array()
+		for j in 9:p.append(ground_point(land,mark,nn,lerpf(7.55,9.42,j/8.),.185))
+		paths.append({"points":p,"offset":.185,"kind":"relief27_access","district24":true,"relief27":true,"linked":true,"mark":mark});new_paths+=1
+	# Composed understorey at real mound toes: irregular fern/short herb
+	# groups, not evenly spaced tree clones. Root height from actual bed.
+	var bed_roots:Array=[]
+	for nn in [-46.4,-42.9,-39.8,-10.65,-7.2,-2.5]:
+		var rr:=row(nn)
+		for lane in [1,3]:
+			var wid:float=rr[lane+1]-rr[lane];if wid<1.6:continue
+			for j in 4:
+				var n:float=float(nn)+.65*sin(float(j)*2.399);var r1:=row(n);var uu:float=lerpf(r1[lane],r1[lane+1],.21+.53*(.5+.5*cos(j*2.781+nn)))
+				if bed_info(n,uu)[0]!=lane:continue
+				var p:=bed(land,mark,n,uu);var kind_:String="nature_fern_a" if j%3==0 else "nature_sward_%d"%posmod(j+lane,3);var size_:=.60+.36*(.5+.5*sin(n*1.91+j*.68))
+				Land.inst(groups,kind_+"__relief27_bed",p,Vector3(size_*1.1,size_*.92,size_),nn*.34+j*2.399,Color.WHITE.darkened(.043));bed_roots.append([p.x,p.y,p.z]);planted+=1
+	return {"actual_pads":pads,"real_access_paths":new_paths,"mound_roots":bed_roots,"new_plant_roots":planted,"original_cross_axis_preserved":true}

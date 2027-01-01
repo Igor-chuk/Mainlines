@@ -3,6 +3,7 @@ const Rail=preload("res://rail.gd")
 const Moscow=preload("res://moscow_places.gd")
 const City=preload("res://environment_city.gd")
 const Corridor11=preload("res://corridor11_assets.gd")
+const Relief27=preload("res://civic_relief27.gd")
 const SIZE:=128.
 const GRID:=16
 var tile_plan:Dictionary={}
@@ -26,6 +27,12 @@ var light12:=false
 var green14:=false
 var perspective23:=false
 var district24:=false
+var relief27:=false
+var relief27_public_footprints:Array=[]
+var relief27_masonry:=PackedFloat32Array()
+var relief27_earth:=PackedFloat32Array()
+var relief27_lots:Array=[]
+var relief27_rejections:Array=[]
 var verge16:=false
 var verge_bounds16:=Vector2(0.,1.)
 var map_id:=0
@@ -44,6 +51,8 @@ func setup():
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
 	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();verge16=map_id==17 and preload("res://material_slice.gd").verge16();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
 	perspective23=map_id==17 and preload("res://material_slice.gd").perspective23();district24=map_id==17 and preload("res://material_slice.gd").district24()
+	relief27=map_id==17 and preload("res://material_slice.gd").relief27()
+	if relief27:relief27_public_footprints=Relief27.footprints()
 	if verge16:verge_bounds16=preload("res://material_slice.gd").verge16_bounds()
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
@@ -696,6 +705,7 @@ func point(x:float,z:float,refs:Array)->Vector3:
 	var p:=Vector3(x,0,z);p.y=ground_at(p);return p
 func free_plot(p:Vector3,w:float,d:float,occupied:Array,refs:Array,rail_clear:float)->bool:
 	var rect:=Rect2(Vector2(p.x-w*.5,p.z-d*.5),Vector2(w,d))
+	if relief27 and Relief27.blocked(rect,relief27_public_footprints):return false
 	for lot in occupied:
 		if rect.intersects(lot):return false
 	var low:=ground_at(p);var high:=low
@@ -893,6 +903,7 @@ func flank_street_clear(p:Vector3,refs:Array)->bool:
 		if minf(nearest(a,refs)[0],nearest(b,refs)[0])>=25. and river_hit(a).is_empty() and river_hit(b).is_empty() and not reserved((a+b)*.5,1.):return false
 	return true
 func park_clear(p:Vector3,w:float,d:float,occupied:Array,refs:Array,flank:bool=false)->bool:
+	if relief27 and Relief27.blocked(Rect2(Vector2(p.x-w*.5,p.z-d*.5),Vector2(w,d)),relief27_public_footprints):return false
 	# Garden paths conform to the actual gradient; the former rigid-box
 	# plot test was much too strict for real small urban leftover wedges.
 	var rect:=Rect2(Vector2(p.x-w*.5,p.z-d*.5),Vector2(w,d))
@@ -1516,6 +1527,7 @@ func corridor11_houses(groups:Dictionary,roads:PackedFloat32Array,field:PackedFl
 			var angle:=atan2(forward.x,forward.z);var rotate:=absf(forward.x)>.5
 			var dim:=Vector2(d,w) if rotate else Vector2(w,d)
 			var footprint:=Rect2(xy-dim*.5-Vector2.ONE*1.25,dim+Vector2.ONE*2.50)
+			if relief27_blocked_lot(footprint,"corridor11"):continue
 			var low:=ground_at(p);var high:=low;var ok:=true
 			for r in occupied:
 				if r.intersects(footprint):ok=false;break
@@ -1537,7 +1549,7 @@ func corridor11_houses(groups:Dictionary,roads:PackedFloat32Array,field:PackedFl
 			p.y=high-.018
 			if high-low>.13:
 				var ped:=p;ped.y=low-.12
-				inst(groups,"streetprop_7",ped,Vector3(dim.x-.10,high-low+.14,dim.y-.10),0.)
+				relief27_foundation(groups,ped,p,Vector3(dim.x-.10,high-low+.14,dim.y-.10),"corridor11",true)
 			inst(groups,"corridor11_home_%d"%v,p,Vector3.ONE,angle)
 			# The entry apron covers only the foundation-front stair end and
 			# meets the connector (no grass through that approach).
@@ -1910,6 +1922,19 @@ func green14_planting(groups:Dictionary,roads:PackedFloat32Array,paths:Array,bas
 				inst(groups,"tree_%d__green14_grove"%kind,p,Vector3(h*.93,h,h*1.07),rng.randf()*TAU)
 				green14_record(roots,Vector2(p.x,p.z),"tree");trees+=1
 
+func relief27_blocked_lot(rect:Rect2,kind:String)->bool:
+	if not relief27:return false
+	var intersect:=Relief27.overlap_area(rect,relief27_public_footprints)
+	if intersect<=.0001 and not Relief27.blocked(rect,relief27_public_footprints):return false
+	relief27_rejections.append({"family":kind,"bounds":[rect.position.x,rect.position.y,rect.size.x,rect.size.y],"actual_public_overlap_m2":intersect})
+	return true
+func relief27_foundation(groups:Dictionary,base_p:Vector3,pos:Vector3,dim:Vector3,kind:String,eligible:bool):
+	if relief27 and eligible:
+		var footprint:=Vector2(dim.x,dim.z)
+		var r:=Relief27.foundation(self,relief27_masonry,pos,footprint,pos.y-.015,base_p.y,kind)
+		relief27_lots.append(r)
+	else:inst(groups,"streetprop_7",base_p,dim,0.)
+
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
@@ -1919,6 +1944,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 	for cut in trenches:
 		if cut.root.distance_to(c)<SIZE*.84+28.:cuts.append(cut)
 	var tile_lots:Array=[];var civic7_made:=false;var civic8_made:=false
+	var relief27_first:=relief27_lots.size()
 	var rng:=RandomNumberGenerator.new();rng.seed=absi(key.x*7339261+key.y*8172301+map_id*1193+41)
 	var points:Array=[];var cols:Array=[];var wet:Array=[];var normals:Array=[]
 	for j in GRID+1:
@@ -2058,6 +2084,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var pos:=origin+(Vector3(z,0,32.) if rotate_block else Vector3(32.,0,z))
 						var foot:=Vector2(16.2,42.) if rotate_block else Vector2(42.,16.2)
 						var proposed:=Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06)
+						if relief27_blocked_lot(proposed,"quarter"):continue
 						var clear:=true
 						if civic7_made or civic8_made or not corridor_lots.is_empty():
 							for lot in occupied:
@@ -2073,7 +2100,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						pos.y=high+.04
 						if high-low>.31:
 							var base_p:=pos;base_p.y=low-.19
-							inst(groups,"streetprop_7",base_p,Vector3(foot.x-.08,high-low+.21,foot.y-.25),0.)
+							relief27_foundation(groups,base_p,pos,Vector3(foot.x-.08,high-low+.21,foot.y-.25),"quarter",city[1] in [18,19] and nearest(pos,refs)[0]<140.)
 						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
 						var variant:int=posmod(ix*5+iz*3+key.x+key.y+int(z),3)
 						var qtype:="quarterlow" if nearest(pos,refs)[0]>150. or city[0]>265. else "quarter"
@@ -2100,6 +2127,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						var dim:=City.envelope(city[1],v)
 						var foot:=Vector2(dim.y,dim.x) if rotate_block else dim
 						var parcel:=Rect2(Vector2(pos.x-foot.x*.53,pos.z-foot.y*.53),foot*1.06)
+						if relief27_blocked_lot(parcel,"town"):continue
 						var clash:=false
 						for lot in occupied:
 							if lot.intersects(parcel):clash=true;break
@@ -2119,7 +2147,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						pos.y=high_y+.035
 						if high_y-low_y>.42:
 							var base_p:=pos;base_p.y=low_y-.24
-							inst(groups,"streetprop_7",base_p,Vector3(foot.x+.35,high_y-low_y+.26,foot.y+.34),0.)
+							relief27_foundation(groups,base_p,pos,Vector3(foot.x+.35,high_y-low_y+.26,foot.y+.34),"town",city[1] in [18,19] and near_[0]<140.)
 						var far_mode:bool=near_[0]>135. or town[0]>265.
 						var kind:="townlow" if far_mode else "town"
 						var angle:float=(0. if z>32. else PI)+(PI*.5 if rotate_block else 0.)
@@ -2541,6 +2569,12 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			r0.y=ground_at(r0)
 			inst(groups,"shrub_%d"%(j%2),r0,Vector3.ONE*1.35,a)
 
+	if relief27 and relief27_lots.size()>relief27_first:
+		for idx in range(relief27_first,relief27_lots.size()):
+			var rr:Dictionary=relief27_lots[idx]
+			var result:Dictionary=Relief27.aprons(self,relief27_earth,relief27_masonry,groups,tile_lots,paths,refs,key,rr)
+			rr["apron"]=result
+			for rect in result.get("apron_bounds",[]):tile_lots.append(rect)
 	if green14 and urban and to[1] in [18,19] and near[0]<123.:green14_planting(groups,roads,paths,base,key,tile_lots,refs)
 	if perspective23 and urban and to[1] in [18,19] and near[0]<117.:perspective23_planting(groups,paths,base,key,tile_lots,refs)
 	if district24 and urban and to[1] in [18,19] and near[0]<117.:district24_bank(groups,paths,base,key,tile_lots,refs)
@@ -2646,10 +2680,12 @@ func green14_clear_walk_cover(groups:Dictionary,paths:Array):
 
 
 func generate(id:int)->Dictionary:
+	relief27_masonry=PackedFloat32Array();relief27_earth=PackedFloat32Array();relief27_lots=[];relief27_rejections=[]
 	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[];var field:=PackedFloat32Array()
 	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths,field)
 	if green14:green14_clear_walk_cover(groups,paths)
-	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths}
+	var cleared:Dictionary=Relief27.clear_generic_intrusions(groups,relief27_public_footprints) if relief27 else {}
+	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths,"relief27_masonry":mesh_arrays(relief27_masonry),"relief27_earth":mesh_arrays(relief27_earth),"relief27_receipts":relief27_lots,"relief27_rejections":relief27_rejections,"relief27_cleared_generic":cleared}
 static func mesh_arrays(data:PackedFloat32Array)->Array:
 	if data.is_empty():return []
 	var count:=data.size()/10

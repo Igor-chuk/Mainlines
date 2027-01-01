@@ -84,6 +84,8 @@ static func daylight25()->bool:
 	return district24() and OS.get_cmdline_user_args().has("--tsw3-daylight-study25") and not OS.get_cmdline_user_args().has("--native-legacy-daylight25")
 static func contact26()->bool:
 	return daylight25() and OS.get_cmdline_user_args().has("--tsw3-contact-study26") and not OS.get_cmdline_user_args().has("--native-legacy-contact26")
+static func relief27()->bool:
+	return contact26() and OS.get_cmdline_user_args().has("--tsw3-civic-relief27") and not OS.get_cmdline_user_args().has("--native-legacy-relief27")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]

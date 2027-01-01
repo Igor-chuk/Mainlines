@@ -1,0 +1,22 @@
+{
+  "hits": [
+    {
+      "actual_civic_intersection_m2": 158.822387695312,
+      "cell": 1,
+      "origin": [
+        20.0,
+        6.14499235153198,
+        -45.4000015258789
+      ],
+      "size": [
+        21.6499996185303,
+        1.43380415439606,
+        17.5400009155273
+      ]
+    }
+  ],
+  "overlap_m2": 158.822387695312,
+  "overlapping_plinths": 1,
+  "source_exact_public_footprints": 4,
+  "source_real_plinths": 197
+}
