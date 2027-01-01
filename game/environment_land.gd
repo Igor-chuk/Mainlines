@@ -100,7 +100,7 @@ func setup():
 		towns.append({"mark":s,"node":t,"centre":Rail.point(s-20.),"basis":Rail.basis_at(s-20.),"visual_side":(Rail.pos(s-20.,1.,0.)-Rail.point(s-20.)).normalized(),"region":0 if t in [0,1,2] else 1 if t in [3,4,5] else 2 if t in [6,7,8] else 3})
 	for st in towns:
 		var city:int=st.node
-		if not city in [1,8,10,14,15,16,21]:continue
+		if not city in [1,8,10,14,15,16,21,50,53,54]:continue
 		var seen:=false
 		for e in coasts:
 			if e.node==city:seen=true
@@ -165,7 +165,8 @@ func setup():
 		for variant in (2 if city in [0,4,9,10,12,13,14,16,21] else 1):
 			var radius:=36. if city in [1,2,4,6,7,8,14,15,16] else 22.
 			if variant==1 and city in [0,9,10,12,13]:radius=63.
-			if city==9 or city>=18:radius=Moscow.lot_radius(city,variant)
+			if city==9 or (city>=18 and city<50):radius=Moscow.lot_radius(city,variant)
+			elif city in [50,53,54]:radius=29. if city!=54 else 37.
 			var picked:=false
 			if city==9 or city>=18:
 				for existing in landmarks:
@@ -238,6 +239,7 @@ func perspective23_patch(p:Vector3)->float:
 func urban_radius(node:int)->float:
 	# Broader inhabited fringe in the opt-in Moscow suburb. Existing
 	# public place geometry and game alignments remain unchanged.
+	if node>=50:return {50:305.,51:215.,52:155.,53:500.,54:278.}.get(node,270.)
 	if ecological_land and node in [18,25,26,34,35,42,43,44,47]:return 338.
 	return 535. if node>=18 and node not in [18,25,26,34,35,42,43,44,47] else 335. if node in [0,4,7,9,12,13,16] else 300. if node in [1,2,6,8,14] else 245.
 func forest_mask(p:Vector3,node:int,pick:Array=[])->float:
@@ -2807,7 +2809,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		inst(groups,"landmark_%d_%d"%[item.node,item.variant],p,Vector3.ONE,item.rot)
 		var rad:float=item.radius
 		if item.node in [9,22] and item.variant==0:square_paving(groups,roads,p,item.rot,rad)
-		var grid:=0 if item.node==9 or item.node>=18 else ceili(rad/3.)
+		var grid:=0 if item.node==9 or (item.node>=18 and item.node<50) else ceili(rad/3.)
 		for x in range(-grid,grid):
 			for z in range(-grid,grid):
 				var cp:=p+Vector3((x+.5)*3.,0.,(z+.5)*3.)

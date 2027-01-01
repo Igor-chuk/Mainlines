@@ -21,8 +21,8 @@ func _review():
   if a.begins_with("--expand9-kind="):kind=a.get_slice("=",1).to_int()
  if output.is_empty() or DisplayServer.get_name()=="headless":quit(3);return
  if DirAccess.make_dir_recursive_absolute(output)!=OK:quit(3);return
- if kind==4:
-  Rail.q(230,21);train_id=0
+ if kind in [4,5]:
+  Rail.q(230,21 if kind==4 else 22);train_id=0
  else:Rail.q(230,0);Rail.q(275,3);Rail.q(227,0)
  review_root=ReviewRoot.new();root.add_child(review_root)
  stock=Stock.new();stock.build(review_root,train_id,BoxMesh.new());stock.update(1.)
@@ -62,13 +62,28 @@ func _review():
    ["business",Vector3(0,3.35,-2.8),Vector3(.0,3.05,4.0),67.,false,0],
    ["economy",Vector3(0,3.35,8.5),Vector3(0,3.05,-5.5),65.,false,1],
    ["bistro",Vector3(-.65,3.35,8.5),Vector3(0,2.95,2.5),65.,false,5]]
+ if kind==5:
+  views=[
+   ["front",Vector3(0,2.77,-25.),Vector3(0,2.77,-12.7),7.4,true,0],
+   ["side",Vector3(27.,2.83,0),Vector3(0,2.83,0),16.0,true,0],
+   ["roof",Vector3(0,35.,0),Vector3(0,0,0),16.0,true,0],
+   ["threequarter",Vector3(9.7,4.6,-26.5),Vector3(0,2.75,-7.2),42.,false,0],
+   ["whole_pair",Vector3(160.,18.,0.),Vector3(0,2.65,0),118.,true,3],
+   ["bogie",Vector3(8.4,1.08,-7.9),Vector3(0,.92,-7.9),34.,false,0],
+   ["cab",Vector3(-.25,3.57,-6.0),Vector3(.1,2.99,-8.25),69.,false,0],
+   ["driver",Vector3(0,3.45,-6.88),Vector3(0,3.22,-9.6),65.,false,0],
+   ["first",Vector3(0,3.40,-1.7),Vector3(0,3.04,5.),65.,false,0],
+   ["business",Vector3(0,3.35,8.5),Vector3(.0,3.05,-5.7),67.,false,1],
+   ["economy",Vector3(0,3.35,8.5),Vector3(0,3.05,-5.5),65.,false,2],
+   ["comfort",Vector3(0,3.35,8.5),Vector3(0,3.05,-5.5),65.,false,3],
+   ["bistro",Vector3(-.65,3.35,8.5),Vector3(0,2.95,2.5),65.,false,4]]
  for shot in views:
-  if kind==4:pose=stock.body_frames[shot[5]].global_transform
+  if kind in [4,5]:pose=stock.body_frames[shot[5]].global_transform
   if shot[0] in ["cab","driver"]:
    stock.driver.hide()
    # Isolated inspection cabin light only: no changed model or copied raytrace.
    var light:=OmniLight3D.new();light.position=pose*Vector3(0.,4.22,-7.2);light.omni_range=4.;light.light_energy=1.1;light.shadow_enabled=false;review_root.add_child(light)
-  if shot[0] in ["business","economy","bistro"]:
+  if shot[0] in ["business","economy","bistro","first","comfort"]:
    for zz in [-5.,0.,5.]:
     var lamp:=OmniLight3D.new();lamp.position=pose*Vector3(0,3.86,zz);lamp.omni_range=6.;lamp.light_energy=.78;review_root.add_child(lamp)
   camera.projection=Camera3D.PROJECTION_ORTHOGONAL if shot[4] else Camera3D.PROJECTION_PERSPECTIVE

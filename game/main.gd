@@ -97,7 +97,7 @@ func _ready():
 	Rail.q(230,0);atlas.read_data();workshop.attach_catalog(atlas)
 	var map_arg:=int(args.has("--moscow-route"))
 	for opt in args:
-		if opt.begins_with("--atlas="):map_arg=clampi(opt.get_slice("=",1).to_int(),0,21)
+		if opt.begins_with("--atlas="):map_arg=clampi(opt.get_slice("=",1).to_int(),0,22)
 	if args.has("--sandbox-stock") and map_arg>=2:map_arg+=256
 	Rail.q(230,int(get_tree().get_meta("mainlines_layout",map_arg)))
 	NAMES=atlas.names(Rail.q(231));route_name=atlas.title(Rail.q(231))
@@ -151,6 +151,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--kestrel-test"):
+		var module=preload("res://expansion9_kestrel_test.gd");module.run.call_deferred(self);return
 	if args.has("--sapsan-test"):
 		var module=preload("res://expansion9_sapsan_test.gd");module.run.call_deferred(self);return
 	if args.has("--expansion9-test"):
@@ -591,7 +593,10 @@ func capture_frame():
 		print("MAINLINES_SCREENSHOT ",ProjectSettings.globalize_path(file));panel.notice("Снимок сохранён в screenshots")
 	else:panel.notice("Сохранить кадр не удалось")
 	screenshot_busy=false
-func _focus()->float:return walk_s if role=="platform" else Rail.q(100,current)*.001
+func _focus()->float:
+	if role=="platform":return walk_s
+	if role=="passenger" and Rail.highspeed(Rail.q(107,current)):return fposmod(Rail.q(100,current)*.001-inside,Rail.q(14)*.001)
+	return Rail.q(100,current)*.001
 func _update_cam(alpha:float):
 	if not started:_menu_view();return
 	var s:=Rail.lead_s(current,alpha)
@@ -625,7 +630,7 @@ func _update_cam(alpha:float):
 	elif role=="passenger":
 		s-=inside;lateral=inside_l;y=3.31;b=Rail.basis_at(s,side)
 	else:
-		s-=3.57 if Rail.q(107,current)==0 else 4.25 if Rail.q(107,current)==2 else 4.20 if Rail.q(107,current)==4 else 2.7 if Rail.q(107,current)==3 else 2.95;y=3.35 if Rail.q(107,current)==4 else 3.31 if not Rail.freight(Rail.q(107,current)) else 3.56 if Rail.q(107,current)==3 else 3.59;lateral=0. if Rail.q(107,current)==4 else .67 if not Rail.freight(Rail.q(107,current)) else .58;b=Rail.basis_at(s,side)
+		s-=3.57 if Rail.q(107,current)==0 else 4.25 if Rail.q(107,current)==2 else 6.25 if Rail.q(107,current)==5 else 4.20 if Rail.q(107,current)==4 else 2.7 if Rail.q(107,current)==3 else 2.95;y=3.45 if Rail.q(107,current)==5 else 3.35 if Rail.q(107,current)==4 else 3.31 if not Rail.freight(Rail.q(107,current)) else 3.56 if Rail.q(107,current)==3 else 3.59;lateral=0. if Rail.highspeed(Rail.q(107,current)) else .67 if not Rail.freight(Rail.q(107,current)) else .58;b=Rail.basis_at(s,side)
 	if role=="platform":
 		cam.global_transform=Transform3D(b*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),Rail.pos(s,lateral,y,side))
 		return

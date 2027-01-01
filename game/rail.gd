@@ -14,8 +14,9 @@ static func end_geometry_worker()->Array:
 	geometry_worker_id=-1;var report:=geometry_hits.duplicate()
 	geometry_points.clear();geometry_yaws.clear();return report
 static func freight(kind:int)->bool:return kind in [1,3]
+static func highspeed(kind:int)->bool:return kind in [4,5]
 static func model_name(kind:int)->String:
-	return ["ЭС2Г","2ТЭ25КМ","ЭГЭ2Тв Иволга 3.0","2ТЭ116","ЭВС2 Сапсан"][kind] if kind>=0 and kind<=4 else "Неизвестный"
+	return ["ЭС2Г","2ТЭ25КМ","ЭГЭ2Тв Иволга 3.0","2ТЭ116","ЭВС2 Сапсан","Белый кречет (проект)"][kind] if kind>=0 and kind<=5 else "Неизвестный"
 static func q(op:int, a:int=0) -> int:
 	return int(ClassDB.class_call_static(&"MainlinesRail",&"evaluate",op,a))
 

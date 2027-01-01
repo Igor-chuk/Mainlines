@@ -30,7 +30,8 @@ static func family(node:int,local_id:int,map_id:int,vertical:bool=false)->int:
 	if map_id==1:return [6,0,6][local_id%3]
 	if vertical and map_id==17 and node==19:return 11
 	if map_id>=17 and map_id<=20 and node==18:return 10
-	if map_id>=21:return 6 if node in [9,53] else 4 if node in [50,52] else 1
+	if map_id==22:return 14
+	if map_id==21:return 12 if node==9 else 13 if node==53 else 4 if node in [50,52] else 1
 	if map_id>=17:return 6 if node in [21,24,29,31,37,40,45,46] else 3 if node in [22,23,30,32] else 3 if node%2==0 else 0
 	if node==9:return 6
 	if node==14:return 7
@@ -70,6 +71,8 @@ static func dome(b:G.Builder,x:float,z:float,y:float,r:float,tall:float,col:Colo
 		prev=ring
 	b.cylinder(Vector3(x,y+tall,z),Vector3(x,y+tall+.85,z),r*.09,col,10)
 static func station_mesh(typ:int)->ArrayMesh:
+	if typ in [12,13]:return heritage9(typ==13)
+	if typ==14:return new_terminal9()
 	if typ==10:return modern_concourse()
 	if typ==11:return metro7_hull() if not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow") else metropolitan_hall()
 	var k:="stationfamily"+str(typ)
@@ -361,7 +364,7 @@ static func canopy_y(x:float,shape:int)->float:
 # Previously their world heights were constants that penetrated the low
 # cantilever face and produced flickering bright roof intersections.
 static func canopy_covers(n:float)->bool:
-	return (n>=-136. and n<-128.) or (n>=-80. and n<22.)
+	return (n>=(-272. if Rail.q(277) else -136.) and n<-128.) or (n>=-80. and n<22.)
 static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 	var key:="canopy_sheet_%d_%d"%[shape,int(metro)]
 	if G.saved.has(key):return G.saved[key]
@@ -719,3 +722,109 @@ static func metro7_separate_glass()->ArrayMesh:
 	if G.saved.has(key):return G.saved[key]
 	var source:=metropolitan_hall();var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,source.surface_get_arrays(3));m.surface_set_material(0,source.surface_get_material(3))
 	m.set_meta("mainlines_vertical_station_glass",{"same_source_triangles":source.surface_get_array_index_len(3)/3,"panes":source.get_meta("mainlines_vertical_station").glazing_panes});G.saved[key]=m;return m
+
+# 9A twin historic passenger-facing architectural motifs, strongly
+# compressed into the original 36m fictional walkable hall envelope.
+# Based on visual public photographs only, not a reconstruction of actual
+# station layout or operations. Door passage at z=0 remains unobstructed.
+static func heritage9(petersburg:bool)->ArrayMesh:
+	var key:="stationfamily_hs_heritage_"+str(int(petersburg))
+	if G.saved.has(key):return G.saved[key]
+	var b:=G.Builder.new();var wall:=Color("#c9a48d") if petersburg else Color("#d8c29a");var trim:=Color("#e9dfc8");var pane:=Color("#41595f");var roof:=Color("#6b8277")
+	b.block(Vector3(0,.715,0),Vector3(6.40,1.43,36.4),Color("#a8a99d"))
+	for sg in [-1.,1.]:
+		var x:float=sg*3.13
+		for n in range(-4,5):
+			var z:=float(n)*4.;var is_portal:=n==0
+			var r:=1.52 if is_portal else 1.22;var spring:=4.36 if is_portal else 3.70;var floor_y:=1.47
+			var low:float=floor_y if is_portal else 2.03
+			for lr in [-1.,1.]:b.block(Vector3(x,(floor_y+spring+r)*.5,z+lr*(2.+r)*.5),Vector3(.32,spring+r-floor_y,2.-r),wall)
+			if not is_portal:b.block(Vector3(x,(floor_y+low)*.5,z),Vector3(.34,low-floor_y,2.*r),wall)
+			# Spandrel follows real round arch; no opaque plane covers opening.
+			for j in 26:
+				var a:=PI*j/26.;var q:=PI*(j+1)/26.;var p:=Vector3(x,spring+r*sin(a),z+r*cos(a));var u:=Vector3(x,spring+r*sin(q),z+r*cos(q))
+				b.quad(p,u,Vector3(x,5.98,u.z),Vector3(x,5.98,p.z),wall,Vector3(sg,0,0))
+			arch(b,x+sg*.21,z,spring,r,spring-low,trim,pane,is_portal)
+			if not is_portal:
+				b.block(Vector3(x+sg*.27,2.025,z),Vector3(.18,.13,2.64),trim)
+			# Upper storey, actual pair of deeply recessed window panes, columns
+			# and thick continuous cornice in the style of the Thon twin stations.
+			for i in [-1.,1.]:
+				var c:float=z+i*.7;b.block(Vector3(x,7.11,c),Vector3(.30,2.06,1.06),wall)
+				b.block(Vector3(x+sg*.178,7.21,c),Vector3(.024,1.67,.73),pane)
+				b.block(Vector3(x+sg*.21,7.21,c),Vector3(.06,1.69,.041),trim)
+				b.block(Vector3(x+sg*.24,6.35,c),Vector3(.23,.12,.95),trim)
+				b.block(Vector3(x+sg*.21,8.07,c),Vector3(.21,.11,.93),trim)
+			b.block(Vector3(x,6.06,z),Vector3(.32,.33,4.),wall)
+			b.block(Vector3(x,8.20,z),Vector3(.32,.42,4.),wall)
+			b.block(Vector3(x,7.10,z),Vector3(.32,1.95,.27),wall)
+			for zh in [-2.,2.]:
+				var p:=Vector3(x+sg*.22,1.55,z+zh)
+				b.block(p+Vector3(0,.19,0),Vector3(.56,.36,.53),trim)
+				b.block(p+Vector3(0,3.54,0),Vector3(.29,6.62,.29),trim)
+				b.block(p+Vector3(0,6.76,0),Vector3(.53,.22,.46),trim)
+		for h in [1.73,5.85,6.13,8.35,8.65]:b.block(Vector3(x+sg*.18,h,0),Vector3(.48,.16,36.35),trim)
+		b.block(Vector3(x+sg*.24,8.88,0),Vector3(.60,.33,36.55),trim)
+		# Actual passenger benches in side bays; clear transverse entrance.
+		for z in [-14.,-10.,10.,14.]:
+			b.block(Vector3(sg*2.35,1.96,z),Vector3(.55,.14,2.25),Color("#86735a"))
+			b.block(Vector3(sg*2.60,2.20,z),Vector3(.095,.46,2.25),Color("#86735a"))
+			for zz in [-.79,.79]:b.block(Vector3(sg*2.35,1.70,z+zz),Vector3(.095,.46,.095),Color("#536062"))
+	for z in [-18.02,18.02]:b.block(Vector3(0,5.03,z),Vector3(6.33,7.1,.35),wall)
+	G.roof(b,0,0,8.92,6.75,36.85,1.0,roof,true)
+	# Tall square four-faced clock tower with narrow vertical upper windows,
+	# molded stage cornices and low green hip, strongly characteristic skyline.
+	var tower_w:=4.42 if petersburg else 4.12;var base:=8.79;var tower_h:=5.75 if petersburg else 5.55
+	b.block(Vector3(0,base+tower_h*.5,0),Vector3(tower_w,tower_h,tower_w),wall)
+	for y in [base+.18,base+2.55,base+4.90,base+tower_h]:b.block(Vector3(0,y,0),Vector3(tower_w+.38,.19,tower_w+.38),trim)
+	for sx in [-1.,1.]:
+		for sz in [-1.,1.]:b.block(Vector3(sx*(tower_w*.5-.16),base+tower_h*.5,sz*(tower_w*.5-.16)),Vector3(.30,tower_h,.30),trim)
+	for axis in range(4):
+		var basis:=Basis(Vector3.UP,axis*PI*.5);var normal:=basis.z;var right:=basis.x
+		var p:=normal*(tower_w*.5+.057)+Vector3.UP*(base+3.68)
+		b.cylinder(p,p+normal*.072,.81,trim,48);b.cylinder(p+normal*.077,p+normal*.094,.68,Color("#e5e2ce"),40)
+		for i in 12:
+			var a:=TAU*i/12.;var v:=right*sin(a)+Vector3.UP*cos(a);G.beam(b,p+normal*.103+v*.54,p+normal*.103+v*.63,.033,Color("#42484b"))
+		for a in [.50,-1.31]:var v:=right*sin(a)+Vector3.UP*cos(a);G.beam(b,p+normal*.109,p+normal*.111+v*(.47 if a>.0 else .60),.036,Color("#41474a"))
+		var w:=normal*(tower_w*.5+.17)+Vector3.UP*(base+1.54)
+		var mat:=G.Builder.new();mat.block(Vector3(0,0,0),Vector3(.82,1.52,.11),pane)
+		for i in mat.vertices.size():b.vertices.append(basis*mat.vertices[i]+w);b.normals.append(basis*mat.normals[i]);b.colors.append(mat.colors[i])
+	G.roof(b,0,0,base+tower_h+.13,tower_w+.49,tower_w+.49,1.30,roof,true)
+	b.cylinder(Vector3(0,base+tower_h+1.32,0),Vector3(0,base+tower_h+2.03,0),.035,trim,10)
+	var m:=b.finalize(key);G.saved[key]=m;return m
+static func new_terminal9()->ArrayMesh:
+	# Explicitly fictional future ВСМ terminal; not a current construction plan.
+	var key:="stationfamily_hs_future"
+	if G.saved.has(key):return G.saved[key]
+	var b:=G.Builder.new();var coat:=Color("#9bafb4");var frame:=Color("#5d747d");var pane:=Color("#476368");var silver:=Color("#d3d9d4")
+	b.block(Vector3(0,.715,0),Vector3(6.4,1.43,36.5),Color("#a9aca5"))
+	for sg in [-1.,1.]:
+		var x:float=sg*3.10
+		for n in range(-7,8):
+			var z:=n*2.39;var aperture:=n in [-1,0,1]
+			b.block(Vector3(x,4.54,z),Vector3(.16,6.0,.13),silver)
+			if not aperture:b.block(Vector3(x-sg*.12,3.24,z+1.15),Vector3(.09,3.34,2.22),pane)
+			b.block(Vector3(x-sg*.11,5.89,z+1.15),Vector3(.10,1.91,2.22),pane)
+			for y in [4.93,6.82]:b.block(Vector3(x, y,z+1.15),Vector3(.18,.12,2.3),silver)
+		for z in [-15.,-10.,10.,15.]:
+			b.block(Vector3(sg*2.40,1.95,z),Vector3(.52,.12,2.14),frame)
+			b.block(Vector3(sg*2.68,2.19,z),Vector3(.11,.42,2.14),coat)
+		b.block(Vector3(x,1.59,0),Vector3(.23,.20,36.4),frame)
+	for z in [-18.,18.]:b.block(Vector3(0,4.06,z),Vector3(6.21,5.1,.15),pane)
+	# Wave-inspired longitudinal roof: actual curved layered roofing with
+	# recurring ribs and a clear, daylight-like high pedestrian hall.
+	for j in 36:
+		var z:float=-18.7+37.4*j/36.;var zz:float=-18.7+37.4*(j+1)/36.
+		for i in 24:
+			var x:float=lerpf(-3.76,3.76,i/24.);var xx:float=lerpf(-3.76,3.76,(i+1)/24.)
+			var y:=7.15+1.82*sqrt(maxf(0.,1.-pow(x/3.77,2)))+.40*cos(z*.14);var yy:=7.15+1.82*sqrt(maxf(0.,1.-pow(xx/3.77,2)))+.40*cos(z*.14)
+			var h0:=y+.40*(cos(zz*.14)-cos(z*.14));var h1:=yy+.40*(cos(zz*.14)-cos(z*.14))
+			b.quad(Vector3(x,y,z),Vector3(xx,yy,z),Vector3(xx,h1,zz),Vector3(x,h0,zz),coat,Vector3.UP)
+			b.quad(Vector3(x,y-.15,z),Vector3(xx,yy-.15,z),Vector3(xx,h1-.15,zz),Vector3(x,h0-.15,zz),silver,Vector3.DOWN)
+			if j%5==0:G.beam(b,Vector3(x,y-.20,z),Vector3(xx,yy-.20,z),.14,frame)
+		if j%5==0:
+			for sg in [-1.,1.]:G.beam(b,Vector3(sg*3.11,1.47,z),Vector3(sg*3.33,7.3+.40*cos(z*.14),z),.20,frame)
+	for sg in [-1.,1.]:
+		b.block(Vector3(sg*3.23,3.45,0),Vector3(.23,3.93,.17),silver)
+		for x in [sg*3.66,sg*4.48]:b.block(Vector3(x,5.27,0),Vector3(.84,.15,6.45),coat)
+	var m:=b.finalize(key);G.saved[key]=m;return m

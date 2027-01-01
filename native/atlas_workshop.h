@@ -1,5 +1,5 @@
 // Fixed-capacity, transactional route authoring. Only the selected, validated alignment can enter the world.
-constexpr int USER_ROUTES=8,BASE_MAP=9,MCD_FIRST=17,MCD_LAST=20,HS_FIRST=21,HS_LAST=21,ORIGINAL_CORRIDORS=7;
+constexpr int USER_ROUTES=8,BASE_MAP=9,MCD_FIRST=17,MCD_LAST=20,HS_FIRST=21,HS_LAST=22,ORIGINAL_CORRIDORS=7;
 struct Design{ Corridor route{}; int bends[9]{}; bool used=false; };
 Design customs[USER_ROUTES]{},draft{};int draft_slot=-1,count_added=0;
 bool is_custom(int id){return id>=BASE_MAP&&id<MCD_FIRST;}

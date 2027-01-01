@@ -478,6 +478,33 @@
       "loop": false,
       "rms_lin": 0.234469,
       "peak_lin": 0.581577
+    },
+    "kestrel_motor": {
+      "file": "kestrel_motor.ogg",
+      "sha256": "977f12d0f3e46dfd6fe9d1614c156a1ce625665e67149ab7d6100f17b598f05e",
+      "bytes": 66520,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.156153,
+      "peak_lin": 0.562313
+    },
+    "kestrel_inverter": {
+      "file": "kestrel_inverter.ogg",
+      "sha256": "943c5bf9789e358d4f355aeb2866d928030bf1aaa89983a24db56be72ed1728f",
+      "bytes": 38740,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.117976,
+      "peak_lin": 0.451628
+    },
+    "horn_kestrel": {
+      "file": "horn_kestrel.ogg",
+      "sha256": "f6e2455b5afe50257be8a5f722473a5992bcb044b4b8e1eb0f80c17f4f4296ba",
+      "bytes": 13764,
+      "duration": 1.45,
+      "loop": false,
+      "rms_lin": 0.2261,
+      "peak_lin": 0.581329
     }
   }
 }

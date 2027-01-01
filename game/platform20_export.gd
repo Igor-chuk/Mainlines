@@ -210,7 +210,8 @@ func copy_context(src:Node,prefix:String,dynamic:bool=false):
 	for child in src.get_children():copy_context(child,prefix+String(src.name)+"/",dynamic)
 func capture(r,station:float)->bool:
 	app=r.app;folder_=r.folder;focus20=app.args.has("--review-isolated-platform20-focus");compact=app.args.has("--review-isolated-platform20-compact") or focus20;allface22=app.args.has("--review-platform22-allface");wide23=app.args.has("--review-platform23-wide")
-	district_civic24=app.args.has("--review-district24-civic");wide23=wide23 or district_civic24
+	var hs_station:bool=app.args.has("--review-hs9-station");var hs_platform:bool=app.args.has("--review-hs9-platform")
+	district_civic24=app.args.has("--review-district24-civic") or hs_station;wide23=wide23 or district_civic24
 	var pbr_view:="cab" if app.args.has("--review-pbr5b-cab") else "saloon" if app.args.has("--review-pbr5b-saloon") else "exterior" if app.args.has("--review-pbr5b-exterior") else "close" if app.args.has("--review-pbr5b-close") else "legacy_exterior" if app.args.has("--review-pbr5b-legacy-stock") else ""
 	if not pbr_view.is_empty():wide23=true
 	if wide23:compact=false;focus20=false
@@ -275,6 +276,17 @@ func capture(r,station:float)->bool:
 		app._update_cam(1.)
 		eye=app.cam.global_position;target=eye-app.cam.global_basis.z*20.
 		app.cam.fov=65.;app.cam.far=28.
+
+	if hs_station:
+		var s0:=lead-22.;var x0:=-27.72;var floor:float=app.walk_height(s0,x0,lead,-4.1,1.47)
+		if floor< -900.:printerr("9A playable civic terrace missing");return false
+		eye=Rail.pos(s0,x0,floor+1.71);target=Rail.pos(lead-22.,-9.35,7.8)
+		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=65.;app.cam.far=54.
+	elif hs_platform:
+		var floor:float=app.walk_height(lead+13.4,-3.95,lead,-4.1,1.47)
+		if floor< -900.:printerr("9A playable platform missing");return false
+		eye=Rail.pos(lead+13.4,-3.95,floor+1.71);target=Rail.pos(lead-10.,-.2,2.7)
+		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=62.;app.cam.far=45.
 
 	var sector:int=app.yard.focus;var coverage:Dictionary=Proof.ownership(app,eye,target,app.cam.far,app.cam.fov)
 	var selected_cells:Array=coverage.cells
@@ -344,6 +356,9 @@ func capture(r,station:float)->bool:
 		summary["source_selection"]="actual initialized service "+str(train.kind)+" and normal game "+pbr_view+" camera; bounded real visible geometry, exact material and source lighting; not full-world"
 		summary["actual_gameplay_role"]=app.role
 		summary["pbr5b"]=preload("res://pbr5b.gd").enabled()
+	if hs_station or hs_platform:
+		summary["expansion9_route"]=Rail.q(231);summary.scope_kind="actual_expansion9_terrace" if hs_station else "actual_expansion9_platform"
+		summary.source_selection="Actual existing playable terrace camera at 1.71m eye height, real installed heritage station source meshes and frozen game materials/light; explicit bounded world fragment, no external architectural rendering" if hs_station else "Actual walkable initial platform camera at 1.71m, real initial high-speed stock, track/shelter/terrain and game materials/light; explicit bounded world fragment"
 	if wider28:
 		summary.scope_kind="actual_district28_wider";summary.source_selection="same actual playable platform eye and orientation, 64 degree vertical FOV and 108m far plane, exact visible source cells, original mesh tiers, actual live formations and contact shadows; bounded local native export, no replacement horizon"
 	if allface22:

@@ -173,5 +173,10 @@ transient('horn_te116',1.72,lambda t:horn(t,[155,233]),.26)
 periodic('sapsan_motor',9,lambda t:wobble(t,.23,.09)*(.48*wave(t,87)+.28*wave(t,174,.6)+.19*wave(t,261)+.10*wave(t,435)+.25*noise(t,100,1700)),.18)
 periodic('sapsan_inverter',8,lambda t:wobble(t,.31,.10)*(.50*wave(t,630)+.24*wave(t,840)+.13*wave(t,1260)+.20*res(t,noise(t,450,3000),920,5)),.13)
 transient('horn_sapsan',1.45,lambda t:horn(t,[355,454]),.25)
+# Prospective EVS360: deliberately distinct original synthesized sound; no
+# operated train recording/production sound exists in this release.
+periodic('kestrel_motor',9,lambda t:wobble(t,.23,.065)*(.50*wave(t,103)+.27*wave(t,206,1.1)+.14*wave(t,309)+.075*wave(t,515)+.24*noise(t,100,2100)),.16)
+periodic('kestrel_inverter',8,lambda t:wobble(t,.38,.07)*(.37*wave(t,912)+.21*wave(t,1368)+.11*wave(t,1824)+.27*res(t,noise(t,650,3500),1130,5)),.12)
+transient('horn_kestrel',1.45,lambda t:horn(t,[417,542]),.24)
 (out/'manifest.json').write_text(json.dumps({'sample_rate':R,'origin':'Original procedural nonmusical audio, no source recording or music','assets':manifest},indent=2)+'\n')
 print(f"{len(manifest)} original clips; {sum(m['bytes'] for m in manifest.values()):,} bytes")

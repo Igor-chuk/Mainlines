@@ -28,8 +28,8 @@ bool valid_state(const Sim&s){
  if(s.job_phase){if(s.job_train<0||s.job_origin<0||s.job_origin>=active_stops||s.job_dest<0||s.job_dest>=active_stops||s.job_dest==s.job_origin||!freight_kind(s.tr[s.job_train].kind)||s.freight_wagons==0|| (s.handling?(s.job_phase==3||s.job_duration<=0||s.job_elapsed>=s.job_duration):false))return false;}
  else if(s.job_train!=-1||s.handling)return false;
  int64_t total=s.finished;for(auto&r:s.queued)for(auto n:r){if(n<0||n>96)return false;total+=n;}for(auto&r:s.riders)for(auto n:r){if(n<0||n>(is_highspeed(layout)?604:360))return false;total+=n;}if(total!=s.generated)return false;
- int choice=1;for(auto&t:s.tr)if(t.kind==3)choice=3;
- for(int i=0;i<N;i++){const auto&t=s.tr[i];if(t.kind!=roster_for(i,choice)||t.s<0||t.s>=L||t.prev<0||t.prev>=L||t.v<0||t.v>150||t.prev_v<0||t.prev_v>150||t.mass<100000||t.mass>1500000||t.len<(t.kind==3?36.:39.)||t.len>(is_highspeed(layout)?280.:174.)||t.traction<0||t.traction>8||t.brake<0||t.brake>7||t.target<0||t.target>=active_stops||t.last_grade<0||t.last_grade>=active_stops||t.safety<0||t.safety>6||t.door_position<0||t.door_position>54||t.door_motion<0||t.door_motion>54||t.pressure<0||t.pressure>1.001)return false;}return true;
+ int choice=1,pax=is_highspeed(layout)?s.tr[0].kind:0;if(is_highspeed(layout)&&(!highspeed_kind(pax)||compatibility(pax)))return false;for(auto&t:s.tr)if(t.kind==3)choice=3;
+ for(int i=0;i<N;i++){const auto&t=s.tr[i];if(t.kind!=roster_for(i,choice,pax)||t.s<0||t.s>=L||t.prev<0||t.prev>=L||t.v<0||t.v>150||t.prev_v<0||t.prev_v>150||t.mass<100000||t.mass>1500000||t.len<(t.kind==3?36.:39.)||t.len>(is_highspeed(layout)?280.:174.)||t.traction<0||t.traction>8||t.brake<0||t.brake>7||t.target<0||t.target>=active_stops||t.last_grade<0||t.last_grade>=active_stops||t.safety<0||t.safety>6||t.door_position<0||t.door_position>54||t.door_motion<0||t.door_motion>54||t.pressure<0||t.pressure>1.001)return false;}return true;
 }
 static std::vector<uint32_t> outgoing,incoming;
 static size_t received=0;
@@ -39,6 +39,6 @@ int64_t wire_op(int64_t op,int64_t a){
  if(op==202){Wire w;w.state(sim);if(a!=int64_t(w.v.size())&&a!=int64_t(w.v.size())-26)return 0;incoming.assign(a,0);received=0;return 1;}
  if(op==203){size_t i=uint64_t(a)>>32;if(i!=received||i>=incoming.size())return 0;incoming[i]=uint32_t(a);received++;return 1;}
  if(op==204){if(!received||received!=incoming.size())return 0;Wire w;w.read=true;w.v.swap(incoming);received=0;Sim candidate{};w.state(candidate);if(!w.ok||w.p!=w.v.size()||!valid_state(candidate))return 0;
- freight_selection=1;for(auto&t:candidate.tr)if(t.kind==3)freight_selection=3;sim=candidate;const auto c=sim.conflicts;occupy();sim.conflicts=c;return 1;}
+ freight_selection=1;if(is_highspeed(layout))passenger_selection=candidate.tr[0].kind;for(auto&t:candidate.tr)if(t.kind==3)freight_selection=3;sim=candidate;const auto c=sim.conflicts;occupy();sim.conflicts=c;return 1;}
  return -1;
 }

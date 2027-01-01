@@ -11,7 +11,7 @@ const Far12=preload("res://far_lod12.gd")
 static func style(node:int)->int:
 	if node>=18 and node<50:return 3 if node not in [18,25,26,34,35,42,43,44,47] else 2
 	if node==1:return 0 # Hanseatic
-	if node in [2,3,5,6,8,17,50,51,53]:return 1 # continuous historical plaster frontage
+	if node in [2,3,5,6,8,17,50,51,53,54]:return 1 # continuous historical plaster frontage
 	if node in [4,11,52]:return 2 # large masonry civic rhythms
 	if node in [0,7,9,10,12,13,15]:return 3 # metropolitan/industrial mixed
 	if node==14:return 4 # Siberian carved timber
@@ -363,7 +363,39 @@ static func landmark(node:int,v:int,low:bool)->ArrayMesh:
 	if saved.has(key):return saved[key]
 	var b:=Builder.new();var brick:=Color("#a05c45");var cream:=Color("#d6c6a5");var stone:=Color("#e1d4b8");var green:=Color("#557c70");var slate:=Color("#696b68")
 	var f:=style(node)
-	if node==1 or node==2:
+	if node==54:
+		# A non-literal civic riverfront composition: white open trade arcade,
+		# low limewashed ensemble and varied small copper/silver roof volumes.
+		for j in range(-5,6):
+			var x:=float(j)*5.5
+			for k in 24:
+				var a:=PI*k/24.;var q:=PI*(k+1)/24.
+				var p:=Vector3(x+2.03*cos(a),3.29+2.03*sin(a),-3.1);var u:=Vector3(x+2.03*cos(q),3.29+2.03*sin(q),-3.1)
+				var arch_top:=Vector3(x+2.64*cos(q),3.29+2.64*sin(q),-3.1);var w:=Vector3(x+2.64*cos(a),3.29+2.64*sin(a),-3.1)
+				b.quad(p,u,arch_top,w,stone,Vector3.FORWARD);b.quad(p,u,u+Vector3.BACK*.58,p+Vector3.BACK*.58,cream)
+			for side in [-1.,1.]:b.block(Vector3(x+side*2.42,1.68,-2.81),Vector3(.63,3.36,.63),stone)
+			b.block(Vector3(x,6.06,-2.8),Vector3(5.52,.25,.75),cream)
+		palace(b,Vector3(0,0,13.2),20.,12.,8.7,cream,stone,low)
+		for i in [-1.,0.,1.]:
+			var p:=Vector3(i*5.3,9.3 if i==0. else 8.6,13.)
+			b.cylinder(p,p+Vector3.UP*2.2,1.80,cream,24);ring_mesh(b,p+Vector3.UP*2.2,[Vector2(1.95,0),Vector2(1.80,1.7),Vector2(1.22,2.45),Vector2(.035,3.30)],slate,24)
+	elif node==50:
+		palace(b,Vector3.ZERO,28.,14.,9.2,Color("#dad3b9"),stone,low)
+		b.cylinder(Vector3.UP*9.4,Vector3.UP*11.7,3.6,cream,32)
+		ring_mesh(b,Vector3.UP*11.7,[Vector2(3.82,0),Vector2(3.42,1.55),Vector2(2.40,2.7),Vector2(.15,3.45)],Color("#82948e"),32)
+		var y:=civic_tower(b,Vector3(13.2,0,-.8),3.6,11.8,cream,stone,1,low)
+		ring_mesh(b,Vector3(13.2,y,-.8),[Vector2(2.1,0),Vector2(1.58,.65),Vector2(.08,7.8)],green,20)
+	elif node==53:
+		# Original four-storey Petersburg pastel urban facade ensemble,
+		# cornices/arched ground level, recessed openings; not street mapping.
+		for j in [-1,0,1]:
+			var c:Color=[Color("#d0b18a"),Color("#b9cbb5"),Color("#d3b9ac")][j+1]
+			facade(b,17.,15.,4,0,3,c,stone,low,Vector3(j*17.8,0,0.))
+			roof(b,j*17.8,0,13.20,17.,15.,1.85,Color("#777d70"),true)
+	elif node in [51,52]:
+		palace(b,Vector3.ZERO,19.,12.,6.5,brick,stone,low)
+		roof(b,0,0,6.95,20.,13.,2.2,Color("#737b72"),true)
+	elif node==1 or node==2:
 		# Hanseatic guildhall/spire or asymmetrical Gothic twin spires.
 		var w:=8.9 if node==1 else 9.7
 		var ht:=civic_tower(b,Vector3.ZERO,w,27.0 if v==0 else 20.0,brick,stone,0,low)

@@ -218,6 +218,8 @@ func boot():
 	Assets.tuft();Assets.lawn_blades();Assets.mesh_for("grass_patch");Assets.ballast();Assets.mesh_for("stone_dense");Assets.rock();Assets.paving_patch();Assets.tactile();Assets.sleeper()
 	Assets.mesh_for("detail_city_bench");Assets.mesh_for("detail_city_lamp")
 	for i in 11:Station.station_mesh(i)
+	if map_id>=21:
+		for i in [12,13,14]:Station.station_mesh(i)
 	if preload("res://material_slice.gd").vertical() and map_id==17:
 		Station.station_mesh(11);Station.metro7_separate_glass()
 		if Lighting6.polished():warm_polish6_station_sign()
@@ -917,6 +919,12 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 					box(a,centre-Vector3.UP*(height*.5+.53),Vector3(3.2,height,1.3),Rail.yaw(m,side),Color("#aaa99d"))
 			# Subdivided cross-section, joined continuously to the next segment.
 			ballast_segment(s,e,side,is_bridge)
+			if map_id==22:
+				# Distinct future game-line track bed: actual segmented concrete slab,
+				# continuous rail support and edge joints. No real operational plan.
+				stripe(a,Rail.track_pos(s,0,.120,side),Rail.track_pos(e,0,.120,side),2.86,.11,Color("#8b8b83"))
+				stripe(a,Rail.track_pos(s+.014,0,.174,side),Rail.track_pos(e-.014,0,.174,side),2.72,.026,Color("#b3b0a5").darkened(.035*(j%3)))
+				for sg in [-1.,1.]:stripe(a,Rail.track_pos(s,sg*1.35,.157,side),Rail.track_pos(e,sg*1.35,.157,side),.038,.017,Color("#777970"))
 			for off in [-rail_half,rail_half]:
 				for profile in [[.325,.074,.050,rail_c],[.257,.038,.115,Color("#687578")],[.196,.132,.029,Color("#575b59")]]:
 					stripe(a,Rail.track_pos(s,off,profile[0],side),Rail.track_pos(e,off,profile[0],side),profile[1],profile[2],profile[3])
@@ -932,6 +940,11 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 			var p:=Rail.point(at,side)
 			if side and p.distance_to(Rail.point(at))<2.8:continue
 			var b:=Rail.rail_basis(at,side);var yaw:=Rail.yaw(at,side);var cant:=Rail.cant(at,side)
+			if map_id==22:
+				for off in [-rail_half,rail_half]:
+					box(a,p+b*Vector3(off,.19,0),Vector3(.27,.036,.235),yaw,Color("#6b7072"),-cant)
+					for sg in [-1.,1.]:box(a,p+b*Vector3(off+sg*.095,.219,0),Vector3(.045,.054,.11),yaw,Color("#484b49"),-cant)
+				continue
 			var hue:=Color("#918f84").darkened(.10*(j%3)/3.) if id%4!=3 else tie_c
 			# Old envelope remains the same; sculpted concrete sleeper replaces cube.
 			if id%4!=3:
