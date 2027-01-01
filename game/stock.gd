@@ -158,6 +158,10 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 				sign.font_size=42;sign.pixel_size=.006;sign.outline_size=0;sign.modulate=Color("#283136")
 				sign.position=Vector3(lr*(1.678 if kind==5 else 1.638 if kind==4 else 1.748),2.06,-len*.035)
 				sign.rotation.y=lr*PI*.5;sign.double_sided=false;shell.add_child(sign)
+				if kind==4 and (j==0 or j==n-1):
+					# Plain model designation, not another operator's artwork.
+					var legend:=Label3D.new();legend.text="САПСАН";legend.font_size=70;legend.pixel_size=.007;legend.outline_size=0;legend.modulate=Color("#a91f25")
+					legend.position=Vector3(lr*1.638,2.10,-6.06);legend.rotation.y=lr*PI*.5;legend.double_sided=false;shell.add_child(legend)
 		# Independent bogie poses keep wheelset centres on rails even on the sharp ring.
 		var bogie_mesh:Mesh=Geo.bogie(not Rail.freight(kind),Rail.freight(kind) and j>1,true)
 		if kind==3 and j<2:bogie_mesh=Geo.T116.bogie()

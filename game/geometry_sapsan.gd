@@ -9,11 +9,11 @@ const HALF_HEAD:=13.0975
 const HALF_MID:=12.375
 const BODYTOP:=4.34
 const FLOOR_Y:=1.71
-const PWHITE:=Color("#e2e4e0")
-const PBLUE:=Color("#25578d")
-const PRED:=Color("#c22e43")
-const MASK0:=Color("#202e40")
-const RUS_GLASS:=Color(.12,.21,.28,.66)
+const PWHITE:=Color("#cfd3d4")
+const PBLUE:=Color("#21558f")
+const PRED:=Color("#bb2d32")
+const MASK0:=Color("#1c2936")
+const RUS_GLASS:=Color(.085,.135,.18,.79)
 const MESH_DARK:=Color("#3c474c")
 const BLACK:=Color("#222b2e")
 const INTERIOR0:=Color("#d1d2c8")
@@ -22,45 +22,72 @@ const ECON:=Color("#24537e")
 const BUSINESS:=Color("#35393b")
 static func tube(b:Builder,pts:Array,r:float,c:Color,n:int=10):
  for j in range(1,pts.size()):b.cylinder(pts[j-1],pts[j],r,c,n)
+# Hand-scaled silhouette landmarks from Siemens SR B side/plan (p42),
+# with rail datum and roof crown from the cross-sections p45. These are
+# dimensions/shape observations, not the source artwork or a reused asset.
+const NPROFILE:=[ [0.,.025,1.43,1.51],[.10,.29,1.21,1.69],[.28,.49,1.13,1.94],[.52,.71,1.08,2.13],[.90,.89,1.045,2.39],[1.40,1.08,1.03,2.78],[2.,1.26,1.035,3.28],[2.65,1.38,1.055,3.65],[3.4,1.48,1.08,3.96],[4.1,1.575,1.11,4.14],[4.8,1.624,1.13,4.26],[5.55,W,1.16,4.32],[6.,W,.99,4.34] ]
+const CROSS:=[ [.99,.84],[1.10,1.12],[1.23,1.36],[1.42,1.53],[1.71,W],[2.12,W],[2.72,W],[3.32,1.623],[3.50,1.590],[3.71,1.50],[3.92,1.358],[4.12,1.13],[4.26,.94],[4.310,.74],[4.335,.54],[4.34,0.] ]
+const REDMASK:=[ [1.93,0.],[1.985,.26],[2.09,.402],[2.25,.515],[2.45,.64],[2.65,.78],[2.84,.93],[3.04,1.13],[3.22,1.21],[3.50,1.10] ]
 static func lerp_knots(x:float,knots:Array,col:int)->float:
  for i in range(knots.size()-1):
   if x<=knots[i+1][0]:return lerpf(knots[i][col],knots[i+1][col],clampf((x-knots[i][0])/(knots[i+1][0]-knots[i][0]),0.,1.))
  return knots[-1][col]
-# Curved aluminium section: full Russian 3265 mm width and higher roof.
-# At the nose the longitudinal loft changes width, upper and lower boundaries
-# independently, not a cone or generic ICE nose.
+static func slope(a:float,b:float)->float:
+ return 0. if a*b<=0. else 2.*a*b/(a+b)
+# Monotone cubic interpolation through the measured stations, eliminating
+# the visible planar breaks in the earlier conical head. No overshoot.
+static func loft_value(x:float,knots:Array,col:int)->float:
+ for i in range(knots.size()-1):
+  if x<=knots[i+1][0]:
+   var dx:float=knots[i+1][0]-knots[i][0];var a:float=knots[i][col];var c:float=knots[i+1][col];var t:=clampf((x-knots[i][0])/dx,0.,1.);var d:float=(c-a)/dx
+   var m0:=slope((a-float(knots[i-1][col]))/(float(knots[i][0])-float(knots[i-1][0])),d) if i>0 else d
+   var m1:=slope(d,(float(knots[i+2][col])-c)/(float(knots[i+2][0])-float(knots[i+1][0]))) if i+2<knots.size() else d
+   return (2.*t*t*t-3.*t*t+1.)*a+(t*t*t-2.*t*t+t)*dx*m0+(-2.*t*t*t+3.*t*t)*c+(t*t*t-t*t)*dx*m1
+ return knots[-1][col]
 static func width_at(y:float)->float:
- return lerp_knots(y,[[.99,.84],[1.10,1.12],[1.23,1.36],[1.42,1.53],[1.71,W],[2.12,W],[2.72,W],[3.32,1.621],[3.50,1.591],[3.71,1.49],[3.92,1.325],[4.12,1.105],[4.26,.782],[4.325,.422],[4.34,0.]],1)
+ return loft_value(y,CROSS,1)
 static func nose_point(d:float,theta:float)->Vector3:
- var profile:Array=[[0.,.04,1.56,1.78],[.10,.42,1.31,2.08],[.28,.79,1.17,2.37],[.52,1.04,1.09,2.63],[.9,1.28,1.045,2.98],[1.4,1.44,1.035,3.31],[2.,1.54,1.035,3.61],[2.65,1.592,1.05,3.89],[3.4,1.619,1.06,4.105],[4.1,1.6325,1.11,4.26],[4.8,1.6325,1.15,4.32],[5.55,1.6325,1.17,4.34],[6.0,1.6325,.99,4.34]]
- var w:=lerp_knots(d,profile,1);var lo:=lerp_knots(d,profile,2);var hi:=lerp_knots(d,profile,3)
- var t:=cos(theta);var yy:=lo+(hi-lo)*(.5+.5*signf(t)*pow(absf(t),.67))
- var side:=sin(theta);var base_y:=.99+(BODYTOP-.99)*(.5+.5*signf(t)*pow(absf(t),.67))
- # Gives the more vertical Velaro-RUS railcar side. The section joins
- # the same roof/side profile as the body at d=6 without a visible step.
+ var w:=loft_value(d,NPROFILE,1);var lo:=loft_value(d,NPROFILE,2);var hi:=loft_value(d,NPROFILE,3)
+ var t:=cos(theta);var u:=.5+.5*signf(t)*pow(absf(t),.67);var yy:=lo+(hi-lo)*u
+ var side:=sin(theta);var base_y:=.99+(BODYTOP-.99)*u
  var x:=float(signf(side))*minf(w,width_at(base_y)*w/W)
+ # The front undernose is a continuous ovoid, not two side lobes
+ # meeting a flat triangular underside. Blend to the real flat belly only
+ # behind the nose, where the bogie clearance opens.
+ x*=lerpf(1.,sqrt(clampf(u/.075,0.,1.)),1.-smoothstep(2.15,3.8,d))
  return Vector3(x,yy,-HALF_HEAD+.33+d)
 static func nose_normal(d:float,theta:float)->Vector3:
- var a:=nose_point(minf(6.,d+.012),theta)-nose_point(maxf(.001,d-.012),theta)
- var q:=nose_point(d,theta+.012)-nose_point(d,theta-.012)
+ var a:=nose_point(minf(6.,d+.008),theta)-nose_point(maxf(.001,d-.008),theta)
+ var q:=nose_point(d,theta+.008)-nose_point(d,theta-.008)
  return q.cross(a).normalized()
-static func oval(d:float,theta:float,c:float,rad:float,width:float)->bool:
- return pow((d-c)/rad,2)+pow(theta/width,2)<1.
+static func ellipse_xy(p:Vector3,c:float,rx:float,ry:float)->float:
+ return pow(p.x/rx,2.)+pow((p.y-c)/ry,2.)
 static func nose_class(d:float,theta:float,p:Vector3)->int:
  var th:=absf(theta)
- # Distinct large oval raised windshield and lower dark-defined seat area.
- if oval(d,theta,3.23,1.38,1.08):
-  if oval(d,theta,3.18,1.06,.87):return 3
+ # Russian EVS2 is read in the frontal projection, not an oval drawn in
+ # arbitrary loft UV. Broad blue-black oval rim and much taller actual
+ # windscreen; top frit remains broader than the lower edge.
+ if d<5.45 and th<1.53 and ellipse_xy(p,3.55,1.235,.665)<1.:
+  if ellipse_xy(p,3.485,1.13,.492)<1.:return 3
   return 2
- # Russian head's characteristic side panoramic windows beginning at 2.1 m,
- # following the swept shoulder. They are genuine openings, not decals.
- if d>2.36 and d<6.0 and th>.94 and th<2.10 and p.y>=2.64+.16*clampf((5.7-d)/3.,0.,1.) and p.y<=3.35:
-  if d>3.16 and absf(d-4.1)>.050:return 3
+ # Sloping side panoramic band: dark pillars between the visibly angled
+ # forward panes, two flat rectangular rear panes (manufacturer p40).
+ var bottom:=lerp_knots(d,[[1.83,2.60],[2.78,2.64],[4.20,2.65],[6.,2.65]],1)
+ var top:=lerp_knots(d,[[1.83,2.76],[2.78,3.12],[4.2,3.33],[6.,3.35]],1)
+ if d>1.92 and th>1.05 and th<2.22 and p.y>=bottom and p.y<=top:
+  var slant:=d-(p.y-2.65)*.55
+  if d>2.10 and p.y>bottom+.046 and p.y<top-.062 and absf(slant-3.00)>.095 and absf(slant-4.19)>.105 and absf(slant-5.20)>.075:return 5
   return 2
- # Red down-tapered mask underneath glass; colour edges run on the curved
- # housing, not a detached coloured box. Blue lower kick-skirt.
- if d>.40 and d<3.12 and th<lerpf(.28,1.02,smoothstep(.43,2.78,d)) and p.y>2.02:return 1
- if p.y<1.78:return 4
+ # Red mask extends over the curved face from the whole lower windscreen
+ # edge down to the rounded narrow chin. Distinct from a generic ICE stripe.
+ if th<1.65 and d<4.5 and p.y>1.93 and p.y<3.44 and absf(p.x)<lerp_knots(p.y,REDMASK,1):return 1
+ # Tapering blue/red waist sweep continues onto the actual side shell.
+ if d>1.1 and th>1.30 and th<2.34:
+  var y:=lerp_knots(d,[[1.1,1.89],[2.,2.06],[3.,2.22],[4.3,2.335],[6.,2.439]],1)
+  var height:=lerp_knots(d,[[1.1,.005],[2.,.081],[3.,.13],[6.,.124]],1)
+  if p.y>y-height and p.y<=y-height*.48:return 1
+  if p.y>y-height*.48 and p.y<=y:return 4
+ if p.y<1.67:return 4
  return 0
 static func smooth_normal(d:float,t:float)->Vector3:
  var p:=nose_point(d,t);var n:=nose_normal(d,t)
@@ -77,74 +104,124 @@ static func patch(b:Builder,g:Builder,d0:float,d1:float,a:float,q:float,depth:in
  var p:Array=[nose_point(d0,a),nose_point(d0,q),nose_point(d1,q),nose_point(d1,a)]
  var mid:Vector3=nose_point(du,tu);var cat:=nose_class(du,tu,mid)
  var codes:Array=[nose_class(d0,a,p[0]),nose_class(d0,q,p[1]),nose_class(d1,q,p[2]),nose_class(d1,a,p[3])]
- # Refine only mathematically intersected paint/glazing contours, not the
- # whole car. At 2-level refinement the original 80mm cell yields 20mm edges.
+ # Refine only intersected colour/glass borders to a few millimetres.
  if depth>0 and (codes.min()!=codes.max() or codes[0]!=cat):
   patch(b,g,d0,du,a,tu,depth-1);patch(b,g,d0,du,tu,q,depth-1);patch(b,g,du,d1,a,tu,depth-1);patch(b,g,du,d1,tu,q,depth-1);return
  if du>3.0 and mid.y<1.46 and absf(tu)>1.30:return
  var ns:Array=[smooth_normal(d0,a),smooth_normal(d0,q),smooth_normal(d1,q),smooth_normal(d1,a)]
- var mesh:Builder=g if cat==3 else b;var c:Color=[PWHITE,PRED,MASK0,RUS_GLASS,PBLUE][cat]
+ var mesh:Builder=g if cat in [3,5] else b;var c:Color=[PWHITE,PRED,MASK0,RUS_GLASS,PBLUE,Color(.075,.118,.15,.86)][cat]
  skin_tri(mesh,[p[0],p[1],p[2]],[ns[0],ns[1],ns[2]],c);skin_tri(mesh,[p[0],p[2],p[3]],[ns[0],ns[2],ns[3]],c)
+# Independently locate the nearest actual surface at a frontal x/y. This
+# lets the curved, shallow lamp pockets, cover joints and wiper lie in the
+# same visible frontal layout as the documented Russian head, not on a plane.
+static func theta_at(d:float,y:float)->float:
+ var lo:=loft_value(d,NPROFILE,2);var hi:=loft_value(d,NPROFILE,3)
+ var v:=clampf(2.*(y-lo)/maxf(hi-lo,.001)-1.,-1.,1.)
+ return acos(signf(v)*pow(absf(v),1./.67))
+static func fits_xy(d:float,x:float,y:float)->bool:
+ var lo:=loft_value(d,NPROFILE,2);var hi:=loft_value(d,NPROFILE,3)
+ if y<lo or y>hi:return false
+ return nose_point(d,theta_at(d,y)).x+.00005>=absf(x)
+static func front_coords(p:Vector2)->Vector2:
+ var lo:=0.;var hi:=6.
+ for i in 61:
+  var d:=i*.10
+  if fits_xy(d,p.x,p.y):hi=d;lo=maxf(0.,d-.10);break
+ for k in 13:
+  var d:float=(lo+hi)*.5
+  if fits_xy(d,p.x,p.y):hi=d
+  else:lo=d
+ return Vector2(hi,theta_at(hi,p.y)*(1. if p.x>=0. else -1.))
+static func front_vertex(p:Vector2,offset:float)->Array:
+ var uv:=front_coords(p);var n:=smooth_normal(uv.x,uv.y)
+ return [nose_point(uv.x,uv.y)+n*offset,n]
+static func front_face(b:Builder,pts:Array,offset:float,col:Color):
+ # Radial subdivision follows the double-curvature of the actual nose.
+ var c:=Vector2.ZERO
+ for p in pts:c+=p
+ c/=float(pts.size())
+ for i in pts.size():
+  var a:Vector2=pts[i];var z:Vector2=pts[(i+1)%pts.size()]
+  for j in 4:
+   for k in 4:
+    var f0:=float(j)/4.;var f1:=float(j+1)/4.;var t0:=float(k)/4.;var t1:=float(k+1)/4.
+    var uv:Array=[c.lerp(a.lerp(z,t0),f0),c.lerp(a.lerp(z,t1),f0),c.lerp(a.lerp(z,t1),f1),c.lerp(a.lerp(z,t0),f1)]
+    var pv:Array=[];var nv:Array=[]
+    for u in uv:
+     var v:=front_vertex(u,offset);pv.append(v[0]);nv.append(v[1])
+    skin_tri(b,[pv[0],pv[1],pv[2]],[nv[0],nv[1],nv[2]],col);skin_tri(b,[pv[0],pv[2],pv[3]],[nv[0],nv[2],nv[3]],col)
+static func front_path(b:Builder,coords:Array,offset:float,col:Color,r:float):
+ var pts:Array=[]
+ for i in range(coords.size()-1):
+  var a:Vector2=coords[i];var q:Vector2=coords[i+1];var amount:=maxi(1,ceili(a.distance_to(q)/.065))
+  for j in amount:pts.append(front_vertex(a.lerp(q,float(j)/amount),offset)[0])
+ pts.append(front_vertex(coords[-1],offset)[0]);tube(b,pts,r,col,8)
+static func front_disk(b:Builder,c:Vector2,r:float,offset:float,col:Color):
+ var n:=24;var mid:=front_vertex(c,offset);var last:=front_vertex(c+Vector2(r,0.),offset)
+ for i in range(1,n+1):
+  var a:=TAU*i/float(n);var p:=front_vertex(c+Vector2(cos(a),sin(a))*r,offset)
+  skin_tri(b,[mid[0],last[0],p[0]],[mid[1],last[1],p[1]],col);last=p
+static func optics(b:Builder,g:Builder):
+ # Actual wide silver trapezoidal centre panel: projector and two marker
+ # wells in a shallow housing, not a row of exposed cylinders.
+ var centre:Array=[Vector2(-.36,2.91),Vector2(.36,2.91),Vector2(.31,2.65),Vector2(-.31,2.65)]
+ front_face(b,centre,.011,Color("#414a50"))
+ front_face(b,[Vector2(-.335,2.891),Vector2(.335,2.891),Vector2(.287,2.674),Vector2(-.287,2.674)],.016,Color("#aeb9bd"))
+ for lens in [[0.,2.784,.100],[-.215,2.79,.059],[.215,2.79,.059]]:
+  var c:=Vector2(lens[0],lens[1]);var r:float=lens[2]
+  front_disk(b,c,r+.017,.023,Color("#69757c"));front_disk(b,c,r,.027,Color("#778d92"));front_disk(g,c,r-.009,.032,Color(.62,.72,.72,.19))
+ for lr in [-1.,1.]:
+  # The lower slanted two-lens panels flank the red wedge; narrow inner
+  # black recesses and optical relief follow the same actual curved shell.
+  var poly:Array=[Vector2(.58*lr,2.51),Vector2(1.09*lr,2.55),Vector2(1.00*lr,2.15),Vector2(.76*lr,2.12)]
+  front_face(b,poly,.011,Color("#53606a"))
+  front_face(b,[Vector2(.618*lr,2.487),Vector2(1.062*lr,2.521),Vector2(.974*lr,2.18),Vector2(.778*lr,2.15)],.016,Color("#aebac0"))
+  for lens in [[.884,2.432,.077],[.903,2.255,.097]]:
+   var c:=Vector2(lr*float(lens[0]),lens[1]);var r:float=lens[2]
+   front_disk(b,c,r+.014,.021,Color("#626f76"));front_disk(b,c,r,.025,Color("#758990"));front_disk(g,c,r-.009,.031,Color(.61,.72,.72,.19))
+  for k in 5:
+   var y:=2.46-k*.050;var x:float=lr*(.589+k*.030)
+   front_path(b,[Vector2(x-lr*.072,y),Vector2(x+lr*.067,y+.009)],.017,Color("#27343a"),.009)
+  # Distinct top markers in the black windshield border.
+  var c:=Vector2(lr*.985,3.53)
+  front_disk(b,c,.065,.016,Color("#29343b"));front_disk(b,c,.046,.023,Color("#b3c2c3"));front_disk(g,c,.037,.028,Color(.75,.78,.70,.19))
 static func nose(b:Builder,g:Builder):
  var nd:=75;var nt:=96
  for j in nd:
   var d0:=6.*j/nd;var d1:=6.*(j+1)/nd
   for i in nt:
    var a:float=-PI+TAU*i/nt;var q:float=-PI+TAU*(i+1)/nt
-   patch(b,g,d0,d1,a,q,2)
+   patch(b,g,d0,d1,a,q,3)
   if d1<3.0:
    b.quad(nose_point(d0,-PI),nose_point(d0,PI),nose_point(d1,PI),nose_point(d1,-PI),PBLUE,Vector3.DOWN)
- # Fine black coupling-cover seams on actual curved shell.
- for lr in [-1.,1.]:
-  var seam:Array=[]
-  for k in 21:
-   var a:float=lerpf(1.33,2.57,k/20.)*lr
-   var d:=.35+.30*sin(k/20.*PI)
-   var pos:=nose_point(d,a)
-   seam.append(pos+Vector3(lr*.006,-.003,-.008))
-  tube(b,seam,.012,Color("#28323b"),7)
- # Distinct centre chin/projector and two slanted pockets, three independent
- # optical elements in each real housing. Geometry offset along surface.
- optical(b,g,1.73,0.,.38,.33,true)
- for lr in [-1.,1.]:
-  optical(b,g,1.12,.64*lr,.44,.26,false)
- # Primary central wiper and twin supports visible on windshield.
- for lr in [-1.,1.]:
-  var start:=nose_point(2.26,.13*lr)+Vector3.FORWARD*.023
-  var end:=nose_point(3.50,.24*lr)+Vector3.UP*.021+Vector3.FORWARD*.019
-  tube(b,[start,start.lerp(end,.48)+Vector3.RIGHT*.045*lr,end],.014,MESH_DARK)
-  tube(b,[end+Vector3.RIGHT*.25*lr,end-Vector3.RIGHT*.18*lr-Vector3.UP*.04],.019,MESH_DARK)
- # Original red apron below the body is attached behind the extreme
- # nose, with its own black underframe and lower rolled edge. Supports and
- # rear faces are present, rather than a floating ribbon.
- beveled(b,Vector3(0,.965,-HALF_HEAD+1.22),Vector3(2.46,.38,.96),.11,BLACK)
- for j in 28:
-  var x0:float=lerpf(-1.32,1.32,j/28.);var x1:float=lerpf(-1.32,1.32,(j+1)/28.)
-  var z0:float=-HALF_HEAD+.72+.45*pow(absf(x0)/1.32,2)
-  var z1:float=-HALF_HEAD+.72+.45*pow(absf(x1)/1.32,2)
-  b.quad(Vector3(x0,.70,z0),Vector3(x1,.70,z1),Vector3(x1,.93,z1+.18),Vector3(x0,.93,z0+.18),Color("#c84836"),Vector3.FORWARD)
-  b.quad(Vector3(x0,.70,z0),Vector3(x1,.70,z1),Vector3(x1,.63,z1+.08),Vector3(x0,.63,z0+.08),Color("#962e25"),Vector3.FORWARD)
-static func optical(b:Builder,g:Builder,d:float,a:float,dh:float,ah:float,central:bool):
- # Parametric curved trapezoid; make actual grey inset instead of flat
- # painted lamps. No high voltage or equipment operating data.
- var p:=nose_point(d,a);var n:=smooth_normal(d,a)
- for j in 12:
-  var d0:float=lerpf(d-dh,d+dh,j/12.);var d1:float=lerpf(d-dh,d+dh,(j+1)/12.)
-  var aw0:float=ah*(1. if central else lerpf(.6,1.,j/12.));var aw1:float=ah*(1. if central else lerpf(.6,1.,(j+1)/12.))
-  for k in 12:
-   var a0:float=lerpf(a-aw0,a+aw0,k/12.);var a1:float=lerpf(a-aw0,a+aw0,(k+1)/12.)
-   var a2:float=lerpf(a-aw1,a+aw1,k/12.);var a3:float=lerpf(a-aw1,a+aw1,(k+1)/12.)
-   var normals:Array=[smooth_normal(d0,a0),smooth_normal(d0,a1),smooth_normal(d1,a3),smooth_normal(d1,a2)]
-   var pts:Array=[nose_point(d0,a0)+normals[0]*.036,nose_point(d0,a1)+normals[1]*.036,nose_point(d1,a3)+normals[2]*.036,nose_point(d1,a2)+normals[3]*.036]
-   skin_tri(b,[pts[0],pts[1],pts[2]],[normals[0],normals[1],normals[2]],Color("#b7c3c6"));skin_tri(b,[pts[0],pts[2],pts[3]],[normals[0],normals[2],normals[3]],Color("#b7c3c6"))
- var list:Array=[[d,a,.118],[d,a-.20,.058],[d,a+.20,.058]] if central else [[d-.13,a,.094],[d+.20,a,.071]]
- for lens in list:
-  n=smooth_normal(lens[0],lens[1]);var c:=nose_point(lens[0],lens[1])+n*.057
-  b.cylinder(c,c+n*.031,lens[2]+.021,MESH_DARK,24)
-  b.cylinder(c+n*.032,c+n*.047,lens[2],ALLOY,26)
-  g.cylinder(c+n*.049,c+n*.064,lens[2]-.011,Color(.72,.79,.78,.70),24)
+ # Broad curved coupling cover. Fine outer divisions, real central joint.
+ var cover:Array=[]
+ for i in 41:
+  var a:=TAU*i/40.;cover.append(Vector2(1.07*cos(a),1.565+.433*sin(a)))
+ front_path(b,cover,.006,Color("#495660"),.007)
+ front_path(b,[Vector2(.03,1.997),Vector2(.032,1.73),Vector2(.042,1.135)],.010,Color("#51616a"),.007)
+ # Front hatch division immediately below the centre light plate.
+ front_path(b,[Vector2(-.91,2.795),Vector2(-.37,2.663),Vector2(.37,2.663),Vector2(.91,2.795)],.010,Color("#672b2d"),.007)
+ optics(b,g)
+ # Two centrally pivoted windshield wipers with the real visible blade
+ # angles. They follow the surface with only physical hardware clearance.
+ front_path(b,[Vector2(.015,3.013),Vector2(.092,3.26),Vector2(.145,3.56)],.035,BLACK,.017)
+ front_path(b,[Vector2(.142,3.56),Vector2(.005,3.77)],.039,BLACK,.016)
+ front_path(b,[Vector2(.155,3.01),Vector2(.208,3.19),Vector2(.185,3.52)],.029,MESH_DARK,.012)
+ # Red low snow apron, flush with the blue belly instead of the earlier
+ # visually detached black bumper. Rolled red lip and actual rear support.
+ beveled(b,Vector3(0,.95,-HALF_HEAD+1.48),Vector3(1.85,.30,.83),.065,BLACK)
+ for j in 32:
+  var x0:float=lerpf(-1.195,1.195,j/32.);var x1:float=lerpf(-1.195,1.195,(j+1)/32.)
+  var z0:float=-HALF_HEAD+.72+.42*pow(absf(x0)/1.195,2)
+  var z1:float=-HALF_HEAD+.72+.42*pow(absf(x1)/1.195,2)
+  var a:=Vector3(x0,.75+.055*pow(absf(x0)/1.195,6.),z0);var q:=Vector3(x1,.75+.055*pow(absf(x1)/1.195,6.),z1)
+  var u:=Vector3(x0,1.085-.028*pow(absf(x0)/1.195,5.),z0+.26);var v:=Vector3(x1,1.085-.028*pow(absf(x1)/1.195,5.),z1+.26)
+  b.quad(a,q,v,u,Color("#c83b28"),Vector3.FORWARD)
+  b.quad(a,q,q+Vector3(0,-.077,.09),a+Vector3(0,-.077,.09),Color("#a62e24"),Vector3.FORWARD)
+  b.quad(u,v,v+Vector3.BACK*.42,u+Vector3.BACK*.42,Color("#ae3426"),Vector3.UP)
 static func body_paint(y:float)->Color:
- if y<1.78:return PBLUE
+ if y<1.67:return PBLUE
  if y<2.315:return PWHITE
  if y<2.386:return PRED
  if y<2.439:return PBLUE
@@ -155,8 +232,8 @@ static func flank(b:Builder,g:Builder,begin:float,end:float,head:bool,doors:Arra
  # Body-side 1.31×.66 m windows as Siemens authors' Fig3 specification;
  # forward head panoramic row is its own much longer sloped band.
  if head:
-  for center in [-6.43,-5.30]:
-   if center-.52>=begin:openings.append([center-.50,center+.50,"wide"])
+  for q in [[0.,.90],[.90,1.61]]:
+   openings.append([begin+q[0],begin+q[1],"wide"])
   for j in 8:
    var z:float=-2.38+j*2.00
    if z+1.655<end:openings.append([z-.665,z+.665,"win"])
@@ -173,10 +250,10 @@ static func flank(b:Builder,g:Builder,begin:float,end:float,head:bool,doors:Arra
  # section is continuously shaped and independent of the window cutout.
  for lr in [-1,1]:
   var cursor:=begin
-  var lower:=1.78;var top:=3.44
+  var lower:=1.67;var top:=3.44
   for o in openings:
    var z0:float=maxf(float(o[0]),begin);var z1:float=minf(float(o[1]),end)
-   if z0<cursor+.01 or z1<z0+.1:continue
+   if z0<cursor-.001 or z1<z0+.1:continue
    side_quad(b,lr,W,cursor,z0,lower,2.315,PWHITE)
    side_quad(b,lr,W,cursor,z0,2.315,2.386,PRED);side_quad(b,lr,W,cursor,z0,2.386,2.439,PBLUE)
    side_quad(b,lr,W,cursor,z0,2.439,top,PWHITE)
@@ -189,7 +266,13 @@ static func flank(b:Builder,g:Builder,begin:float,end:float,head:bool,doors:Arra
     # Preserve stripe continuity below the windows; broad dark window band
     # only at the actual head panoramic grouping.
     side_quad(b,lr,W,z0,z1,lower,2.315,PWHITE);side_quad(b,lr,W,z0,z1,2.315,2.386,PRED);side_quad(b,lr,W,z0,z1,2.386,2.439,PBLUE)
-    window(b,g,lr,W,z0,z1,2.439,top,2.672,3.332,PWHITE if o[2]!="wide" else MASK0,(z1-z0)*.968)
+    if o[2]=="wide":
+     side_quad(b,lr,W,z0,z1,2.439,2.65,PWHITE);side_quad(b,lr,W,z0,z1,3.35,top,PWHITE)
+     side_quad(b,lr,W,z0,z1,2.65,2.704,MASK0);side_quad(b,lr,W,z0,z1,3.288,3.35,MASK0)
+     side_quad(b,lr,W,z0,z0+.072,2.704,3.288,MASK0);side_quad(b,lr,W,z1-.072,z1,2.704,3.288,MASK0)
+     side_quad(g,lr,W-.019,z0+.072,z1-.072,2.704,3.288,Color(.075,.118,.15,.86))
+    else:
+     window(b,g,lr,W,z0,z1,2.439,top,2.672,3.332,PWHITE,(z1-z0)*.968)
    cursor=z1
   side_quad(b,lr,W,cursor,end,lower,2.315,PWHITE);side_quad(b,lr,W,cursor,end,2.315,2.386,PRED);side_quad(b,lr,W,cursor,end,2.386,2.439,PBLUE);side_quad(b,lr,W,cursor,end,2.439,top,PWHITE)
   var ys:Array=[3.44,3.50,3.62,3.74,3.86,3.98,4.10,4.19,4.26,4.30,4.326,4.34]
@@ -210,7 +293,7 @@ static func flank(b:Builder,g:Builder,begin:float,end:float,head:bool,doors:Arra
   # Lower curved winter belly pans with explicit actual bogie openings.
   var zc:float=.68 if head else 0.
   var split:Array=[begin,-8.685+zc-1.88,-8.685+zc+1.88,8.685+zc-1.88,8.685+zc+1.88,end];split.sort()
-  var skirts:Array=[1.78,1.65,1.52,1.38,1.24,1.10,1.03]
+  var skirts:Array=[1.67,1.58,1.48,1.38,1.24,1.10,1.03]
   for j in range(split.size()-1):
    var z0:float=maxf(begin,split[j]);var z1:float=minf(end,split[j+1])
    if z1-z0<.01:continue

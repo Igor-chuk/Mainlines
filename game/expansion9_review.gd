@@ -55,6 +55,8 @@ func _review():
    ["side",Vector3(27.,2.83,0),Vector3(0,2.83,0),16.0,true,0],
    ["roof",Vector3(0,35.,0),Vector3(0,0,0),16.0,true,0],
    ["threequarter",Vector3(8.7,4.2,-26.5),Vector3(0,2.65,-7.2),42.,false,0],
+   ["head_close",Vector3(5.8,3.7,-20.4),Vector3(0,2.8,-10.0),41.,false,0],
+   ["front_close",Vector3(0,2.75,-25.),Vector3(0,2.75,-12.7),5.0,true,0],
    ["whole_pair",Vector3(160.,18.,0.),Vector3(0,2.65,0),147.,true,4],
    ["bogie",Vector3(8.4,1.08,-8.0),Vector3(0,.92,-8.0),34.,false,0],
    ["cab",Vector3(-.25,3.50,-7.74),Vector3(.13,2.95,-10.0),68.,false,0],
@@ -86,6 +88,7 @@ func _review():
   if shot[0] in ["business","economy","bistro","first","comfort"]:
    for zz in [-5.,0.,5.]:
     var lamp:=OmniLight3D.new();lamp.position=pose*Vector3(0,3.86,zz);lamp.omni_range=6.;lamp.light_energy=.78;review_root.add_child(lamp)
+  camera.far=20. if shot[0]=="front_close" else 400.
   camera.projection=Camera3D.PROJECTION_ORTHOGONAL if shot[4] else Camera3D.PROJECTION_PERSPECTIVE
   if shot[4]:camera.size=shot[3]
   else:camera.fov=shot[3]
