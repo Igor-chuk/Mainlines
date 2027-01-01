@@ -30,14 +30,22 @@ func dispatch(scene):
 	var id:=Rail.q(231)
 	if a.args.has("--transfer-test"):
 		if not a.get_tree().has_meta("atlas_transfer_in"):
-			ck(id==6 and Rail.q(240)==1,"Polish approach sandbox on 1435")
+			ck(id==6 and Rail.q(237)==1435 and Rail.q(241,0)==1,"compatible Polish approach on 1435")
+			if Rail.q(240)==0:ck(Rail.q(107,0)==6,"actual strict EN76 no historical adapter")
 			a.start_role("ride");await settle()
 			for i in 2000:
 				Rail.q(1,30)
 				if Rail.q(113,0)==1 and Rail.q(105,0) and Rail.q(160,0)==54:break
-			a.fleet[0].update(1.);a.inside=Rail.q(33,0)*.001;a._access()
+			a.fleet[0].update(1.)
+			var actual_door:float=-1.
+			for j in a.fleet[0].door_stops.size():
+				var at:float=a.fleet[0].door_stops[j]
+				if a.fleet[0].passage(j,at):actual_door=at;break
+			ck(actual_door>=0.,"actual installed train has a traversable door at arrival")
+			if actual_door>=0.:a.inside=actual_door;a._access()
 			ck(a.role=="platform" and Rail.q(235,a.platform)==3,"ride Warsaw → Brest, exit onto shared platform")
-			a.atlas.show();a.atlas.picker.select(3);a.atlas.sandbox.button_pressed=false;a.atlas.refresh()
+			if a.role!="platform":end("TRANSFER",{"phase":"exit"});return
+			a.atlas.show();a.atlas.picker.select(a.atlas.index_for_map(3));a.atlas.sandbox.button_pressed=false;a.atlas.refresh()
 			a.get_tree().set_meta("atlas_transfer_in",{"ok":failed.is_empty(),"min":(Rail.q(216)+int(Rail.q(20)/3600))%1440})
 			a.atlas.transfer();return
 		var phase:Dictionary=a.get_tree().get_meta("atlas_transfer_in")
@@ -48,7 +56,7 @@ func dispatch(scene):
 		ck(Rail.q(107,0)==7 and Rail.q(241,0)==1,"national compatible AC passenger stock, not wrong ES2G")
 		end("TRANSFER",{"town":a.NAMES[a.platform],"gauge":Rail.q(237),"start_minute":Rail.q(216)});return
 	ck(id>=2 and a.NAMES.size()==Rail.q(234),"native station graph used by GUI")
-	a.atlas.show();ck(a.atlas.picker.item_count==13 and a.atlas.panel.visible,"ordinary atlas lists all thirteen built-in worlds");a.atlas.hide()
+	a.atlas.show();ck(a.atlas.picker.item_count==a.atlas.data.lines.size()+2 and a.atlas.index_for_map(21)>=0 and a.atlas.index_for_map(22)>=0 and a.atlas.panel.visible,"ordinary atlas lists all authored worlds including both highspeed routes");a.atlas.hide()
 	if not Rail.q(241,0):
 		a.start_role("electric");ck(not a.started and Rail.q(21)==-1,"strict incompatible cab cannot start")
 		a.start_role("walk");await settle()

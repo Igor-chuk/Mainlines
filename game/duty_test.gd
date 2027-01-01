@@ -44,15 +44,17 @@ func dispatch(scene):
 		var mode:String="electric" if Rail.q(107,0)!=1 else "freight"
 		var live:bool=a.args.has("--room-live-conditions")
 		var hs_review:bool=bool(Rail.q(277)) and a.args.has("--room-expansion9-test")
-		if live or hs_review:
+		var national_review:bool=bool(Rail.q(280)) and a.args.has("--room-regional9-test")
+		var roster_review:=hs_review or national_review
+		if live or roster_review:
 			var p:Dictionary=a.desk.default_plan();p.train=mode;p.conditions=3 if live else 0;p.weather=1 if live else 0
 			if hs_review:p.passenger_kind=5
 			a.start_role(mode,p)
 		else:a.start_role(mode)
-		if hs_review:a.set_physics_process(false)
+		if roster_review:a.set_physics_process(false)
 		ck(a.link.host_game(port,true,PIN)==PIN,"private ENet listener");print("ROOM_READY")
-		if hs_review:
-			ck(await check_until(func():return a.link.trusted!=0,50000),"actual peer joins highspeed route while initial train is stopped")
+		if roster_review:
+			ck(await check_until(func():return a.link.trusted!=0,50000),"actual peer joins compatible route while initial train is stopped")
 			# Keep only this diagnostic's initial idle frame while the guest
 			# constructs a different eight-car roster and sends an ordinary
 			# seat RPC. The native stopped-cab interlock remains unchanged.
@@ -83,22 +85,23 @@ func dispatch(scene):
 		ck(a.link.received==0 and not a.started,"zero world snapshots disclosed");end("ROOM_DENIED",{})
 	elif a.args.has("--room-client-test"):
 		ck(a.link.join_game("127.0.0.1",PIN,port),"join client")
-		ck(await check_until(func():return a.started and not a.link.client_first,60000 if a.args.has("--room-expansion9-test") else 12000),"first host world")
+		ck(await check_until(func():return a.started and not a.link.client_first,60000 if a.args.has("--room-expansion9-test") or a.args.has("--room-regional9-test") else 12000),"first host world")
 		a.link.request_seat(0);await wait_frames(25);ck(a.role=="passenger","cannot claim host's cab")
 		a.link.request_seat(1)
-		ck(await check_until(func():return a.role=="driver" and a.current==1,20000 if a.args.has("--room-expansion9-test") else 7000),"guest takes independent cab")
-		if Rail.q(107,1) in [2,4,5] and Rail.q(105,1):a.link.send_control(5,0)
+		ck(await check_until(func():return a.role=="driver" and a.current==1,20000 if a.args.has("--room-expansion9-test") or a.args.has("--room-regional9-test") else 7000),"guest takes independent cab")
+		if Rail.q(107,1) in [2,4,5,6,7,8] and Rail.q(105,1):a.link.send_control(5,0)
 		for _i in 7:a.link.send_control(4,0)
 		a.link.send_control(3,8)
 		ck(await check_until(func():return Rail.q(114,1)>1200 and Rail.q(114,2)>(10000 if Rail.q(249) else 500),35000),"receive moving guest + AI")
 		ck(a.link.received>=10 and Rail.net_active,"interpolated authoritative snapshots")
 		if a.args.has("--room-expansion9-test"):ck(Rail.q(107,0)==5 and a.fleet[0].cars.size()==8 and a.fleet[1].kind==5,"actual host-provided different highspeed stock rebuilt on guest" if Rail.q(231)==21 else "same actual eight-car highspeed roster retained on guest")
+		if a.args.has("--room-regional9-test"):ck(Rail.q(107,0)==Rail.q(280) and Rail.q(107,1)==Rail.q(280) and Rail.q(240)==0 and a.fleet[0].kind==Rail.q(280) and a.fleet[1].kind==Rail.q(280),"actual national host roster under strict gauge on independent peer")
 		var guest_stock=a.fleet[1];var ai_stock=a.fleet[2]
 		guest_stock.update(1.);ai_stock.update(1.)
 		ck(guest_stock.last_motion>0. and ai_stock.last_motion>0. and guest_stock.last_motion<=Rail.q(114,1)*.001+.001,"guest and AI wheelsets on authoritative interpolated odometers")
 		var desk_ok:=false
 		for c in guest_stock.controls:
-			if c.key in ["te_power","iv_power","sapsan_power","kestrel_power"]:desk_ok=absf(c.node.quaternion.dot(Quaternion(Vector3.RIGHT,-.64 if Rail.highspeed(Rail.q(107,1)) else -.53)))>.99999
+			if c.key in ["te_power","iv_power","sapsan_power","kestrel_power","en76_power","epm_power","tarpan_power"]:desk_ok=absf(c.node.quaternion.dot(Quaternion(Vector3.RIGHT,-.64 if Rail.highspeed(Rail.q(107,1)) or Rail.regional(Rail.q(107,1)) else -.53)))>.99999
 		ck(desk_ok and guest_stock.last_speed==roundi(Rail.q(102,1)*.0036),"guest locomotive desk follows host notch and real speed")
 		if a.args.has("--room-live-conditions"):
 			ck(await check_until(func():return Rail.q(22)==2 and Rail.q(273)==3 and Rail.q(257)>10,6000),"client receives evolving authoritative snow, not a local toggle")
