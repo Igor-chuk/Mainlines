@@ -18,6 +18,7 @@ static func liner(shape:int)->ArrayMesh:
 		# finish, not a row of extremely dark uniform stripes. The
 		# physical corrugation, clearances and existing roof caster stay.
 		cols=[Color("#acafaa"),Color("#929996"),Color("#bec2ba"),Color("#9da39e"),Color("#a8aba5")]
+	if S.perspective23():cols=[Color("#a5a9a7"),Color("#9ba09d"),Color("#a9aca6"),Color("#9fa39f"),Color("#a5a9a5")]
 	for i in 23:
 		var left:float=-2.30+.20*i
 		var loc:=[Vector2(left,-.080),Vector2(left+.018,-.080),Vector2(left+.044,-.135),Vector2(left+.142,-.135),Vector2(left+.168,-.080),Vector2(left+.20,-.080)]
@@ -42,6 +43,7 @@ static func liner(shape:int)->ArrayMesh:
 static func column(shape:int,lr:int)->ArrayMesh:
 	var key:="platform10_column_%d_%d"%[shape,lr]
 	if cache.has(key):return cache[key]
+	if S.perspective23():return cantilever23(shape,lr)
 	var b:=Builder.new();var h:=soffit_y(lr*1.63,shape)-.181;var lo:=1.52
 	var steel:=Color("#7e8989");var plate:=Color("#667173");var core:=Color("#657170")
 	# Actual rolled aesthetic profile and independent foot; the envelope
@@ -69,6 +71,35 @@ static func column(shape:int,lr:int)->ArrayMesh:
 		b.tri(Vector3(-.003,lo+.02,sg*.117),Vector3(-.003,lo+.24,sg*.033),Vector3(-.003,lo+.02,sg*.033),plate,Vector3.LEFT)
 		b.block(Vector3(0,h-.065,sg*.043),Vector3(.19,.035,.075),plate)
 	var m:=b.finalize(key);m.surface_set_material(0,S.material(21));m.set_meta("mainlines_platform10",{"kind":"rolled_support","top_y":h,"shape":shape,"side":lr,"bottom_y":1.486})
+	cache[key]=m;return m
+# Original one-sided visual canopy assembly, not a reconstruction of any
+# real structural design. Its low-level parts stay at the far platform
+# edge; shaped transverse and raked support profiles are overhead only.
+static func cantilever23(shape:int,lr:int)->ArrayMesh:
+	var key:="platform10_column_%d_%d"%[shape,lr]
+	if cache.has(key):return cache[key]
+	var b:=Builder.new();var coat:=Color("#777f7e");var plate:=Color("#5b6766");var dark:=Color("#56615e");var top:=soffit_y(lr*1.63,shape)-.209
+	G.beveled(b,Vector3(0,1.535,0),Vector3(.36,.086,.37),.023,plate)
+	for x in [-.135,.135]:
+		for z in [-.137,.137]:b.cylinder(Vector3(x,1.57,z),Vector3(x,1.597,z),.018,Color("#9a9d94"),10)
+	G.beveled(b,Vector3(0,(1.57+top)*.5,0),Vector3(.218,top-1.57,.304),.028,coat)
+	# True variable-depth closed beam: exactly beneath existing shell.
+	var profiles:Array=[]
+	for j in 9:
+		var p:=lerpf(lr*1.90,-lr*2.08,j/8.);var x:=p-lr*1.63
+		var y:=soffit_y(p,shape)-.195;var depth:=lerpf(.36,.13,j/8.)
+		var w:=lerpf(.148,.095,j/8.)
+		profiles.append([Vector3(x,y,-w),Vector3(x,y,w),Vector3(x,y-depth,w),Vector3(x,y-depth,-w)])
+	for i in range(profiles.size()-1):
+		for side in 4:
+			var k:=(side+1)%4;b.quad(profiles[i][side],profiles[i+1][side],profiles[i+1][k],profiles[i][k],coat if side in [0,2] else dark)
+	for i in [0,profiles.size()-1]:b.quad(profiles[i][0],profiles[i][1],profiles[i][2],profiles[i][3],plate)
+	# Clear overhead diagonal integrates the beam and upright. Outer-side
+	# gutter ends on a real downpipe connected to the base, not hanging.
+	G.beam(b,Vector3(0,top-.69,0),Vector3(-lr*1.08,soffit_y(lr*.55,shape)-.395,0),.108,coat)
+	G.pipe(b,[Vector3(lr*.65,soffit_y(lr*2.28,shape)-.137,-.02),Vector3(lr*.195,top-.19,-.02),Vector3(lr*.195,1.65,-.02)],[.045,.041,.039],Color("#5c6865"),10)
+	for z in [-.09,.09]:G.beveled(b,Vector3(-lr*.011,top-.45,z),Vector3(.246,.125,.044),.006,plate)
+	var m:=b.finalize(key);m.surface_set_material(0,S.material(21));m.set_meta("mainlines_platform10",{"kind":"cantilever23","shape":shape,"side":lr,"top_y":top,"bottom_y":1.492,"upright_x_m":lr*1.63,"minimum_overhead_m":2.20,"actual_profile_segments":8})
 	cache[key]=m;return m
 static func board()->ArrayMesh:
 	var key:="platform10_board"

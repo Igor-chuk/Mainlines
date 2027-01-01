@@ -24,6 +24,7 @@ var ecological_land:=false
 var corridor11:=false
 var light12:=false
 var green14:=false
+var perspective23:=false
 var verge16:=false
 var verge_bounds16:=Vector2(0.,1.)
 var map_id:=0
@@ -41,6 +42,7 @@ func setup():
 	fine_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-microrelief")
 	ecological_land=richer_land and not OS.get_cmdline_user_args().has("--native-legacy-ecotone")
 	map_id=Rail.q(231);green14=map_id==17 and preload("res://material_slice.gd").composition14();verge16=map_id==17 and preload("res://material_slice.gd").verge16();light12=map_id==17 and preload("res://material_slice.gd").light12() and fine_land;corridor11=map_id==17 and preload("res://material_slice.gd").refinement11();count=Rail.q(17);total=Rail.q(14)*.001;unit=total/count;region=Rail.q(236)
+	perspective23=map_id==17 and preload("res://material_slice.gd").perspective23()
 	if verge16:verge_bounds16=preload("res://material_slice.gd").verge16_bounds()
 	for i in Rail.q(234):
 		var s:=Rail.q(15,i)*.001;var t:=Rail.q(235,i)
@@ -140,6 +142,27 @@ func setup():
 	for item in landmarks:
 		var p:Vector3=item.p
 		item.height=hill(p,nearest(p,tile_plan[item.tile].refs))
+# An ordinary public garden on the exterior sides of two fictional
+# suburban stations. The real game station modules and their unchanged
+# bridge, hall, plaza and platform envelopes define the reserved plan.
+# Neither geographic reconstruction nor a camera-dependent backdrop.
+func perspective23_patch(p:Vector3)->float:
+	if not perspective23:return 0.
+	var result:=0.
+	for st in towns:
+		if not st.node in [18,19]:continue
+		var v:Vector3=p-st.centre
+		if absf(v.x)>174. or absf(v.z)>174.:continue
+		var f:Vector3=-st.basis.z;f.y=0.;f=f.normalized();var l:Vector3=st.visual_side;l.y=0.;l=l.normalized()
+		var n:=v.dot(f)-20.;var lat:=v.dot(l)
+		# Behind the outside edge, never across the hall/tunnel/plaza.
+		var along:=maxf(smoothstep(-143.,-132.,n)*(1.-smoothstep(-52.,-44.,n)),smoothstep(3.,10.,n)*(1.-smoothstep(26.,34.,n)))
+		var lo:=7.85+.65*sin(n*.13);var hi:=17.9+1.3*sin(n*.068+.9)
+		var side:=smoothstep(lo,lo+1.05,-lat)*(1.-smoothstep(hi-2.,hi,-lat))
+		var right_lo:=15.9+.5*cos(n*.11);var right_hi:=24.7+1.15*cos(n*.061)
+		side=maxf(side,smoothstep(right_lo,right_lo+.95,lat)*(1.-smoothstep(right_hi-1.6,right_hi,lat)))
+		result=maxf(result,along*side)
+	return clampf(result,0.,1.)
 func urban_radius(node:int)->float:
 	# Broader inhabited fringe in the opt-in Moscow suburb. Existing
 	# public place geometry and game alignments remain unchanged.
@@ -335,6 +358,10 @@ func hill(p:Vector3,pick:Array)->float:
 		var toe:=smoothstep(4.5,7.3,d)*(1.-smoothstep(11.,16.8,d))
 		var outer:=smoothstep(8.4,12.,d)*(1.-smoothstep(18.,26.,d))
 		relief+=verge16_weight(p)*(toe*(.11+.32*e.x-.22*e.y)+outer*(.12+.40*e.x))
+	if perspective23 and node in [18,19] and d>6. and town[0]<173. and not reserved(p,.8) and not road_reserve(pick,4.5):
+		# Same canonical terrain used by actual game mesh and all roots.
+		var patch:=perspective23_patch(p)
+		if patch>0.:relief+=patch*(.16+.31*(.5+.5*sin(p.x*.101+p.z*.075+1.25*sin(p.x*.038))))
 	var river:=river_hit(p,true)
 	if not river.is_empty():
 		var edge_:float=river.edge
@@ -365,6 +392,10 @@ func color(p:Vector3,pick:Array,h:float,local_town:Array)->Color:
 			var mask:=green14_mask(p,pick)
 			col=col.lerp(Color("#527043"),mask*.68)
 			col=col.lerp(Color("#897c5b"),(1.-smoothstep(.17,.43,mask))*.18*smoothstep(6.,12.,pick[0])*(1.-smoothstep(26.,38.,pick[0])))
+		if perspective23 and node in [18,19] and local_town[0]<173. and track_dist>6. and not reserved(p,.8) and not road_reserve(pick,4.5):
+			var patch:=perspective23_patch(p)
+			var mix23:=.50+.33*sin(p.x*.22+p.z*.14)+.17*cos(p.z*.19-p.x*.17)
+			col=col.lerp(Color("#5b674d").lerp(Color("#80765d"),smoothstep(.42,.85,mix23)*.46),patch*.76)
 		if verge16_weight(p)>0. and track_dist>3.2 and track_dist<37. and not reserved(p,.40) and not road_reserve(pick,4.4):
 			col=verge16_ground_color(p,pick,col)
 		return col
@@ -2494,6 +2525,52 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			inst(groups,"shrub_%d"%(j%2),r0,Vector3.ONE*1.35,a)
 
 	if green14 and urban and to[1] in [18,19] and near[0]<123.:green14_planting(groups,roads,paths,base,key,tile_lots,refs)
+	if perspective23 and urban and to[1] in [18,19] and near[0]<117.:perspective23_planting(groups,paths,base,key,tile_lots,refs)
+
+# Full rooted layers, with genuine existing detailed CC0-derived
+# deciduous models, understory and ground detail. Use deterministic
+# world-space candidates and the real ordinary world ownership/roads.
+func perspective23_clear(p:Vector3,refs:Array,lots:Array,paths:Array,margin:float)->bool:
+	if perspective23_patch(p)<.33 or reserved(p,margin+.4) or not river_hit(p).is_empty():return false
+	var pick:=nearest(p,refs)
+	if pick[0]<6.9+margin or road_reserve(pick,4.5+margin) or not flank_street_clear(p,refs):return false
+	if pick[3]>=Rail.q(232) and pick[3]<Rail.q(233):
+		var q:=Rail.point(pick[5],true)
+		if Vector2(p.x-q.x,p.z-q.z).length()<6.7+margin:return false
+	for lot in lots:
+		if lot.grow(margin).has_point(Vector2(p.x,p.z)):return false
+	return green14_walk_clear(p,paths,margin+1.2)
+func perspective23_planting(groups:Dictionary,paths:Array,base:Vector3,key:Vector2i,lots:Array,refs:Array):
+	var roots:=green14_roots(groups,base);var rng:=RandomNumberGenerator.new();rng.seed=absi(490723+key.x*739393+key.y*115517)
+	# Tall uneven grove, with a higher outer tree line and sculpted lower
+	# thicket along the public platform. Roots exactly on canonical land.
+	for st in towns:
+		if not st.node in [18,19]:continue
+		if Vector2(st.centre.x-base.x-SIZE*.5,st.centre.z-base.z-SIZE*.5).length()>220.:continue
+		for side in [-1.,1.]:
+			for i in 20:
+				var n:float=-137.+i*4.8 if i<18 else 11.+(i-18)*10.7
+				var lat:float=-13.6+1.2*sin(i*1.72) if side<0. else 21.8+1.15*sin(i*1.79+.8)
+				var p:=Rail.pos(st.mark+n+.63*sin(i*2.7),lat,0.)
+				if Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))!=key or not perspective23_clear(p,refs,lots,paths,1.3) or not green14_spacing(roots,p,1.5,4.4):continue
+				var kind:=1 if (i%5) in [0,1,3] else 2
+				var h:=rng.randf_range(1.05,1.63);p.y=ground_at(p)
+				inst(groups,"tree_%d__perspective23_grove"%kind,p,Vector3(h*.78,h,h*.85),rng.randf()*TAU,Color.WHITE.darkened(rng.randf_range(0.,.07)))
+				green14_record(roots,Vector2(p.x,p.z),"tree")
+			for j in 35:
+				var n:float=-139.+j*2.83 if j<32 else 9.+(j-32)*8.0
+				var lat:float=-9.5+1.12*sin(j*2.28) if side<0. else 18.0+1.04*sin(j*2.38+.7)
+				var p:=Rail.pos(st.mark+n,lat,0.)
+				if Vector2i(floori(p.x/SIZE),floori(p.z/SIZE))!=key or not perspective23_clear(p,refs,lots,paths,.70) or not green14_spacing(roots,p,.85,1.65):continue
+				p.y=ground_at(p);var h:=rng.randf_range(.66,1.26)
+				inst(groups,"shrub_%d__perspective23_bank"%(j%2),p,Vector3(h*1.12,h,h),rng.randf()*TAU)
+				green14_record(roots,Vector2(p.x,p.z),"shrub")
+				for k in 3:
+					var a:=rng.randf()*TAU;var r:=rng.randf_range(.85,1.85);var q:=p+Vector3(cos(a)*r,0.,sin(a)*r)
+					if Vector2i(floori(q.x/SIZE),floori(q.z/SIZE))!=key or not perspective23_clear(q,refs,lots,paths,.22):continue
+					q.y=ground_at(q)+.012;var sz:=rng.randf_range(.76,1.22)
+					inst(groups,("nature_sward_%d"%(k%3) if j%4 else "nature_fern_b")+"__perspective23_bank",q,Vector3(sz,sz*.78,sz),rng.randf()*TAU)
+
 
 func green14_clear_walk_cover(groups:Dictionary,paths:Array):
 	var new_paths:Array=[]

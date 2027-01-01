@@ -984,6 +984,7 @@ func station_ground8(mark:float):
 				Land.inst(current_groups,"nature_sward_%d__station8margin"%(k%3),pp,Vector3(.32,.22,.46),-Rail.yaw(s))
 func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	var typ:=Station.family(Rail.q(235,k),k,map_id,preload("res://material_slice.gd").vertical())
+	var perspective23:=map_id==17 and S22.perspective23()
 	if map_id==17 and preload("res://material_slice.gd").refinement8():station_ground8(mark)
 	var steel:Color=[Color("#4e6868"),Color("#596660"),Color("#66716b"),Color("#526a73"),Color("#5b6761"),Color("#676e69")][typ%6]
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
@@ -1013,7 +1014,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			else:
 				for d in ([-1.562,1.562] if well else [-1.46,0.,1.46]):
 					Land.inst(current_groups,"paver",Rail.pos(a0+1.,lat+d,1.467),Vector3(.86 if well else 1.,1.,1.),-ang)
-			stripe(a,Rail.pos(a0,lat-sg*1.98,1.47),Rail.pos(a1,lat-sg*1.98,1.47),.24,.037,Color("#e9e3cb"))
+			stripe(a,Rail.pos(a0,lat-sg*1.98,1.47),Rail.pos(a1,lat-sg*1.98,1.47),.24,.037,Color("#e9e3cb") if not perspective23 else Color("#a6a393"))
 			stripe(a,Rail.pos(a0,lat-sg*1.50,1.475),Rail.pos(a1,lat-sg*1.50,1.475),.15,.036,edge)
 			for i in 4:
 				Land.inst(current_groups,"tactile",Rail.pos(a0+.25+i*.50,lat-sg*1.50,1.486),Vector3.ONE,-ang)
@@ -1022,9 +1023,14 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		for n in range(-136,22,8):
 			if n>=-128 and n<=-88:continue
 			var s:float=mark+n
+			# Open-air end of the actual existing long platform. Open and
+			# sheltered portions coexist, with seating retained in both.
+			if perspective23 and n>=8:
+				if n%16==0:Land.inst(current_groups,"platform10_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
+				continue
 			var shape:=1 if typ==11 else 0 if typ==10 else typ%3
 			Land.inst(current_groups,"canopy_%d_%d"%[shape,int(map_id>=17)],Rail.pos(s+3.99,lat,0.),Vector3.ONE,-ang)
-			for dx in [-1.63,1.63]:
+			for dx in ([sg*1.63] if perspective23 else [-1.63,1.63]):
 				var top:=Station.canopy_y(dx,shape)-.15
 				if map_id==17 and preload("res://material_slice.gd").refinement10():
 					Land.inst(current_groups,"platform10_column_%d_%d"%[shape,int(signf(dx))],Rail.pos(s,lat+dx,0.),Vector3.ONE,-ang)
@@ -1038,14 +1044,15 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				stripe(a,Rail.pos(s,lat+fx,fy-.165),Rail.pos(s,lat+gx,gy-.165),.115,.085,steel)
 			for dx in [-1.62,1.62]:
 				var eave_y:=Station.canopy_y(dx,shape);var mid_y:=Station.canopy_y(0.,shape)
-				stripe(a,Rail.pos(s,lat+dx,eave_y-.53),Rail.pos(s,lat,mid_y-.19),.095,.095,steel)
+				if not perspective23:stripe(a,Rail.pos(s,lat+dx,eave_y-.53),Rail.pos(s,lat,mid_y-.19),.095,.095,steel)
 				stripe(a,Rail.pos(s,lat+dx,eave_y-.26),Rail.pos(s+7.98,lat+dx,eave_y-.26),.112,.12,steel)
 				for truss in 4:
 					var z:=s+truss*2.
 					stripe(a,Rail.pos(z,lat+dx,eave_y-.42),Rail.pos(z+1.,lat+dx,eave_y-.155),.055,.065,steel)
 					stripe(a,Rail.pos(z+1.,lat+dx,eave_y-.155),Rail.pos(z+2.,lat+dx,eave_y-.42),.055,.065,steel)
-				stripe(a,Rail.pos(s,lat+dx,eave_y-.69),Rail.pos(s+.69,lat+dx,eave_y-.27),.079,.077,steel)
-				stripe(a,Rail.pos(s,lat+dx,eave_y-.69),Rail.pos(s-.69,lat+dx,eave_y-.27),.079,.077,steel)
+				if not perspective23 or signf(dx)==sg:
+					stripe(a,Rail.pos(s,lat+dx,eave_y-.69),Rail.pos(s+.69,lat+dx,eave_y-.27),.079,.077,steel)
+					stripe(a,Rail.pos(s,lat+dx,eave_y-.69),Rail.pos(s-.69,lat+dx,eave_y-.27),.079,.077,steel)
 			# Fixture stays safely underneath the SAME profile, rather than
 			# intersecting the roof on some different regional shapes.
 			for j in 2:
@@ -1108,7 +1115,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 		# Bollards and signs are on the outside strip, not in the queue / door aisle.
 		for n in [-141,-84,-65,-41,8,24]:
 			var shape:=1 if typ==11 else 0 if typ==10 else typ%3
-			var roofed:=Station.canopy_covers(n)
+			var roofed:bool=Station.canopy_covers(n) and (not perspective23 or n<8)
 			var lamp_y:=minf(Station.canopy_y(sg*1.80,shape),Station.canopy_y(sg*1.48,shape))-.24 if roofed else 5.22
 			box(a,Rail.pos(mark+n,lat+sg*1.80,(1.47+lamp_y-.06)*.5),Vector3(.095,lamp_y-1.53,.11),ang,steel)
 			box(a,Rail.pos(mark+n,lat+sg*1.48,lamp_y),Vector3(.69,.14,.23),ang,Color("#e3dcc7"))

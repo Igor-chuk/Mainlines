@@ -526,7 +526,7 @@ func dispatch(a):
 								far_hardware+=mm.instance_count
 								if absf(instance.visibility_range_begin-30.)>.01 or instance.visibility_range_end>0.:problems+=1
 							if instance.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or instance.visibility_range_fade_mode!=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or mesh.get_aabb().end.y>.30:problems+=1
-				ck(station10.size()==5 and station10.get("folded_soffit",0)==roof_count and station10.get("rolled_support",0)==2*roof_count and problems==0,"actual rolled supports, folded soffits and human-scale two-faced furniture occupy the original station envelope")
+				ck(station10.size()==5 and station10.get("folded_soffit",0)==roof_count and (station10.get("cantilever23",0)==roof_count if Slice.perspective23() else station10.get("rolled_support",0)==2*roof_count) and problems==0,"actual station supports, folded soffits and human-scale two-faced furniture occupy the original station envelope")
 				ck(near_hardware==far_hardware and near_hardware>0 and basis_samples>0 and float(hardware_triangles.get("near",9999))<2300 and float(hardware_triangles.get("far",9999))<120,"actual original visual rail hardware has same game basis and disjoint bounded geometric LOD")
 				var paint:ShaderMaterial=Slice.material(21)
 				var paint_checks:=0
@@ -1121,6 +1121,12 @@ func dispatch(a):
 								ck(q22.actual_exterior_bounce_draw_nodes>=24 and q22.exterior_layer_bad==0,"actual exterior-only local bounce layer excludes cab, passenger, roof and all other source geometry")
 								ck(q22.actual_bounce_sampler.get("finished",false) and q22.actual_bounce_sampler.actual_roof_boxes>0 and q22.actual_bounce_sampler.tested_direct_sun_rays>0 and q22.actual_bounce_sampler.actual_lit_patches>0 and q22.actual_bounce_lights.size()>0 and q22.actual_bounce_lights.size()<=4 and q22.actual_bounce_source_bad==0 and q22.capture_origin_bad==0,"actual lighting from existing visible mineral deck strips, all sampled direct sunlight rays clear conservatively, bounded upward emitters")
 								print("MAINLINES_PLATFORM22 ",JSON.stringify(q22))
+								if Slice.perspective23():
+									var q23:Dictionary=preload("res://perspective23_test.gd").audit(a);modes["perspective23"]=q23
+									ck(q23.actual_cantilever_posts==q23.source_canopies and q23.source_posts==q23.source_canopies and q23.actual_support_profile_vertices>100 and q23.min_profile_to_roof_m>.035 and q23.clear_overhead_aisle_m>1.80 and q23.canopy_bad==0,"actual single exterior cantilevers, overhead profiles clear walkway and roof envelope")
+									ck(q23.actual_open_elevated_spans>100 and q23.actual_open_bay_rays>=24 and q23.actual_pier_rays>=6 and q23.platform_span_bad==0,"actual lifted station deck with visible open bays and real piers, original walkable floor")
+									ck(q23.source_garden_roots>25 and q23.source_garden_roots==q23.installed_garden_roots and q23.actual_garden_trees>3 and q23.actual_garden_shrubs>4 and q23.actual_garden_groundcover>8 and q23.garden_root_bad==0,"actual coherent rooted public garden layers on canonical terrain and clear public walks")
+									print("MAINLINES_PERSPECTIVE23 ",JSON.stringify(q23))
 
 
 		if preload("res://texture_budget15.gd").enabled():

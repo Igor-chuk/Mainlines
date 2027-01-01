@@ -387,7 +387,7 @@ static func canopy_mesh(shape:int,metro:bool)->ArrayMesh:
 		b.block(Vector3(xx-sg*.079,yy-.049,0),Vector3(.027,.16,7.98),coat)
 		b.block(Vector3(xx+sg*.107,yy+.035,0),Vector3(.045,.037,7.98),coat)
 		# Downspout follows the existing outer support, outside clear aisle.
-		G.pipe(b,[Vector3(xx,yy-.14,-3.62),Vector3(sg*1.63,yy-.30,-3.62),Vector3(sg*1.63,3.98,-3.62)],[.050,.047,.045],rails,8)
+		if not (metro and preload("res://material_slice.gd").perspective23()):G.pipe(b,[Vector3(xx,yy-.14,-3.62),Vector3(sg*1.63,yy-.30,-3.62),Vector3(sg*1.63,3.98,-3.62)],[.050,.047,.045],rails,8)
 	var m:=b.finalize(key);G.saved[key]=m;return m
 
 # Fine 24mm physical folds are a separate real near-field surface.

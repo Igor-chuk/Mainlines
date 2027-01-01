@@ -21,6 +21,7 @@ static func deck(well:bool)->ArrayMesh:
 			var x0:float=-inner*.5+i*pitch+.0035;var x1:float=-inner*.5+(i+1)*pitch-.0035
 			var h:=1.475+.0012*sin(i*3.79+j*5.7)
 			var col:=Color("#a3a6a4").lightened(.047*sin(i*6.37+j*3.85)).darkened(.021*float((i+j)%3))
+			if S.perspective23():col=Color("#82847f").lightened(.028*sin(i*6.37+j*3.85)).darkened(.017*float((i+j)%3))
 			var d:=.0055;var l:=1.465
 			var a:=Vector3(x0,l,z0);var q:=Vector3(x1,l,z0);var c:=Vector3(x1,l,z1);var e:=Vector3(x0,l,z1)
 			var v:=Vector3(x0+d,h,z0+d);var w:=Vector3(x1-d,h,z0+d);var u:=Vector3(x1-d,h,z1-d);var t:=Vector3(x0+d,h,z1-d)

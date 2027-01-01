@@ -74,6 +74,8 @@ static func platform22()->bool:
 	return platform21() and OS.get_cmdline_user_args().has("--tsw3-reflection-study22") and not OS.get_cmdline_user_args().has("--native-legacy-reflection22")
 static func bounce22()->bool:
 	return platform22() and not OS.get_cmdline_user_args().has("--native-legacy-bounce22")
+static func perspective23()->bool:
+	return platform22() and OS.get_cmdline_user_args().has("--tsw3-perspective-study23") and not OS.get_cmdline_user_args().has("--native-legacy-perspective23")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]
