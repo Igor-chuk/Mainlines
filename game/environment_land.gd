@@ -33,6 +33,19 @@ var district28_timing:=[0,0,0,0]
 var finish29_profile:=false
 var finish29_land_profile:Dictionary={}
 var finish29_land_tick:=0
+var finish29_land_optimized:=false
+var finish29_worker_id:int=-1
+var finish29_ref_sets:Array=[]
+var finish29_near_memos:Array=[]
+var finish29_last_refs:= -1
+var finish29_town_memo:Dictionary={}
+var finish29_memo_counts:=[0,0,0,0]
+func finish29_begin():
+	if not finish29_land_optimized:return
+	finish29_worker_id=OS.get_thread_caller_id();finish29_ref_sets=[];finish29_near_memos=[]
+	finish29_last_refs=-1;finish29_town_memo={};finish29_memo_counts=[0,0,0,0]
+func finish29_end():
+	finish29_worker_id=-1;finish29_ref_sets.clear();finish29_near_memos.clear();finish29_town_memo.clear()
 func finish29_tick(stage:String):
 	if not finish29_profile:return
 	var now:=Time.get_ticks_usec()
@@ -74,6 +87,7 @@ func setup():
 	relief27=map_id==17 and preload("res://material_slice.gd").relief27()
 	district28=map_id==17 and preload("res://material_slice.gd").district28()
 	finish29_profile=OS.get_cmdline_user_args().has("--finish29-worker-audit")
+	finish29_land_optimized=map_id==17 and preload("res://material_slice.gd").finish29() and not OS.get_cmdline_user_args().has("--native-legacy-land29") and not OS.get_cmdline_user_args().has("--native-legacy-worker29")
 	district28_worker_optimized=(district28 or OS.get_cmdline_user_args().has("--district28-worker-only")) and not OS.get_cmdline_user_args().has("--native-legacy-worker28")
 	if relief27:relief27_public_footprints=Relief27.footprints()
 	if verge16:verge_bounds16=preload("res://material_slice.gd").verge16_bounds()
@@ -292,6 +306,25 @@ func road_reserve(pick:Array,margin:float=7.8)->bool:
 		return absf(float(pick[4])-signf(float(pick[6]))*road_offset(float(pick[5])))<margin
 	return pick[0]>29. and pick[0]<(61. if margin==6.6 else 62.)
 func nearest(p:Vector3,refs:Array)->Array:
+	# Memoize only the exact immutable *same* reference list, using
+	# identity rather than a lossy location hash or inferred tile owner.
+	# Each point's x/z are the precise float32 inputs used by the original.
+	if finish29_worker_id<0 or OS.get_thread_caller_id()!=finish29_worker_id:return nearest_uncached(p,refs)
+	var index:=finish29_last_refs
+	if index<0 or not is_same(finish29_ref_sets[index],refs):
+		index=-1
+		for i in finish29_ref_sets.size():
+			if is_same(finish29_ref_sets[i],refs):index=i;break
+		if index<0:
+			index=finish29_ref_sets.size();finish29_ref_sets.append(refs);finish29_near_memos.append({})
+		finish29_last_refs=index
+	var cache:Dictionary=finish29_near_memos[index];var key:=Vector2(p.x,p.z)
+	if cache.has(key):
+		finish29_memo_counts[0]+=1;return cache[key]
+	var result:=nearest_uncached(p,refs);finish29_memo_counts[1]+=1
+	if cache.size()<24000:cache[key]=result
+	return result
+func nearest_uncached(p:Vector3,refs:Array)->Array:
 	# Keep the accepted default fast path byte-for-byte in its result
 	# shape and calculation; only the opt-in geometry experiment asks
 	# for independent road offsets.
@@ -319,6 +352,14 @@ func nearest(p:Vector3,refs:Array)->Array:
 		road_side=best_ref[5]
 	return [sqrt(best),h,loc,id,road_d,road_s,road_side]
 func town_at(p:Vector3)->Array:
+	if finish29_worker_id<0 or OS.get_thread_caller_id()!=finish29_worker_id:return town_uncached(p)
+	var key:=Vector2(p.x,p.z)
+	if finish29_town_memo.has(key):
+		finish29_memo_counts[2]+=1;return finish29_town_memo[key]
+	var result:=town_uncached(p);finish29_memo_counts[3]+=1
+	if finish29_town_memo.size()<48000:finish29_town_memo[key]=result
+	return result
+func town_uncached(p:Vector3)->Array:
 	var best:=1.e20;var node:=-1;var reg:=region
 	for t in towns:
 		var d:=Vector2(p.x-t.centre.x,p.z-t.centre.z).length_squared()

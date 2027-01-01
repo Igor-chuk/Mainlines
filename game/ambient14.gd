@@ -98,8 +98,25 @@ static func sample(p:Vector3,bins:Dictionary,volumes:Array,side:float=CELL)->flo
 		result*=1.-occlusion
 		if result<FLOOR:return FLOOR
 	return maxf(FLOOR,result)
-static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,optimized:bool=false)->Dictionary:
-	var start:=Time.get_ticks_usec();var side:=6. if optimized else CELL
+# The candidate spatial cells remain conservative and iteration order
+# identical to the original. Cache the original expanded AABB coordinates
+# at double precision, not a quantized approximation; only skip volumes
+# that the original per-vertex branch would also skip.
+static func sample29(p:Vector3,ids:PackedInt32Array,volumes:Array,bounds:PackedFloat64Array,foliage:PackedByteArray)->float:
+	var result:=1.
+	for i in ids:
+		var j:=i*5
+		if p.x<bounds[j] or p.x>bounds[j+1] or p.z<bounds[j+2] or p.z>bounds[j+3] or p.y>bounds[j+4]:continue
+		var v:Dictionary=volumes[i]
+		var occlusion:float=foliage_occlusion(p,v) if foliage[i] else wall_occlusion(p,v)
+		result*=1.-occlusion
+		if result<FLOOR:return FLOOR
+	return maxf(FLOOR,result)
+static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,optimized:bool=false,finish29:bool=false)->Dictionary:
+	var start:=Time.get_ticks_usec()
+	var fast:=finish29 and not OS.get_cmdline_user_args().has("--native-legacy-ambient29") and not OS.get_cmdline_user_args().has("--native-legacy-worker29")
+	var side:=4. if fast else 6. if optimized else CELL
+	var bounds:=PackedFloat64Array();var fol:=PackedByteArray()
 	var profile:=OS.get_cmdline_user_args().has("--finish29-worker-audit");var candidate_count:=0;var hits:=0;var empty:=0
 	var volumes:Array=[];var bins:Dictionary={};var families:Dictionary={}
 	for k in scenery.groups:
@@ -116,6 +133,9 @@ static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,
 			var box:AABB=v.box
 			var lo:=cell(box.position-Vector3(REACH,0,REACH),side);var hi:=cell(box.end+Vector3(REACH,0,REACH),side)
 			var index:=volumes.size();volumes.append(v)
+			if fast:
+				bounds.append_array(PackedFloat64Array([box.position.x-REACH,box.end.x+REACH,box.position.z-REACH,box.end.z+REACH,box.end.y]))
+				fol.append(int(v.family=="tree" or v.family=="shrub"))
 			for z in range(lo.y,hi.y+1):
 				for x in range(lo.x,hi.x+1):
 					var at:=Vector2i(x,z)
@@ -132,14 +152,16 @@ static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,
 			# Actual shared vertices are evaluated once, independent of
 			# mesh chunks. Sub-millimetre key removes duplicate triangles.
 			var p:=pos[i];var alpha:=1.
-			if bins.has(cell(p,side)):
+			var at:=cell(p,side)
+			if bins.has(at):
 				var q:=Vector3i(roundi(p.x*1000.),roundi(p.y*1000.),roundi(p.z*1000.))
 				if cache.has(q):
 					alpha=cache[q]
 					if profile:hits+=1
 				else:
-					if profile:candidate_count+=bins[cell(p,side)].size()
-					alpha=lerpf(1.,sample(p,bins,volumes,side),edge_fade(p,owner,plan,optimized));cache[q]=alpha
+					var ids:PackedInt32Array=bins[at]
+					if profile:candidate_count+=ids.size()
+					alpha=lerpf(1.,sample29(p,ids,volumes,bounds,fol) if fast else sample(p,bins,volumes,side),edge_fade(p,owner,plan,optimized));cache[q]=alpha
 			elif profile:empty+=1
 			var c:=col[i];c.a=alpha;col[i]=c
 			if alpha<.995:changed+=1;touched+=1
@@ -147,4 +169,4 @@ static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,
 		ar[Mesh.ARRAY_COLOR]=col;scenery[key]=ar
 		keys[key]={"vertices":pos.size(),"changed":touched,"minimum":low}
 		if profile:keys[key]["cpu_us"]=Time.get_ticks_usec()-surface_start
-	return {"profile29":{"volume_and_bin_us":volume_us,"vertex_eval_us":Time.get_ticks_usec()-tick,"cache_hits":hits,"empty_bin_vertices":empty,"candidate_list_entries":candidate_count} if profile else {},"volumes":volumes.size(),"families":families,"spatial_bins":bins.size(),"unique_samples":cache.size(),"vertices":total,"changed_vertices":changed,"minimum":minimum,"mean":sum_/maxi(1,total),"surface_counts":keys,"bake_us":Time.get_ticks_usec()-start,"bin_side_m":side,"method":"actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI"}
+	return {"profile29":{"volume_and_bin_us":volume_us,"vertex_eval_us":Time.get_ticks_usec()-tick,"cache_hits":hits,"empty_bin_vertices":empty,"candidate_list_entries":candidate_count,"exact_preexpanded_bounds":fast} if profile else {},"volumes":volumes.size(),"families":families,"spatial_bins":bins.size(),"unique_samples":cache.size(),"vertices":total,"changed_vertices":changed,"minimum":minimum,"mean":sum_/maxi(1,total),"surface_counts":keys,"bake_us":Time.get_ticks_usec()-start,"bin_side_m":side,"method":"actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI"}

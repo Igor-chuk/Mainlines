@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.31-tsw3-iter28-district-plan"
+const BLOCK="0.5.32-tsw3-iter29-station-finish"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -106,7 +106,7 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
-	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test") or args.has("--relief27-audit") or args.has("--relief27-test") or args.has("--district28-test")
+	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test") or args.has("--relief27-audit") or args.has("--relief27-test") or args.has("--district28-test") or args.has("--finish29-test")
 	add_child(yard)
 	yard.boot()
 	if args.has("--contact26-bake-export"):
@@ -145,6 +145,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--finish29-test"):
+		var module=preload("res://finish29_test.gd");module.run.call_deferred(self);return
 	if args.has("--district28-test"):
 		var module=preload("res://district28_test.gd");module.run.call_deferred(self);return
 	if args.has("--relief27-audit") or args.has("--relief27-test"):
@@ -738,6 +740,8 @@ func finish_record():
 	summary["daylight_study25"]=preload("res://material_slice.gd").daylight25()
 	summary["contact_study26"]=preload("res://material_slice.gd").contact26()
 	summary["civic_relief27"]=preload("res://material_slice.gd").relief27()
+	summary["district_plan28"]=preload("res://material_slice.gd").district28()
+	summary["surface_finish29"]=preload("res://material_slice.gd").finish29()
 	summary["mineral_bounce22"]=preload("res://material_slice.gd").bounce22()
 	summary["bounce22_max_step_us"]=yard.bounce22_max_step_us
 	summary["memory15_compression"]=memory15.compression()

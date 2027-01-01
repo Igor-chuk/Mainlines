@@ -467,6 +467,7 @@ func _worker():
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear();land.district28_ground_cache.clear();land.district28_ground_hits=0;land.district28_ground_misses=0
 		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var parity:bool=OS.get_cmdline_user_args().has("--district28-worker-parity") and id in [1,121];var times:=[];var tick:=Time.get_ticks_usec()
 		if land.district28_worker_optimized:Rail.begin_geometry_worker();S22.begin_config_worker()
+		land.finish29_begin()
 		var data:=_build(id,d)
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		var scenery:Dictionary=land.generate(id)
@@ -499,7 +500,7 @@ func _worker():
 			scenery.groups[key].append_array(current_groups[key])
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		var geometry_sha:=worker28_digest(data,scenery) if parity else ""
-		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan,land.district28_worker_optimized)
+		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan,land.district28_worker_optimized,S22.finish29())
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 		if not contact26_roofs.is_empty():scenery["contact26_platform"]=Contact26Platform.bake(scenery,contact26_roofs)
 		times.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
@@ -510,9 +511,10 @@ func _worker():
 		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil","relief27_masonry","relief27_earth"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		times.append(Time.get_ticks_usec()-tick)
 		var rail_stats:=Rail.end_geometry_worker() if land.district28_worker_optimized else []
+		land.finish29_end()
 		if land.district28_worker_optimized:S22.end_config_worker()
 		if OS.get_cmdline_user_args().has("--finish29-worker-audit"):
-			print("MAINLINES_WORKER29 ",JSON.stringify({"id":id,"land_cpu_us":times[1],"land_stages_us":land.finish29_land_profile,"ambient_cpu_us":times[3],"ambient":scenery.get("ambient14",{}),"tiles":scenery.tiles}))
+			print("MAINLINES_WORKER29 ",JSON.stringify({"id":id,"land_cpu_us":times[1],"land_stages_us":land.finish29_land_profile,"land_memo_hits_misses":land.finish29_memo_counts,"ambient_cpu_us":times[3],"ambient":scenery.get("ambient14",{}),"tiles":scenery.tiles}))
 		if audit:print("MAINLINES_WORKER28 ",JSON.stringify({"id":id,"total_us":Time.get_ticks_usec()-t,"build_land_merge_ambient_contact_partition_split_us":times,"tiles":scenery.tiles,"foundation":land.district28_timing,"ground_cache":[land.district28_ground_hits,land.district28_ground_misses],"rail_cache":rail_stats,"build_rails_sleepers_road_station_electric_us":district28_build_timing,"station_ground_structure_plaza_tail_us":district28_station_timing}))
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})

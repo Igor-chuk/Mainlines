@@ -36,6 +36,7 @@ if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" == 1 ]];then
       if [[ "${MAINLINES_BENCH_CONTACT26:-0}" == 1 ]];then args+=(--tsw3-contact-study26);fi
       if [[ "${MAINLINES_BENCH_RELIEF27:-0}" == 1 ]];then args+=(--tsw3-civic-relief27);fi
       if [[ "${MAINLINES_BENCH_DISTRICT28:-0}" == 1 ]];then args+=(--tsw3-district-plan28);fi
+      if [[ "${MAINLINES_BENCH_FINISH29:-0}" == 1 ]];then args+=(--tsw3-surface-finish29);fi
     fi
     if [[ "${MAINLINES_BENCH_BALANCED:-0}" == 1 ]];then args+=(--tsw3-forward-balanced);fi
   fi
