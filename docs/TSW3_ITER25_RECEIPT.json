@@ -94,6 +94,43 @@
       "not_physical_a770": true,
       "difference_pixels_over_3_255_percent": 66.38083333333333,
       "board_sha": "6de014f60f2f4902728c1eb2e60fad3b8e1098b24af85a2716727ac604fe529f"
+    },
+    "terrace_forward": {
+      "old_raw_sha": "da96d333a82fdaa558a03988c7579f6f41d8476810d19cdd0b4c34ece342b26f",
+      "new_raw_sha": "6519bbb3c7a97df1e21020221b51934bd45566c4f130dec413a9f2a973e63d49",
+      "actual_old_resources": 179,
+      "actual_new_resources": 181,
+      "old_draws": 85,
+      "new_draws": 87,
+      "old_mm_buffers": 58,
+      "new_mm_buffers": 58,
+      "actual_same_camera": [
+        0.944357693195343,
+        0.0,
+        -0.328920304775238,
+        -0.00431314995512366,
+        0.999914050102234,
+        -0.0123834144324064,
+        0.328892052173615,
+        0.0131130553781986,
+        0.944276511669159,
+        52.0591468811035,
+        10.5740003585815,
+        -23.6259498596191
+      ],
+      "renderer": "forward_plus",
+      "resolution": [
+        640,
+        360
+      ],
+      "exact_direct_sun_energy": 2.38000011444092,
+      "actual_old_ambient": 0.319999992847443,
+      "actual_new_ambient": 0.939999997615814,
+      "probe_ablated_both": true,
+      "world_fragment_not_game": true,
+      "not_physical_a770": true,
+      "difference_pixels_over_3_255_percent": 93.13498263888889,
+      "board_sha": "bd61c520fe04e2ae37f29c11edbbda2d2139a4057e2c55c015177e9970c3bb9b"
     }
   },
   "source_hdr_measurement": {
@@ -249,5 +286,22 @@
   "material_legacy_checks": 281,
   "native_core_tests": 43,
   "physical_a770_fps_unverified": true,
-  "tsw3_visual_level_not_achieved": true
+  "tsw3_visual_level_not_achieved": true,
+  "actual_forward_plus_balanced": {
+    "both_real_source_ssao": true,
+    "both_real_source_volumetric_fog": true,
+    "both_source_ssil": false,
+    "both_source_ssr": false,
+    "same_bounded_shadow_atlas": 2048,
+    "same_bounded_froxel_budget": [
+      44,
+      48
+    ],
+    "system_memory_kib_old": 3687168,
+    "system_memory_kib_new": 3701396,
+    "both_completed_no_oom": true,
+    "local_probe_ablated_both": true,
+    "two_settle_frames": 2,
+    "universal_black_square_fix_not_claimed": true
+  }
 }

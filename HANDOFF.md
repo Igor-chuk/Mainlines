@@ -4,7 +4,7 @@
 
 - `Графика_Одинцово_Daylight25_Mobile.sh`, `Графика_Кунцевская_Daylight25_Mobile.sh` и соответствующие Forward+ / Balanced. `--native-legacy-daylight25` отключает только новый профиль.
 - `Проверить_Daylight25_A770.sh`, `Проверить_Daylight25_Balanced_A770.sh` — аппаратный бенч. Цель 60 FPS1440p на Arc A770 не подтверждена.
-- [Фактические измерения и нативное сравнение](docs/TSW3_ITER25_REVIEW.md). Локальный реальный FreeCager Mobile Vulkan llvmpipe, не полноценный world render и не доказательство уровня TSW3.
+- [Фактические измерения и нативное сравнение](docs/TSW3_ITER25_REVIEW.md). Два локальных actual Mobile Vulkan A/B 800×450 и отдельный bounded actual Forward+ A/B 640×360 (SSAO/froxel включены на обеих сторонах), FreeCager 4.7.2 llvmpipe. 43/43 native, 39/39 обычного входа, обе 281/281 сценовые проверки и 600с strict streaming без ошибок; не полноценный world render, не доказательство TSW3 или аппаратных FPS.
 
 ---
 
