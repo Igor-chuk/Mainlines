@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.19-tsw3-iter16"
+const BLOCK="0.5.20-tsw3-iter17"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -518,7 +518,10 @@ func _physics_process(dt):
 		player_motion=reached.distance_to(was);gait+=player_motion*TAU/1.26*(-1. if f<0. else 1.)
 # Collision bounds for the original blocking platform, doorway and waiting hall in track space.
 func walk_height(s:float,x:float,mark:float,mid:float,reference:float=1.47)->float:
-	return Station.walkway(s-mark,x,mid,reference)
+	var old:=Station.walkway(s-mark,x,mid,reference)
+	if old>-900.:return old
+	if mid<0. and yard and preload("res://civic17_forecourt.gd").active_for(platform):return preload("res://civic17_forecourt.gd").walking_height(yard.public_walks,s,x,mark)
+	return old
 func _walkable(s:float,x:float,mark:float,mid:float)->bool:
 	return walk_height(s,x,mark,mid)>-900.
 func _walk_step(s0:float,x0:float,s:float,x:float,mark:float,mid:float)->bool:
@@ -692,6 +695,7 @@ func finish_record():
 	var memory15=preload("res://texture_memory15.gd")
 	summary["memory_study"]=memory15.active()
 	summary["natural_verge_study"]=preload("res://material_slice.gd").verge16()
+	summary["civic_study17"]=preload("res://material_slice.gd").civic17()
 	summary["memory15_compression"]=memory15.compression()
 	summary["memory15_shader"]=memory15.shader_study()
 	summary["memory15_exact_dedup"]=memory15.dedup()

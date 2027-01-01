@@ -532,6 +532,10 @@ static func metro7_lights()->Material:
 static func metro7_glass()->Material:
 	var m:=StandardMaterial3D.new();m.albedo_color=Color(.74,.87,.91,.24);m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	m.cull_mode=BaseMaterial3D.CULL_DISABLED;m.roughness=.075;m.metallic=.035;m.metallic_specular=.78;m.clearcoat_enabled=true;m.clearcoat=.32;m.clearcoat_roughness=.10
+	if preload("res://material_slice.gd").civic17():
+		# Real Fresnel/sky-reflective tinted panes; a readably darker
+		# station envelope rather than a uniformly pale glass wall.
+		m.albedo_color=Color(.61,.76,.80,.36);m.roughness=.105;m.metallic_specular=.82;m.clearcoat=.43
 	m.set_meta("mainlines_vertical_station_glazing",true);return m
 static func metropolitan_hall()->ArrayMesh:
 	var key:="stationfamily11"

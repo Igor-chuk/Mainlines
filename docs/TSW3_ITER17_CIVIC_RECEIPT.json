@@ -1,0 +1,36 @@
+{
+  "actual_new_forecourt": {
+    "actual_path_ray_checks": 224,
+    "actual_rooted_plants": 444,
+    "actual_station_forecourts": 2,
+    "actual_stone_vertices": 180180,
+    "actual_walking_checks": 674,
+    "bench_bad": 0,
+    "bench_count": 8,
+    "max_adjacent_walk_step_m": 0.145,
+    "max_path_surface_error_m": 0.0372648239135742,
+    "max_root_surface_error_m": 0.0115489959716797,
+    "max_walk_surface_error_m": 0.0330600738525391,
+    "native_transform_readback": false,
+    "new_botanical_mesh_variants": {
+      "0": 1792,
+      "1": 1794,
+      "2": 1794
+    },
+    "path_bad": 0,
+    "paver_height_bad": 0,
+    "published_paths": 4,
+    "root_bad": 0,
+    "source_rooted_plants": 444,
+    "source_stone_vertices": 180180,
+    "stone_bad": 0,
+    "walk_bad": 0
+  },
+  "full_actual_scene_checks": 262,
+  "failures": [],
+  "peak_worker_ms": 2343.679,
+  "peak_publish_ms": 11.284,
+  "peak_job_ms": 9.617,
+  "peak_job_name": "station_11",
+  "scope": "actual pinned FreeCager headless game entry; not native GPU/FPS"
+}

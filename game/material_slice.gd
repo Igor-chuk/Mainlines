@@ -56,6 +56,8 @@ static func verge16()->bool:
 # Local fictional D1 suburban transition. Derive a separating band
 # from the installed game route's west-end and next town centers. The
 # new profile reaches its exact old endpoint before the next urban zone.
+static func civic17()->bool:
+	return verge16() and OS.get_cmdline_user_args().has("--tsw3-civic-study17") and not OS.get_cmdline_user_args().has("--native-legacy-civic17")
 static func verge16_bounds()->Vector2:
 	var suburban_max:float=-INF;var other_min:float=INF
 	if Rail.q(231)!=17:return Vector2(0.,1.)
@@ -179,7 +181,7 @@ static func optical12(mode:int)->Shader:
 		"green_meadow":not OS.get_cmdline_user_args().has("--native-legacy-meadow-material"),
 		"natural_toe":not OS.get_cmdline_user_args().has("--native-legacy-verge"),
 		"ecological_ground":not OS.get_cmdline_user_args().has("--native-legacy-ecotone"),
-		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14(),"natural_verge16":verge16()}
+		"vertical_finish":vertical(),"organic_ground9":refinement9(),"cab_finish10":refinement10(),"ground_finish12":true,"ground_ambient14":ambient14(),"natural_verge16":verge16(),"civic_finish17":civic17()}
 	for flag in options:fragment=fragment.replace(flag,"true" if options[flag] else "false")
 	var header:=code.substr(0,begin)
 	if memory_shader:
@@ -227,7 +229,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("organic_ground9",refinement9())
 		m.set_shader_parameter("cab_finish10",refinement10())
 		m.set_shader_parameter("ground_finish12",light12())
-		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
+		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("civic_finish17",civic17());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
 		if mode==5 and refinement9():
 			for slot in ["plastic9_albedo","plastic9_normal","plastic9_arm"]:
 				if sampler15_needed(mode,slot):m.set_shader_parameter(slot,texture(slot))

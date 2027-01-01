@@ -7,6 +7,8 @@ const Civic7=preload("res://vertical_civic.gd")
 const Platform8=preload("res://platform8.gd")
 const Station=preload("res://environment_station.gd")
 const Station10=preload("res://station_assets10.gd")
+const Forecourt17=preload("res://civic17_forecourt.gd")
+const Civic17=preload("res://civic17_assets.gd")
 const Corridor11=preload("res://corridor11_assets.gd")
 const Ambient14=preload("res://ambient14.gd")
 const City=preload("res://environment_city.gd")
@@ -34,6 +36,9 @@ var route_ballast:=PackedFloat32Array()
 var route_apron:=PackedFloat32Array()
 var route_verge16:=PackedFloat32Array()
 var route_public_walks:Array=[]
+var route_civic17_stone:=PackedFloat32Array()
+var route_civic17_receipts:Array=[]
+var civic17_footprints:Array=[]
 
 var N:=32
 const RADIUS=5
@@ -101,6 +106,10 @@ func boot():
 		var half:float=(gauge_m+.074)*.5
 		Station10.track_hardware(half,true);Station10.track_hardware(half,false)
 
+	if preload("res://material_slice.gd").civic17():
+		civic17_footprints=Forecourt17.footprints()
+		Civic17.bench()
+		for v in 3:Civic17.leaves(v)
 	if land.corridor11:
 		for j in 3:Corridor11.house(j)
 		Corridor11.garden_railing()
@@ -272,7 +281,7 @@ func pump():
 		ins.hide();add_child(ins)
 		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
 		var jobs:Array=[]
-		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground"]:
+		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"]:
 			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
 		for rawkey in entry.scenery.groups:
 			if entry.scenery.groups[rawkey].is_empty():continue
@@ -337,15 +346,20 @@ func _worker():
 		route_apron=PackedFloat32Array()
 		route_verge16=PackedFloat32Array()
 		route_public_walks=[]
+		route_civic17_stone=PackedFloat32Array();route_civic17_receipts=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear()
 		var data:=_build(id,d)
 		var scenery:Dictionary=land.generate(id)
+		if not civic17_footprints.is_empty():
+			var clipped:Dictionary=Forecourt17.clip_roads(scenery.roads,civic17_footprints);scenery.roads=clipped.arrays
+			scenery["civic17_road_clip"]={"intersected":clipped.intersected,"before":clipped.before,"after":clipped.after}
 		scenery.public_walks.append_array(route_public_walks)
 		scenery["ballast"]=Land.mesh_arrays(route_ballast)
 		scenery["apron"]=Land.mesh_arrays(route_apron)
 		scenery["verge16"]=Land.mesh_arrays(route_verge16)
 		scenery["beds"]=Land.mesh_arrays(route_beds)
 		scenery["station_ground"]=Land.mesh_arrays(route_station_ground)
+		scenery["civic17_stone"]=Land.mesh_arrays(route_civic17_stone);scenery["civic17_receipts"]=route_civic17_receipts
 		var room:=Land.mesh_arrays(route_road)
 		if not room.is_empty():
 			if scenery.roads.is_empty():scenery.roads=room
@@ -358,7 +372,7 @@ func _worker():
 		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan)
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
-		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
+		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
 		peak_ready=maxi(peak_ready,ready_data.size())
@@ -1084,79 +1098,83 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	# Public-facing forecourt, taxi parking and paved connector towards
 	# the town, continuous with the existing stair bottom. Keep every
 	# playable station doorway and gangway unchanged.
-	var plaza_color:=Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
-	var planted:bool=land.richer_land and map_id>=17 and not OS.get_cmdline_user_args().has("--native-legacy-gardens")
-	for n in range(-54,10,2):
-		for ix in range(13):
-			var x0:float=-31.60-ix*1.88;var x1:float=x0-1.88
-			var p:=Rail.pos(mark+n,x0,0.);var q:=Rail.pos(mark+n,x1,0.)
-			var u:=Rail.pos(mark+n+2.,x0,0.);var v:=Rail.pos(mark+n+2.,x1,0.)
-			if not land.river_hit((p+v)*.5).is_empty():continue
-			# Four real planted islands in the authored forecourt, replacing
-			# their paving triangles, not laying coplanar green rectangles.
-			var bed:=planted and ix in [2,3,7,8] and ((n>=-48 and n<-36) or (n>=-8 and n<4))
-			var lift:=.245 if bed else .18
-			p.y=land.ground_at(p)+lift;q.y=land.ground_at(q)+lift;u.y=land.ground_at(u)+lift;v.y=land.ground_at(v)+lift
-			var c:=Color("#726f50").lightened(.025*sin(ix+n)) if bed else plaza_color.darkened(.014*((ix+n+54)%4))
-			if typ==11 and bed and preload("res://material_slice.gd").vertical():
-				# Physical soil must not be sent through road/asphalt material.
-				var soil:=Color("#837766").darkened(.043*((ix+n+54)%3))
-				Land.tri(route_beds,p,q,u,soil,soil,soil);Land.tri(route_beds,q,v,u,soil,soil,soil)
-			else:Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
-		# Distinct raised perimeter and street entry edge.
-		if n%8==0:
-			for x in [-35.,-52.1]:
-				var pp:=Rail.pos(mark+n,x,0.);pp.y=land.ground_at(pp)+.19
-				Land.inst(current_groups,"streetprop_0",pp,Vector3.ONE,-ang)
-	for n in [-48.,-37.,-6.,4.]:
-		var pp:=Rail.pos(mark+n,-43.1,0.);pp.y=land.ground_at(pp)+.195
-		Land.inst(current_groups,"streetprop_2",pp,Vector3.ONE,-ang)
-		Land.inst(current_groups,"treemid_1",pp+Vector3.UP*.45,Vector3.ONE*.84,-ang+n*.07)
-	if planted:
-		for n in [-42.,-2.]:
-			for x in [-37.24,-46.64]:
-				var root:=Rail.pos(mark+n,x,0.)
-				if not land.river_hit(root).is_empty():continue
-				# Real perimeter curb follows each terrain side.
-				for side in [-1,1]:
-					for j in 6:
-						var p:=Rail.pos(mark+n-6.+j*2.,x+side*1.88,0.);var q:=Rail.pos(mark+n-4.+j*2.,x+side*1.88,0.)
+	if Forecourt17.active_for(k) and Forecourt17.clear_land(land,mark):
+		var visual17:Dictionary=Forecourt17.generate(land,mark,ang,current_groups,route_road,route_beds,route_civic17_stone,route_public_walks)
+		route_civic17_receipts.append(visual17)
+	else:
+		var plaza_color:=Color("#b8b2a1") if typ in [1,2,8] else Color("#aea99b")
+		var planted:bool=land.richer_land and map_id>=17 and not OS.get_cmdline_user_args().has("--native-legacy-gardens")
+		for n in range(-54,10,2):
+			for ix in range(13):
+				var x0:float=-31.60-ix*1.88;var x1:float=x0-1.88
+				var p:=Rail.pos(mark+n,x0,0.);var q:=Rail.pos(mark+n,x1,0.)
+				var u:=Rail.pos(mark+n+2.,x0,0.);var v:=Rail.pos(mark+n+2.,x1,0.)
+				if not land.river_hit((p+v)*.5).is_empty():continue
+				# Four real planted islands in the authored forecourt, replacing
+				# their paving triangles, not laying coplanar green rectangles.
+				var bed:=planted and ix in [2,3,7,8] and ((n>=-48 and n<-36) or (n>=-8 and n<4))
+				var lift:=.245 if bed else .18
+				p.y=land.ground_at(p)+lift;q.y=land.ground_at(q)+lift;u.y=land.ground_at(u)+lift;v.y=land.ground_at(v)+lift
+				var c:=Color("#726f50").lightened(.025*sin(ix+n)) if bed else plaza_color.darkened(.014*((ix+n+54)%4))
+				if typ==11 and bed and preload("res://material_slice.gd").vertical():
+					# Physical soil must not be sent through road/asphalt material.
+					var soil:=Color("#837766").darkened(.043*((ix+n+54)%3))
+					Land.tri(route_beds,p,q,u,soil,soil,soil);Land.tri(route_beds,q,v,u,soil,soil,soil)
+				else:Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
+			# Distinct raised perimeter and street entry edge.
+			if n%8==0:
+				for x in [-35.,-52.1]:
+					var pp:=Rail.pos(mark+n,x,0.);pp.y=land.ground_at(pp)+.19
+					Land.inst(current_groups,"streetprop_0",pp,Vector3.ONE,-ang)
+		for n in [-48.,-37.,-6.,4.]:
+			var pp:=Rail.pos(mark+n,-43.1,0.);pp.y=land.ground_at(pp)+.195
+			Land.inst(current_groups,"streetprop_2",pp,Vector3.ONE,-ang)
+			Land.inst(current_groups,"treemid_1",pp+Vector3.UP*.45,Vector3.ONE*.84,-ang+n*.07)
+		if planted:
+			for n in [-42.,-2.]:
+				for x in [-37.24,-46.64]:
+					var root:=Rail.pos(mark+n,x,0.)
+					if not land.river_hit(root).is_empty():continue
+					# Real perimeter curb follows each terrain side.
+					for side in [-1,1]:
+						for j in 6:
+							var p:=Rail.pos(mark+n-6.+j*2.,x+side*1.88,0.);var q:=Rail.pos(mark+n-4.+j*2.,x+side*1.88,0.)
+							p.y=land.ground_at(p)+.25;q.y=land.ground_at(q)+.25
+							stripe(a,p,q,.14,.15,Color("#9b9d92"))
+						var p:=Rail.pos(mark+n+side*6.,x-1.88,0.);var q:=Rail.pos(mark+n+side*6.,x+1.88,0.)
 						p.y=land.ground_at(p)+.25;q.y=land.ground_at(q)+.25
 						stripe(a,p,q,.14,.15,Color("#9b9d92"))
-					var p:=Rail.pos(mark+n+side*6.,x-1.88,0.);var q:=Rail.pos(mark+n+side*6.,x+1.88,0.)
-					p.y=land.ground_at(p)+.25;q.y=land.ground_at(q)+.25
-					stripe(a,p,q,.14,.15,Color("#9b9d92"))
-				for j in 2:
-					var p:=Rail.pos(mark+n-3.1+j*6.2,x,0.);p.y=land.ground_at(p)+.25
-					Land.inst(current_groups,"tree_%d"%(1+j),p,Vector3.ONE*(.93+j*.13),-ang+n*.07+j)
-				if typ==11 and preload("res://material_slice.gd").vertical():
-					# Layered low ground cover across the actual bed footprint,
-					# not a few isolated tall sprigs. Bounded geometry LODs.
-					for j in 14:
-						for lane_i in 3:
-							var lat:float=x+(lane_i-1)*1.01+.12*sin(j*2.39+lane_i*3.4)
-							var ns:float=mark+n-5.22+j*.805+.075*cos(lane_i*2.7+j*3.19)
-							var p:=Rail.pos(ns,lat,0.);p.y=land.ground_at(p)+.25
-							var spread:=.57+.10*sin(j*2.9+lane_i);var hh:=.28+.09*absf(sin(j*.7+lane_i*2.1))
-							Land.inst(current_groups,"nature_sward_%d__metro7bed"%((j+lane_i)%3),p,Vector3(spread,hh,spread),-ang+j*2.399+lane_i*1.93)
-					for j in 5:
-						var p:=Rail.pos(mark+n-4.9+j*2.45,x+.84*cos(j*2.399),0.);p.y=land.ground_at(p)+.25
-						Land.inst(current_groups,"shrub_%d__metro7bed"%(j%2),p,Vector3.ONE*(.53+.15*absf(sin(j*2.9))),j*2.399)
-				else:
-					for j in 7:
-						var p:=Rail.pos(mark+n-5.+j*1.66,x+.70*sin(j*2.39),0.);p.y=land.ground_at(p)+.25
-						Land.inst(current_groups,"nature_sward_%d"%(j%2),p,Vector3(.65,.39,.65),-ang+j*.76)
-						if j%3==1:Land.inst(current_groups,"shrub_%d"%(j%2),p,Vector3.ONE*.65,j*.93)
-		# The corridor is already physically paved at .18m above ground,
-		# outside planted beds, lamps and bench positions. Publish it for
-		# the same bounded civilian animation pool, no gameplay collision.
-		var plaza_path:=PackedVector3Array()
-		for n in range(-47,4):
-			var v:=Rail.pos(mark+n,-41.0,0.);v.y=land.ground_at(v)+.185;plaza_path.append(v)
-		var clear:=true
-		for v in plaza_path:
-			if not land.river_hit(v).is_empty():clear=false
-		if clear:route_public_walks.append({"points":plaza_path,"offset":.185,"kind":"plaza"})
+					for j in 2:
+						var p:=Rail.pos(mark+n-3.1+j*6.2,x,0.);p.y=land.ground_at(p)+.25
+						Land.inst(current_groups,"tree_%d"%(1+j),p,Vector3.ONE*(.93+j*.13),-ang+n*.07+j)
+					if typ==11 and preload("res://material_slice.gd").vertical():
+						# Layered low ground cover across the actual bed footprint,
+						# not a few isolated tall sprigs. Bounded geometry LODs.
+						for j in 14:
+							for lane_i in 3:
+								var lat:float=x+(lane_i-1)*1.01+.12*sin(j*2.39+lane_i*3.4)
+								var ns:float=mark+n-5.22+j*.805+.075*cos(lane_i*2.7+j*3.19)
+								var p:=Rail.pos(ns,lat,0.);p.y=land.ground_at(p)+.25
+								var spread:=.57+.10*sin(j*2.9+lane_i);var hh:=.28+.09*absf(sin(j*.7+lane_i*2.1))
+								Land.inst(current_groups,"nature_sward_%d__metro7bed"%((j+lane_i)%3),p,Vector3(spread,hh,spread),-ang+j*2.399+lane_i*1.93)
+						for j in 5:
+							var p:=Rail.pos(mark+n-4.9+j*2.45,x+.84*cos(j*2.399),0.);p.y=land.ground_at(p)+.25
+							Land.inst(current_groups,"shrub_%d__metro7bed"%(j%2),p,Vector3.ONE*(.53+.15*absf(sin(j*2.9))),j*2.399)
+					else:
+						for j in 7:
+							var p:=Rail.pos(mark+n-5.+j*1.66,x+.70*sin(j*2.39),0.);p.y=land.ground_at(p)+.25
+							Land.inst(current_groups,"nature_sward_%d"%(j%2),p,Vector3(.65,.39,.65),-ang+j*.76)
+							if j%3==1:Land.inst(current_groups,"shrub_%d"%(j%2),p,Vector3.ONE*.65,j*.93)
+			# The corridor is already physically paved at .18m above ground,
+			# outside planted beds, lamps and bench positions. Publish it for
+			# the same bounded civilian animation pool, no gameplay collision.
+			var plaza_path:=PackedVector3Array()
+			for n in range(-47,4):
+				var v:=Rail.pos(mark+n,-41.0,0.);v.y=land.ground_at(v)+.185;plaza_path.append(v)
+			var clear:=true
+			for v in plaza_path:
+				if not land.river_hit(v).is_empty():clear=false
+			if clear:route_public_walks.append({"points":plaza_path,"offset":.185,"kind":"plaza"})
 	# Vehicle lay-by at station exterior: paved surface, bays, shelter,
 	# and static civilian transport props. Not part of train operations.
 	for n in range(13,42,3):
@@ -1256,8 +1274,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
-		if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground"] and preload("res://material_slice.gd").active():
-			m.surface_set_material(0,preload("res://material_slice.gd").material(18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2))
+		if key in ["land","field","roads","ballast","apron","verge16","beds","station_ground","civic17_stone"] and preload("res://material_slice.gd").active():
+			m.surface_set_material(0,preload("res://material_slice.gd").material(16 if key=="civic17_stone" else 18 if key=="beds" else 0 if key in ["land","field","verge16"] else 1 if key in ["ballast","apron","station_ground"] else 2))
 		var node:=MeshInstance3D.new();node.name=key.capitalize() if part==0 else key.capitalize()+"_"+str(part);node.mesh=m
 		if key=="verge16":
 			node.name="Verge16_"+str(part);node.set_meta("mainlines_verge16",{"actual_source_vertices":ar[Mesh.ARRAY_VERTEX].size(),"key":key})
@@ -1268,7 +1286,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var buf:PackedFloat32Array=scenery.groups[rawkey]
 	var key:String=rawkey+("_"+str(low) if is_lod else "")
 	var model_key:String=rawkey.get_slice("__",0)+("_"+str(low) if is_lod else "")
-	var mesh:Mesh=Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
+	var mesh:Mesh=Civic17.model(model_key) if model_key.begins_with("civic17_") else Corridor11.garden_railing() if model_key=="corridor11_garden_railing" else Corridor11.house(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_home_") else Assets.verge_tuft(model_key.get_slice("_",2).to_int()) if model_key.begins_with("corridor11_verge_") else Assets.mesh_for("nature_fern_b" if model_key.ends_with("_0") else "nature_nettle_a") if model_key.begins_with("corridor11_herb_") else Station10.model(model_key) if model_key.begins_with("platform10_") else Station10.track_hardware((gauge_m+.074)*.5,true) if model_key=="track10_fastener" else Platform8.mesh_for(model_key) if model_key.begins_with("platform8_") else Station.canopy_lamp9() if model_key=="platform9_lamp" else Civic7.mesh_for(model_key) if model_key.begins_with("civic7_") else Station.metro7_separate_glass() if model_key=="concourse7_glass" else Station.modern_concourse(true) if model_key=="concourse_glass" else Station.canopy_mesh(model_key.get_slice("_",1).to_int(),model_key.get_slice("_",2).to_int()!=0) if model_key.begins_with("canopy_") else Station.station_mesh(int(model_key.get_slice("_",1))) if model_key.begins_with("station_") else City.city_mesh(model_key) if model_key.begins_with("town") or model_key.begins_with("landmark_") or model_key.begins_with("streetprop_") or model_key.begins_with("infill_") or model_key.begins_with("quarter") or model_key=="baybridge" or model_key.begins_with("sailboat_") else Assets.lawn_blades() if model_key=="lawn_blades" else Assets.mesh_for(model_key)
 	if not mesh:failures+=1;return
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf

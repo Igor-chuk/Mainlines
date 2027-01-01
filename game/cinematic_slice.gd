@@ -167,6 +167,15 @@ static func configure(app):
 		sun.light_angular_distance=.51
 		sun.shadow_opacity=.995
 		e.set_meta("mainlines_light14",{"ambient":.325,"sun_energy":2.27,"fixed_day_sun_yaw":-28.,"shadow_normal_bias":.071,"actual_geometry_ambient":preload("res://material_slice.gd").ambient14(),"forward_plus":high})
+	if preload("res://material_slice.gd").civic17():
+		# Side-front sunlight on civic façades and grounded plant shadows.
+		# Applied as a live game lighting preset, never a camera effect.
+		e.tonemap_exposure=1.025;e.tonemap_agx_contrast=1.23
+		e.ambient_light_energy=.245;e.fog_density=.00064
+		sun.light_energy=2.38;sun.light_color=Color("#fff0d6")
+		sun.shadow_normal_bias=.060;sun.shadow_bias=.013
+		sun.shadow_blur=1.08;sun.light_angular_distance=.46
+		e.set_meta("mainlines_light17",{"ambient":.245,"sun_energy":2.38,"fixed_day_sun_yaw":-130.,"shadow_normal_bias":.060,"actual_geometry_ambient":preload("res://material_slice.gd").ambient14(),"forward_plus":high})
 	if high and flags.has("--native-ablate-taa"):
 		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
 	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssil_enabled=false
@@ -200,8 +209,14 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 		e.fog_density=lerpf(.00082,.00215,cloud)
 		sun.light_energy=lerpf(2.27,.71,cloud)*day
 		sun.light_color=Color("#fff2df").lerp(Color("#d8e3ed"),cloud)
+	var civic_light:=preload("res://material_slice.gd").civic17() and not legacy
+	if civic_light:
+		e.ambient_light_energy=lerpf(.066,lerpf(.245,.52,cloud),day)
+		e.fog_density=lerpf(.00064,.00215,cloud)
+		sun.light_energy=lerpf(2.38,.71,cloud)*day
+		sun.light_color=Color("#fff0d6").lerp(Color("#d8e3ed"),cloud)
 	if not live:
-		sun.rotation_degrees=Vector3(-48.,-28.,0.) if green_light else Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)
+		sun.rotation_degrees=Vector3(-39.,-130.,0.) if civic_light else Vector3(-48.,-28.,0.) if green_light else Vector3(-48.,-76.,0.) if refined else Vector3(-48.,-138.,0.)
 		if photo==null:
 			var im:=Image.load_from_file("res://assets/material_slice/sky48_2k.hdr")
 			if not im.is_empty():

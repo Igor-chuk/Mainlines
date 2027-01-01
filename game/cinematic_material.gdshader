@@ -13,6 +13,7 @@ uniform bool cab_finish10=false;
 uniform bool ground_finish12=false;
 uniform bool ground_ambient14=false;
 uniform bool natural_verge16=false;
+uniform bool civic_finish17=false;
 uniform vec2 verge_bounds16=vec2(0.,1.);
 uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -464,6 +465,12 @@ void fragment(){
 		bump=horizontal?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
 		albedo=relative_map(base,t,.74,horizontal?.28:.22)*(.87+.16*macro);rough=clamp(.16+arm.g*.81,.60,1.);strength=pale?.29:.48;ao=arm.r;
 		if(!horizontal){albedo*=mix(.68,1.,smoothstep(.05,.70,object_p.y));}
+		if(civic_finish17){
+			// Real mineral slabs are neither uniformly pale nor glossy.
+			float moisture=smoothstep(.42,.79,.64*vnoise(p.xz*.19)+.36*vnoise(p.xz*.67));
+			albedo*=mix(1.02,.76,moisture);rough=mix(rough,.59,.56*moisture);
+			strength=horizontal?.59:.51;ao=clamp(arm.r*.92,.39,1.);
+		}
 	}else if(slice_mode==21){
 		// Subtle powder-coated/galvanized structural surfaces: actual
 		// licensed fine microtexture, no unrealistic treadplate imprint
@@ -528,7 +535,7 @@ void fragment(){
 	METALLIC=metal;
 	SPECULAR=.44;
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;
-	if(ground_ambient14&&(slice_mode==0||slice_mode==1||slice_mode==2||slice_mode==18)){ao*=COLOR.a;}
+	if(ground_ambient14&&(slice_mode==0||slice_mode==1||slice_mode==2||slice_mode==18||(civic_finish17&&slice_mode==16))){ao*=COLOR.a;}
 	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:(slice_mode==16?.55:.36);
 	if(natural_verge16&&verge_weight16>0.&&(slice_mode==0||slice_mode==1)){AO_LIGHT_AFFECT=mix(AO_LIGHT_AFFECT,slice_mode==0?.58:.62,verge_weight16);}
 	vec3 adjusted=normalize(mix(nn,bump,strength));
