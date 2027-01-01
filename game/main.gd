@@ -8,7 +8,8 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.6.0-pbr5b"
+const BLOCK="0.7.0-lighting6"
+const Lighting6=preload("res://lighting6.gd")
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -145,6 +146,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--lighting6-test"):
+		var module=preload("res://lighting6_test.gd");module.run.call_deferred(self);return
 	if args.has("--pbr5b-test"):
 		var module=preload("res://pbr5b_test.gd");module.run.call_deferred(self);return
 	if args.has("--finish29-test"):
@@ -209,6 +212,7 @@ func _world():
 	if preload("res://material_slice.gd").cinematic():
 		preload("res://cinematic_slice.gd").configure(self)
 
+	if Lighting6.enabled():Lighting6.configure(self)
 	var ground:=MeshInstance3D.new()
 	var gm:=BoxMesh.new();gm.size=Vector3(135000,1.,135000) if Rail.q(231)>=2 else Vector3(7200,1.0,7200)
 	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
@@ -278,6 +282,10 @@ func _refresh_weather(smooth:bool=true):
 	var w:float=.15 if smooth and blend_initialized else 1.
 	weather_blend=lerpf(weather_blend,target_fog,w);blended_cloud=lerpf(blended_cloud,target_cloud,w);blend_initialized=true
 	var live:=bool(Rail.q(273)&1);var minute:float=fmod(float(Rail.q(216))+float(Rail.q(20))/3600.,1440.)
+	if Lighting6.enabled():
+		Lighting6.update(self,minute,live,blended_cloud,weather_blend)
+		weather_index=n
+		return
 	var day:=clampf(sin((minute-360.)/720.*PI)*3.2,.045,1.) if live else 1.
 	var dusk:=Color("#213044").lerp(Color("#b7c7c4"),day)
 	env.fog_density=weather_blend
@@ -745,6 +753,8 @@ func finish_record():
 	summary["district_plan28"]=preload("res://material_slice.gd").district28()
 	summary["surface_finish29"]=preload("res://material_slice.gd").finish29()
 	summary["pbr5b"]=preload("res://pbr5b.gd").enabled()
+	summary["lighting6"]=Lighting6.enabled()
+	if Lighting6.enabled():summary["lighting6_profile"]=env.get_meta("mainlines_lighting6",{})
 	summary["mineral_bounce22"]=preload("res://material_slice.gd").bounce22()
 	summary["bounce22_max_step_us"]=yard.bounce22_max_step_us
 	summary["memory15_compression"]=memory15.compression()

@@ -175,20 +175,21 @@ func candidate_cell(id:int)->bool:
 				if String(node.name)==item or String(node.name).begins_with(String(item)+"_"):raw=item;break
 			if raw.is_empty() or candidate_group(node,groups[raw]):return true
 	return false
-func copy_lamp(src:OmniLight3D,source_path:String):
-	if not src.is_visible_in_tree() or not (Proof.in_view(app.cam,src.global_position,src.omni_range,1.3) or (allface22 and src.global_position.distance_to(probe_origin)<probe_far+src.omni_range)):return
+func copy_lamp(src:Light3D,source_path:String):
+	var range_:float=src.omni_range if src is OmniLight3D else src.spot_range
+	if not src.is_visible_in_tree() or not (Proof.in_view(app.cam,src.global_position,range_,1.3) or (allface22 and src.global_position.distance_to(probe_origin)<probe_far+range_)):return
 	# Source visibility fade preserved. Keep all actual local lights with
 	# range intersecting this smaller view, including in-car illumination.
 	if src.distance_fade_enabled and minf(src.global_position.distance_to(eye),src.global_position.distance_to(probe_origin) if allface22 else INF)>src.distance_fade_begin+src.distance_fade_length:return
-	var lamp:OmniLight3D=src.duplicate();lamp.name="SourceLamp_%d"%summary.lights.size();Proof.add_owned(root,lamp);lamp.transform=src.global_transform
-	summary.lights.append({"node":String(lamp.name),"source_node":source_path,"transform":Proof.transform_array(src.global_transform),"energy":src.light_energy,"range":src.omni_range})
+	var lamp:Light3D=src.duplicate();lamp.name="SourceLamp_%d"%summary.lights.size();Proof.add_owned(root,lamp);lamp.transform=src.global_transform
+	summary.lights.append({"node":String(lamp.name),"source_node":source_path,"transform":Proof.transform_array(src.global_transform),"energy":src.light_energy,"range":range_,"type":"spot" if src is SpotLight3D else "omni","color":[src.light_color.r,src.light_color.g,src.light_color.b],"shadow":src.shadow_enabled,"volumetric_energy":src.light_volumetric_fog_energy,"attenuation":src.spot_attenuation if src is SpotLight3D else src.omni_attenuation,"angle":src.spot_angle if src is SpotLight3D else 0.,"role":src.get_meta("mainlines_lighting6_fixture","")})
 func copy_branch(src:Node,prefix:String):
 	if src is Node3D and not src.is_visible_in_tree():return
 	if src is MeshInstance3D and src.mesh:
 		var b:AABB=src.global_transform*src.mesh.get_aabb()
 		if in_distance(src,b.get_center()) and camera_included(b,3.):
 			copy_mesh(src,src.mesh,-1,prefix+String(src.name));summary.actual_stock_draws+=1
-	elif src is OmniLight3D:copy_lamp(src,prefix+String(src.name))
+	elif src is OmniLight3D or src is SpotLight3D:copy_lamp(src,prefix+String(src.name))
 	elif src is Label3D and Proof.in_view(app.cam,src.global_position,1.0,2.0):
 		var label:Label3D=src.duplicate();label.name="SourceLabel_%d"%summary.labels.size();Proof.add_owned(root,label);label.transform=src.global_transform
 		summary.labels.append({"node":String(label.name),"source_node":prefix+String(src.name),"text":src.text,"transform":Proof.transform_array(src.global_transform)})
@@ -288,9 +289,14 @@ func capture(r,station:float)->bool:
 	summary={"source_version":app.BLOCK,"source_sector":sector,"world_fragment_not_game":true,"actual_source_cells":app.yard.cells.keys(),"camera":Proof.transform_array(app.cam.global_transform),"fov":app.cam.fov,"far":app.cam.far,"near":app.cam.near,"material_light_origin":"actual frozen game scene resources","sun_transform":Proof.transform_array(app.sun.global_transform),"sun_energy":app.sun.light_energy,"ambient":app.env.ambient_light_energy,"geometry":[],"source_buffer_mismatch":[],"source_selection":"actual platform/track/canopy, true root section buffers, actual station public furniture, local ground and stone, actual live initial train; compact 36m view omits off-platform city/road/garden groups, distant vegetation and other trains" if compact else "actual visible station/track/canopy, root section voxel buffers, selected true source world meshes/groups and real live initial train; bounded 44m view, no far-world worker, other trains outside selected view","scope_kind":"actual_platform20_focus" if focus20 else "actual_platform20_compact" if compact else "actual_platform20","actual_exported_sectors":selected_cells,"terrain_ownership_coverage":coverage,"lights":[],"labels":[],"new_profile":S.civic17(),"source_material18":S.civic18(),"source_station19":S.civic19(),"source_platform20":S.platform20(),"renderer_target":"Mobile software Vulkan, diagnostic no MSAA; not gameplay settings/FPS","actual_stock_draws":0,"actual_stock_id":actual_id,"actual_stock_kind":train.kind,"actual_stock_car_count":train.cars.size(),"actual_stock_lead_m":lead,"actual_stock_initial_speed_mm_s":Rail.q(102,actual_id),"actual_stock_tick":Rail.q(20),"actual_stock_transforms":[],"actual_root_section_count":0}
 	summary["source_envelope21"]=S.platform21();summary["source_reflection21"]=S.reflection21();summary["actual_station_probes"]=[]
 	summary["all_face22"]=allface22;summary["wide23"]=wide23;summary["wide23_local_probe_ablated"]=wide23 and not allface22;summary["actual_static_context_draws"]=0;summary["actual_platform_people_draws"]=0
-	summary["source_daylight25"]=S.daylight25()
+	summary["source_daylight25"]=S.daylight25() and not preload("res://lighting6.gd").enabled()
+	summary["source_lighting6"]=preload("res://lighting6.gd").enabled()
+	if summary.source_lighting6:
+		summary["lighting6_actual"]=preload("res://lighting6.gd").audit(app.env,app.sun)
+		summary["lighting6_state"]=app.env.get_meta("lighting6_actual_state",{})
+		summary["lighting6_viewport_scale"]=app.get_viewport().scaling_3d_scale
 	summary["daylight25_actual_lighting"]={"ambient_source":app.env.ambient_light_source,"ambient_sky_contribution":app.env.ambient_light_sky_contribution,"exposure":app.env.tonemap_exposure,"tone_mode":app.env.tonemap_mode,"fog_density":app.env.fog_density,"shadow_blur":app.sun.shadow_blur,"sun_angular_distance":app.sun.light_angular_distance,"sky_process_mode":app.env.sky.process_mode}
-	if S.daylight25() and app.env.sky.sky_material is ShaderMaterial:
+	if summary.source_daylight25 and app.env.sky.sky_material is ShaderMaterial:
 		var photo25:ShaderMaterial=app.env.sky.sky_material
 		summary.daylight25_actual_lighting["calibrated"]=photo25.get_shader_parameter("calibrated_daylight25")
 		summary.daylight25_actual_lighting["direct_normal"]=photo25.get_shader_parameter("direct_normal25")
@@ -305,7 +311,7 @@ func capture(r,station:float)->bool:
 			probe_origin=original.global_transform*original.origin_offset;probe_inverse=Transform3D(original.global_transform.basis,probe_origin).affine_inverse();probe_far=original.max_distance+1.55
 		var copy:ReflectionProbe=original.duplicate();copy.name="SourceStationProbe21";Proof.add_owned(root,copy);copy.transform=original.global_transform
 		summary.actual_station_probes.append({"node":String(copy.name),"source_node":String(original.name),"transform":Proof.transform_array(original.global_transform),"size":Proof.vector3(original.size),"origin_offset":Proof.vector3(original.origin_offset),"actual_capture_origin":Proof.vector3(original.global_transform*original.origin_offset),"max_distance":original.max_distance,"box_projection":original.box_projection,"cull_mask":original.cull_mask,"reflection_mask":original.reflection_mask,"update_mode":original.update_mode,"enable_shadows":original.enable_shadows,"intensity":original.intensity,"ambient_mode":original.ambient_mode,"blend_distance":original.blend_distance,"actual_source":original.get_meta("mainlines_station_reflection21")})
-	if S.bounce22():
+	if S.bounce22() and not (summary.source_lighting6 and (app.sun.light_energy<.035 or app.sun.global_transform.basis.z.y<.13)):
 		# Complete only the ordinary incremental source-light sampler, on
 		# the frozen actual ordinary scene. The native clone gets the
 		# genuine exact lights, plus their real source patch receipts.
@@ -381,7 +387,7 @@ func capture(r,station:float)->bool:
 		var count:int=summary.geometry.size();copy_group(source,app.yard.audit_buffers[id],id,String(source.name))
 		if summary.geometry.size()>count:summary.actual_root_section_count+=1
 		for node in source.get_children():
-			if node is OmniLight3D:copy_lamp(node,String(node.name));continue
+			if node is OmniLight3D or node is SpotLight3D:copy_lamp(node,String(node.name));continue
 			if not node is GeometryInstance3D or not node.is_visible_in_tree():continue
 			if node is MeshInstance3D and node.mesh:
 				if compact and not allface22 and not (String(node.name).begins_with("Land") or String(node.name).begins_with("Ballast") or String(node.name).begins_with("Apron") or String(node.name).begins_with("Station Ground") or String(node.name).begins_with("Field") or String(node.name).begins_with("VerticalHallPlaceSign")):continue

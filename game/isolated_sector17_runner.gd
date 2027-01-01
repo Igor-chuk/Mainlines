@@ -113,8 +113,14 @@ func capture():
 		if c is DirectionalLight3D:sun=c
 		if c is WorldEnvironment:environment=c
 	for receipt_ in expected.get("lights",[]):
-		var lamp:OmniLight3D=scene.get_node_or_null(NodePath(receipt_.node))
-		if not lamp or absf(lamp.light_energy-receipt_.energy)>.00001 or absf(lamp.omni_range-receipt_.range)>.00001 or JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(lamp.transform))))!=JSON.stringify(receipt_.transform):failures.append([receipt_.node,"source local light"])
+		var lamp:Light3D=scene.get_node_or_null(NodePath(receipt_.node))
+		if not lamp:failures.append([receipt_.node,"missing source local light"]);continue
+		var range_:float=lamp.spot_range if lamp is SpotLight3D else lamp.omni_range
+		if absf(lamp.light_energy-receipt_.energy)>.00001 or absf(range_-receipt_.range)>.00001 or JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(lamp.transform))))!=JSON.stringify(receipt_.transform):failures.append([receipt_.node,"source local light"])
+		if receipt_.has("type"):
+			var angle:float=lamp.spot_angle if lamp is SpotLight3D else 0.
+			var attenuation:float=lamp.spot_attenuation if lamp is SpotLight3D else lamp.omni_attenuation
+			if (lamp is SpotLight3D)!=(receipt_.type=="spot") or absf(attenuation-receipt_.attenuation)>.00001 or absf(angle-receipt_.angle)>.00001 or lamp.shadow_enabled!=receipt_.shadow or absf(lamp.light_volumetric_fog_energy-receipt_.volumetric_energy)>.00001 or JSON.stringify(JSON.parse_string(JSON.stringify([lamp.light_color.r,lamp.light_color.g,lamp.light_color.b])))!=JSON.stringify(receipt_.color):failures.append([receipt_.node,"actual fixture photometry"])
 	if not camera or not sun or not environment:fail("source world resources missing");scene.free();return
 	if JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(camera.transform))))!=JSON.stringify(expected.camera) or camera.fov!=expected.fov or camera.far!=expected.far:failures.append("exact camera")
 	if JSON.stringify(JSON.parse_string(JSON.stringify(Proof.transform_array(sun.transform))))!=JSON.stringify(expected.sun_transform) or absf(sun.light_energy-expected.sun_energy)>.00001 or absf(environment.environment.ambient_light_energy-expected.ambient)>.00001:failures.append("exact ambient/sun")
@@ -131,13 +137,16 @@ func capture():
 			var v:Variant=expected.daylight25_actual_lighting[key];var actual_v:Variant=audit.get(key)
 			if actual_v==null or (absf(float(v)-float(actual_v))>.00001 if v is float or v is int else actual_v!=v):failures.append(["actual calibrated light",key,v,actual_v])
 		print("MAINLINES_DAYLIGHT25_NATIVE_AUDIT ",JSON.stringify(audit))
+	if expected.get("source_lighting6",false):
+		var actual6:Dictionary=preload("res://lighting6.gd").audit(environment.environment,sun)
+		if JSON.stringify(JSON.parse_string(JSON.stringify(actual6)))!=JSON.stringify(expected.lighting6_actual):failures.append(["exact Stage 6 environment",actual6,expected.lighting6_actual])
 	if not failures.is_empty():print("MAINLINES_ISOLATED17_AUDIT_FAILED ",JSON.stringify(failures));scene.free();fail("source roundtrip audit");return
 	if verify_only:
 		print("MAINLINES_ISOLATED17_ROUNDTRIP ",JSON.stringify({"mesh_nodes":mesh_count,"material_surfaces":source_materials,"source_scene":expected.scene_sha256,"actual_instance_count":instance_count,"verified_source_published_buffers_only":true,"native_mesh_instance_readback":false,"native_draw":false}));scene.free();quit();return
 	# This isolated app is not the game. Explicit 640x360 Mobile
 	# no-MSAA diagnostic; actual source sun, sky, materials, camera and
 	# stored geometry are otherwise unchanged. No world worker/fleet/UI.
-	root.msaa_3d=Viewport.MSAA_DISABLED;root.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA;root.use_taa=false;root.mesh_lod_threshold=1.55
+	root.msaa_3d=Viewport.MSAA_DISABLED;root.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA;root.use_taa=false;root.mesh_lod_threshold=1.55;root.scaling_3d_scale=1.
 	var bounded_forward25:=OS.get_cmdline_user_args().has("--isolated-sector25-bounded-forward") and RenderingServer.get_current_rendering_method()=="forward_plus"
 	if bounded_forward25:
 		# Same documented independent bounded diagnostic budget on both
@@ -193,4 +202,5 @@ func capture():
 	receipt["actual_streamed_resource_bindings"]=stream_audit
 	receipt["diagnostic26_no_aerial"]=diagnostic26_no_aerial;receipt["diagnostic26_no_height"]=diagnostic26_no_height;receipt["diagnostic26_no_froxel"]=diagnostic26_no_froxel;receipt["diagnostic26_no_air"]=diagnostic26_no_air;receipt["diagnostic26_no_ssao"]=diagnostic26_no_ao;receipt["source_original26_fog"]=original26_air;receipt["source_original26_ssao"]=original26_ao;receipt["bounded_forward25"]=bounded_forward25;receipt["actual_source_ssao"]=environment.environment.ssao_enabled;receipt["actual_source_ssil"]=environment.environment.ssil_enabled;receipt["actual_source_ssr"]=environment.environment.ssr_enabled;receipt["actual_source_volumetric_fog"]=environment.environment.volumetric_fog_enabled;receipt["source_daylight25"]=expected.get("source_daylight25",false);receipt["daylight25_actual_lighting"]=expected.get("daylight25_actual_lighting",{});receipt["source_district28"]=expected.get("source_district28",false);receipt["wider28"]=expected.get("wider28",false);receipt["source_relief27"]=expected.get("source_relief27",false);receipt["source_district24"]=expected.get("source_district24",false);receipt["district_civic24"]=expected.get("district_civic24",false);receipt["actual_civic_walk_point"]=expected.get("actual_civic_walk_point",[]);receipt["source_perspective23"]=expected.get("source_perspective23",false);receipt["wide23"]=expected.get("wide23",false);receipt["wide23_local_probe_ablated"]=expected.get("wide23_local_probe_ablated",false);receipt["actual_other_visible_stock_draws"]=expected.get("actual_other_visible_stock_draws",0);receipt["actual_main_stock_draws"]=expected.get("actual_main_stock_draws",expected.get("actual_stock_draws",0))
 	receipt["all_face22"]=expected.get("all_face22",false);receipt["all_face_coverage"]=expected.get("all_face_coverage",{});receipt["actual_static_context_draws"]=expected.get("actual_static_context_draws",0);receipt["actual_platform_people_draws"]=expected.get("actual_platform_people_draws",0)
+	receipt["source_lighting6"]=expected.get("source_lighting6",false);receipt["lighting6_actual"]=expected.get("lighting6_actual",{});receipt["lighting6_state"]=expected.get("lighting6_state",{});receipt["real_viewport_scale"]=root.scaling_3d_scale
 	Proof.write_json(output+"/native-sector17.json",receipt);print("MAINLINES_ISOLATED17_NATIVE ",JSON.stringify(receipt));quit(0)

@@ -15,6 +15,7 @@ const Contact26Platform=preload("res://contact26_platform.gd")
 const City=preload("res://environment_city.gd")
 const Bounce22=preload("res://platform22_bounce.gd")
 const S22=preload("res://material_slice.gd")
+const Lighting6=preload("res://lighting6.gd")
 var land=Land.new()
 var audit_scene:Dictionary={}
 var ambient14_models:Dictionary={}
@@ -319,7 +320,13 @@ func update_station_probe21():
 			station_probe21.queue_free();station_probe21=null;station_probe21_released+=1
 		station_probe21_index=-1
 		return
-	if is_instance_valid(station_probe21) and station_probe21_index==nearest:return
+	if is_instance_valid(station_probe21) and station_probe21_index==nearest:
+		if not Lighting6.enabled():return
+		# Once-captured off-screen reflection is refreshed only when the
+		# illumination genuinely changes, not each HUD or moving camera tick.
+		var old:Dictionary=station_probe21.get_meta("lighting6_capture_state",{})
+		var now:Dictionary=get_parent().env.get_meta("lighting6_actual_state",{})
+		if now.is_empty() or (not old.is_empty() and absf(float(old.elevation_deg)-float(now.elevation_deg))<6. and absf(wrapf(float(old.yaw_deg)-float(now.yaw_deg),-180.,180.))<9. and absf(float(old.cloud)-float(now.cloud))<.25):return
 	# Capture only when the exact actual asynchronous wanted set is
 	# resident. Previous probe is released rather than copied or animated.
 	if wanted.is_empty():return
@@ -341,6 +348,8 @@ func update_station_probe21():
 		var capture_target:=Rail.pos(platform20_marks[nearest]+1.5,0.,2.85)
 		var offset_:Vector3=probe.transform.affine_inverse()*capture_target
 		probe.origin_offset=offset_.clamp(-probe.size*.5+Vector3.ONE,probe.size*.5-Vector3.ONE)
+	if Lighting6.enabled():
+		probe.enable_shadows=true;probe.set_meta("lighting6_capture_state",get_parent().env.get_meta("lighting6_actual_state",{}).duplicate(true))
 	probe.set_meta("mainlines_station_reflection21",{"actual_station_index":nearest,"actual_resident_cells":wanted.size(),"static_world_cull":1,"stock_reflection_layer":2,"actual_update_once":true})
 	add_child(probe);station_probe21=probe;station_probe21_index=nearest;station_probe21_created+=1
 
@@ -1569,6 +1578,8 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		# itself, bounded fade and range; existing structure casts sun shadows.
 		for j in range(0,buf.size(),32):
 			var root:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+			if Lighting6.enabled():
+				Lighting6.fixture(parent,"Platform9Lamp_%d"%j,root-Vector3.UP*.17,"platform");continue
 			var fixture:=OmniLight3D.new();fixture.name="Platform9Lamp_%d"%j;fixture.position=root-Vector3.UP*.17
 			fixture.light_color=Color("#f4f2e7") if preload("res://material_slice.gd").platform20() else Color("#fbefdc")
 			fixture.light_energy=.84 if preload("res://material_slice.gd").platform20() else .45;fixture.omni_range=6.4 if preload("res://material_slice.gd").platform20() else 5.6;fixture.omni_attenuation=1.2;fixture.shadow_enabled=false
@@ -1585,10 +1596,14 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			var root:=Vector3(buf[j+3],buf[j+7],buf[j+11])
 			for li in 4:
 				var z:float=[-13.,-4.5,4.5,13.][li]
+				if Lighting6.enabled():
+					Lighting6.fixture(parent,"VerticalHallLamp_%d_%d"%[j/16,li],root+basis*Vector3(0.,Station.metro7_height(0.,z)-.67,z),"hall");continue
 				var fixture:=OmniLight3D.new();fixture.name="VerticalHallLamp_%d_%d"%[j/16,li];fixture.position=root+basis*Vector3(0.,Station.metro7_height(0.,z)-.67,z);fixture.light_color=Color("#e9f1f0");fixture.light_energy=.34;fixture.omni_range=6.9;fixture.shadow_enabled=false;parent.add_child(fixture)
 			if preload("res://material_slice.gd").civic19():
 				for li in 3:
 					var z:float=[-10.5,0.,10.5][li];var x:=lerpf(Station.metro7_eave(z),-3.13,.55)
+					if Lighting6.enabled():
+						Lighting6.fixture(parent,"Civic19CanopyLamp_%d_%d"%[j/16,li],root+basis*Vector3(x,Station.metro7_height(x,z)-.61,z),"platform");continue
 					var fixture:=OmniLight3D.new();fixture.name="Civic19CanopyLamp_%d_%d"%[j/16,li];fixture.position=root+basis*Vector3(x,Station.metro7_height(x,z)-.61,z);fixture.light_color=Color("#edf3ef");fixture.light_energy=.34;fixture.omni_range=6.4;fixture.shadow_enabled=false;parent.add_child(fixture)
 			# True extruded enamel civic place sign on the cantilever fascia.
 			var tm:=TextMesh.new();tm.text="КУНЦЕВСКАЯ";tm.font_size=42;tm.pixel_size=.0105;tm.depth=.027

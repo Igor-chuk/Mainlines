@@ -2,6 +2,7 @@ extends RefCounted
 const Rail=preload("res://rail.gd")
 const Geo=preload("res://geometry.gd")
 const Human=preload("res://human_motion.gd")
+const Lighting6=preload("res://lighting6.gd")
 var wheels:Array[Dictionary]=[]
 var controls:Array[Dictionary]=[]
 var visual_meters:Array[Dictionary]=[]
@@ -91,7 +92,21 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			if kind==2 and preload("res://material_slice.gd").platform22():cover.layers=10
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
-			if kind==2 and id==0 and preload("res://material_slice.gd").active():
+			if Lighting6.enabled():
+				if kind==0 or kind==2:
+					# ES2G's source meshes have the real twin .808m
+					# ceiling strips. Ivolga retains the actual source
+					# center-strip accommodation. No stock model change.
+					for k in 3:
+						var z:float=[-len*.27,0.,len*.27][k]
+						if kind==0:
+							for x in [-.808,.808]:Lighting6.fixture(shell,"Lighting6Saloon_%d_%s"%[k,x],Vector3(x,4.045,z),"saloon").light_energy*=.56
+						else:Lighting6.fixture(shell,"Lighting6Saloon_%d"%k,Vector3(0.,3.83,z),"saloon")
+				if kind==1 and j<2:
+					for x in [-.77,.77]:Lighting6.fixture(shell,"Lighting6Cab_%s"%x,Vector3(x,4.43,-7.61),"cab").light_energy*=.54
+				elif kind in [0,2] and j in [0,n-1]:
+					Lighting6.fixture(shell,"Lighting6Cab",Vector3(0.,4.18 if kind==0 else 3.97,-len*.5+4.0),"cab")
+			elif kind==2 and id==0 and preload("res://material_slice.gd").active():
 				# Actual in-car illumination positioned at ceiling strips,
 				# player formation only; mobile bounded range, no fake
 				# camera-attached game light.

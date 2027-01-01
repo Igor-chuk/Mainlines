@@ -405,7 +405,7 @@ func dispatch(scene,nmode:bool):
 	for arg in app.args:
 		if String(arg).begins_with("--review-live-weather="):live_condition=clampi(String(arg).get_slice("=",1).to_int(),0,2)
 		if String(arg).begins_with("--review-minute="):minute=clampi(String(arg).get_slice("=",1).to_int(),0,1439)
-	if live_condition>=0:
+	if live_condition>=0 and not app.args.has("--review-isolated-platform20"):
 		var plan:Dictionary=app.desk.default_plan();plan.conditions=3;plan.start=minute;plan.weather=live_condition
 		app.start_role("ride",plan)
 		if not app.started:printerr("Ordinary live-weather scene entry failed");app.get_tree().quit(17);return
@@ -417,7 +417,9 @@ func dispatch(scene,nmode:bool):
 		# Initial ordinary passenger service, not a bespoke positioned train.
 		var legacy_stock:bool=app.args.has("--review-pbr5b-legacy-stock")
 		var review_role:="freight" if legacy_stock and app.args.has("--review-pbr5b-diesel") else "electric" if legacy_stock or app.args.has("--review-pbr5b-cab") else "ride"
-		var plan:Dictionary=app.desk.default_plan();plan.conditions=0;plan.start=462;app.start_role(review_role,plan)
+		var plan:Dictionary=app.desk.default_plan();plan.conditions=1 if live_condition>=0 else 0;plan.start=minute if live_condition>=0 else 462
+		if live_condition>=0:plan.weather=live_condition
+		app.start_role(review_role,plan)
 		if not app.started:app.get_tree().quit(17);return
 		app.set_physics_process(false);app.paused_local=true;app.loading_start=false
 		var lead:=Rail.q(100,app.current if legacy_stock else 0)*.001
