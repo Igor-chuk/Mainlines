@@ -65,7 +65,11 @@ static func polish_state(dir:Vector3,cloud:float,fog:float)->Dictionary:
 	# relative to the direct-normal beam. Thick cloud redistributes it
 	# rather than adding an independent bright ambient source. Clear
 	# sunset keeps sky scatter even as the direct disk disappears.
-	var diffuse:=.002+lerpf(.206*dnorm+.108*twilight,.52*daylight,cloud)
+	# In thick cloud, available horizontal incident solar flux still
+	# collapses at low elevation. The old smooth day flag alone kept
+	# overcast sunset nearly midday-bright.
+	var overcast_diffuse:=.61*pow(maxf(dir.y,0.),.64)+.052*twilight*daylight
+	var diffuse:=.002+lerpf(.206*dnorm+.108*twilight,overcast_diffuse,cloud)
 	# Exact licensed HDR source: disk-removed cosine-weighted upper
 	# hemisphere at the fixed 39-degree remap has Y=.47388. One
 	# normalization controls real backgrounds AND sky radiance (IBL).
@@ -172,6 +176,13 @@ static func update(app,minute:float,live:bool,cloud:float,fog:float):
 		if polished():
 			e.fog_light_color=Color("#101b2c").lerp(Color("#b1c6d6"),s.daylight).lerp(Color("#ad8874"),float(s.twilight)*.20).lerp(Color("#a9b5b8"),cloud_q*.7)
 			e.volumetric_fog_ambient_inject=lerpf(.045,.15,s.daylight)
+			if cloud_q>.10:
+				# Dense air can scatter only the available sky flux. A
+				# bright fixed RGB fog color in low-sun cloudy weather
+				# would independently paint the world milky gray.
+				var fc:=e.fog_light_color.srgb_to_linear()
+				var flux:=lerpf(1.,clampf(float(s.diffuse)/.50,.025,1.05),smoothstep(.10,.82,cloud_q))
+				e.fog_light_color=Color(fc.r*flux,fc.g*flux,fc.b*flux).linear_to_srgb()
 		e.set_meta("lighting6_key",key);e.set_meta("lighting6_actual_state",{"elevation_deg":elev,"yaw_deg":yaw,"cloud":cloud_q,"solar_energy":s.energy,"diffuse_level":s.diffuse,"air_mass":s.air_mass,"twilight":s.twilight,"live":live})
 		if polished():
 			var actual:Dictionary=e.get_meta("lighting6_actual_state")
@@ -233,4 +244,5 @@ static func audit(e:Environment,sun:DirectionalLight3D)->Dictionary:
 		if e.sky.sky_material.get_shader_parameter("photo_scale")!=null:
 			var ground:Vector3=e.sky.sky_material.get_shader_parameter("ground_radiance")
 			d.merge({"polish6b":true,"photo_scale":e.sky.sky_material.get_shader_parameter("photo_scale"),"ground_radiance":[ground.x,ground.y,ground.z],"actual_ssao_radius":e.ssao_radius,"actual_ssao_direct_light_affect":e.ssao_light_affect,"actual_ssil_radius":e.ssil_radius,"actual_ssr_depth_tolerance":e.ssr_depth_tolerance,"shadow_split_1":sun.directional_shadow_split_1,"shadow_split_2":sun.directional_shadow_split_2,"shadow_split_3":sun.directional_shadow_split_3,"actual_sun_shadow_opacity":sun.shadow_opacity,"actual_froxel_ambient_inject":e.volumetric_fog_ambient_inject})
+			if float(d["cloudiness"])>.10:d["actual_fog_scattered_rgb"]=[e.fog_light_color.r,e.fog_light_color.g,e.fog_light_color.b]
 	return d

@@ -243,9 +243,21 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_PBR5B=1' in body:body=body.replace(b'MAINLINES_BENCH_PBR5B=1',b'MAINLINES_BENCH_PBR5B=1 MAINLINES_BENCH_LIGHTING6=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.7.0-lighting6','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-lighting','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 6 separately selectable sun/sky, physical mounted lighting, contact shadows, SSIL/SSR and volumetric light subject to backend; preserves exact geometry, PBR 5B materials, gameplay and old launchers. Bounded native framebuffer evidence is not GPU performance. See docs/LIGHTING6_REVIEW.md.'},indent=2)+'\n').encode()
+# Stage 6B polish is an independent opt-in, not a replacement for 0.7.0.
+entries['Играть_Свет6B.sh']=entries['Играть_Свет6.sh'].replace(b'--lighting6',b'--lighting6 --lighting6-polish')
+entries['Играть_Свет6B_Balanced.sh']=entries['Играть_Свет6_Balanced.sh'].replace(b'--lighting6 ',b'--lighting6 --lighting6-polish ')
+entries['Играть_Свет6B_Mobile.sh']=entries['Играть_Свет6_Mobile.sh'].replace(b'--lighting6 ',b'--lighting6 --lighting6-polish ')
+entries['Проверить_Свет6B_A770.sh']=entries['Проверить_Свет6_A770.sh'].replace(b'MAINLINES_BENCH_LIGHTING6=1',b'MAINLINES_BENCH_LIGHTING6=1 MAINLINES_BENCH_LIGHTING6_POLISH=1')
+for name,body in list(entries.items()):
+ if '_Lighting6' in name and name.endswith('.sh') and '_Lighting6B' not in name:
+  new=name.replace('_Lighting6','_Lighting6B')
+  if b'--lighting6 ' in body:body=body.replace(b'--lighting6 ',b'--lighting6 --lighting6-polish ')
+  elif b'MAINLINES_BENCH_LIGHTING6=1' in body:body=body.replace(b'MAINLINES_BENCH_LIGHTING6=1',b'MAINLINES_BENCH_LIGHTING6=1 MAINLINES_BENCH_LIGHTING6_POLISH=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.7.1-lighting6b','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-lighting-polish','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 6B opt-in physically calibrated sun/sky/reflections, contact and existing lamp photometry; geometry, PBR, gameplay and old launchers retained. Bounded software native framebuffer is not physical GPU FPS. See docs/LIGHTING6_POLISH_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.7.0/'
+folder='Mainlines-0.7.1/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

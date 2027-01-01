@@ -1,3 +1,7 @@
+# Текущая передача — Mainlines 0.7.1 / этап 6B
+
+Точная база 0.7.0 e435d074d47460393429615eb0b5bf677e7f5853d9ca45d758d7b56ca7834b46, отдельная `task/mainlines-lighting-polish`; main не сливался. Финальная сборка содержит полный remote commit в BUILD.json. Явная опция `--pbr5b --lighting6 --lighting6-polish` / `Играть_Свет6B.sh`; старый Свет6 остаётся. Не менять принятую физику/управление/модели/PBR. Реальные нативные A/B и SHA в `docs/LIGHTING6_POLISH_REVIEW.md` и `docs/LIGHTING6_POLISH_QA_RECEIPT.json`, референсы и физическая модель в `docs/LIGHTING6_POLISH_WORK.md`. Physical Arc A770 QHD60 не подтверждён; проверять штатным бенчмарком, не llvmpipe/headless. До принятия владельцем этап 7 (Bloom/частицы/цвет) не начинать. Прежний Persistent окружения не возобновлять.
+
 # Текущая передача — Mainlines 0.6.0 / этап 5B
 
 Точная база 0.5.32, 78c1cb4b14c4c6167b85048349159e39494b484a710a88bed91924a8cbc4518d. Новая задача — только PBR; без merge в main. Запустить `Играть_PBR5B.sh` или существующий подробный D1 с `Графика_Одинцово_PBR5B_Balanced.sh`. Переключение PBR не меняет исходную карту и физику.

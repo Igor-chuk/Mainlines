@@ -30,6 +30,10 @@ static func run(app):
 	if max_energy_step>.18:failures.append(["abrupt solar step",max_energy_step])
 	var noon:=L.state(L.solar(720.),0.,.00044);var night:=L.state(L.solar(0.),0.,.00044)
 	if noon.energy<2.0 or night.energy!=0. or night.diffuse>=noon.diffuse:failures.append("day/night relation")
+	if L.polished():
+		var overcast_noon:=L.state(L.solar(720.),1.,.0028)
+		var overcast_dusk:=L.state(L.solar(1115.),1.,.0028)
+		if overcast_dusk.diffuse>overcast_noon.diffuse*.36 or overcast_dusk.diffuse>0.18:failures.append("overcast sunset horizontal flux must dim")
 	var p:Dictionary=app.env.get_meta("mainlines_lighting6",{})
 	if not L.enabled() or p.is_empty() or absf(app.get_viewport().scaling_3d_scale-1.)>.00001 or app.env.glow_enabled or app.env.sdfgi_enabled:failures.append("separate native profile")
 	var forward:=RenderingServer.get_current_rendering_method()=="forward_plus"

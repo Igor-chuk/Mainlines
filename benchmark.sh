@@ -46,6 +46,7 @@ fi
 if [[ "${MAINLINES_BENCH_PBR5B:-0}" == 1 ]];then args+=(--pbr5b);fi
 if [[ "${MAINLINES_BENCH_LIGHTING6:-0}" == 1 ]];then
   args+=(--lighting6)
+  if [[ "${MAINLINES_BENCH_LIGHTING6_POLISH:-0}" == 1 ]];then args+=(--lighting6-polish);fi
   if [[ "${MAINLINES_BENCH_LIGHTING6_BALANCED:-0}" == 1 ]];then args+=(--lighting6-balanced);fi
   if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" != 1 ]];then render_args+=(--rendering-method forward_plus);fi
 fi
