@@ -191,7 +191,8 @@ func capture():
 		if weather7_off:
 			# True same-source optical ablation; reconstruct accepted 6B
 			# camera postprocessing, not a second fabricated scene.
-			var e:Environment=environment.environment;e.glow_enabled=false;e.adjustment_enabled=false;e.tonemap_exposure=1.
+			var e:Environment=environment.environment;var prior:Dictionary=actual7.base_postfx
+			e.glow_enabled=prior.glow;e.adjustment_enabled=prior.adjustment;e.tonemap_exposure=prior.exposure;e.adjustment_brightness=prior.brightness;e.adjustment_contrast=prior.contrast;e.adjustment_saturation=prior.saturation
 			RenderingServer.global_shader_parameter_set("weather7_state",Vector4.ZERO)
 			preload("res://effects7.gd").disable_optical(scene)
 		if weather7_off or weather7_particles_off:
@@ -229,6 +230,8 @@ func capture():
 	receipt["diagnostic26_no_aerial"]=diagnostic26_no_aerial;receipt["diagnostic26_no_height"]=diagnostic26_no_height;receipt["diagnostic26_no_froxel"]=diagnostic26_no_froxel;receipt["diagnostic26_no_air"]=diagnostic26_no_air;receipt["diagnostic26_no_ssao"]=diagnostic26_no_ao;receipt["source_original26_fog"]=original26_air;receipt["source_original26_ssao"]=original26_ao;receipt["bounded_forward25"]=bounded_forward25;receipt["actual_source_ssao"]=environment.environment.ssao_enabled;receipt["actual_source_ssil"]=environment.environment.ssil_enabled;receipt["actual_source_ssr"]=environment.environment.ssr_enabled;receipt["actual_source_volumetric_fog"]=environment.environment.volumetric_fog_enabled;receipt["source_daylight25"]=expected.get("source_daylight25",false);receipt["daylight25_actual_lighting"]=expected.get("daylight25_actual_lighting",{});receipt["source_district28"]=expected.get("source_district28",false);receipt["wider28"]=expected.get("wider28",false);receipt["source_relief27"]=expected.get("source_relief27",false);receipt["source_district24"]=expected.get("source_district24",false);receipt["district_civic24"]=expected.get("district_civic24",false);receipt["actual_civic_walk_point"]=expected.get("actual_civic_walk_point",[]);receipt["source_perspective23"]=expected.get("source_perspective23",false);receipt["wide23"]=expected.get("wide23",false);receipt["wide23_local_probe_ablated"]=expected.get("wide23_local_probe_ablated",false);receipt["actual_other_visible_stock_draws"]=expected.get("actual_other_visible_stock_draws",0);receipt["actual_main_stock_draws"]=expected.get("actual_main_stock_draws",expected.get("actual_stock_draws",0))
 	receipt["all_face22"]=expected.get("all_face22",false);receipt["all_face_coverage"]=expected.get("all_face_coverage",{});receipt["actual_static_context_draws"]=expected.get("actual_static_context_draws",0);receipt["actual_platform_people_draws"]=expected.get("actual_platform_people_draws",0)
 	if not actual7.is_empty():
+		var actual_e:Environment=environment.environment
+		receipt["effects7_render_postfx"]={"exposure":actual_e.tonemap_exposure,"tone_mode":actual_e.tonemap_mode,"glow":actual_e.glow_enabled,"adjustment":actual_e.adjustment_enabled,"brightness":actual_e.adjustment_brightness,"contrast":actual_e.adjustment_contrast,"saturation":actual_e.adjustment_saturation}
 		receipt["effects7"]=actual7;receipt["effects7_off"]=weather7_off;receipt["effects7_actual_gpu_nodes"]=actual7_nodes.size();receipt["effects7_actual_weather_material_surfaces"]=expected.get("weather7_material_receipt",[]).size();receipt["effects7_particles_off"]=weather7_particles_off
 		var particle_bounds:Array=[]
 		for p in actual7_nodes:

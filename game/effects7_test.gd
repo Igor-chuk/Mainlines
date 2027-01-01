@@ -101,11 +101,17 @@ static func run(app):
  if physics_night!=Rail.pack_world():failures.append("night effects wrote time/physics")
  # PBR weather variants are exact derivatives with original material
  # bindings. Only effects, never replacement vehicle geometry.
- var variant_checks:=0
- for m in FX.variants.values():
+ var variant_checks:=0;var exact_uniform_checks:=0
+ for id in FX.variants:
+  var m:ShaderMaterial=FX.variants[id];var original:ShaderMaterial=FX.source_variants[id]
   var info:Dictionary=m.get_meta("mainlines_effects7")
   if not info.preserved_original_uniforms or not info.weather_only or info.source_shader==m.shader.code.sha256_text():failures.append("original material derivative missing")
+  if original.shader.code.sha256_text()!=info.source_shader:failures.append("base shader bytes changed")
+  for prop in original.shader.get_shader_uniform_list():
+   var k:String=prop.name
+   if m.get_shader_parameter(k)!=original.get_shader_parameter(k):failures.append(["base uniform changed",id,k])
+   exact_uniform_checks+=1
   variant_checks+=1
- if variant_checks<10:failures.append("actual train and civil PBR weather coverage")
- print("MAINLINES_EFFECTS7_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"actual_roof_center_checks":roof_checks,"roof_errors":roof_errors,"actual_deck_center_checks":deck_checks,"deck_errors":deck_errors,"exposed_deck_checks":exposed_deck_checks,"body_interior_checks":cab_points,"open_above_body_checks":roof_above_points,"actual_pbr_weather_variants":variant_checks,"rain":rain_receipt,"snow":snow_receipt,"clear":clear_receipt,"after_return":fx.audit(),"preserved_light_state_before_night":d1,"native_world_unchanged":true,"physical_GPU_FPS_not_verified":true}))
+ if variant_checks<10||exact_uniform_checks<20:failures.append("actual train and civil PBR weather coverage")
+ print("MAINLINES_EFFECTS7_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"actual_roof_center_checks":roof_checks,"roof_errors":roof_errors,"actual_deck_center_checks":deck_checks,"deck_errors":deck_errors,"exposed_deck_checks":exposed_deck_checks,"body_interior_checks":cab_points,"open_above_body_checks":roof_above_points,"actual_pbr_weather_variants":variant_checks,"exact_original_uniform_bindings":exact_uniform_checks,"rain":rain_receipt,"snow":snow_receipt,"clear":clear_receipt,"after_return":fx.audit(),"preserved_light_state_before_night":d1,"native_world_unchanged":true,"physical_GPU_FPS_not_verified":true}))
  app.yard.finish();app.get_tree().quit(0 if failures.is_empty() else 17)

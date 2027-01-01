@@ -8,6 +8,7 @@ const NO_HEIGHT=-100000.
 static var _enabled=-1
 static var _registered=false
 static var variants:Dictionary={}
+static var source_variants:Dictionary={}
 static var optical_variants:Dictionary={}
 static var glass_passes:Dictionary={}
 static var shaders:Dictionary={}
@@ -64,6 +65,7 @@ var actual_car_uploads:=0
 var weather_ticks:=0
 var weather_tick_total_us:=0
 var grade_bloom:Dictionary={}
+var postfx_base:Dictionary={}
 static func enabled()->bool:
  if _enabled<0:
   var args:=OS.get_cmdline_user_args()
@@ -166,7 +168,7 @@ static func material(old:Material,key:String,stock_kind:int)->Material:
   var name_:String=prop.name
   if code.contains(name_):m.set_shader_parameter(name_,old.get_shader_parameter(name_))
  m.set_meta("mainlines_effects7",{"source_shader":old.shader.code.sha256_text(),"role":role,"preserved_original_uniforms":true,"weather_only":true})
- variants[id]=m
+ variants[id]=m;source_variants[id]=old
  return m
 static func source_kind(key:String)->int:
  var k:=key.to_lower()
@@ -187,6 +189,7 @@ func setup(owner):
  push_globals()
  grade_bloom={"glow":not args.has("--effects7-no-bloom"),"grade":not args.has("--effects7-neutral-grade"),"forward_plus":actual_backend=="forward_plus"}
  var e:Environment=app.env
+ postfx_base={"exposure":e.tonemap_exposure,"tone_mode":e.tonemap_mode,"glow":e.glow_enabled,"adjustment":e.adjustment_enabled,"brightness":e.adjustment_brightness,"contrast":e.adjustment_contrast,"saturation":e.adjustment_saturation}
  # F+ HDR and Mobile's lower-range glow use distinct restrained
  # threshold. Zero indiscriminate bloom; only locally bright highlights.
  e.glow_enabled=grade_bloom.glow
@@ -195,10 +198,10 @@ func setup(owner):
  e.glow_hdr_scale=1.45 if actual_backend=="forward_plus" else 1.10
  e.glow_intensity=.19 if actual_backend=="forward_plus" else .15;e.glow_strength=.66;e.glow_hdr_luminance_cap=8.
  for i in 7:e.set_glow_level(i,[0.,.80,.20,0.,0.,0.,0.][i])
- e.adjustment_enabled=grade_bloom.grade
+ e.adjustment_enabled=true if grade_bloom.grade else bool(postfx_base.adjustment)
  # Filmic remains the accepted tonemapper. Restrained camera response,
  # gradual exposure in real time; no light or atmosphere retuning.
- e.adjustment_brightness=1.;e.adjustment_contrast=1.035;e.adjustment_saturation=.985
+ if grade_bloom.grade:e.adjustment_brightness=1.;e.adjustment_contrast=1.035;e.adjustment_saturation=.985
  if particles_requested:
   for i in 5:make_emitter(i)
  worker.start(field_worker)
@@ -355,7 +358,7 @@ func tick(dt:float,force:=false):
  air=Vector4(cloud_clock,flux,.75+state.w*1.05,.32+state.z*.23)
  # Physically modest camera adaptation across ambient levels, not
  # a gameplay or lighting change; never brighten a night to daytime.
- target_exposure=lerpf(1.18,.97,smoothstep(-7.,26.,elev))
+ target_exposure=float(postfx_base.exposure)*lerpf(1.18,.97,smoothstep(-7.,26.,elev))
  target_exposure*=lerpf(1.,1.055,smoothstep(.15,.80,float(light.get("cloud",0.)))*smoothstep(0.,20.,elev))
  if grade_bloom.grade:
   app.env.tonemap_exposure=lerpf(app.env.tonemap_exposure,target_exposure,1. if force else 1.-exp(-maxf(.001,dt)*1.3))
@@ -423,7 +426,7 @@ func audit()->Dictionary:
  for p in emitters:
   list.append({"name":String(p.name),"class":p.get_class(),"amount":p.amount,"ratio":p.amount_ratio,"emitting":p.emitting,"world_space":not p.local_coords,"bounds":[p.visibility_aabb.position.x,p.visibility_aabb.position.y,p.visibility_aabb.position.z,p.visibility_aabb.size.x,p.visibility_aabb.size.y,p.visibility_aabb.size.z],"process_shader":p.process_material.shader.code.sha256_text(),"draw_shader":p.draw_pass_1.material.shader.code.sha256_text(),"position":[p.global_position.x,p.global_position.y,p.global_position.z]})
  var e:Environment=app.env
- return {"state":[state.x,state.y,state.z,state.w],"air":[air.x,air.y,air.z,air.w],"rect":[rect.x,rect.y,rect.z,rect.w],"car_count":car_count,"field_updates":field_updates,"rejected_fields":rejected_fields,"roof_source_footprints":field_roof_sources,"deck_source_footprints":field_deck_sources,"field_worker":last_field_info.get("worker_us",0),"teleports":teleports,"restart_calls":reset_count,"active_emitters":actual_active_emitters,"quality":quality,"programs":list,"glow":e.glow_enabled,"glow_bloom":e.glow_bloom,"glow_threshold":e.glow_hdr_threshold,"glow_intensity":e.glow_intensity,"grade":e.adjustment_enabled,"exposure":e.tonemap_exposure,"saturation":e.adjustment_saturation,"contrast":e.adjustment_contrast,"peak_tick_us":peak_tick_us,"actual_effect_on_ticks":active_counts,"peak_active_particle_budget":peak_active_particles,"actual_car_uploads":actual_car_uploads,"mean_tick_us":float(weather_tick_total_us)/maxi(1,weather_ticks),"peak_request_us":peak_field_request_us,"peak_upload_us":peak_field_upload_us,"peak_worker_us":peak_field_worker_us,"peak_car_update_us":peak_car_update_us,"weather_only_variants":variants.size(),"real_optical_variants":optical_variants.size(),"standard_glass_passes":glass_passes.size(),"real_backend":actual_backend}
+ return {"state":[state.x,state.y,state.z,state.w],"air":[air.x,air.y,air.z,air.w],"rect":[rect.x,rect.y,rect.z,rect.w],"car_count":car_count,"field_updates":field_updates,"rejected_fields":rejected_fields,"roof_source_footprints":field_roof_sources,"deck_source_footprints":field_deck_sources,"field_worker":last_field_info.get("worker_us",0),"teleports":teleports,"restart_calls":reset_count,"active_emitters":actual_active_emitters,"quality":quality,"programs":list,"base_postfx":postfx_base,"glow":e.glow_enabled,"glow_bloom":e.glow_bloom,"glow_threshold":e.glow_hdr_threshold,"glow_intensity":e.glow_intensity,"grade":e.adjustment_enabled,"exposure":e.tonemap_exposure,"saturation":e.adjustment_saturation,"contrast":e.adjustment_contrast,"peak_tick_us":peak_tick_us,"actual_effect_on_ticks":active_counts,"peak_active_particle_budget":peak_active_particles,"actual_car_uploads":actual_car_uploads,"mean_tick_us":float(weather_tick_total_us)/maxi(1,weather_ticks),"peak_request_us":peak_field_request_us,"peak_upload_us":peak_field_upload_us,"peak_worker_us":peak_field_worker_us,"peak_car_update_us":peak_car_update_us,"weather_only_variants":variants.size(),"real_optical_variants":optical_variants.size(),"standard_glass_passes":glass_passes.size(),"real_backend":actual_backend}
 func close():
  if worker.is_started():
   mutex.lock();stopping=true;pending={};mutex.unlock();sem.post();worker.wait_to_finish()
