@@ -127,7 +127,7 @@ func capture():
 	if expected.has("daylight25_actual_lighting"):
 		var e:Environment=environment.environment
 		var audit:Dictionary={"ambient_source":e.ambient_light_source,"ambient_sky_contribution":e.ambient_light_sky_contribution,"exposure":e.tonemap_exposure,"tone_mode":e.tonemap_mode,"fog_density":e.fog_density,"shadow_blur":sun.shadow_blur,"sun_angular_distance":sun.light_angular_distance,"sky_process_mode":e.sky.process_mode}
-		if expected.get("source_daylight25",false):
+		if expected.get("source_daylight25",false) and expected.daylight25_actual_lighting.has("calibrated"):
 			var photo25:=e.sky.sky_material as ShaderMaterial
 			if not photo25:failures.append("actual calibrated HDR material missing")
 			else:

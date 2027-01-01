@@ -47,6 +47,15 @@ static func configure(app):
 	var balanced:=high and (Slice.balanced12() or OS.get_cmdline_user_args().has("--lighting6-balanced"))
 	var sh:=Shader.new();sh.code=FileAccess.get_file_as_string("res://lighting6_sky.gdshader")
 	var sky:=ShaderMaterial.new();sky.shader=sh
+	# Keep the already licensed exact photographed CC0 diffuse sky for
+	# clear fixed-time scenes. The analytic model supplies live weather,
+	# and the true direct light remains separate in both modes.
+	var im:=Image.load_from_file("res://assets/material_slice/sky48_2k.hdr")
+	if not im.is_empty():
+		im.generate_mipmaps()
+		var tex:=ImageTexture.create_from_image(im)
+		preload("res://texture_budget15.gd").note(tex,im,"res://assets/material_slice/sky48_2k.hdr","hdr_exact")
+		sky.set_shader_parameter("sky_radiance",tex);sky.set_shader_parameter("photo_available",true)
 	e.sky=Sky.new();e.sky.sky_material=sky;e.sky.radiance_size=Sky.RADIANCE_SIZE_128;e.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
 	e.background_mode=Environment.BG_SKY
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_SKY;e.ambient_light_sky_contribution=1.;e.ambient_light_energy=.82
@@ -88,7 +97,7 @@ static func update(app,minute:float,live:bool,cloud:float,fog:float):
 	var yaw:=roundf(rad_to_deg(atan2(dir.x,dir.z))*4.)*.25
 	var cloud_q:=roundf(cloud*32.)/32.
 	var rot:=Vector3(-elev,yaw,0.)
-	var key:="%s/%s/%s"%[elev,yaw,cloud_q]
+	var key:="%s/%s/%s/%s"%[elev,yaw,cloud_q,live]
 	if e.get_meta("lighting6_key","")!=key:
 		var s:=state(Basis.from_euler(rot*PI/180.).z.normalized(),cloud_q,fog)
 		sun.rotation_degrees=rot;sun.light_energy=s.energy;sun.light_color=s.color;sun.shadow_opacity=lerpf(.99,.48,cloud_q);sun.shadow_enabled=s.energy>.035
@@ -100,6 +109,9 @@ static func update(app,minute:float,live:bool,cloud:float,fog:float):
 		sky.set_shader_parameter("daylight",s.daylight)
 		sky.set_shader_parameter("cloudiness",cloud_q)
 		sky.set_shader_parameter("sun_strength",s.energy)
+		sky.set_shader_parameter("static_photo",not live)
+		var wanted_mode:=Sky.PROCESS_MODE_INCREMENTAL if live else Sky.PROCESS_MODE_QUALITY
+		if e.sky.process_mode!=wanted_mode:e.sky.process_mode=wanted_mode
 		e.fog_light_color=Color("#142032").lerp(Color("#b2ccdf").lerp(Color("#a9b5b8"),cloud_q),s.daylight).lerp(Color("#a18a77"),s.twilight*.22)
 		e.volumetric_fog_albedo=Color("#c1d5e0").lerp(Color("#b9c3c4"),cloud_q)
 		e.volumetric_fog_ambient_inject=lerpf(.11,.23,s.daylight)
@@ -107,16 +119,18 @@ static func update(app,minute:float,live:bool,cloud:float,fog:float):
 	var ext:float=state(dir,cloud,fog).extinction
 	e.fog_density=ext*(.43 if e.volumetric_fog_enabled else 1.)
 	e.volumetric_fog_density=ext*.57 if e.volumetric_fog_enabled else 0.
+static func street_energy(s:Dictionary)->float:
+	return 3.8*(1.-smoothstep(-2.,8.,float(s.get("elevation_deg",39.))))
 static func fixture(parent:Node3D,name_:String,at:Vector3,role:String)->SpotLight3D:
 	var lamp:=SpotLight3D.new();lamp.name=name_;lamp.position=at;lamp.rotation_degrees.x=-90.
 	# Relative photometry, bounded real existing fixtures: inverse-square
 	# local attenuation and downward broad cones. No moving camera light.
 	lamp.light_color=Color("#eff4ee") if role=="saloon" else Color("#f5ead7") if role=="cab" else Color("#e8f1f3")
-	lamp.light_energy={"saloon":1.18,"cab":.76,"platform":2.5,"hall":1.9}[role]
-	lamp.spot_range={"saloon":4.65,"cab":3.35,"platform":7.2,"hall":7.0}[role]
-	lamp.spot_angle=70. if role=="saloon" or role=="platform" else 61.
+	lamp.light_energy={"saloon":1.18,"cab":.87,"platform":2.5,"hall":1.9,"street":3.8,"passage":1.45}[role]
+	lamp.spot_range={"saloon":4.65,"cab":3.35,"platform":7.2,"hall":7.0,"street":9.2,"passage":3.4}[role]
+	lamp.spot_angle=70. if role in ["saloon","platform","street","passage"] else 61.
 	lamp.spot_attenuation=1.7;lamp.spot_angle_attenuation=.5
-	lamp.light_specular=.36;lamp.light_volumetric_fog_energy=.0 if role in ["saloon","cab"] else .55
+	lamp.light_specular=.36;lamp.light_volumetric_fog_energy=.0 if role in ["saloon","cab","passage"] else .55
 	lamp.shadow_enabled=role=="cab" and RenderingServer.get_current_rendering_method()=="forward_plus"
 	lamp.shadow_bias=.027;lamp.shadow_normal_bias=.09
 	lamp.distance_fade_enabled=true;lamp.distance_fade_begin=22. if role in ["saloon","cab"] else 28.;lamp.distance_fade_length=10.;lamp.distance_fade_shadow=14.
@@ -126,7 +140,7 @@ static func audit(e:Environment,sun:DirectionalLight3D)->Dictionary:
 	# Roundtrip receipt from actual packed environment and live sun.
 	var d:Dictionary={"ambient_source":e.ambient_light_source,"ambient_energy":e.ambient_light_energy,"exposure":e.tonemap_exposure,"tone_mode":e.tonemap_mode,"sky_size":e.sky.radiance_size,"sky_process":e.sky.process_mode,"sky_shader":e.sky.sky_material.shader.code.sha256_text() if e.sky.sky_material is ShaderMaterial else "","sun_color":[sun.light_color.r,sun.light_color.g,sun.light_color.b],"sun_energy":sun.light_energy,"shadow_distance":sun.directional_shadow_max_distance,"shadow_normal_bias":sun.shadow_normal_bias,"shadow_bias":sun.shadow_bias,"ssao":e.ssao_enabled,"ssil":e.ssil_enabled,"ssr":e.ssr_enabled,"sdfgi":e.sdfgi_enabled,"fog":e.fog_enabled,"fog_density":e.fog_density,"volumetric":e.volumetric_fog_enabled,"froxel_density":e.volumetric_fog_density,"froxel_length":e.volumetric_fog_length,"froxel_reprojection":e.volumetric_fog_temporal_reprojection_amount,"glow":e.glow_enabled}
 	if e.sky.sky_material is ShaderMaterial:
-		for key in ["solar_direction","sun_chroma","diffuse_level","twilight","daylight","cloudiness","sun_strength"]:
+		for key in ["solar_direction","sun_chroma","diffuse_level","twilight","daylight","cloudiness","sun_strength","static_photo","photo_available"]:
 			var v:Variant=e.sky.sky_material.get_shader_parameter(key)
 			d[key]=[v.x,v.y,v.z] if v is Vector3 else v
 	return d

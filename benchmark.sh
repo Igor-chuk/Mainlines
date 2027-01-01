@@ -44,6 +44,11 @@ elif [[ "${MAINLINES_BENCH_ATMOSPHERE:-0}" == 1 ]];then
   echo 'Атмосферный бенчмарк требует графическую пробу.' >&2;exit 2
 fi
 if [[ "${MAINLINES_BENCH_PBR5B:-0}" == 1 ]];then args+=(--pbr5b);fi
+if [[ "${MAINLINES_BENCH_LIGHTING6:-0}" == 1 ]];then
+  args+=(--lighting6)
+  if [[ "${MAINLINES_BENCH_LIGHTING6_BALANCED:-0}" == 1 ]];then args+=(--lighting6-balanced);fi
+  if [[ "${MAINLINES_BENCH_CINEMATIC:-0}" != 1 ]];then render_args+=(--rendering-method forward_plus);fi
+fi
 bash "$root/mainlines.sh" "${render_args[@]}" --fullscreen --resolution 2560x1440 -- --benchmark "--minutes=$minutes" "${args[@]}" 2>&1 | tee "$log"
 report="$(sed -n 's/^MAINLINES_PROFILE .* file=//p' "$log" | tail -1)"
 if [[ -z "$report" || ! -f "$report" ]]; then echo "Рейс прерван либо профиль не сохранён. Лог: $log" >&2; exit 3; fi

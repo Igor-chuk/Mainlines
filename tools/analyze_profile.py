@@ -8,7 +8,7 @@ a=sorted(int(r['wall_us']) for r in rows)
 if not a: raise SystemExit('Empty frame capture')
 pick=lambda x: a[max(0,math.ceil(x*len(a))-1)]/1000
 one=max(1,math.ceil(.01*len(a))); low=1e6*one/sum(a[-one:]); fps=1e6*len(a)/sum(a)
-metrics={'samples':len(a),'seconds':round(sum(a)/1e6,3),'mean_fps':round(fps,2),'one_percent_low_fps':round(low,2),'p50_ms':pick(.5),'p95_ms':pick(.95),'p99_ms':pick(.99),'worst_ms':a[-1]/1000,'frames_over_100ms':sum(x>100000 for x in a),'distinct_sample_sectors':len({r['sector'] for r in rows})}
+metrics={'samples':len(a),'seconds':round(sum(a)/1e6,3),'mean_fps':round(fps,2),'one_percent_low_fps':round(low,2),'p50_ms':pick(.5),'p95_ms':pick(.95),'p99_ms':pick(.99),'worst_ms':a[-1]/1000,'frames_over_16_667ms':sum(x>16667 for x in a),'frames_over_33_334ms':sum(x>33334 for x in a),'frames_over_100ms':sum(x>100000 for x in a),'distinct_sample_sectors':len({r['sector'] for r in rows})}
 assert j['samples']==len(a) and abs(j['p99_ms']-metrics['p99_ms'])<1e-4 and j['over_100ms']==metrics['frames_over_100ms']
 print(json.dumps(metrics,ensure_ascii=False,indent=2))
 dimensions=tuple(map(int,re.findall(r'\d+',j.get('window_px',''))))
@@ -34,10 +34,14 @@ print("Optional civic relief and grounded public space:",j.get("civic_relief27",
 print("Optional actual local reflection and mineral bounce:",j.get("reflection_study22","not recorded"),j.get("mineral_bounce22","not recorded"),"independent max incremental CPU step (us)",j.get("bounce22_max_step_us","not recorded"))
 print("Renderer-reported texture/buffer bytes:",j.get("renderer_texture_bytes","not recorded"),j.get("renderer_buffer_bytes","not recorded"),"(actual backend; not physical A770 when software/headless)")
 if j.get("memory_study"):print("Validated derived cache statistics:",j.get("memory15_cache_stats",{}))
+if j.get("lighting6"):print("Stage 6 actual profile:",j.get("lighting6_profile",{}),"PBR5B",j.get("pbr5b",False))
 if scale is not None and float(scale)<.999:print("Scaled QHD output; this is not a full native 2560×1440 shading qualification.")
 
 minimum_sectors=min(32,int(j.get("route_blocks",32)))
 print("Route:",j.get("route_name","учебный полигон"),"— measured",metrics["distinct_sample_sectors"],"of",j.get("route_blocks",32),"sectors; this does not certify the full map")
-meets=(metrics['seconds']>=899 and fps>=60 and low>=45 and metrics['frames_over_100ms']==0 and not j.get('overflow',True) and j.get('focus_not_resident_frames',-1)==0 and metrics['distinct_sample_sectors']>=minimum_sectors)
+meets=(scale is not None and float(scale)>=.999 and metrics['seconds']>=899 and fps>=60 and low>=45 and metrics['frames_over_100ms']==0 and not j.get('overflow',True) and j.get('focus_not_resident_frames',-1)==0 and metrics['distinct_sample_sectors']>=minimum_sectors)
 print('Numeric gate:',('within proposed thresholds' if meets else 'does not establish thresholds') if environ else 'not applicable on this capture')
+if j.get("lighting6"):
+ steady=meets and metrics["p95_ms"]<=16.667 and metrics["p99_ms"]<=16.667 and metrics["frames_over_33_334ms"]==0
+ print("Strict Stage 6 native 60 FPS frame-time gate:",("within measured thresholds" if steady else "not established") if environ else "not applicable on this capture")
 print('Smooth camera motion and station transitions also require player observation.')

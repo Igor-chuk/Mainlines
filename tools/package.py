@@ -231,9 +231,21 @@ for name,body in list(entries.items()):
   elif b'MAINLINES_BENCH_FINISH29=1' in body:body=body.replace(b'MAINLINES_BENCH_FINISH29=1',b'MAINLINES_BENCH_FINISH29=1 MAINLINES_BENCH_PBR5B=1')
   else:continue
   entries[new]=body
-entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.6.0-pbr5b','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-pbr-materials','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 5B independently selectable physical materials, actual co-registered licensed maps for rolling stock, rail, road, masonry, vegetation, interior surfaces; retains .32 geometry, scene lighting, physics, legacy profiles and launchers. Bounded actual native evidence is not GPU performance; A770 1440p60 unverified. See docs/PBR5B_REVIEW.md.'},indent=2)+'\n').encode()
+# Stage 6 independently selectable lighting on top of accepted 5B.
+entries['Играть_Свет6.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method forward_plus -- --pbr5b --lighting6 "$@"\n'
+entries['Играть_Свет6_Balanced.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method forward_plus -- --pbr5b --lighting6 --lighting6-balanced "$@"\n'
+entries['Играть_Свет6_Mobile.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nexec bash ./mainlines.sh --rendering-method mobile -- --pbr5b --lighting6 "$@"\n'
+entries['Проверить_Свет6_A770.sh']=b'#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\nMAINLINES_BENCH_PBR5B=1 MAINLINES_BENCH_LIGHTING6=1 exec bash ./benchmark.sh "$@"\n'
+for name,body in list(entries.items()):
+ if '_PBR5B' in name and name.endswith('.sh') and not name.startswith('Играть_'):
+  new=name.replace('_PBR5B','_Lighting6')
+  if b'--pbr5b' in body:body=body.replace(b'--pbr5b',b'--pbr5b --lighting6')
+  elif b'MAINLINES_BENCH_PBR5B=1' in body:body=body.replace(b'MAINLINES_BENCH_PBR5B=1',b'MAINLINES_BENCH_PBR5B=1 MAINLINES_BENCH_LIGHTING6=1')
+  else:continue
+  entries[new]=body
+entries['BUILD.json']=(json.dumps({'project':'Mainlines','candidate':'0.7.0-lighting6','source_repo':'https://github.com/Igor-chuk/Mainlines','source_branch':'task/mainlines-lighting','commit':args.rev,'engine':'FreeCager 4.7.2.stable.custom_build.5cd3e6033','engine_sha256':expected,'native':'Linux x86_64','runtime_packaging':'reuse verified 0.3.0 engine' if args.reuse_runtime else 'included','gpu_acceptance':'not verified on physical Arc A770; run benchmark.sh','gameplay':'Stage 6 separately selectable sun/sky, physical mounted lighting, contact shadows, SSIL/SSR and volumetric light subject to backend; preserves exact geometry, PBR 5B materials, gameplay and old launchers. Bounded native framebuffer evidence is not GPU performance. See docs/LIGHTING6_REVIEW.md.'},indent=2)+'\n').encode()
 args.output.parent.mkdir(exist_ok=True,parents=True)
-folder='Mainlines-0.6.0/'
+folder='Mainlines-0.7.0/'
 def put(z,n,b):
  i=zipfile.ZipInfo(folder+n,date_time=(2026,12,30,0,0,0));i.create_system=3
  i.external_attr=((stat.S_IFREG|(0o755 if n.endswith('.sh') or n=='runtime/freecager-editor' else 0o644))<<16)

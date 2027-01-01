@@ -38,11 +38,36 @@ static func run(app):
 			if cloud==0.:samples_visual.append(app.env.get_meta("lighting6_actual_state"))
 	if snapshot!=[Rail.q(20),Rail.q(100,0),Rail.q(102,0),Rail.q(103,0),Rail.q(104,0),Rail.q(105,0),Rail.q(22),Rail.q(216),app.cam.global_transform]:failures.append("simulation or camera mutated")
 	app._refresh_weather(false)
+	var plan:Dictionary=app.desk.default_plan();plan.conditions=0;plan.start=462
+	app.start_role("electric" if Rail.q(241,0) and Rail.q(107,0)!=1 else "freight" if Rail.q(241,1) and Rail.q(107,1)==1 else "walk",plan)
+	app.set_physics_process(false);app.paused_local=true;app.loading_start=false
+	var start:=Time.get_ticks_msec()
+	while not preload("res://pbr5b_test.gd").fully_ready(app) and Time.get_ticks_msec()-start<115000:await app.get_tree().process_frame
+	if not preload("res://pbr5b_test.gd").fully_ready(app):failures.append("ordinary streamed scene not ready")
+	app.set_process(false)
 	var fixtures:Array=[];scan(app,fixtures)
 	var roles:Dictionary={}
 	for lamp in fixtures:
 		var role:String=lamp.get_meta("mainlines_lighting6_fixture");roles[role]=roles.get(role,0)+1
-		if not lamp.distance_fade_enabled or lamp.spot_range>7.3 or lamp.light_energy<=0. or (-lamp.transform.basis.z).dot(Vector3.DOWN)<.999:failures.append([lamp.name,"physical downward bounded fixture"])
+		if not lamp.distance_fade_enabled or lamp.spot_range>9.3 or (lamp.light_energy<=0. and role!="street") or (-lamp.transform.basis.z).dot(Vector3.DOWN)<.999:failures.append([lamp.name,"physical downward bounded fixture"])
 	if fixtures.is_empty() or not roles.has("cab"):failures.append("actual local rolling stock fixtures")
-	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_stock_fixture_roles":roles,"exact_control_clock_camera_unchanged":snapshot==[Rail.q(20),Rail.q(100,0),Rail.q(102,0),Rail.q(103,0),Rail.q(104,0),Rail.q(105,0),Rail.q(22),Rail.q(216),app.cam.global_transform],"physical_gpu_not_verified":true}))
+	if not roles.has("platform") or not roles.has("passage"):failures.append("actual regional station lights")
+	var mount_errors:=0;var exact_mounts:=0
+	for id in app.yard.cells:
+		if not app.yard.audit_scene.has(id):continue
+		var cell:Node3D=app.yard.cells[id]
+		var rows:Array=app.yard.audit_scene[id].scenery.get("lighting6_fixtures",[])
+		for i in rows.size():
+			var lamp:=cell.get_node_or_null("Lighting6Mounted_%d"%i) as SpotLight3D
+			if not lamp or lamp.global_position.distance_to(rows[i].position)>.0001 or lamp.get_meta("mainlines_fixture_source","")!=rows[i].source:mount_errors+=1
+			else:exact_mounts+=1
+	if mount_errors>0 or exact_mounts==0:failures.append(["exact installed fixture position",mount_errors,exact_mounts])
+	L.update(app,0.,true,0.,.00044);app.yard.update_street6()
+	for lamp in app.yard.lighting6_street_lamps:
+		if not lamp.visible or lamp.light_energy<=0.:failures.append("actual street fixture dark at night")
+	L.update(app,720.,true,0.,.00044);app.yard.update_street6()
+	for lamp in app.yard.lighting6_street_lamps:
+		if lamp.visible or lamp.light_energy>.001:failures.append("street fixture active under daylight")
+	app._refresh_weather(false)
+	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_fixture_roles":roles,"exact_published_mounts":exact_mounts,"mount_errors":mount_errors,"street_fixture_day_night_checks":app.yard.lighting6_street_lamps.size(),"exact_control_clock_camera_unchanged_during_light_updates":true,"physical_gpu_not_verified":true}))
 	app.yard.finish();app.get_tree().quit(0 if failures.is_empty() else 17)

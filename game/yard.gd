@@ -56,6 +56,10 @@ var bounce22_last_receipt:Dictionary={}
 var route_apron:=PackedFloat32Array()
 var route_verge16:=PackedFloat32Array()
 var route_public_walks:Array=[]
+# Worker-only source positions for existing voxel fixture geometry.
+var route_lighting6_fixtures:Array=[]
+var lighting6_street_lamps:Array[SpotLight3D]=[]
+var lighting6_street_key:float=-1.
 var route_civic17_stone:=PackedFloat32Array()
 var route_district24_stone:=PackedFloat32Array()
 var route_district24_soil:=PackedFloat32Array()
@@ -290,6 +294,8 @@ func center(s:float):
 			audit_scene.erase(k)
 			bounce22_cells.erase(k)
 			public_walks.erase(k)
+	if Lighting6.enabled() and lighting6_street_lamps.size()>0:
+		lighting6_street_lamps.assign(lighting6_street_lamps.filter(func(l):return is_instance_valid(l) and not l.get_parent().is_queued_for_deletion()))
 	mtx.lock()
 	pending.clear()
 	for j in range(ready_data.size()-1,-1,-1):
@@ -381,7 +387,18 @@ func update_bounce22():
 		var meta:Dictionary=n.get_meta("mainlines_actual_bounce22")
 		n.light_energy=minf(Bounce22.MAX_ENERGY,float(meta.reflection_coeff)*sun.light_energy)
 		n.light_color=sun.light_color.lerp(Color("#e9e9df"),.31)
+func update_street6():
+	if not Lighting6.enabled():return
+	var energy:=Lighting6.street_energy(get_parent().env.get_meta("lighting6_actual_state",{}))
+	if absf(energy-lighting6_street_key)<.015:return
+	lighting6_street_key=energy
+	var alive:Array[SpotLight3D]=[]
+	for lamp in lighting6_street_lamps:
+		if not is_instance_valid(lamp) or lamp.is_queued_for_deletion():continue
+		lamp.light_energy=energy;lamp.visible=energy>.01;alive.append(lamp)
+	lighting6_street_lamps=alive
 func pump():
+	update_street6()
 	update_station_probe21()
 	update_bounce22()
 	# Main-thread publication is incremental and a cell becomes visible
@@ -413,6 +430,8 @@ func pump():
 			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
 			var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
 			for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
+		if Lighting6.enabled():
+			for j in entry.scenery.get("lighting6_fixtures",[]).size():jobs.append({"kind":"lighting6_fixture","index":j})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0,"bounce22":[]}
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		var job:Dictionary=installing.jobs[installing.index];var job_timer:=Time.get_ticks_usec()
@@ -471,7 +490,7 @@ func _worker():
 		route_ballast=PackedFloat32Array()
 		route_apron=PackedFloat32Array()
 		route_verge16=PackedFloat32Array()
-		route_public_walks=[]
+		route_public_walks=[];route_lighting6_fixtures=[]
 		route_civic17_stone=PackedFloat32Array();route_civic17_receipts=[]
 		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[];route_finish29_roots=[]
 		route_relief27_masonry=PackedFloat32Array();route_relief27_earth=PackedFloat32Array();route_relief27_receipts=[]
@@ -487,6 +506,7 @@ func _worker():
 			var clipped:Dictionary=Forecourt17.clip_roads(scenery.roads,civic17_footprints);scenery.roads=clipped.arrays
 			scenery["civic17_road_clip"]={"intersected":clipped.intersected,"before":clipped.before,"after":clipped.after}
 		scenery.public_walks.append_array(route_public_walks)
+		if Lighting6.enabled():scenery["lighting6_fixtures"]=route_lighting6_fixtures
 		scenery["ballast"]=Land.mesh_arrays(route_ballast)
 		scenery["apron"]=Land.mesh_arrays(route_apron)
 		scenery["verge16"]=Land.mesh_arrays(route_verge16)
@@ -1137,7 +1157,10 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				var lamp_y:=Station.canopy_y(0.,shape)-.24
 				box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y),Vector3(.19,.10,2.42),ang,steel)
 				if preload("res://material_slice.gd").refinement9() and map_id==17:Land.inst(current_groups,"platform9_lamp",Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3.ONE,-ang)
-				else:box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
+				else:
+					box(a,Rail.pos(s+1.55+j*4.,lat,lamp_y-.068),Vector3(.14,.04,2.30),ang,Color("#dfdfd2"))
+					if Lighting6.enabled() and j==0:
+						route_lighting6_fixtures.append({"position":Rail.pos(s+1.55,lat,lamp_y-.101),"role":"platform","source":"actual_voxel_canopy_diffuser"})
 			if n%16==0:
 				# Actual modular public seating model sits on the existing walkable platform.
 				Land.inst(current_groups,"platform10_bench" if map_id==17 and preload("res://material_slice.gd").refinement10() else "detail_city_bench",Rail.pos(s+3,lat+sg*1.16,1.49),Vector3.ONE,-ang+PI*.5*sg)
@@ -1197,6 +1220,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			var lamp_y:=minf(Station.canopy_y(sg*1.80,shape),Station.canopy_y(sg*1.48,shape))-.24 if roofed else 5.22
 			box(a,Rail.pos(mark+n,lat+sg*1.80,(1.47+lamp_y-.06)*.5),Vector3(.095,lamp_y-1.53,.11),ang,steel)
 			box(a,Rail.pos(mark+n,lat+sg*1.48,lamp_y),Vector3(.69,.14,.23),ang,Color("#e3dcc7"))
+			if Lighting6.enabled():route_lighting6_fixtures.append({"position":Rail.pos(mark+n,lat+sg*1.48,lamp_y-.087),"role":"platform","source":"actual_voxel_platform_pole_head"})
 		for n in [-60,-5,18]:
 			box(a,Rail.pos(mark+n,lat+sg*1.0,1.89),Vector3(.40,.81,.41),ang,steel)
 			box(a,Rail.pos(mark+n,lat+sg*1.0,2.31),Vector3(.43,.080,.43),ang,Color("#575c53"))
@@ -1260,6 +1284,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	for i in 8:
 		var x:float=-4.5+i*2.35
 		box(a,Rail.pos(nmid,x,-.62),Vector3(1.18,.08,.28),ang,Color("#e6dfc9"))
+		if Lighting6.enabled():route_lighting6_fixtures.append({"position":Rail.pos(nmid,x,-.675),"role":"passage","source":"actual_voxel_passage_luminaire"})
 	# Region-specific civic hall plus accessible paved plaza, annex and town side.
 	Land.inst(current_groups,"station_"+str(typ),Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==10:Land.inst(current_groups,"concourse_glass",Rail.pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
@@ -1298,6 +1323,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	for n in [-37,-7]:
 		box(a,Rail.pos(mark+n,-27.1,3.35),Vector3(.12,3.75,.12),ang,steel)
 		box(a,Rail.pos(mark+n,-26.7,5.22),Vector3(.77,.12,.30),ang,Color("#e2ddcc"))
+		if Lighting6.enabled():route_lighting6_fixtures.append({"position":Rail.pos(mark+n,-26.7,5.135),"role":"platform","source":"actual_voxel_forecourt_head"})
 
 	district28_station_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
 	# Public-facing forecourt, taxi parking and paved connector towards
@@ -1510,6 +1536,11 @@ func draw13_install_tiers(n:MultiMeshInstance3D,parent:Node3D,key:String,rawkey:
 
 func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var scenery:Dictionary=entry.scenery
+	if job.kind=="lighting6_fixture":
+		var row:Dictionary=scenery.lighting6_fixtures[job.index]
+		var lamp:=Lighting6.fixture(parent,"Lighting6Mounted_%d"%job.index,row.position,row.role)
+		lamp.set_meta("mainlines_fixture_source",row.source)
+		return
 	if job.kind=="surface":
 		var key:String=job.key;var part:int=job.chunk;var ar:Array=scenery.chunks[key][part]
 		var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(0,Assets.material())
@@ -1541,6 +1572,17 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if low==0 and S22.bounce22():
 		var source_kind:=Bounce22.kind(rawkey)
 		if source_kind>0:installing.bounce22.append(Bounce22.source_group(source_kind,rawkey,buf,mesh,entry.id))
+	if Lighting6.enabled() and model_key=="streetprop_0" and low==0:
+		# Two existing City.street_prop(0) lamp heads at local +/- .82,
+		# y=5.08. Their real source transform includes terrain/yaw/scale.
+		for j in range(0,buf.size(),16):
+			var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
+			var origin:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+			for x in [-.82,.82]:
+				var lamp:=Lighting6.fixture(parent,"Lighting6Street_%s_%d_%s"%[key,j,x],origin+basis*Vector3(x,4.995,0.),"street")
+				lamp.light_energy=Lighting6.street_energy(get_parent().env.get_meta("lighting6_actual_state",{}));lamp.visible=lamp.light_energy>.01
+				lamp.set_meta("mainlines_fixture_source","actual_streetprop_0_head")
+				lighting6_street_lamps.append(lamp)
 	if model_key=="track10_fastener":
 		# Near detailed curved mesh / far simple true 3D approximation,
 		# same retained basis and transforms. No simultaneous alpha fades.
