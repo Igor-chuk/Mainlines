@@ -6,7 +6,14 @@ const Slice=preload("res://material_slice.gd")
 const LATITUDE:=53. # generic temperate route-local solar model (not geodata)
 const DECLINATION:=8. # representative seasonal daylight; no real calendar
 static func enabled()->bool:return OS.get_cmdline_user_args().has("--lighting6")
-static func polished()->bool:return enabled() and OS.get_cmdline_user_args().has("--lighting6-polish")
+# Process command-line flags are immutable; resolve once before the
+# yard starts its worker. No repeated array copy per draw/fixture.
+static var polish6_cached:int=-1
+static func polished()->bool:
+	if polish6_cached<0:
+		var flags:=OS.get_cmdline_user_args()
+		polish6_cached=int(flags.has("--lighting6") and flags.has("--lighting6-polish"))
+	return polish6_cached==1
 static func solar(minute:float)->Vector3:
 	var h:=deg_to_rad((fposmod(minute,1440.)-720.)*.25)
 	var lat:=deg_to_rad(LATITUDE);var dec:=deg_to_rad(DECLINATION)

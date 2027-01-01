@@ -1,0 +1,1705 @@
+{
+  "candidate": "0.7.1-lighting6b",
+  "base_exact_remote_commit": "e435d074d47460393429615eb0b5bf677e7f5853d9ca45d758d7b56ca7834b46",
+  "source_branch": "task/mainlines-lighting-polish",
+  "geometry_material_controls_unchanged": true,
+  "native_core_tests_passed": 43,
+  "native_ab_pairs": {
+    "es": {
+      "scope": "actual_pbr5b_legacy_exterior",
+      "draws_exact": 54,
+      "material_surfaces_exact": 54,
+      "actual_native_framebuffer": true,
+      "exact_source_pose_camera_unchanged": true,
+      "same_fixture_mounts_count": 14,
+      "local_fixtures_old": 14,
+      "local_fixtures_new": 14,
+      "actual_new_lighting": {
+        "actual_froxel_ambient_inject": 0.150000005960464,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3.0,
+        "cloudiness": 0.0,
+        "daylight": 1.0,
+        "diffuse_level": 0.506694312572479,
+        "exposure": 1.0,
+        "fog": true,
+        "fog_density": 0.00015900000289548,
+        "froxel_density": 0.00014099999680183,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": false,
+        "ground_radiance": [
+          0.249118521809578,
+          0.262909799814224,
+          0.203189805150032
+        ],
+        "photo_available": true,
+        "photo_scale": 1.06924603817945,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0189999993890524,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.0799999982118607,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 1.0,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2.0,
+        "solar_direction": [
+          -0.364847958087921,
+          0.629320442676544,
+          0.686179161071777
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": true,
+        "sun_chroma": [
+          1.0,
+          0.909199595451355,
+          0.775814712047577
+        ],
+        "sun_color": [
+          1.0,
+          0.958974778652191,
+          0.894113838672638
+        ],
+        "sun_energy": 2.66627836227417,
+        "sun_strength": 2.66627836227417,
+        "tone_mode": 2.0,
+        "twilight": 0.0,
+        "volumetric": true
+      },
+      "new_source_state": {
+        "air_mass": 1.5865100515589,
+        "cloud": 0.0,
+        "diffuse_level": 0.506694312572479,
+        "direct_normal_luma": 2.44997239112854,
+        "direct_rgb": [
+          2.66627836227417,
+          2.42417931556702,
+          2.06853795051575
+        ],
+        "elevation_deg": 39.0,
+        "ground_rgb": [
+          0.249118521809578,
+          0.262909799814224,
+          0.203189805150032
+        ],
+        "live": false,
+        "polish6b": true,
+        "sky_photo_scale": 1.06924603817945,
+        "solar_energy": 2.66627836227417,
+        "twilight": 0.0,
+        "yaw_deg": -28.0
+      },
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "settle_frames": 5,
+      "old_raw_sha": "031a8ecc2f411f8b59f38b65203e591820bb807450f20c5cce2d87968194d43f",
+      "new_raw_sha": "9476619650b301ef82579c3bd30810b1685295acb38f80695051333c21307879",
+      "old_scene_sha": "5fc21c64bada3de59338739b1b2c96ec839be5b48fd831fc378233309b6f2f0a",
+      "new_scene_sha": "37735667ec5b6595795c2d594b22ae8a21ddfc6b36389aa00343eaae797432bf",
+      "mean_abs_delta_rgb_not_quality_score": 15.412174479166666,
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true
+    },
+    "wide": {
+      "scope": "actual_district28_wider",
+      "draws_exact": 486,
+      "material_surfaces_exact": 600,
+      "actual_native_framebuffer": true,
+      "exact_source_pose_camera_unchanged": true,
+      "same_fixture_mounts_count": 17,
+      "local_fixtures_old": 17,
+      "local_fixtures_new": 17,
+      "actual_new_lighting": {
+        "actual_froxel_ambient_inject": 0.150000005960464,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3.0,
+        "cloudiness": 0.0,
+        "daylight": 1.0,
+        "diffuse_level": 0.506694312572479,
+        "exposure": 1.02499997615814,
+        "fog": true,
+        "fog_density": 0.00015900000289548,
+        "froxel_density": 0.00014099999680183,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": false,
+        "ground_radiance": [
+          0.249118492007256,
+          0.262909799814224,
+          0.203189790248871
+        ],
+        "photo_available": true,
+        "photo_scale": 1.06924603817945,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0230000000447035,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.115000002086163,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 1.0,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2.0,
+        "solar_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": true,
+        "sun_chroma": [
+          1.0,
+          0.909199595451355,
+          0.775814712047577
+        ],
+        "sun_color": [
+          1.0,
+          0.958974778652191,
+          0.894113838672638
+        ],
+        "sun_energy": 2.66627812385559,
+        "sun_strength": 2.66627812385559,
+        "tone_mode": 4.0,
+        "twilight": 0.0,
+        "volumetric": true
+      },
+      "new_source_state": {
+        "air_mass": 1.58651020118561,
+        "cloud": 0.0,
+        "diffuse_level": 0.506694312572479,
+        "direct_normal_luma": 2.44997239112854,
+        "direct_rgb": [
+          2.66627812385559,
+          2.42417931556702,
+          2.06853795051575
+        ],
+        "elevation_deg": 39.0,
+        "ground_rgb": [
+          0.249118492007256,
+          0.262909799814224,
+          0.203189790248871
+        ],
+        "live": false,
+        "polish6b": true,
+        "sky_photo_scale": 1.06924603817945,
+        "solar_energy": 2.66627812385559,
+        "twilight": 0.0,
+        "yaw_deg": -130.0
+      },
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "settle_frames": 5,
+      "old_raw_sha": "f18865c25c71010000bf45d3df38ca1eb247e0976ab511098664718f585ab4ce",
+      "new_raw_sha": "0e624659c18df4cadd46d09980dcef4fbae0c8924ebc342ca35c205e300fed7b",
+      "old_scene_sha": "05f4de456c210648b7806154ddd8df0deaf591ae42e3ea8fbb9e7fb4be637ac2",
+      "new_scene_sha": "5df1d40a4b6a21d78b3262f624f68e1a6c1a2a651c5d7549a9387758a4e12711",
+      "mean_abs_delta_rgb_not_quality_score": 10.05300636574074,
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true
+    },
+    "cab": {
+      "scope": "actual_pbr5b_cab",
+      "draws_exact": 131,
+      "material_surfaces_exact": 142,
+      "actual_native_framebuffer": true,
+      "exact_source_pose_camera_unchanged": true,
+      "same_fixture_mounts_count": 11,
+      "local_fixtures_old": 11,
+      "local_fixtures_new": 11,
+      "actual_new_lighting": {
+        "actual_froxel_ambient_inject": 0.150000005960464,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3.0,
+        "cloudiness": 0.0,
+        "daylight": 1.0,
+        "diffuse_level": 0.506694312572479,
+        "exposure": 1.02499997615814,
+        "fog": true,
+        "fog_density": 0.00015900000289548,
+        "froxel_density": 0.00014099999680183,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": false,
+        "ground_radiance": [
+          0.249118492007256,
+          0.262909799814224,
+          0.203189790248871
+        ],
+        "photo_available": true,
+        "photo_scale": 1.06924603817945,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0230000000447035,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.115000002086163,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 1.0,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2.0,
+        "solar_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": true,
+        "sun_chroma": [
+          1.0,
+          0.909199595451355,
+          0.775814712047577
+        ],
+        "sun_color": [
+          1.0,
+          0.958974778652191,
+          0.894113838672638
+        ],
+        "sun_energy": 2.66627812385559,
+        "sun_strength": 2.66627812385559,
+        "tone_mode": 4.0,
+        "twilight": 0.0,
+        "volumetric": true
+      },
+      "new_source_state": {
+        "air_mass": 1.58651020118561,
+        "cloud": 0.0,
+        "diffuse_level": 0.506694312572479,
+        "direct_normal_luma": 2.44997239112854,
+        "direct_rgb": [
+          2.66627812385559,
+          2.42417931556702,
+          2.06853795051575
+        ],
+        "elevation_deg": 39.0,
+        "ground_rgb": [
+          0.249118492007256,
+          0.262909799814224,
+          0.203189790248871
+        ],
+        "live": false,
+        "polish6b": true,
+        "sky_photo_scale": 1.06924603817945,
+        "solar_energy": 2.66627812385559,
+        "twilight": 0.0,
+        "yaw_deg": -130.0
+      },
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "settle_frames": 5,
+      "old_raw_sha": "29288d315318110c3d9f3e1c58583774a72cb7e4e888b115f81704bd10559fd4",
+      "new_raw_sha": "a23c90a78ad0914b6e16b33cff3cf4b36b4e12e39e9352cb017382236d950c21",
+      "old_scene_sha": "c2303628c49b02a7c69d8fce03027c0fb66480bf46bc6bd94b2deebe232f072d",
+      "new_scene_sha": "a5b03b52f0ffe9f4a6822ab1f483bed0c9f43f3f568b56130a11c1c40996a09a",
+      "mean_abs_delta_rgb_not_quality_score": 11.781182002314814,
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true
+    },
+    "saloon": {
+      "scope": "actual_pbr5b_saloon",
+      "draws_exact": 157,
+      "material_surfaces_exact": 160,
+      "actual_native_framebuffer": true,
+      "exact_source_pose_camera_unchanged": true,
+      "same_fixture_mounts_count": 18,
+      "local_fixtures_old": 18,
+      "local_fixtures_new": 18,
+      "actual_new_lighting": {
+        "actual_froxel_ambient_inject": 0.150000005960464,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3.0,
+        "cloudiness": 0.0,
+        "daylight": 1.0,
+        "diffuse_level": 0.506694312572479,
+        "exposure": 1.02499997615814,
+        "fog": true,
+        "fog_density": 0.00015900000289548,
+        "froxel_density": 0.00014099999680183,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": false,
+        "ground_radiance": [
+          0.249118492007256,
+          0.262909799814224,
+          0.203189790248871
+        ],
+        "photo_available": true,
+        "photo_scale": 1.06924603817945,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0230000000447035,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.115000002086163,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 1.0,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2.0,
+        "solar_direction": [
+          -0.595328330993652,
+          0.629320383071899,
+          -0.499539792537689
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": true,
+        "sun_chroma": [
+          1.0,
+          0.909199595451355,
+          0.775814712047577
+        ],
+        "sun_color": [
+          1.0,
+          0.958974778652191,
+          0.894113838672638
+        ],
+        "sun_energy": 2.66627812385559,
+        "sun_strength": 2.66627812385559,
+        "tone_mode": 4.0,
+        "twilight": 0.0,
+        "volumetric": true
+      },
+      "new_source_state": {
+        "air_mass": 1.58651020118561,
+        "cloud": 0.0,
+        "diffuse_level": 0.506694312572479,
+        "direct_normal_luma": 2.44997239112854,
+        "direct_rgb": [
+          2.66627812385559,
+          2.42417931556702,
+          2.06853795051575
+        ],
+        "elevation_deg": 39.0,
+        "ground_rgb": [
+          0.249118492007256,
+          0.262909799814224,
+          0.203189790248871
+        ],
+        "live": false,
+        "polish6b": true,
+        "sky_photo_scale": 1.06924603817945,
+        "solar_energy": 2.66627812385559,
+        "twilight": 0.0,
+        "yaw_deg": -130.0
+      },
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "settle_frames": 5,
+      "old_raw_sha": "6f20cfbfa3f082a0313df8b54e904dd9e36048c7e13a9254a0563bbc36d39364",
+      "new_raw_sha": "95895cc24b117cded88768041135757110cf0e19db7244f1ee61cf20274f14ce",
+      "old_scene_sha": "ee4ca8f032d8357e09eac531eba5d0d5718b7f2a27385941f32990902d3d63d8",
+      "new_scene_sha": "61145240ad2b95f81bd2b24f67bd9937c650059bdaaa1f4d27448c78738991d3",
+      "mean_abs_delta_rgb_not_quality_score": 10.80617042824074,
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true
+    },
+    "dusk": {
+      "scope": "actual_pbr5b_exterior",
+      "draws_exact": 176,
+      "material_surfaces_exact": 180,
+      "actual_native_framebuffer": true,
+      "exact_source_pose_camera_unchanged": true,
+      "same_fixture_mounts_count": 17,
+      "local_fixtures_old": 17,
+      "local_fixtures_new": 17,
+      "actual_new_lighting": {
+        "actual_froxel_ambient_inject": 0.133593752980232,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3.0,
+        "cloudiness": 0.0,
+        "daylight": 0.843750014221277,
+        "diffuse_level": 0.134300407394767,
+        "exposure": 1.02499997615814,
+        "fog": true,
+        "fog_density": 0.00015900000289548,
+        "froxel_density": 0.00014099999680183,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": false,
+        "ground_radiance": [
+          0.0139087680727243,
+          0.016920180991292,
+          0.0176415722817183
+        ],
+        "photo_available": true,
+        "photo_scale": 0.283405941155497,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0230000000447035,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.115000002086163,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 2.0,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2.0,
+        "solar_direction": [
+          -0.978812515735626,
+          0.021814888343215,
+          0.203593283891678
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": false,
+        "sun_chroma": [
+          1.0,
+          0.233385547995567,
+          0.0206473339349031
+        ],
+        "sun_color": [
+          1.0,
+          0.520373642444611,
+          0.154465481638908
+        ],
+        "sun_energy": 0.309607982635498,
+        "sun_strength": 0.309607982635498,
+        "tone_mode": 4.0,
+        "twilight": 1.0,
+        "volumetric": true
+      },
+      "new_source_state": {
+        "air_mass": 24.2510563661209,
+        "cloud": 0.0,
+        "diffuse_level": 0.134300407394767,
+        "direct_normal_luma": 0.117963142693043,
+        "direct_rgb": [
+          0.309607982635498,
+          0.0722580403089523,
+          0.00639258045703173
+        ],
+        "elevation_deg": 1.25,
+        "ground_rgb": [
+          0.0139087680727243,
+          0.016920180991292,
+          0.0176415722817183
+        ],
+        "live": true,
+        "polish6b": true,
+        "sky_photo_scale": 0.283405941155497,
+        "solar_energy": 0.309607982635498,
+        "twilight": 1.0,
+        "yaw_deg": -78.25
+      },
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "settle_frames": 5,
+      "old_raw_sha": "7be5e2cb72de9be005be572cf4f13ffc57fb87a41d737b0ccd6ad02541312903",
+      "new_raw_sha": "165bd5e39b5a5f482717e63dc320151b29a3d5eaf5cd8ef50c8eb387861bee88",
+      "old_scene_sha": "0735a14ada7e5242fa5d908c0232829c68dfb29dc3648b7b260b025748298155",
+      "new_scene_sha": "c6ac8778c37cfcacd7e0e831cfb16e72648a08566b7d91b1770ed9ac4ec292e6",
+      "mean_abs_delta_rgb_not_quality_score": 26.644325810185183,
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true
+    },
+    "dusk-overcast": {
+      "scope": "actual_pbr5b_exterior",
+      "draws_exact": 176,
+      "material_surfaces_exact": 180,
+      "actual_native_framebuffer": true,
+      "exact_source_pose_camera_unchanged": true,
+      "same_fixture_mounts_count": 17,
+      "local_fixtures_old": 17,
+      "local_fixtures_new": 17,
+      "actual_new_lighting": {
+        "actual_fog_scattered_rgb": [
+          0.303151518106461,
+          0.324156701564789,
+          0.33508974313736
+        ],
+        "actual_froxel_ambient_inject": 0.133593752980232,
+        "actual_ssao_direct_light_affect": 0.0,
+        "actual_ssao_radius": 0.519999980926514,
+        "actual_ssil_radius": 1.54999995231628,
+        "actual_ssr_depth_tolerance": 0.0850000008940697,
+        "actual_sun_shadow_opacity": 0.990000009536743,
+        "ambient_energy": 1.0,
+        "ambient_source": 3.0,
+        "cloudiness": 0.84375,
+        "daylight": 0.843750014221277,
+        "diffuse_level": 0.101152911238006,
+        "exposure": 1.02499997615814,
+        "fog": true,
+        "fog_density": 0.0011406228877604,
+        "froxel_density": 0.0010114957112819,
+        "froxel_length": 125.0,
+        "froxel_reprojection": 0.819999992847443,
+        "glow": false,
+        "ground_radiance": [
+          0.0113516775891185,
+          0.0131888315081596,
+          0.0114869456738234
+        ],
+        "photo_available": true,
+        "photo_scale": 0.213456806022635,
+        "polish6b": true,
+        "sdfgi": false,
+        "shadow_bias": 0.0230000000447035,
+        "shadow_distance": 240.0,
+        "shadow_normal_bias": 0.115000002086163,
+        "shadow_split_1": 0.0299999993294477,
+        "shadow_split_2": 0.119999997317791,
+        "shadow_split_3": 0.389999985694885,
+        "sky_process": 2.0,
+        "sky_shader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+        "sky_size": 2.0,
+        "solar_direction": [
+          -0.978812515735626,
+          0.021814888343215,
+          0.203593283891678
+        ],
+        "ssao": true,
+        "ssil": true,
+        "ssr": true,
+        "static_photo": false,
+        "sun_chroma": [
+          1.0,
+          0.233385547995567,
+          0.0206473339349031
+        ],
+        "sun_color": [
+          1.0,
+          0.520373642444611,
+          0.154465481638908
+        ],
+        "sun_energy": 0.06196029484272,
+        "sun_strength": 0.06196029484272,
+        "tone_mode": 4.0,
+        "twilight": 1.0,
+        "volumetric": true
+      },
+      "new_source_state": {
+        "air_mass": 24.2510563661209,
+        "cloud": 0.84375,
+        "diffuse_level": 0.101152911238006,
+        "direct_normal_luma": 0.023607375100255,
+        "direct_rgb": [
+          0.06196029484272,
+          0.0144606400281191,
+          0.00127931509632617
+        ],
+        "elevation_deg": 1.25,
+        "ground_rgb": [
+          0.0113516775891185,
+          0.0131888315081596,
+          0.0114869456738234
+        ],
+        "live": true,
+        "polish6b": true,
+        "sky_photo_scale": 0.213456806022635,
+        "solar_energy": 0.06196029484272,
+        "twilight": 1.0,
+        "yaw_deg": -78.25
+      },
+      "width": 640,
+      "height": 360,
+      "native_scale": 1.0,
+      "settle_frames": 5,
+      "old_raw_sha": "0c0a130f343fbc5e57325af69f6b3ef00b32a9bce02b313f2ec9022574ecbfca",
+      "new_raw_sha": "766b8285ae4c42be4cf605dcc19c68fb150b6128bc02f2659bccaa9a2912b351",
+      "old_scene_sha": "d3e1dacad5cd12ba070adb12f755912b38fd5835dcbf860b4b8e2ea0838da636",
+      "new_scene_sha": "14df82bafdb41dee2d5b802bfd3a2b35fe855535e7a745e992426c974551e671",
+      "mean_abs_delta_rgb_not_quality_score": 48.18883391203703,
+      "software_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "world_fragment_not_game": true
+    }
+  },
+  "real_source_postfix_parity": {
+    "clear_post_cloud_weather_fix": {
+      "source_scene_before": "37735667ec5b6595795c2d594b22ae8a21ddfc6b36389aa00343eaae797432bf",
+      "source_scene_after": "78c3c67dff8870d2edff4bef86111a1527514b53e5d55de7f21481fef7e0a866",
+      "exact_fields": [
+        "camera",
+        "far",
+        "fov",
+        "near",
+        "actual_stock_transforms",
+        "lighting6_actual",
+        "lighting6_state",
+        "lighting6_viewport_scale",
+        "geometry",
+        "lights",
+        "labels",
+        "actual_station_probes",
+        "actual_bounce22_lights"
+      ],
+      "exact_draws": 54,
+      "exact_surfaces": 54,
+      "exact_mounted_lights": 14,
+      "exact_bounce_lights": 0,
+      "final_actual_source_equal_to_native_camera": true
+    },
+    "wide_post_split_lights": {
+      "source_scene_before": "5df1d40a4b6a21d78b3262f624f68e1a6c1a2a651c5d7549a9387758a4e12711",
+      "source_scene_after": "0624428b4992d8b64b8237534e179b8ecf6932c827dd091134c8f82506e3755c",
+      "exact_fields": [
+        "camera",
+        "far",
+        "fov",
+        "near",
+        "actual_stock_transforms",
+        "lighting6_actual",
+        "lighting6_state",
+        "lighting6_viewport_scale",
+        "geometry",
+        "lights",
+        "labels",
+        "actual_station_probes",
+        "actual_bounce22_lights"
+      ],
+      "exact_draws": 486,
+      "exact_surfaces": 600,
+      "exact_mounted_lights": 17,
+      "exact_bounce_lights": 4,
+      "final_actual_source_equal_to_native_camera": true
+    },
+    "wide_final_worker_plan": {
+      "source_scene_before": "5df1d40a4b6a21d78b3262f624f68e1a6c1a2a651c5d7549a9387758a4e12711",
+      "source_scene_after": "c60e412e77f488936a17fd1ba5a2b9236ca9e0348b1243ea8e91c7774ab1acf8",
+      "exact_fields": [
+        "camera",
+        "far",
+        "fov",
+        "near",
+        "actual_stock_transforms",
+        "lighting6_actual",
+        "lighting6_state",
+        "lighting6_viewport_scale",
+        "geometry",
+        "lights",
+        "labels",
+        "actual_station_probes",
+        "actual_bounce22_lights"
+      ],
+      "exact_draws": 486,
+      "exact_surfaces": 600,
+      "exact_mounted_lights": 17,
+      "exact_bounce_lights": 4,
+      "final_actual_source_equal_to_native_camera": true
+    }
+  },
+  "exact_nonlight_game_parity": {
+    "exact_geometry_material_collision_camera": true,
+    "profile": "PBR5B",
+    "exact_root_instance_buffers": 11,
+    "pbr_materials": 40,
+    "invalid_map_bindings": [],
+    "stock": {
+      "exact_nonlight_nodes": 482,
+      "old_light_nodes": 68,
+      "new_light_nodes": 68
+    },
+    "world": {
+      "exact_nonlight_nodes": 2332,
+      "old_light_nodes": 82,
+      "new_light_nodes": 82
+    }
+  },
+  "spectral_fixture_and_worker_plan_QA": {
+    "ordinary-fplus": {
+      "actual_async_plan_peak_us": 1031,
+      "actual_fixture_roles": {
+        "cab": 8,
+        "passage": 8,
+        "platform": 42,
+        "saloon": 60,
+        "street": 32
+      },
+      "actual_sign_prewarms_us": 0,
+      "actual_ui_clock_weather_samples": [
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -29.0,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": 0.0
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.101999998158054,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -2.5,
+          "ground_rgb": [
+            0.00995315983891487,
+            0.0126938987523317,
+            0.0133874993771315
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.215244361775247,
+          "solar_energy": 0.0,
+          "twilight": 0.925925908870873,
+          "yaw_deg": 73.25
+        },
+        {
+          "air_mass": 8.2489666634362,
+          "cloud": 0.0,
+          "diffuse_level": 0.27895822501133,
+          "direct_normal_luma": 0.945640563964844,
+          "direct_rgb": [
+            1.41587865352631,
+            0.863131940364838,
+            0.378293693065643
+          ],
+          "elevation_deg": 6.5,
+          "ground_rgb": [
+            0.0462943054735661,
+            0.0475162751972675,
+            0.0411097928881645
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.588668492047205,
+          "solar_energy": 1.41587865352631,
+          "twilight": 0.760706192912702,
+          "yaw_deg": 85.25
+        },
+        {
+          "air_mass": 2.7120697417596,
+          "cloud": 0.0,
+          "diffuse_level": 0.429998763084412,
+          "direct_normal_luma": 2.07766389846802,
+          "direct_rgb": [
+            2.39589166641235,
+            2.03608989715576,
+            1.5524343252182
+          ],
+          "elevation_deg": 21.5,
+          "ground_rgb": [
+            0.146452844142914,
+            0.151269391179085,
+            0.116179078817368
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.907400107800311,
+          "solar_energy": 2.39589166641235,
+          "twilight": 0.0,
+          "yaw_deg": 106.0
+        },
+        {
+          "air_mass": 1.41259515743686,
+          "cloud": 0.0,
+          "diffuse_level": 0.519793469905853,
+          "direct_normal_luma": 2.51356053352356,
+          "direct_rgb": [
+            2.71069622039795,
+            2.49041628837585,
+            2.16233849525452
+          ],
+          "elevation_deg": 45.0,
+          "ground_rgb": [
+            0.278814941644669,
+            0.295378029346466,
+            0.228768348693848
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 1.09688838926702,
+          "solar_energy": 2.71069622039795,
+          "twilight": 0.0,
+          "yaw_deg": -180.0
+        },
+        {
+          "air_mass": 8.2489666634362,
+          "cloud": 0.0,
+          "diffuse_level": 0.27895822501133,
+          "direct_normal_luma": 0.945640563964844,
+          "direct_rgb": [
+            1.41587865352631,
+            0.863131940364838,
+            0.378293693065643
+          ],
+          "elevation_deg": 6.5,
+          "ground_rgb": [
+            0.0462943054735661,
+            0.0475162751972675,
+            0.0411097928881645
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.588668492047205,
+          "solar_energy": 1.41587865352631,
+          "twilight": 0.760706192912702,
+          "yaw_deg": -85.25
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -10.75,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": -60.75
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -29.0,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": 0.0
+        }
+      ],
+      "actual_worker_plan_checks": 11,
+      "actual_worker_plan_mismatches": 0,
+      "adaptive_existing_fixture_checks": 68,
+      "analytic_states": 4323,
+      "exact_control_clock_camera_unchanged_during_light_updates": true,
+      "exact_published_mounts": 50,
+      "exact_reused_signs": 0,
+      "exact_split_hall_lamps": 0,
+      "exact_split_street_heads": 32,
+      "failures": [],
+      "max_adjacent_solar_energy_step": 0.0708883609622717,
+      "max_spectral_reconstruction_error": 5.33120157797384e-07,
+      "max_street_energy_update_us": 32,
+      "max_street_publication_job_us": 66,
+      "mount_errors": 0,
+      "ok": true,
+      "physical_gpu_not_verified": true,
+      "polish6b": true,
+      "polish_spectral_checks": 4323,
+      "profile": {
+        "actual_froxels": true,
+        "actual_ssao": true,
+        "actual_ssil": true,
+        "actual_ssr": true,
+        "balanced": false,
+        "forward_plus": true,
+        "froxel_depth": 64,
+        "froxel_xy": 64,
+        "glow": false,
+        "local_gi_not_world_gi": true,
+        "polish6b": true,
+        "same_native_light_budget": true,
+        "scale_3d": 1.0,
+        "shadow_atlas": 4096,
+        "tone_unchanged": true
+      },
+      "reflection_refreshes_after_time_seek": false,
+      "reflection_reuses_same_state": false,
+      "station_lamp_jobs": 0,
+      "station_lamp_peak_us": 0,
+      "station_sign_jobs": 0,
+      "station_sign_peak_us": 0,
+      "street_fixture_day_night_checks": 32,
+      "street_publication_jobs": 32,
+      "targeted_hall_scope": false
+    },
+    "ordinary-mobile": {
+      "actual_async_plan_peak_us": 1065,
+      "actual_fixture_roles": {
+        "cab": 8,
+        "passage": 8,
+        "platform": 42,
+        "saloon": 60,
+        "street": 32
+      },
+      "actual_sign_prewarms_us": 0,
+      "actual_ui_clock_weather_samples": [
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -29.0,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": 0.0
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.101999998158054,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -2.5,
+          "ground_rgb": [
+            0.00995315983891487,
+            0.0126938987523317,
+            0.0133874993771315
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.215244361775247,
+          "solar_energy": 0.0,
+          "twilight": 0.925925908870873,
+          "yaw_deg": 73.25
+        },
+        {
+          "air_mass": 8.2489666634362,
+          "cloud": 0.0,
+          "diffuse_level": 0.27895822501133,
+          "direct_normal_luma": 0.945640563964844,
+          "direct_rgb": [
+            1.41587865352631,
+            0.863131940364838,
+            0.378293693065643
+          ],
+          "elevation_deg": 6.5,
+          "ground_rgb": [
+            0.0462943054735661,
+            0.0475162751972675,
+            0.0411097928881645
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.588668492047205,
+          "solar_energy": 1.41587865352631,
+          "twilight": 0.760706192912702,
+          "yaw_deg": 85.25
+        },
+        {
+          "air_mass": 2.7120697417596,
+          "cloud": 0.0,
+          "diffuse_level": 0.429998763084412,
+          "direct_normal_luma": 2.07766389846802,
+          "direct_rgb": [
+            2.39589166641235,
+            2.03608989715576,
+            1.5524343252182
+          ],
+          "elevation_deg": 21.5,
+          "ground_rgb": [
+            0.146452844142914,
+            0.151269391179085,
+            0.116179078817368
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.907400107800311,
+          "solar_energy": 2.39589166641235,
+          "twilight": 0.0,
+          "yaw_deg": 106.0
+        },
+        {
+          "air_mass": 1.41259515743686,
+          "cloud": 0.0,
+          "diffuse_level": 0.519793469905853,
+          "direct_normal_luma": 2.51356053352356,
+          "direct_rgb": [
+            2.71069622039795,
+            2.49041628837585,
+            2.16233849525452
+          ],
+          "elevation_deg": 45.0,
+          "ground_rgb": [
+            0.278814941644669,
+            0.295378029346466,
+            0.228768348693848
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 1.09688838926702,
+          "solar_energy": 2.71069622039795,
+          "twilight": 0.0,
+          "yaw_deg": -180.0
+        },
+        {
+          "air_mass": 8.2489666634362,
+          "cloud": 0.0,
+          "diffuse_level": 0.27895822501133,
+          "direct_normal_luma": 0.945640563964844,
+          "direct_rgb": [
+            1.41587865352631,
+            0.863131940364838,
+            0.378293693065643
+          ],
+          "elevation_deg": 6.5,
+          "ground_rgb": [
+            0.0462943054735661,
+            0.0475162751972675,
+            0.0411097928881645
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.588668492047205,
+          "solar_energy": 1.41587865352631,
+          "twilight": 0.760706192912702,
+          "yaw_deg": -85.25
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -10.75,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": -60.75
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -29.0,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": 0.0
+        }
+      ],
+      "actual_worker_plan_checks": 11,
+      "actual_worker_plan_mismatches": 0,
+      "adaptive_existing_fixture_checks": 68,
+      "analytic_states": 4323,
+      "exact_control_clock_camera_unchanged_during_light_updates": true,
+      "exact_published_mounts": 50,
+      "exact_reused_signs": 0,
+      "exact_split_hall_lamps": 0,
+      "exact_split_street_heads": 32,
+      "failures": [],
+      "max_adjacent_solar_energy_step": 0.0708883609622717,
+      "max_spectral_reconstruction_error": 5.33120157797384e-07,
+      "max_street_energy_update_us": 34,
+      "max_street_publication_job_us": 78,
+      "mount_errors": 0,
+      "ok": true,
+      "physical_gpu_not_verified": true,
+      "polish6b": true,
+      "polish_spectral_checks": 4323,
+      "profile": {
+        "actual_froxels": false,
+        "actual_ssao": false,
+        "actual_ssil": false,
+        "actual_ssr": false,
+        "balanced": false,
+        "forward_plus": false,
+        "froxel_depth": 0,
+        "froxel_xy": 0,
+        "glow": false,
+        "local_gi_not_world_gi": true,
+        "polish6b": true,
+        "same_native_light_budget": true,
+        "scale_3d": 1.0,
+        "shadow_atlas": 0,
+        "tone_unchanged": true
+      },
+      "reflection_refreshes_after_time_seek": false,
+      "reflection_reuses_same_state": false,
+      "station_lamp_jobs": 0,
+      "station_lamp_peak_us": 0,
+      "station_sign_jobs": 0,
+      "station_sign_peak_us": 0,
+      "street_fixture_day_night_checks": 32,
+      "street_publication_jobs": 32,
+      "targeted_hall_scope": false
+    },
+    "targeted-hall": {
+      "actual_async_plan_peak_us": 23537,
+      "actual_fixture_roles": {
+        "cab": 6,
+        "hall": 8,
+        "passage": 16,
+        "platform": 84,
+        "saloon": 54,
+        "street": 3072
+      },
+      "actual_sign_prewarms_us": 9362,
+      "actual_ui_clock_weather_samples": [
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -29.0,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": 0.0
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.101999998158054,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -2.5,
+          "ground_rgb": [
+            0.00995315983891487,
+            0.0126938987523317,
+            0.0133874993771315
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.215244361775247,
+          "solar_energy": 0.0,
+          "twilight": 0.925925908870873,
+          "yaw_deg": 73.25
+        },
+        {
+          "air_mass": 8.2489666634362,
+          "cloud": 0.0,
+          "diffuse_level": 0.27895822501133,
+          "direct_normal_luma": 0.945640563964844,
+          "direct_rgb": [
+            1.41587865352631,
+            0.863131940364838,
+            0.378293693065643
+          ],
+          "elevation_deg": 6.5,
+          "ground_rgb": [
+            0.0462943054735661,
+            0.0475162751972675,
+            0.0411097928881645
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.588668492047205,
+          "solar_energy": 1.41587865352631,
+          "twilight": 0.760706192912702,
+          "yaw_deg": 85.25
+        },
+        {
+          "air_mass": 2.7120697417596,
+          "cloud": 0.0,
+          "diffuse_level": 0.429998763084412,
+          "direct_normal_luma": 2.07766389846802,
+          "direct_rgb": [
+            2.39589166641235,
+            2.03608989715576,
+            1.5524343252182
+          ],
+          "elevation_deg": 21.5,
+          "ground_rgb": [
+            0.146452844142914,
+            0.151269391179085,
+            0.116179078817368
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.907400107800311,
+          "solar_energy": 2.39589166641235,
+          "twilight": 0.0,
+          "yaw_deg": 106.0
+        },
+        {
+          "air_mass": 1.41259515743686,
+          "cloud": 0.0,
+          "diffuse_level": 0.519793469905853,
+          "direct_normal_luma": 2.51356053352356,
+          "direct_rgb": [
+            2.71069622039795,
+            2.49041628837585,
+            2.16233849525452
+          ],
+          "elevation_deg": 45.0,
+          "ground_rgb": [
+            0.278814941644669,
+            0.295378029346466,
+            0.228768348693848
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 1.09688838926702,
+          "solar_energy": 2.71069622039795,
+          "twilight": 0.0,
+          "yaw_deg": -180.0
+        },
+        {
+          "air_mass": 8.2489666634362,
+          "cloud": 0.0,
+          "diffuse_level": 0.27895822501133,
+          "direct_normal_luma": 0.945640563964844,
+          "direct_rgb": [
+            1.41587865352631,
+            0.863131940364838,
+            0.378293693065643
+          ],
+          "elevation_deg": 6.5,
+          "ground_rgb": [
+            0.0462943054735661,
+            0.0475162751972675,
+            0.0411097928881645
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.588668492047205,
+          "solar_energy": 1.41587865352631,
+          "twilight": 0.760706192912702,
+          "yaw_deg": -85.25
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -10.75,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": -60.75
+        },
+        {
+          "air_mass": 37.9196083778363,
+          "cloud": 0.0,
+          "diffuse_level": 0.002,
+          "direct_normal_luma": 0.0,
+          "direct_rgb": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "elevation_deg": -29.0,
+          "ground_rgb": [
+            0.000195160013390705,
+            0.00024890000349842,
+            0.000262500019744039
+          ],
+          "live": true,
+          "polish6b": true,
+          "sky_photo_scale": 0.00422047775808221,
+          "solar_energy": 0.0,
+          "twilight": 0.0,
+          "yaw_deg": 0.0
+        }
+      ],
+      "actual_worker_plan_checks": 18,
+      "actual_worker_plan_mismatches": 0,
+      "adaptive_existing_fixture_checks": 60,
+      "analytic_states": 4323,
+      "exact_control_clock_camera_unchanged_during_light_updates": true,
+      "exact_published_mounts": 44,
+      "exact_reused_signs": 2,
+      "exact_split_hall_lamps": 14,
+      "exact_split_street_heads": 3072,
+      "failures": [],
+      "max_adjacent_solar_energy_step": 0.0708883609622717,
+      "max_spectral_reconstruction_error": 5.33120157797384e-07,
+      "max_street_energy_update_us": 3276,
+      "max_street_publication_job_us": 3195,
+      "mount_errors": 0,
+      "ok": true,
+      "physical_gpu_not_verified": true,
+      "polish6b": true,
+      "polish_spectral_checks": 4323,
+      "profile": {
+        "actual_froxels": true,
+        "actual_ssao": true,
+        "actual_ssil": true,
+        "actual_ssr": true,
+        "balanced": true,
+        "forward_plus": true,
+        "froxel_depth": 48,
+        "froxel_xy": 48,
+        "glow": false,
+        "local_gi_not_world_gi": true,
+        "polish6b": true,
+        "same_native_light_budget": true,
+        "scale_3d": 1.0,
+        "shadow_atlas": 2048,
+        "tone_unchanged": true
+      },
+      "reflection_refreshes_after_time_seek": true,
+      "reflection_reuses_same_state": true,
+      "station_lamp_jobs": 14,
+      "station_lamp_peak_us": 88,
+      "station_sign_jobs": 2,
+      "station_sign_peak_us": 4876,
+      "street_fixture_day_night_checks": 3072,
+      "street_publication_jobs": 3072,
+      "targeted_hall_scope": true
+    }
+  },
+  "lighting6b_relative_radiometry": {
+    "relative_not_absolute_lux": true,
+    "normalizer": 0.47388,
+    "source_sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+    "results": [
+      {
+        "elevation_deg": 39.0,
+        "disk_removed_capped_rgb": [
+          0.4090850867655761,
+          0.47273594280364856,
+          0.6777035003382
+        ],
+        "luminance": 0.47400242846394897,
+        "relative_normalizer_error": 0.00025835330452639305
+      },
+      {
+        "elevation_deg": 43.0,
+        "disk_removed_capped_rgb": [
+          0.39613608844309384,
+          0.46155649567201085,
+          0.6701952818944555
+        ],
+        "luminance": 0.4627118374604036,
+        "relative_normalizer_error": -0.02356749079850684
+      },
+      {
+        "elevation_deg": 48.0,
+        "disk_removed_capped_rgb": [
+          0.3788372984497355,
+          0.44647366975043,
+          0.6594762673354644
+        ],
+        "luminance": 0.44747296475754184,
+        "relative_normalizer_error": -0.05572515244884402
+      }
+    ]
+  },
+  "D1_headless_600s_CPU_not_gpu_FPS": {
+    "accepted_0.7.0_previous": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 2067,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "lighting6_street_job_peak_us": 722,
+      "lighting6_street_jobs": 6628,
+      "lighting6_street_update_peak_us": 3,
+      "loaded": 79,
+      "max_commit_ms": 38.768,
+      "max_job_ms": 13.826,
+      "max_job_name": "station_11",
+      "max_worker_ms": 3764.833,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 136574,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 649,
+      "visited": 33,
+      "wall_s": 73.530177
+    },
+    "contemporaneous_6a_baseline": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 3953,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "lighting6_street_job_peak_us": 2116,
+      "lighting6_street_jobs": 6724,
+      "lighting6_street_update_peak_us": 3,
+      "loaded": 80,
+      "max_commit_ms": 35.591,
+      "max_job_ms": 14.319,
+      "max_job_name": "station_11",
+      "max_worker_ms": 3711.192,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 136574,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 655,
+      "visited": 33,
+      "wall_s": 87.335518
+    },
+    "6b_before_publication_fix": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 3464,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "lighting6_street_job_peak_us": 2763,
+      "lighting6_street_jobs": 6724,
+      "lighting6_street_update_peak_us": 3,
+      "loaded": 80,
+      "max_commit_ms": 43.891,
+      "max_job_ms": 13.843,
+      "max_job_name": "station_11",
+      "max_worker_ms": 3591.479,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 136574,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 655,
+      "visited": 33,
+      "wall_s": 88.775632
+    },
+    "6b_split_lamps_prewarm_before_worker_plan": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 2523,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "lighting6_street_job_peak_us": 2034,
+      "lighting6_street_jobs": 13448,
+      "lighting6_street_update_peak_us": 3,
+      "loaded": 80,
+      "max_commit_ms": 48.743,
+      "max_initial_voxel_us": 3331,
+      "max_job_ms": 10.589,
+      "max_job_name": "civic17_stone",
+      "max_worker_ms": 3753.88,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 136574,
+      "polish6_publication_setup_peak_us": 48740,
+      "polish6_station_lamp_jobs": 14,
+      "polish6_station_lamp_peak_us": 60,
+      "polish6_station_sign_jobs": 2,
+      "polish6_station_sign_peak_us": 3592,
+      "polish6_station_sign_warm_us": 10687,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 655,
+      "visited": 33,
+      "wall_s": 81.701734
+    },
+    "6b_final_worker_plan": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 2110,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "lighting6_street_job_peak_us": 559,
+      "lighting6_street_jobs": 13256,
+      "lighting6_street_update_peak_us": 3,
+      "loaded": 79,
+      "max_commit_ms": 20.436,
+      "max_initial_voxel_us": 265,
+      "max_job_ms": 19.177,
+      "max_job_name": "roads",
+      "max_worker_ms": 3626.772,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 136574,
+      "polish6_publication_setup_peak_us": 286,
+      "polish6_station_lamp_jobs": 14,
+      "polish6_station_lamp_peak_us": 60,
+      "polish6_station_sign_jobs": 2,
+      "polish6_station_sign_peak_us": 3782,
+      "polish6_station_sign_warm_us": 11292,
+      "polish6_worker_plan_jobs": 49388,
+      "polish6_worker_plan_peak_us": 14611,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 649,
+      "visited": 33,
+      "wall_s": 72.921086
+    }
+  },
+  "physical_A770_native_1440p60_verified": false,
+  "target_internal_scale": 1.0,
+  "renderer_software_bound_diagnostic_not_whole_world": true,
+  "light_shader_hashes": {
+    "lighting6.gd": "6ad14fd98829e8e23ea4e05fe8e98ff1458f6d65c889e3822dbedefc27e2bf91",
+    "lighting6_sky.gdshader": "b402b85d7dd2202ba25a21dda45d99c10204de91c0c6ca3b9c048b7f5dbfbe47",
+    "lighting6_polish_sky.gdshader": "bdf6c42585ae7d2959b19adfbc2fa252ebfc004c01ad8c92997575a0784d4ec0",
+    "yard.gd": "fbf773b86e32227842ceaecdfcfafb4ba6a2237be0c41f00cf5ff1428bfb84e2"
+  },
+  "runtime_sha256": "96741a168a24f4eb7b9a94e84c22783c6c6ead854f9687be25b88062f064533a",
+  "native_core_sha256": "6335c7943f362b90e466ee7d57b147250bcd56e6bac67315ee91810a1172d0aa",
+  "image_files": {
+    "Mainlines-0.7.1-Lighting6B-Dusk-AB.png": {
+      "sha256": "20f0e7630a22579c1210d25ac8b7872b601c925b32346f39e2dee8c190b08a00",
+      "bytes": 1007759
+    },
+    "Mainlines-0.7.1-Lighting6B-Interiors-AB.png": {
+      "sha256": "dd79c6652eed7bd0d7f7c6440fbe4db1cbd3ac1de62ae2b5f35b67ff5eeb1550",
+      "bytes": 920589
+    },
+    "Mainlines-0.7.1-Lighting6B-Day-AB.png": {
+      "sha256": "3374b1020104211ae142b258341fb88d3574996422a182b2dfe1ae0cfc82e981",
+      "bytes": 1386699
+    }
+  }
+}

@@ -63,6 +63,25 @@ var lighting6_street_key:float=-1.
 var lighting6_street_job_peak_us:=0
 var lighting6_street_update_peak_us:=0
 var lighting6_street_jobs:=0
+# Stage 6B measured publication bottleneck at station_11. Prewarm the
+# one immutable, already-existing extruded sign exactly once and publish
+# real mounted hall/canopy heads individually inside the same cell budget.
+var polish6_station_sign:TextMesh
+var polish6_station_enamel:StandardMaterial3D
+var polish6_station_sign_warm_us:=0
+var polish6_station_lamp_jobs:=0
+var polish6_station_lamp_peak_us:=0
+var polish6_station_sign_jobs:=0
+var polish6_station_sign_peak_us:=0
+var polish6_publication_setup_peak_us:=0
+var polish6_worker_plan_enabled:=false
+var polish6_plan_cinematic:=false
+var polish6_plan_tree_legacy:=false
+var polish6_plan_civic19:=false
+var polish6_worker_plan_peak_us:=0
+var polish6_worker_plan_jobs:=0
+var polish6_worker_plan_checks:=0
+var polish6_worker_plan_mismatches:=0
 var route_civic17_stone:=PackedFloat32Array()
 var route_district24_stone:=PackedFloat32Array()
 var route_district24_soil:=PackedFloat32Array()
@@ -114,10 +133,28 @@ var seed_cache:Dictionary={}
 var audit_mode:=false
 var audit_buffers:Dictionary={}
 
+func warm_polish6_station_sign():
+	if is_instance_valid(polish6_station_sign):return
+	var begin:=Time.get_ticks_usec()
+	var tm:=TextMesh.new();tm.text="КУНЦЕВСКАЯ";tm.font_size=42;tm.pixel_size=.0105;tm.depth=.027
+	var enamel:=StandardMaterial3D.new();enamel.albedo_color=Color("#eceee9");enamel.roughness=.38;enamel.metallic=.06
+	# Force the exact original tessellation at initial loading rather
+	# than every streamed cell. Both resources are immutable afterwards.
+	tm.get_surface_count();tm.get_aabb()
+	polish6_station_sign=tm;polish6_station_enamel=enamel
+	polish6_station_sign_warm_us=Time.get_ticks_usec()-begin
+
 func boot():
 	N=Rail.q(17);map_id=Rail.q(231);gauge_m=Rail.q(237)*.001;side_start=Rail.q(232);side_end=Rail.q(233);city_layout=Rail.q(231)==1
 	unit=Rail.q(14)*.001/N
 	land.setup()
+	polish6_worker_plan_enabled=Lighting6.polished()
+	if polish6_worker_plan_enabled:
+		# Capture immutable render-profile booleans on main once.
+		# The worker does not call engine/render-object configuration.
+		polish6_plan_cinematic=preload("res://material_slice.gd").cinematic()
+		polish6_plan_tree_legacy=OS.get_cmdline_user_args().has("--native-legacy-tree-lod")
+		polish6_plan_civic19=preload("res://material_slice.gd").civic19()
 	if preload("res://material_slice.gd").platform20():
 		for k in Rail.q(234):platform20_marks.append(Rail.q(15,k)*.001)
 		# Warm genuine shared tile modules and existing bound UV maps.
@@ -181,6 +218,7 @@ func boot():
 	for i in 11:Station.station_mesh(i)
 	if preload("res://material_slice.gd").vertical() and map_id==17:
 		Station.station_mesh(11);Station.metro7_separate_glass()
+		if Lighting6.polished():warm_polish6_station_sign()
 		for key in ["civic7_ring","civic7_pergola","civic7_exercise","civic7_deck","civic7_deck_link","civic7_station_steps"]:Civic7.mesh_for(key)
 		if preload("res://material_slice.gd").refinement8():
 			Platform8.mesh_for("platform8_full");Platform8.mesh_for("platform8_well")
@@ -402,6 +440,34 @@ func update_street6():
 		lamp.light_energy=energy;lamp.visible=energy>.01;alive.append(lamp)
 	lighting6_street_lamps=alive
 	lighting6_street_update_peak_us=maxi(lighting6_street_update_peak_us,Time.get_ticks_usec()-begin)
+# Pure immutable publication descriptors from actual CPU-prepared
+# scenery. No Mesh, Node or RenderingServer calls on this worker.
+static func publication_plan(scenery:Dictionary,light6:bool,polish6:bool,cinematic:bool,tree_legacy:bool,civic19:bool)->Array:
+	var jobs:Array=[]
+	for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil","relief27_masonry","relief27_earth"]:
+		for j in scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
+	for rawkey in scenery.groups:
+		if scenery.groups[rawkey].is_empty():continue
+		var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
+		var single:bool=cinematic and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not tree_legacy))
+		for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
+		if light6 and rawkey.get_slice("__",0)=="streetprop_0":
+			# Publish at most two physical heads per budgeted job,
+			# instead of all lamps in a large MultiMesh draw job.
+			for j in range(0,scenery.groups[rawkey].size(),16):
+				if polish6:
+					for x in [-.82,.82]:jobs.append({"kind":"lighting6_street_fixture","rawkey":rawkey,"index":j,"side":x})
+				else:jobs.append({"kind":"lighting6_street_fixture","rawkey":rawkey,"index":j})
+		if polish6 and rawkey.get_slice("__",0)=="station_11":
+			for j in range(0,scenery.groups[rawkey].size(),16):
+				for li in 4:jobs.append({"kind":"polish6_station_lamp","rawkey":rawkey,"index":j,"lamp":li,"canopy":false})
+				if civic19:
+					for li in 3:jobs.append({"kind":"polish6_station_lamp","rawkey":rawkey,"index":j,"lamp":li,"canopy":true})
+				jobs.append({"kind":"polish6_station_sign","rawkey":rawkey,"index":j})
+	if light6:
+		for j in scenery.get("lighting6_fixtures",[]).size():jobs.append({"kind":"lighting6_fixture","index":j})
+	return jobs
+
 func pump():
 	update_street6()
 	update_station_probe21()
@@ -427,21 +493,31 @@ func pump():
 		var ins:=MultiMeshInstance3D.new();ins.multimesh=m;ins.name="Section_%02d"%id
 		ins.hide();add_child(ins)
 		longest_voxel_us=maxi(longest_voxel_us,Time.get_ticks_usec()-stage_timer)
-		var jobs:Array=[]
-		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil","relief27_masonry","relief27_earth"]:
-			for j in entry.scenery.chunks.get(key,[]).size():jobs.append({"kind":"surface","key":key,"chunk":j})
-		for rawkey in entry.scenery.groups:
-			if entry.scenery.groups[rawkey].is_empty():continue
-			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
-			var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
-			for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
-			if Lighting6.enabled() and rawkey.get_slice("__",0)=="streetprop_0":
-				# Publish at most two physical heads per budgeted job,
-				# instead of all lamps in a large MultiMesh draw job.
-				for j in range(0,entry.scenery.groups[rawkey].size(),16):jobs.append({"kind":"lighting6_street_fixture","rawkey":rawkey,"index":j})
-		if Lighting6.enabled():
-			for j in entry.scenery.get("lighting6_fixtures",[]).size():jobs.append({"kind":"lighting6_fixture","index":j})
+		var jobs:Array
+		if polish6_worker_plan_enabled:
+			# The expensive complete data-only plan has already been
+			# generated on the existing worker. Main only takes it.
+			if not entry.has("polish6_jobs"):
+				failures+=1;push_error("Stage 6B missing worker publication plan")
+				jobs=publication_plan(entry.scenery,true,true,polish6_plan_cinematic,polish6_plan_tree_legacy,polish6_plan_civic19)
+			else:
+				jobs=entry.polish6_jobs
+				polish6_worker_plan_peak_us=maxi(polish6_worker_plan_peak_us,int(entry.polish6_plan_us))
+				polish6_worker_plan_jobs+=jobs.size()
+				# Only QA/review: independently recreate the ordered plan
+				# on main and compare every descriptor across handoff.
+				# Excluded from the ordinary measured gameplay route.
+				if audit_mode or review_mode:
+					polish6_worker_plan_checks+=1
+					if publication_plan(entry.scenery,true,true,polish6_plan_cinematic,polish6_plan_tree_legacy,polish6_plan_civic19)!=jobs:
+						polish6_worker_plan_mismatches+=1;failures+=1;push_error("Stage 6B worker plan parity")
+				entry.erase("polish6_jobs")
+		else:
+			# Original profile: identical ordered jobs, original main
+			# publication path. No stage 6B new jobs or worker plan.
+			jobs=publication_plan(entry.scenery,Lighting6.enabled(),false,preload("res://material_slice.gd").cinematic(),OS.get_cmdline_user_args().has("--native-legacy-tree-lod"),preload("res://material_slice.gd").civic19())
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0,"bounce22":[]}
+		if Lighting6.polished():polish6_publication_setup_peak_us=maxi(polish6_publication_setup_peak_us,Time.get_ticks_usec()-timer)
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		var job:Dictionary=installing.jobs[installing.index];var job_timer:=Time.get_ticks_usec()
 		_install_job(installing.node,installing.entry,job)
@@ -556,8 +632,14 @@ func _worker():
 		if OS.get_cmdline_user_args().has("--finish29-worker-audit"):
 			print("MAINLINES_WORKER29 ",JSON.stringify({"id":id,"land_cpu_us":times[1],"land_stages_us":land.finish29_land_profile,"land_memo_hits_misses":land.finish29_memo_counts,"ambient_cpu_us":times[3],"ambient":scenery.get("ambient14",{}),"tiles":scenery.tiles}))
 		if audit:print("MAINLINES_WORKER28 ",JSON.stringify({"id":id,"total_us":Time.get_ticks_usec()-t,"build_land_merge_ambient_contact_partition_split_us":times,"tiles":scenery.tiles,"foundation":land.district28_timing,"ground_cache":[land.district28_ground_hits,land.district28_ground_misses],"rail_cache":rail_stats,"build_rails_sleepers_road_station_electric_us":district28_build_timing,"station_ground_structure_plaza_tail_us":district28_station_timing}))
+		var prepared:Dictionary={"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok}
+		if polish6_worker_plan_enabled:
+			var plan_start:=Time.get_ticks_usec()
+			prepared["polish6_jobs"]=publication_plan(scenery,true,true,polish6_plan_cinematic,polish6_plan_tree_legacy,polish6_plan_civic19)
+			prepared["polish6_plan_us"]=Time.get_ticks_usec()-plan_start
+			prepared["us"]=Time.get_ticks_usec()-t
 		mtx.lock()
-		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
+		ready_data.append(prepared)
 		peak_ready=maxi(peak_ready,ready_data.size())
 		building=-1
 		mtx.unlock()
@@ -1551,12 +1633,35 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		var j:int=job.index
 		var basis:=Basis(Vector3(rows[j],rows[j+4],rows[j+8]),Vector3(rows[j+1],rows[j+5],rows[j+9]),Vector3(rows[j+2],rows[j+6],rows[j+10]))
 		var origin:=Vector3(rows[j+3],rows[j+7],rows[j+11])
-		for x in [-.82,.82]:
+		for x in ([job.side] if job.has("side") else [-.82,.82]):
 			var lamp:=Lighting6.fixture(parent,"Lighting6Street_%s_%d_%s"%[job.rawkey,j,x],origin+basis*Vector3(x,4.995,0.),"street")
 			lamp.light_energy=Lighting6.street_energy(get_parent().env.get_meta("lighting6_actual_state",{}));lamp.visible=lamp.light_energy>.01
 			lamp.set_meta("mainlines_fixture_source","actual_streetprop_0_head")
 			lighting6_street_lamps.append(lamp)
 		lighting6_street_jobs+=1;lighting6_street_job_peak_us=maxi(lighting6_street_job_peak_us,Time.get_ticks_usec()-begin)
+		return
+	if job.kind in ["polish6_station_lamp","polish6_station_sign"]:
+		var begin:=Time.get_ticks_usec()
+		var rows:PackedFloat32Array=scenery.groups[job.rawkey]
+		var j:int=job.index
+		var basis:=Basis(Vector3(rows[j],rows[j+4],rows[j+8]),Vector3(rows[j+1],rows[j+5],rows[j+9]),Vector3(rows[j+2],rows[j+6],rows[j+10]))
+		var root:=Vector3(rows[j+3],rows[j+7],rows[j+11])
+		if job.kind=="polish6_station_lamp":
+			var li:int=job.lamp
+			if job.canopy:
+				var z:float=[-10.5,0.,10.5][li];var x:=lerpf(Station.metro7_eave(z),-3.13,.55)
+				Lighting6.fixture(parent,"Civic19CanopyLamp_%d_%d"%[j/16,li],root+basis*Vector3(x,Station.metro7_height(x,z)-.61,z),"platform")
+			else:
+				var z:float=[-13.,-4.5,4.5,13.][li]
+				Lighting6.fixture(parent,"VerticalHallLamp_%d_%d"%[j/16,li],root+basis*Vector3(0.,Station.metro7_height(0.,z)-.67,z),"hall")
+			polish6_station_lamp_jobs+=1;polish6_station_lamp_peak_us=maxi(polish6_station_lamp_peak_us,Time.get_ticks_usec()-begin)
+		else:
+			if not is_instance_valid(polish6_station_sign):warm_polish6_station_sign()
+			var marker:=MeshInstance3D.new();marker.name="VerticalHallPlaceSign_%d"%(j/16);marker.mesh=polish6_station_sign;marker.material_override=polish6_station_enamel
+			var xx:=Station.metro7_eave(0.)-.047
+			marker.transform=Transform3D(basis*Basis(Vector3.UP,-PI*.5),root+basis*Vector3(xx,Station.metro7_height(xx,0.)-.22,0.))
+			parent.add_child(marker)
+			polish6_station_sign_jobs+=1;polish6_station_sign_peak_us=maxi(polish6_station_sign_peak_us,Time.get_ticks_usec()-begin)
 		return
 	if job.kind=="lighting6_fixture":
 		var row:Dictionary=scenery.lighting6_fixtures[job.index]
@@ -1643,7 +1748,7 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 		# Matte thin lower panel finish is a separate real draw, eliminating
 		# redundant close self-shadowing artifacts between two roof layers.
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if model_key=="station_11":
+	if model_key=="station_11" and not Lighting6.polished():
 		for j in range(0,buf.size(),16):
 			var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
 			var root:=Vector3(buf[j+3],buf[j+7],buf[j+11])

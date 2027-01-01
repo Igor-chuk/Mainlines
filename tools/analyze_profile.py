@@ -37,6 +37,7 @@ print("Optional actual local reflection and mineral bounce:",j.get("reflection_s
 print("Renderer-reported texture/buffer bytes:",j.get("renderer_texture_bytes","not recorded"),j.get("renderer_buffer_bytes","not recorded"),"(actual backend; not physical A770 when software/headless)")
 if j.get("memory_study"):print("Validated derived cache statistics:",j.get("memory15_cache_stats",{}))
 if j.get("lighting6"):print("Stage 6 actual profile:",j.get("lighting6_profile",{}),"PBR5B",j.get("pbr5b",False))
+if j.get("lighting6_polish_publication"):print("Stage 6B main-thread publication timings (us; not GPU frame time):",j["lighting6_polish_publication"])
 if scale is not None and float(scale)<.999:print("Scaled QHD output; this is not a full native 2560×1440 shading qualification.")
 
 minimum_sectors=min(32,int(j.get("route_blocks",32)))

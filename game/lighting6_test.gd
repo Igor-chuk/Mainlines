@@ -55,7 +55,13 @@ static func run(app):
 	if not control_unchanged:failures.append("simulation or camera mutated")
 	app._refresh_weather(false)
 	var plan:Dictionary=app.desk.default_plan();plan.conditions=0;plan.start=462
-	app.start_role("electric" if Rail.q(241,0) and Rail.q(107,0)!=1 else "freight" if Rail.q(241,1) and Rail.q(107,1)==1 else "walk",plan)
+	var hall_scope:bool=OS.get_cmdline_user_args().has("--lighting6-hall-test")
+	if hall_scope:
+		# Diagnostic uses the same normal public transfer/walking entry
+		# as the player, to the actual fictional compressed D1 station
+		# that owns the existing station_11 hall and its mounted lights.
+		app._arrive_transfer({"town":19,"minute":462})
+	else:app.start_role("electric" if Rail.q(241,0) and Rail.q(107,0)!=1 else "freight" if Rail.q(241,1) and Rail.q(107,1)==1 else "walk",plan)
 	app.set_physics_process(false);app.paused_local=true;app.loading_start=false
 	var start:=Time.get_ticks_msec()
 	while not preload("res://pbr5b_test.gd").fully_ready(app) and Time.get_ticks_msec()-start<115000:await app.get_tree().process_frame
@@ -68,7 +74,7 @@ static func run(app):
 		if not lamp.distance_fade_enabled or lamp.spot_range>9.3 or (lamp.light_energy<=0. and role!="street") or (-lamp.transform.basis.z).dot(Vector3.DOWN)<.999:failures.append([lamp.name,"physical downward bounded fixture"])
 	if fixtures.is_empty() or not roles.has("cab"):failures.append("actual local rolling stock fixtures")
 	if not roles.has("platform") or not roles.has("passage"):failures.append("actual regional station lights")
-	var mount_errors:=0;var exact_mounts:=0
+	var mount_errors:=0;var exact_mounts:=0;var split_heads:=0;var split_hall:=0;var reused_signs:=0
 	for id in app.yard.cells:
 		if not app.yard.audit_scene.has(id):continue
 		var cell:Node3D=app.yard.cells[id]
@@ -77,6 +83,43 @@ static func run(app):
 			var lamp:=cell.get_node_or_null("Lighting6Mounted_%d"%i) as SpotLight3D
 			if not lamp or lamp.global_position.distance_to(rows[i].position)>.0001 or lamp.get_meta("mainlines_fixture_source","")!=rows[i].source:mount_errors+=1
 			else:exact_mounts+=1
+		if L.polished():
+			var groups:Dictionary=app.yard.audit_scene[id].scenery.groups
+			for raw in groups:
+				var typ:String=String(raw).get_slice("__",0)
+				if typ not in ["streetprop_0","station_11"]:continue
+				var buf:PackedFloat32Array=groups[raw]
+				for j in range(0,buf.size(),16):
+					var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
+					var root:=Vector3(buf[j+3],buf[j+7],buf[j+11])
+					if typ=="streetprop_0":
+						for x in [-.82,.82]:
+							var lamp:=cell.get_node_or_null(("Lighting6Street_%s_%d_%s"%[raw,j,x]).replace(".","_")) as SpotLight3D
+							if not lamp or lamp.global_position.distance_to(root+basis*Vector3(x,4.995,0.))>.0001 or lamp.get_meta("mainlines_fixture_source","")!="actual_streetprop_0_head":mount_errors+=1
+							else:split_heads+=1
+						continue
+					var station=preload("res://environment_station.gd")
+					for li in 4:
+						var z:float=[-13.,-4.5,4.5,13.][li]
+						var lamp:=cell.get_node_or_null("VerticalHallLamp_%d_%d"%[j/16,li]) as SpotLight3D
+						if not lamp or lamp.global_position.distance_to(root+basis*Vector3(0.,station.metro7_height(0.,z)-.67,z))>.0001:mount_errors+=1
+						else:split_hall+=1
+					if preload("res://material_slice.gd").civic19():
+						for li in 3:
+							var z:float=[-10.5,0.,10.5][li];var x:=lerpf(station.metro7_eave(z),-3.13,.55)
+							var lamp:=cell.get_node_or_null("Civic19CanopyLamp_%d_%d"%[j/16,li]) as SpotLight3D
+							if not lamp or lamp.global_position.distance_to(root+basis*Vector3(x,station.metro7_height(x,z)-.61,z))>.0001:mount_errors+=1
+							else:split_hall+=1
+					var sign_:=cell.get_node_or_null("VerticalHallPlaceSign_%d"%(j/16)) as MeshInstance3D
+					var xx:float=station.metro7_eave(0.)-.047
+					var expected:=Transform3D(basis*Basis(Vector3.UP,-PI*.5),root+basis*Vector3(xx,station.metro7_height(xx,0.)-.22,0.))
+					if not sign_ or sign_.mesh!=app.yard.polish6_station_sign or sign_.material_override!=app.yard.polish6_station_enamel or not sign_.global_transform.is_equal_approx(expected):mount_errors+=1
+					else:reused_signs+=1
+	if L.polished() and is_instance_valid(app.yard.polish6_station_sign):
+		var old:=TextMesh.new();old.text="КУНЦЕВСКАЯ";old.font_size=42;old.pixel_size=.0105;old.depth=.027
+		var audit=preload("res://pbr5b_test.gd")
+		if audit.digest(old)!=audit.digest(app.yard.polish6_station_sign):failures.append("cached immutable sign geometry is not the original")
+	if hall_scope and L.polished() and (split_hall==0 or reused_signs==0):failures.append("actual game hall/sign were not resident in targeted scope")
 	if mount_errors>0 or exact_mounts==0:failures.append(["exact installed fixture position",mount_errors,exact_mounts])
 	var old_probe:ReflectionProbe=null
 	var probe_refresh:=false;var probe_stable:=false
@@ -104,5 +147,6 @@ static func run(app):
 	for lamp in app.yard.lighting6_street_lamps:
 		if lamp.visible or lamp.light_energy>.001:failures.append("street fixture active under daylight")
 	app._refresh_weather(false)
-	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"polish6b":L.polished(),"polish_spectral_checks":spectral_checks,"max_spectral_reconstruction_error":max_reconstruction_error,"adaptive_existing_fixture_checks":adaptive.size(),"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_fixture_roles":roles,"exact_published_mounts":exact_mounts,"mount_errors":mount_errors,"street_fixture_day_night_checks":app.yard.lighting6_street_lamps.size(),"street_publication_jobs":app.yard.lighting6_street_jobs,"max_street_publication_job_us":app.yard.lighting6_street_job_peak_us,"max_street_energy_update_us":app.yard.lighting6_street_update_peak_us,"reflection_reuses_same_state":probe_stable,"reflection_refreshes_after_time_seek":probe_refresh,"exact_control_clock_camera_unchanged_during_light_updates":control_unchanged,"physical_gpu_not_verified":true}))
+	if L.polished() and (app.yard.polish6_worker_plan_checks<=0 or app.yard.polish6_worker_plan_mismatches!=0):failures.append("actual worker publication plan parity")
+	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"polish6b":L.polished(),"polish_spectral_checks":spectral_checks,"max_spectral_reconstruction_error":max_reconstruction_error,"adaptive_existing_fixture_checks":adaptive.size(),"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_fixture_roles":roles,"exact_published_mounts":exact_mounts,"mount_errors":mount_errors,"exact_split_street_heads":split_heads,"exact_split_hall_lamps":split_hall,"exact_reused_signs":reused_signs,"targeted_hall_scope":hall_scope,"actual_worker_plan_checks":app.yard.polish6_worker_plan_checks,"actual_worker_plan_mismatches":app.yard.polish6_worker_plan_mismatches,"actual_async_plan_peak_us":app.yard.polish6_worker_plan_peak_us,"actual_sign_prewarms_us":app.yard.polish6_station_sign_warm_us,"station_lamp_jobs":app.yard.polish6_station_lamp_jobs,"station_lamp_peak_us":app.yard.polish6_station_lamp_peak_us,"station_sign_jobs":app.yard.polish6_station_sign_jobs,"station_sign_peak_us":app.yard.polish6_station_sign_peak_us,"street_fixture_day_night_checks":app.yard.lighting6_street_lamps.size(),"street_publication_jobs":app.yard.lighting6_street_jobs,"max_street_publication_job_us":app.yard.lighting6_street_job_peak_us,"max_street_energy_update_us":app.yard.lighting6_street_update_peak_us,"reflection_reuses_same_state":probe_stable,"reflection_refreshes_after_time_seek":probe_refresh,"exact_control_clock_camera_unchanged_during_light_updates":control_unchanged,"physical_gpu_not_verified":true}))
 	app.yard.finish();app.get_tree().quit(0 if failures.is_empty() else 17)
