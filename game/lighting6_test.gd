@@ -5,7 +5,7 @@ static func scan(node:Node,lights:Array):
 	if node is SpotLight3D and node.has_meta("mainlines_lighting6_fixture"):lights.append(node)
 	for c in node.get_children():scan(c,lights)
 static func run(app):
-	var failures:Array=[];var samples:=0;var max_energy_step:=0.;var prev:Dictionary={}
+	var failures:Array=[];var spectral_checks:=0;var max_reconstruction_error:=0.;var samples:=0;var max_energy_step:=0.;var prev:Dictionary={}
 	for minute in range(1441):
 		var d:=L.solar(float(minute))
 		if absf(d.length()-1.)>.00002:failures.append(["solar unit",minute])
@@ -14,6 +14,16 @@ static func run(app):
 			for k in ["energy","diffuse","twilight","air_mass","extinction"]:
 				if not is_finite(float(s[k])) or float(s[k])<0.:failures.append([minute,cloud,k,s[k]])
 			if d.y<sin(deg_to_rad(-.35)) and s.energy>.000001:failures.append(["night direct",minute])
+			if L.polished():
+				var c:Color=s.color.srgb_to_linear()
+				var beam:=Vector3(c.r,c.g,c.b)*float(s.energy)
+				var err:float=beam.distance_to(s.direct_rgb);max_reconstruction_error=maxf(max_reconstruction_error,err)
+				if err>.00002:failures.append(["spectral reconstruction",minute,cloud,err])
+				if d.y<=0. and s.energy!=0.:failures.append(["no below-horizon direct beam",minute])
+				if absf(s.photo_scale*.47388-s.diffuse)>.000001:failures.append(["diffuse sky normalization",minute,cloud])
+				var g:Vector3=s.ground_rgb
+				if g.x<0. or g.y<0. or g.z<0. or not g.is_finite():failures.append(["physical ground bounce",minute,cloud])
+				spectral_checks+=1
 			if cloud==0. and not prev.is_empty():max_energy_step=maxf(max_energy_step,absf(float(prev.energy)-float(s.energy)))
 			if cloud==0.:prev=s
 		if L.state(d,1.,.0028).energy>L.state(d,0.,.00044).energy+.00001:failures.append(["cloud direct",minute])
@@ -24,6 +34,7 @@ static func run(app):
 	if not L.enabled() or p.is_empty() or absf(app.get_viewport().scaling_3d_scale-1.)>.00001 or app.env.glow_enabled or app.env.sdfgi_enabled:failures.append("separate native profile")
 	var forward:=RenderingServer.get_current_rendering_method()=="forward_plus"
 	if app.env.ssao_enabled!=forward or app.env.ssil_enabled!=forward or app.env.ssr_enabled!=forward or app.env.volumetric_fog_enabled!=forward:failures.append("backend feature capabilities")
+	if L.polished() and (not p.get("polish6b",false) or app.env.ambient_light_energy!=1. or (forward and app.env.ssao_light_affect!=0.)):failures.append("calibrated sky and contact-only AO profile")
 	var snapshot:Array=[Rail.q(20),Rail.q(100,0),Rail.q(102,0),Rail.q(103,0),Rail.q(104,0),Rail.q(105,0),Rail.q(22),Rail.q(216),app.cam.global_transform]
 	var exposure:float=app.env.tonemap_exposure;var tone:int=app.env.tonemap_mode
 	var samples_visual:Array=[]
@@ -72,14 +83,22 @@ static func run(app):
 			app.yard.update_station_probe21();probe_stable=app.yard.station_probe21==old_probe
 			if not probe_stable:failures.append("unnecessary reflection recapture")
 	L.update(app,0.,true,0.,.00044);app.yard.update_street6()
+	var adaptive:Array=[]
+	if L.polished():
+		for lamp in app.get_tree().get_nodes_in_group("mainlines_polish6_interior"):
+			adaptive.append([lamp,lamp.light_color,lamp.light_energy,lamp.get_meta("mainlines_lighting6_fixture"),lamp.global_transform])
 	if is_instance_valid(old_probe):
 		app.yard.update_station_probe21();probe_refresh=is_instance_valid(app.yard.station_probe21) and app.yard.station_probe21!=old_probe
 		if not probe_refresh:failures.append("day/night probe failed actual recapture")
 	for lamp in app.yard.lighting6_street_lamps:
 		if not lamp.visible or lamp.light_energy<=0.:failures.append("actual street fixture dark at night")
 	L.update(app,720.,true,0.,.00044);app.yard.update_street6()
+	for row in adaptive:
+		var lamp:SpotLight3D=row[0]
+		if lamp.light_color==row[1] or lamp.global_transform!=row[4] or (row[3]=="cab" and lamp.light_energy<=row[2]*2.):failures.append(["real mounted adaptive fixture",lamp.name])
+	if L.polished() and adaptive.is_empty():failures.append("adaptive existing train fixtures absent")
 	for lamp in app.yard.lighting6_street_lamps:
 		if lamp.visible or lamp.light_energy>.001:failures.append("street fixture active under daylight")
 	app._refresh_weather(false)
-	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_fixture_roles":roles,"exact_published_mounts":exact_mounts,"mount_errors":mount_errors,"street_fixture_day_night_checks":app.yard.lighting6_street_lamps.size(),"street_publication_jobs":app.yard.lighting6_street_jobs,"max_street_publication_job_us":app.yard.lighting6_street_job_peak_us,"max_street_energy_update_us":app.yard.lighting6_street_update_peak_us,"reflection_reuses_same_state":probe_stable,"reflection_refreshes_after_time_seek":probe_refresh,"exact_control_clock_camera_unchanged_during_light_updates":control_unchanged,"physical_gpu_not_verified":true}))
+	print("MAINLINES_LIGHTING6_TEST ",JSON.stringify({"ok":failures.is_empty(),"failures":failures,"analytic_states":samples,"polish6b":L.polished(),"polish_spectral_checks":spectral_checks,"max_spectral_reconstruction_error":max_reconstruction_error,"adaptive_existing_fixture_checks":adaptive.size(),"max_adjacent_solar_energy_step":max_energy_step,"actual_ui_clock_weather_samples":samples_visual,"profile":p,"actual_fixture_roles":roles,"exact_published_mounts":exact_mounts,"mount_errors":mount_errors,"street_fixture_day_night_checks":app.yard.lighting6_street_lamps.size(),"street_publication_jobs":app.yard.lighting6_street_jobs,"max_street_publication_job_us":app.yard.lighting6_street_job_peak_us,"max_street_energy_update_us":app.yard.lighting6_street_update_peak_us,"reflection_reuses_same_state":probe_stable,"reflection_refreshes_after_time_seek":probe_refresh,"exact_control_clock_camera_unchanged_during_light_updates":control_unchanged,"physical_gpu_not_verified":true}))
 	app.yard.finish();app.get_tree().quit(0 if failures.is_empty() else 17)

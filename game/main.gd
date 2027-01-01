@@ -348,6 +348,8 @@ func sync_consist():
 		for b in old.bogies:b.frame.queue_free()
 		for c in old.drawbars:c.queue_free()
 		var t=Stock.new();t.build(self,i,yard.voxel);fleet[i]=t;t.update(1.)
+		if Lighting6.polished() and env.has_meta("lighting6_actual_state"):
+			Lighting6.adapt_interior(self,{"elevation":env.get_meta("lighting6_actual_state").elevation_deg})
 func start_role(mode:String,plan:Dictionary={}):
 	if link.mode!="solo":panel.notice("Заверши сетевую комнату перед сменой сценария");return
 	if (mode=="electric" and (Rail.q(107,0)==1 or not Rail.q(241,0))) or (mode=="freight" and Rail.q(107,1)!=1) or (mode=="ride" and not Rail.q(241,0)) or (mode=="freight" and not Rail.q(241,1)):
