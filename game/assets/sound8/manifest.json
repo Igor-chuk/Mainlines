@@ -1,0 +1,420 @@
+{
+  "sample_rate": 32000,
+  "origin": "Original procedural nonmusical audio, no source recording or music",
+  "assets": {
+    "diesel_exhaust": {
+      "file": "diesel_exhaust.ogg",
+      "sha256": "3e3d80e1d3e836f3b59be4728aebd9558aa11e334b0174c880cba229f0f6615f",
+      "bytes": 49228,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.218166,
+      "peak_lin": 0.65958
+    },
+    "diesel_block": {
+      "file": "diesel_block.ogg",
+      "sha256": "4f82bc3436d82eb9e322d87bafc3bd687ab71ab19fbeb3408079f5ff057dde92",
+      "bytes": 52914,
+      "duration": 7.0,
+      "loop": true,
+      "rms_lin": 0.173122,
+      "peak_lin": 0.638796
+    },
+    "turbo": {
+      "file": "turbo.ogg",
+      "sha256": "c3aeac0b7ba4626a70321454b808c493fab6f44ed0aeda3906c9033843ea8642",
+      "bytes": 65439,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.13646,
+      "peak_lin": 0.578889
+    },
+    "es_motor": {
+      "file": "es_motor.ogg",
+      "sha256": "d8fd00ce4a8ad553671a0adafc8db5e4b821c6ef51761bcd6e2ad9ee92cb8c4d",
+      "bytes": 51097,
+      "duration": 7.0,
+      "loop": true,
+      "rms_lin": 0.182023,
+      "peak_lin": 0.642629
+    },
+    "iv_motor": {
+      "file": "iv_motor.ogg",
+      "sha256": "79ffc0633f0bfcd8a8c8e3f8603701aca703663cf101c8a6fa09943f5b25c255",
+      "bytes": 51071,
+      "duration": 7.0,
+      "loop": true,
+      "rms_lin": 0.18159,
+      "peak_lin": 0.64953
+    },
+    "es_inverter": {
+      "file": "es_inverter.ogg",
+      "sha256": "d4632ba0bde5a77ec2b7ccd3c013284effce3e2aa10a5ce9de1108bfcfb90103",
+      "bytes": 66825,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.127871,
+      "peak_lin": 0.439776
+    },
+    "iv_inverter": {
+      "file": "iv_inverter.ogg",
+      "sha256": "f90f8b19d69607f3c19814b32a634e9b8ab143cf1d629124649b87a02046dbc5",
+      "bytes": 65559,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.137467,
+      "peak_lin": 0.41397
+    },
+    "gear": {
+      "file": "gear.ogg",
+      "sha256": "57c6418245d9d7dfbc1e8bbf03d2b632e58637bbadc4c2e663e4edf0c65bd7ef",
+      "bytes": 59497,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.181806,
+      "peak_lin": 0.654714
+    },
+    "roll_low": {
+      "file": "roll_low.ogg",
+      "sha256": "debfba44495b2da33732c5bba52e81525fc02ec75acb3bd388a9c93f03fd3dd5",
+      "bytes": 57737,
+      "duration": 11.0,
+      "loop": true,
+      "rms_lin": 0.215532,
+      "peak_lin": 0.697977
+    },
+    "roll_high": {
+      "file": "roll_high.ogg",
+      "sha256": "695feab7060a62d5586f6948c1fc44c3be692eae11f02b9880a8ee8e75fee9be",
+      "bytes": 97938,
+      "duration": 13.0,
+      "loop": true,
+      "rms_lin": 0.190463,
+      "peak_lin": 0.711893
+    },
+    "freight_rattle": {
+      "file": "freight_rattle.ogg",
+      "sha256": "c11386ee3f952d64d80fcad77865a5ecccff4dc7aaed8e1bb34894e00dc49b7d",
+      "bytes": 73563,
+      "duration": 10.0,
+      "loop": true,
+      "rms_lin": 0.189172,
+      "peak_lin": 0.751552
+    },
+    "flange": {
+      "file": "flange.ogg",
+      "sha256": "68e00c46389e5587f12c1e30c24f0e33ff584ac3edc719f5a33fd34fdbd2c8d0",
+      "bytes": 54416,
+      "duration": 7.0,
+      "loop": true,
+      "rms_lin": 0.135784,
+      "peak_lin": 0.625227
+    },
+    "brake_drag": {
+      "file": "brake_drag.ogg",
+      "sha256": "90f4242f9c99f995334e5eda6cfe7f75eace9d40b10ad36c8d1e4f6682a0391f",
+      "bytes": 65164,
+      "duration": 9.0,
+      "loop": true,
+      "rms_lin": 0.154522,
+      "peak_lin": 0.644245
+    },
+    "blower": {
+      "file": "blower.ogg",
+      "sha256": "7bd26205b177c872c13085592a45fd37308167c63a5754012d3d24a42c2575fc",
+      "bytes": 79508,
+      "duration": 11.0,
+      "loop": true,
+      "rms_lin": 0.163969,
+      "peak_lin": 0.649142
+    },
+    "compressor": {
+      "file": "compressor.ogg",
+      "sha256": "f9902b6a1f7e4263dbca7e66c9541f82c21ca0cc7db1da0b508bfc29b5af4067",
+      "bytes": 58072,
+      "duration": 8.0,
+      "loop": true,
+      "rms_lin": 0.172928,
+      "peak_lin": 0.690469
+    },
+    "air_hiss": {
+      "file": "air_hiss.ogg",
+      "sha256": "3e69ab74495460a57b32b35c3b81facb85bf95790958a83104f0466c75792e68",
+      "bytes": 54149,
+      "duration": 7.0,
+      "loop": true,
+      "rms_lin": 0.172774,
+      "peak_lin": 0.694008
+    },
+    "door_slide": {
+      "file": "door_slide.ogg",
+      "sha256": "c4fef0d9651d62d1b4db7745e88883cd19bf1189ca7e8599ff7c7bbb54be3f6e",
+      "bytes": 38529,
+      "duration": 5.0,
+      "loop": true,
+      "rms_lin": 0.154764,
+      "peak_lin": 0.594943
+    },
+    "wind": {
+      "file": "wind.ogg",
+      "sha256": "43302c86b0c588bcc6860484dd59f26a39a398561fd7f0ce0c9f076de1da2577",
+      "bytes": 97294,
+      "duration": 13.0,
+      "loop": true,
+      "rms_lin": 0.17194,
+      "peak_lin": 0.738003
+    },
+    "rain_air": {
+      "file": "rain_air.ogg",
+      "sha256": "3aaaeafd3eb69c48e0942f8ba5a6d0c46c69b3a8be65971b7b585684b993a20f",
+      "bytes": 106432,
+      "duration": 14.0,
+      "loop": true,
+      "rms_lin": 0.163911,
+      "peak_lin": 0.649531
+    },
+    "rain_shell": {
+      "file": "rain_shell.ogg",
+      "sha256": "b934896a24c966b40a7fe35fedc8573b807a48e2fbd0e1e597266418ce851029",
+      "bytes": 95677,
+      "duration": 12.0,
+      "loop": true,
+      "rms_lin": 0.17964,
+      "peak_lin": 0.81428
+    },
+    "snow_wind": {
+      "file": "snow_wind.ogg",
+      "sha256": "ce6ab13579dbdbad433ddbb9f756f1f6eb2fc3158e49161da8f3f0fdc3abbd60",
+      "bytes": 86081,
+      "duration": 12.0,
+      "loop": true,
+      "rms_lin": 0.126808,
+      "peak_lin": 0.534904
+    },
+    "station_air": {
+      "file": "station_air.ogg",
+      "sha256": "7d8e6689fc9931b87b77335daa261ce0bd5c191a9b61fa33676746f6ddcb85b6",
+      "bytes": 99713,
+      "duration": 15.0,
+      "loop": true,
+      "rms_lin": 0.127185,
+      "peak_lin": 0.568934
+    },
+    "crowd": {
+      "file": "crowd.ogg",
+      "sha256": "1c90144aadc4cf95b22089270a808e46a437fdbe23921fb73a734c265a6e7ffe",
+      "bytes": 85168,
+      "duration": 12.0,
+      "loop": true,
+      "rms_lin": 0.11787,
+      "peak_lin": 0.490717
+    },
+    "joint0": {
+      "file": "joint0.ogg",
+      "sha256": "144cff1bdeeb123ede26edcbba2874b34123ebf9c4957cb311dc78665ce4164e",
+      "bytes": 5196,
+      "duration": 0.25,
+      "loop": false,
+      "rms_lin": 0.121511,
+      "peak_lin": 0.606647
+    },
+    "step_hard0": {
+      "file": "step_hard0.ogg",
+      "sha256": "8af25132bf895444d348d0b83342408bec4cfd81dc2d5a8606268c89a265e6fc",
+      "bytes": 5608,
+      "duration": 0.32,
+      "loop": false,
+      "rms_lin": 0.125056,
+      "peak_lin": 0.658836
+    },
+    "step_car0": {
+      "file": "step_car0.ogg",
+      "sha256": "5fbb8fd8240cddc3e61a5f2c83ecb7715a35ed7080726e9229a8802e10b975fe",
+      "bytes": 5318,
+      "duration": 0.3,
+      "loop": false,
+      "rms_lin": 0.107765,
+      "peak_lin": 0.667625
+    },
+    "step_snow0": {
+      "file": "step_snow0.ogg",
+      "sha256": "45ad95632171e869dff042cca39da063f80e432d79810fa53499e10c37e4adf2",
+      "bytes": 5460,
+      "duration": 0.34,
+      "loop": false,
+      "rms_lin": 0.114082,
+      "peak_lin": 0.633421
+    },
+    "joint1": {
+      "file": "joint1.ogg",
+      "sha256": "2bf342712c1618414325113383ffeefa9d5631d96f2534c5b5422af8f4ed10f3",
+      "bytes": 5331,
+      "duration": 0.25,
+      "loop": false,
+      "rms_lin": 0.120734,
+      "peak_lin": 0.710219
+    },
+    "step_hard1": {
+      "file": "step_hard1.ogg",
+      "sha256": "8a236f7cdb02d3cf784eb64151ac787ca27fa3f3bf331ba7e8ac28be4a69422e",
+      "bytes": 5600,
+      "duration": 0.32,
+      "loop": false,
+      "rms_lin": 0.122053,
+      "peak_lin": 0.601112
+    },
+    "step_car1": {
+      "file": "step_car1.ogg",
+      "sha256": "d789b5e498edf8f58762571065f6c8ed0a835bdc0cba66cfe275fbb278517273",
+      "bytes": 5351,
+      "duration": 0.3,
+      "loop": false,
+      "rms_lin": 0.108229,
+      "peak_lin": 0.596264
+    },
+    "step_snow1": {
+      "file": "step_snow1.ogg",
+      "sha256": "b7eb1c77583c781f4238400fa4e72175ecff8262efd81856f3126e6401de3d96",
+      "bytes": 5439,
+      "duration": 0.34,
+      "loop": false,
+      "rms_lin": 0.114053,
+      "peak_lin": 0.646089
+    },
+    "joint2": {
+      "file": "joint2.ogg",
+      "sha256": "5216d2adfffd3f2d3bac19d3448f10089127b1e43518568de7b199bc8700d3f9",
+      "bytes": 5135,
+      "duration": 0.25,
+      "loop": false,
+      "rms_lin": 0.121404,
+      "peak_lin": 0.693299
+    },
+    "step_hard2": {
+      "file": "step_hard2.ogg",
+      "sha256": "92ed84a921c961e615f4880af1dbf4c6f4e531e1e491f294db0f137bcc5b325b",
+      "bytes": 5538,
+      "duration": 0.32,
+      "loop": false,
+      "rms_lin": 0.121572,
+      "peak_lin": 0.67845
+    },
+    "step_car2": {
+      "file": "step_car2.ogg",
+      "sha256": "471f24d5d8a78a1b482b28ada4f1eaf055583dc87dac25732d56e52b4197c605",
+      "bytes": 5350,
+      "duration": 0.3,
+      "loop": false,
+      "rms_lin": 0.10922,
+      "peak_lin": 0.604515
+    },
+    "step_snow2": {
+      "file": "step_snow2.ogg",
+      "sha256": "efaf4bcc08e2bb22c776c8faaf01ebd5a78d6b075e596f2b81b1a052666630a1",
+      "bytes": 5524,
+      "duration": 0.34,
+      "loop": false,
+      "rms_lin": 0.113938,
+      "peak_lin": 0.656798
+    },
+    "plug_latch": {
+      "file": "plug_latch.ogg",
+      "sha256": "b5837ffd9c716e8d9396244a466e186044704db7f2adf66252cddef7b71a0a5b",
+      "bytes": 6021,
+      "duration": 0.36,
+      "loop": false,
+      "rms_lin": 0.139555,
+      "peak_lin": 0.787235
+    },
+    "coupler": {
+      "file": "coupler.ogg",
+      "sha256": "23086150f1701c1ecccaa2458dba37470616c0f68784a953083e4b2a252d0ad3",
+      "bytes": 7190,
+      "duration": 0.52,
+      "loop": false,
+      "rms_lin": 0.151071,
+      "peak_lin": 0.823129
+    },
+    "lever": {
+      "file": "lever.ogg",
+      "sha256": "e08bd188a8181d7e9724e0284cb68fc250f0c9f7f9f1a8bdca839009dfef4bac",
+      "bytes": 4366,
+      "duration": 0.14,
+      "loop": false,
+      "rms_lin": 0.07921,
+      "peak_lin": 0.60671
+    },
+    "contact": {
+      "file": "contact.ogg",
+      "sha256": "eb58481588678ad15794a86ab0b4fb497c71953d5867727e77ec8b435dc4d5b6",
+      "bytes": 5336,
+      "duration": 0.27,
+      "loop": false,
+      "rms_lin": 0.097652,
+      "peak_lin": 0.77047
+    },
+    "door_warning_es": {
+      "file": "door_warning_es.ogg",
+      "sha256": "e18eacd0d98044b17a3abab9c7c4f85acc58b3fc9c8a877c74dde38d6e02c43d",
+      "bytes": 4404,
+      "duration": 0.62,
+      "loop": false,
+      "rms_lin": 0.127123,
+      "peak_lin": 0.265865
+    },
+    "door_warning_iv": {
+      "file": "door_warning_iv.ogg",
+      "sha256": "5d19a52a0223fa1188032e1459c1c82dc65b5d9d87673068eeb0ac59ecc55a79",
+      "bytes": 4936,
+      "duration": 0.68,
+      "loop": false,
+      "rms_lin": 0.122222,
+      "peak_lin": 0.269946
+    },
+    "cab_alarm": {
+      "file": "cab_alarm.ogg",
+      "sha256": "27e52ec96a7bf00d49eeb5a38badf5e74df6ae6d5a0585f45c86c4cf94599909",
+      "bytes": 5175,
+      "duration": 0.95,
+      "loop": false,
+      "rms_lin": 0.154258,
+      "peak_lin": 0.335909
+    },
+    "pa_notice": {
+      "file": "pa_notice.ogg",
+      "sha256": "197ed185305dbdbde8578cded1206b34e154668c8a17c7f7311912ae559835b7",
+      "bytes": 4406,
+      "duration": 0.66,
+      "loop": false,
+      "rms_lin": 0.098382,
+      "peak_lin": 0.229217
+    },
+    "horn_es": {
+      "file": "horn_es.ogg",
+      "sha256": "9fe4014e9254494e29a750dbaa1d5cd802522a409848605ef33624d2ece25f1d",
+      "bytes": 13584,
+      "duration": 1.45,
+      "loop": false,
+      "rms_lin": 0.22616,
+      "peak_lin": 0.562325
+    },
+    "horn_iv": {
+      "file": "horn_iv.ogg",
+      "sha256": "e51ebf32a82cad662502022cc0425e23cdfd95db0d84dbdb6ea9412a7ebf2dfb",
+      "bytes": 13651,
+      "duration": 1.45,
+      "loop": false,
+      "rms_lin": 0.226132,
+      "peak_lin": 0.577511
+    },
+    "horn_diesel": {
+      "file": "horn_diesel.ogg",
+      "sha256": "d48d8185d271d0cccc2a7fa21ad9d1fd4ced0b81108dcdd027b86e8ab9f547dc",
+      "bytes": 16113,
+      "duration": 1.8,
+      "loop": false,
+      "rms_lin": 0.251125,
+      "peak_lin": 0.61996
+    }
+  }
+}

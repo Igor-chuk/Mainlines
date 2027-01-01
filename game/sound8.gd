@@ -1,0 +1,487 @@
+extends RefCounted
+# Optional original spatial sound, read-only presentation of the native world.
+# No simulated pressure, traction, wheel motion or multiplayer writes.
+const Rail=preload("res://rail.gd")
+const SFX="res://assets/sound8/"
+const NAMES=["Sound8Master","Sound8Traction","Sound8Running","Sound8Weather","Sound8Interior","Sound8Events"]
+const SAVE="user://sound8.cfg"
+const BUS_LABELS=["Общая","Тяга и механизмы","Колёса и рельсы","Погода и улица","Салон / кабина","Двери и сигналы"]
+var app
+var root:Node3D
+var listener:AudioListener3D
+var audio:Dictionary={}
+var sets:Array=[]
+var ambient:Dictionary={}
+var events:Array=[]
+var local_events:Array=[]
+var rng:=RandomNumberGenerator.new()
+var buses:Array[int]=[]
+var filters:Array=[]
+var reverb:AudioEffectReverb
+var volumes:Array=[.84,.85,.85,.75,.80,.85]
+var mute:=false
+var settings:PanelContainer
+var input_open:=false
+var elapsed:=0.
+var previous_tick:=-1
+var old_eye:=Vector3.INF
+var motion_eye:=Vector3.ZERO
+var own_enclosure:=0.
+var shelter:=false
+var active:=false
+var step_distance:=0.
+var gait_position:=Vector2.INF
+var previous_role:=""
+var old_local_train:=-1
+var old_side:=false
+var last_listener:=Vector3.ZERO
+var last_horn:=-100.
+var tick_total_us:=0
+var peak_tick_us:=0
+var ticks:=0
+var max_voices:=0
+var active_voices:=0
+var count:Dictionary={}
+var profile_state:Dictionary={}
+var absent_assets:Array=[]
+var reset_count:=0
+var next_id:=0
+var sample_accum:=0.
+var context:="exterior"
+var wind_air:=0.
+var bus_master_gate:=0.
+var closing:=false
+static func enabled()->bool:return not OS.get_cmdline_user_args().has("--sound8-off")
+func asset(key:String,loop:bool=false)->AudioStreamOggVorbis:
+ if audio.has(key):return audio[key]
+ var o:=AudioStreamOggVorbis.load_from_file(SFX+key+".ogg")
+ if not o:
+  if not absent_assets.has(key):absent_assets.append(key);push_error("SOUND8 missing "+key)
+  return null
+ o.loop=loop
+ audio[key]=o
+ return o
+func setup(a):
+ app=a
+ root=Node3D.new();root.name="Sound8World";app.add_child(root)
+ rng.seed=816008
+ # Warm encoded resources during startup, not during the first door or braking event.
+ var manifest=JSON.parse_string(FileAccess.get_file_as_string(SFX+"manifest.json"))
+ if manifest is Dictionary:
+  for key in manifest.assets:asset(key,bool(manifest.assets[key].loop))
+ listener=AudioListener3D.new();listener.name="Sound8Listener";app.cam.add_child(listener);listener.make_current()
+ var c:=ConfigFile.new()
+ if c.load(SAVE)==OK:
+  for i in volumes.size():volumes[i]=clampf(float(c.get_value("gain",NAMES[i],volumes[i])),0.,1.)
+  mute=bool(c.get_value("gain","mute",false))
+ for k in NAMES:
+  var ix:=AudioServer.get_bus_index(k)
+  if ix<0:
+   AudioServer.add_bus();ix=AudioServer.bus_count-1;AudioServer.set_bus_name(ix,k)
+  AudioServer.set_bus_send(ix,"Master" if k==NAMES[0] else NAMES[0])
+  while AudioServer.get_bus_effect_count(ix)>0:AudioServer.remove_bus_effect(ix,0)
+  buses.append(ix)
+ # Limiter is protection only; actual source levels leave headroom.
+ var lim:=AudioEffectHardLimiter.new();lim.ceiling_db=-1.2;lim.pre_gain_db=0.;lim.release=.11;AudioServer.add_bus_effect(buses[0],lim)
+ for j in range(1,6):
+  var low:=AudioEffectLowPassFilter.new();low.cutoff_hz=19000.;low.resonance=.25
+  AudioServer.add_bus_effect(buses[j],low);filters.append(low)
+ reverb=AudioEffectReverb.new();reverb.room_size=.20;reverb.damping=.69;reverb.wet=.035;reverb.dry=1.;reverb.predelay_msec=11.;AudioServer.add_bus_effect(buses[4],reverb)
+ for i in 3:sets.append(make_set(i))
+ for k in ["wind","rain_air","rain_shell","snow_wind","station_air","crowd"]:
+  ambient[k]=make_local(k,3 if k!="rain_shell" else 4)
+ for i in 12:
+  var p:=AudioStreamPlayer3D.new();p.name="Sound8Event_%02d"%i;p.bus=NAMES[5];p.unit_size=8.;p.max_distance=180.;p.attenuation_filter_cutoff_hz=4500.;p.attenuation_filter_db=-16.;p.max_polyphony=1;root.add_child(p);events.append(p)
+ for i in 5:
+  var p:=AudioStreamPlayer.new();p.name="Sound8LocalEvent_%02d"%i;p.bus=NAMES[5];p.max_polyphony=1;root.add_child(p);local_events.append(p)
+ update_gains()
+func make_spatial(label:String,bus:int,unit:float=11.,dist:float=165.)->Dictionary:
+ var p:=AudioStreamPlayer3D.new()
+ p.name=label;p.bus=NAMES[bus];p.unit_size=unit;p.max_distance=dist;p.max_db=0.;p.attenuation_filter_cutoff_hz=4000.;p.attenuation_filter_db=-12.;p.panning_strength=.72
+ p.volume_db=-80.;root.add_child(p)
+ return {"node":p,"amp":0.,"pitch":1.,"key":"","pos":Vector3.INF,"idle":0.,"want":0.}
+func make_local(label:String,bus:int)->Dictionary:
+ var p:=AudioStreamPlayer.new();p.name="Sound8_"+label;p.volume_db=-80.;p.bus=NAMES[bus];root.add_child(p)
+ return {"node":p,"amp":0.,"pitch":1.,"key":"","pos":Vector3.INF,"idle":0.,"want":0.}
+func make_set(id:int)->Dictionary:
+ var data={"kind":-1,"sources":{},"previous":{},"load":0.,"rpm":.8,"doppler":1.,"joint_mark":-1,"last_compressor":0.,"air_activity":0.,"compressor":0.,"near_bogie":-1,"near_motor":-1,"near_door":-1,"door_pos":Vector3.ZERO,"door_mask":0,"last_odo":-1.,"slack":0.,"last_pa":-1,"last_alarm":-100.,"last_speed":0.,"last_curve":0.,"target_v":0.,"speed":0.}
+ for k in ["power_a","power_b","electric","gear","roll_lo","roll_hi","rattle","flange","friction","fan","compressor","air","door","interior"]:
+  var bus:=1 if k in ["power_a","power_b","electric","gear","fan","compressor"] else 4 if k=="interior" else 5 if k in ["air","door"] else 2
+  data.sources[k]=make_spatial("Sound8_T%d_%s"%[id,k],bus,13. if k in ["power_a","power_b","electric"] else 8.,190. if k in ["power_a","power_b","electric","roll_lo"] else 130.)
+ return data
+func db(v:float)->float:return maxf(-80.,linear_to_db(maxf(.0001,v)))
+func update_gains():
+ for i in range(1,buses.size()):AudioServer.set_bus_volume_db(buses[i],db(volumes[i]));AudioServer.set_bus_mute(buses[i],volumes[i]<=.0001)
+ AudioServer.set_bus_mute(buses[0],mute or volumes[0]<=.0001)
+ AudioServer.set_bus_volume_db(buses[0],db(volumes[0]*bus_master_gate))
+func set_gain(index:int,value:float,persist:bool=true):
+ volumes[index]=clampf(value,0.,1.);update_gains()
+ if persist:save_settings()
+func set_muted(value:bool,persist:bool=true):
+ mute=value;update_gains()
+ if persist:save_settings()
+func save_settings():
+ var c:=ConfigFile.new()
+ for i in NAMES.size():c.set_value("gain",NAMES[i],volumes[i])
+ c.set_value("gain","mute",mute);c.save(SAVE)
+func build_settings(panel):
+ settings=panel.box(panel.BG,20);panel.main.add_child(settings)
+ settings.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT);settings.offset_left=-470;settings.offset_right=-24;settings.offset_top=-215;settings.offset_bottom=215
+ var v:VBoxContainer=panel.stack(settings,7)
+ v.add_child(panel.label("ЗВУК   /   K",25,panel.AMBER))
+ v.add_child(panel.label("Пространственный звук · отдельные уровни",15,panel.MUTED))
+ var check:=CheckButton.new();check.text="Выключить весь звук";check.button_pressed=mute;check.toggled.connect(func(b):set_muted(b));v.add_child(check)
+ for i in NAMES.size():
+  var row:=HBoxContainer.new();v.add_child(row)
+  var label_:Label=panel.label(BUS_LABELS[i],16,panel.INK);label_.custom_minimum_size.x=168.;row.add_child(label_)
+  var s:=HSlider.new();s.min_value=0.;s.max_value=1.;s.step=.01;s.value=volumes[i];s.custom_minimum_size.x=150.;s.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(s)
+  var amount:Label=panel.label("%d%%"%roundi(volumes[i]*100.),15,panel.MUTED);amount.custom_minimum_size.x=52.;row.add_child(amount)
+  s.value_changed.connect(func(value):amount.text="%d%%"%roundi(value*100.);set_gain(i,value,false))
+  s.drag_ended.connect(func(changed):if changed:save_settings())
+  s.focus_exited.connect(save_settings)
+ panel.btn(v,"Готово",func():toggle_settings())
+ panel.btn(panel.choices,"Звук   ·   K",func():toggle_settings())
+ settings.hide()
+func toggle_settings():
+ if not is_instance_valid(settings):return
+ if not settings.visible and app.started and not app.paused_local:app.pause_game()
+ settings.visible=not settings.visible
+ input_open=settings.visible
+ if not settings.visible:save_settings()
+func show_count(key:String):
+ count[key]=int(count.get(key,0))+1
+func loop_source(s:Dictionary,key:String,level:float,pitch:float,at:Vector3=Vector3.ZERO,dt:float=.05,filter_hz:float=18000.):
+ var p=s.node
+ s.want=level
+ # Smooth gain/rpm rather than abruptly restarting a sample on a notch.
+ var coef:=1.-exp(-dt/.145)
+ s.amp=lerpf(float(s.amp),level,coef);s.pitch=lerpf(float(s.pitch),clampf(pitch,.30,3.8),1.-exp(-dt/.23))
+ p.pitch_scale=s.pitch;p.volume_db=db(s.amp)
+ if p is AudioStreamPlayer3D:
+  p.global_position=at;p.attenuation_filter_cutoff_hz=filter_hz
+  s.pos=at
+ if level>.0018:
+  s.idle=0.
+  if s.key!=key or not p.playing:
+   var stream:=asset(key,true)
+   if not stream:return
+   p.stop();p.stream=stream;s.key=key
+   p.play(rng.randf_range(0.,maxf(0.,stream.get_length()-.35)));p.stream_paused=false
+   show_count("loop_"+key)
+  active_voices+=1
+ else:
+  s.idle=float(s.idle)+dt
+  if s.idle>1.3 and p.playing:p.stop()
+func nearest_car(stock,eye:Vector3,motor:bool,old:int=-1)->int:
+ var picks:Array=[]
+ if motor:
+  if stock.kind==1:picks=[0,1]
+  elif stock.kind==2:picks=[1,3,4]
+  else:picks=[1,3] # actual stock power equipment
+ else:
+  for k in stock.cars.size():picks.append(k)
+ var best:=-1;var dist:=INF
+ for j in picks:
+  if j>=stock.cars.size():continue
+  var d:float=stock.cars[j].global_position.distance_squared_to(eye)
+  if j==old:d*=.77
+  if d<dist:dist=d;best=j
+ return maxi(0,best)
+func nearest_bogie(stock,eye:Vector3,prior:int)->int:
+ var best:=0;var dist:=INF
+ for j in stock.bogies.size():
+  var q:float=stock.bogies[j].frame.global_position.distance_squared_to(eye)
+  if j==prior:q*=.72
+  if q<dist:dist=q;best=j
+ return best
+func one_shot(key:String,at:Vector3,level:float,pitch:float=1.,local:bool=false):
+ if not active or level<=.001:return
+ var stream:=asset(key)
+ if not stream:return
+ var pool:=local_events if local else events
+ var player
+ for p in pool:
+  if not p.playing:player=p;break
+ if player==null:
+  show_count("event_dropped");return
+ player.stream=stream;player.pitch_scale=clampf(pitch,.65,1.45);player.volume_db=db(level)
+ if not local:player.global_position=at
+ player.play();show_count(key)
+func stop_events():
+ for p in events:p.stop()
+ for p in local_events:p.stop()
+func snapshot(i:int)->Dictionary:
+ return {"kind":Rail.q(107,i),"speed":Rail.q(102,i)*.001,"notch":Rail.q(103,i),"brake":Rail.q(104,i),"pressure":Rail.q(119,i)*.001,"doors":Rail.q(105,i),"door_pos":Rail.q(160,i),"mask":Rail.q(156,i),"motion":Rail.q(159,i),"safety":Rail.q(126,i),"emergency":Rail.q(157,i),"odo":Rail.q(114,i)*.001,"side":bool(Rail.q(110,i)),"stop":Rail.q(111,i),"block":Rail.q(121,i),"platform":Rail.q(155,i),"acc":Rail.q(129,i)*.000001}
+func get_door(stock,i:int,eye:Vector3,mask:int,side:float)->Dictionary:
+ var best:=INF;var pos:Vector3=stock.body_frames[0].global_position;var result:=-1
+ for j in stock.door_stops.size():
+  if not bool(mask&(1<<j)):continue
+  var point:Vector3=stock.door_world(j,side)
+  var d:=point.distance_squared_to(eye)
+  if d<best:best=d;result=j;pos=point
+ return {"at":pos,"index":result,"dist":sqrt(best)}
+func in_enclosure()->float:
+ if app.outside or not app.role in ["passenger","driver"]:return 0.
+ if app.role=="driver" or Rail.q(107,app.current)==1:return 1.
+ # Door opening couples the actual saloon to the platform; only close to
+ # a geometrically identified, currently open door on this car.
+ var stock=app.fleet[app.current]
+ var d:=get_door(stock,app.current,app.cam.global_position,Rail.q(156,app.current),app._open_side(app.current,Rail.q(155,app.current)))
+ var openness:=clampf(Rail.q(160,app.current)/54.,0.,1.) if d.index>=0 else 0.
+ return 1.-openness*.77*(1.-smoothstep(2.0,12.,float(d.dist)))
+func door_event_source(stock,i:int,s:Dictionary,data:Dictionary,eye:Vector3)->Vector3:
+ var mask:int=s.mask
+ if mask==0 and s.motion>0:mask=Rail.q(158,i)
+ if mask==0:mask=int(data.door_mask)
+ if s.mask!=0:data.door_mask=s.mask
+ var side:=1. if s.side and s.platform==Rail.q(243) else -1.
+ var which:=get_door(stock,i,eye,mask,side)
+ if which.index>=0:data.near_door=which.index;data.door_pos=which.at
+ return data.door_pos if data.near_door>=0 else stock.body_frames[0].global_position
+func update_train(i:int,eye:Vector3,dt:float,reset:bool,weather:int,wet:float,snow:float,listener_v:Vector3):
+ var d:Dictionary=sets[i];var stock=app.fleet[i];var s:=snapshot(i);var sources:Dictionary=d.sources
+ if stock.cars.is_empty() or not Rail.q(241,i):
+  for k in sources:loop_source(sources[k],"",0.,1.,eye,dt)
+  d.previous={};return
+ var own:bool=i==app.current and app.role in ["passenger","driver"] and not app.outside
+ var visible_audio:bool=active
+ var c:=nearest_car(stock,eye,false)
+ var motor:=nearest_car(stock,eye,true,int(d.near_motor));d.near_motor=motor
+ var mi:=nearest_bogie(stock,eye,int(d.near_bogie));d.near_bogie=mi
+ var bogie:Node3D=stock.bogies[mi].frame
+ var rail_pos:=bogie.global_position+Vector3.UP*.50
+ var body:Node3D=stock.body_frames[c]
+ var at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,1.0,0.)
+ var other_motor: int=1-motor if s.kind==1 else (3 if motor==1 else 1)
+ other_motor=clampi(other_motor,0,stock.cars.size()-1)
+ var other_at:Vector3=stock.body_frames[other_motor].global_transform*Vector3(0.,1.04,0.)
+ var body_at:=body.global_transform*Vector3(0.,2.8,0.)
+ var equip_at:Vector3=stock.body_frames[motor].global_transform*Vector3(0.,(3.9 if s.kind==1 else 4.15),0.)
+ if s.kind==1:
+  at=stock.body_frames[motor].global_transform*Vector3(0,3.0,.8)
+  other_at=stock.body_frames[other_motor].global_transform*Vector3(0,3.0,.8)
+ var p:Dictionary=d.previous
+ var first:bool=reset or p.is_empty() or int(d.kind)!=s.kind or s.odo<float(d.last_odo)-.01
+ # The actual pressure and door interlock determine whether the
+ # requested traction can be audible. No invented measured inverter RPM.
+ var powered:bool=s.notch>0 and s.brake==0 and s.motion==0 and s.doors==0 and s.stop==0 and s.safety==0 and s.emergency==0
+ var demand:float=float(s.notch)/8. if powered else 0.
+ if Rail.q(258)==1 and Rail.q(259)==i:demand*=.78
+ if first:d.load=demand;d.rpm=.78+.95*demand;d.joint_mark=-1;d.air_activity=0.;d.compressor=0.;d.slack=0.
+ d.kind=s.kind
+ d.load=lerpf(float(d.load),demand,1.-exp(-dt/(1.1 if s.kind==1 else .38)))
+ d.speed=s.speed;d.target_v=s.speed
+ var speed:float=maxf(0.,s.speed)
+ var vfac:=smoothstep(.20,18.,speed)
+ var running:=smoothstep(.13,2.4,speed)
+ var nearest:float=minf(eye.distance_to(rail_pos),eye.distance_to(at))
+ var audible:float=1. if visible_audio and nearest<195. else 0.
+ var closed:float=own_enclosure if own else 0.
+ var block:float=own_enclosure if not own else 0.
+ # One listener enclosure, separate local-car structure transmission and
+ # foreign-train barrier. All emitters are attached to current actual poses.
+ var external_gain:float=lerpf(1.,.28,block)
+ var low_gain:float=external_gain*lerpf(1.,.83,closed)
+ var hi_gain:float=external_gain*lerpf(1.,.50,closed)
+ var relative:Vector3=(eye-at).normalized()
+ var radial:float=(-stock.body_frames[motor].global_basis.z*speed-listener_v).dot(relative)
+ var dop:=1. if first else clampf(343./(343.-radial),.85,1.18)
+ d.doppler=lerpf(float(d.doppler),dop,1.-exp(-dt/.20))
+ var pitch_d:float=d.doppler
+ var filter:float=lerpf(16500.,2200.,maxf(closed*.69,block))
+ var load_:float=d.load
+ # Distinct actual mechanical families. The diesel remains at idle;
+ # electric inverter/drive layers vanish at a genuine coast/door interlock.
+ if s.kind==1:
+  var rpm:=.78+1.40*pow(load_,.83)
+  d.rpm=lerpf(float(d.rpm),rpm,1.-exp(-dt/1.1))
+  loop_source(sources.power_a,"diesel_exhaust",audible*low_gain*(.27+.38*load_),float(d.rpm)*pitch_d,at,dt,filter)
+  loop_source(sources.power_b,"diesel_block",audible*low_gain*(.16+.31*load_),float(d.rpm)*pitch_d,other_at,dt,filter)
+  loop_source(sources.electric,"turbo",audible*hi_gain*.23*pow(load_,1.2),(.70+.70*load_)*pitch_d,equip_at,dt,filter)
+ else:
+  var model: String="iv" if s.kind==2 else "es"
+  var motor_pitch:float=clampf(.36+speed*.098,.40,3.25)
+  var inverter_pitch:float=(.82+smoothstep(0.,25.,speed)*.92) if s.kind==2 else (.80+smoothstep(0.,21.,speed)*1.12)
+  var live_load:float=pow(load_,.58)
+  # Small electrical braking signature only while the existing blended
+  # brake is moving; not an invented brake-state/control channel.
+  var braking:float=clampf(s.pressure,0.,1.)*running*.24
+  loop_source(sources.power_a,model+"_motor",audible*low_gain*.43*(live_load+braking)*(.65+.35*vfac),motor_pitch*pitch_d,at,dt,filter)
+  loop_source(sources.power_b,model+"_motor",audible*low_gain*.29*(live_load+braking),motor_pitch*pitch_d,other_at,dt,filter)
+  loop_source(sources.electric,model+"_inverter",audible*hi_gain*.29*(live_load+braking)*lerpf(1.,.42,vfac),inverter_pitch*pitch_d,at+Vector3.UP*.61,dt,filter)
+  d.rpm=motor_pitch
+ loop_source(sources.gear,"gear",audible*hi_gain*running*(.09+.18*load_),clampf(.44+speed*.074,.4,2.8)*pitch_d,rail_pos,dt,filter)
+ # Wheel-rail texture is independent of throttle. Dry, wet and snowy
+ # rail contacts change the roughness distribution without fabricating slip.
+ var mass_factor:=1. if s.kind!=1 else clampf(Rail.q(154,i)/430000.,.75,1.30)
+ loop_source(sources.roll_lo,"roll_low",audible*low_gain*running*(.10+.32*pow(vfac,.67))*mass_factor,(.62+.72*vfac)*pitch_d,rail_pos,dt,filter)
+ loop_source(sources.roll_hi,"roll_high",audible*hi_gain*running*(.055+.30*vfac)*(1.+.22*wet-.32*snow),(.56+.99*vfac)*pitch_d,rail_pos,dt,filter)
+ loop_source(sources.rattle,"freight_rattle",audible*low_gain*running*(.09+.13*vfac) if s.kind==1 else 0.,(.75+.46*vfac)*pitch_d,rail_pos+Vector3.UP*.42,dt,filter)
+ var bs:float=Rail.q(100,i)*.001-float(stock.bogies[mi].back)
+ var bend:=absf(wrapf(Rail.yaw(bs+3.,s.side)-Rail.yaw(bs-3.,s.side),-PI,PI))/6.
+ d.last_curve=bend
+ var flange:float=smoothstep(.0024,.019,bend)*smoothstep(1.0,9.,speed)*(1.-.39*wet-.27*snow)
+ loop_source(sources.flange,"flange",audible*hi_gain*.22*flange,(.74+.34*vfac)*pitch_d,rail_pos,dt,filter)
+ loop_source(sources.friction,"brake_drag",audible*hi_gain*running*pow(maxf(0.,float(s.pressure)),.85)*(.14+.08*(1.-vfac)),(.72+.62*vfac)*pitch_d,rail_pos,dt,filter)
+ loop_source(sources.fan,"blower",audible*external_gain*lerpf(1.,.76,closed)*(.11+.16*load_+.08*vfac),(.85+.26*load_+.10*vfac)*pitch_d,equip_at,dt,filter)
+ # Pressure differential drives the valve flow, not a brake notch loop.
+ var pd:=0. if first else (float(s.pressure)-float(p.pressure))/maxf(dt,.01)
+ var pressure_speed:=clampf(absf(pd)*1.25,0.,1.)
+ if first:d.air_activity=0.
+ d.air_activity=lerpf(float(d.air_activity),pressure_speed,1.-exp(-dt/.14))
+ # Compressor activity proxy: sustained replenishment following observed
+ # pressure release. There is no reservoir gauge state in the current core.
+ if pd<-.12:d.compressor=minf(1.,float(d.compressor)+dt*(.65+.65*absf(pd)))
+ else:d.compressor=maxf(0.,float(d.compressor)-dt*.082)
+ loop_source(sources.air,"air_hiss",audible*external_gain*.34*float(d.air_activity),.88 if pd>0. else 1.13,body_at-Vector3.UP*1.1,dt,filter)
+ loop_source(sources.compressor,"compressor",audible*external_gain*.23*float(d.compressor),(.82+.18*float(d.compressor))*pitch_d,equip_at-Vector3.UP*2.7,dt,filter)
+ var door_at:=body_at
+ if s.kind!=1:
+  door_at=door_event_source(stock,i,s,d,eye)
+ var door_moving:bool=s.kind!=1 and s.motion>0
+ loop_source(sources.door,"door_slide",audible*external_gain*.32 if door_moving else 0.,(1.04 if s.doors else .88)*pitch_d,door_at,dt,filter)
+ loop_source(sources.interior,"blower",.15+.09*vfac if active and own else 0., .86+.12*vfac,body_at+Vector3(.4,.6,0),dt,16500.)
+ if not first and audible>0.:
+  if s.kind!=1 and bool(s.motion>0) and int(p.motion)==0:
+   one_shot("plug_latch",door_at,.31,pitch_d)
+   if not s.doors:one_shot("door_warning_iv" if s.kind==2 else "door_warning_es",door_at,.32,pitch_d)
+   show_count("door_motion_start")
+  if s.kind!=1 and int(s.motion)==0 and int(p.motion)>0:
+   one_shot("plug_latch",door_at,.24,pitch_d*.91);show_count("door_motion_finish")
+  if own and app.role=="driver":
+   if s.notch!=p.notch or s.brake!=p.brake:one_shot("lever",eye,.40,rng.randf_range(.85,1.12),true)
+   if s.emergency!=p.emergency and s.emergency or s.safety!=p.safety and s.safety!=0:
+    one_shot("cab_alarm",eye,.46,1.,true);d.last_alarm=elapsed
+  if s.kind!=1 and p.stop==0 and s.stop and s.platform>=0:
+   one_shot("pa_notice",door_at,.23,1.);show_count("arrival_pa")
+  if s.kind==1 and speed>.1 and p.acc*s.acc<0. and absf(float(p.acc)-float(s.acc))>.22 and elapsed-float(d.slack)>1.5:
+   one_shot("coupler",body_at-Vector3.UP*1.35,.27,pitch_d);d.slack=elapsed
+  if s.kind!=1 and float(p.notch)==0. and powered:
+   one_shot("contact",at,.19,pitch_d)
+  # Actual joint plates occur every six of the game's 3.7m rail
+  # subdivisions. Use track-space crossing of the nearest actual bogie,
+  # no events on every sleeper and none on a stopped/teleported stock.
+  var sector_m:=Rail.q(16)*.001
+  var cell:=floori(fposmod(bs,Rail.q(14)*.001)/sector_m)
+  var part:=fposmod(bs,sector_m);var segments:=ceili(sector_m/3.7)
+  var joint_step:=sector_m/segments*6.
+  var joint_i:=floori((part+joint_step*.5)/joint_step)
+  var mark:=cell*1000+joint_i
+  if int(d.joint_mark)!=-1 and mark!=int(d.joint_mark) and speed>.7 and float(s.odo)-float(d.last_odo)<maxf(2.5,speed*.3) and int(d.get("prev_bogie",-1))==mi:
+   var joint_level:=.12+.18*vfac
+   if Rail.q(247,s.block) or s.side and (s.block==Rail.q(232) or s.block==Rail.q(233)):joint_level*=1.33
+   one_shot("joint"+str(rng.randi_range(0,2)),rail_pos,audible*hi_gain*joint_level,clampf(pitch_d*rng.randf_range(.88,1.15),.75,1.25))
+   show_count("track_crossing")
+  d.joint_mark=mark
+ d.prev_bogie=mi;d.previous=s;d.last_odo=s.odo;d.last_speed=speed
+ d.near_distance=nearest;d.own=own
+ d.last_pressure_derivative=pd
+ d.powered=powered
+func horn():
+ if not active or app.role!="driver" or elapsed-last_horn<1.7:return
+ var stock=app.fleet[app.current]
+ if stock.cars.is_empty():return
+ var key: String=["horn_es","horn_diesel","horn_iv"][stock.kind]
+ var at:Vector3=stock.body_frames[0].global_transform*Vector3(0,4.0,-stock.lengths[0]*.37)
+ one_shot(key,at,.62,1.);last_horn=elapsed
+func walking(dt:float,reset:bool,snow:float):
+ if not active or not app.role in ["platform","passenger"]:
+  gait_position=Vector2.INF;step_distance=0.;return
+ var loc:=Vector2(app.walk_s,app.walk_l) if app.role=="platform" else Vector2(app.inside,app.inside_l)
+ if reset or previous_role!=app.role or old_local_train!=app.current or gait_position==Vector2.INF or loc.distance_to(gait_position)>2.0:step_distance=0.;gait_position=loc;return
+ step_distance+=loc.distance_to(gait_position);gait_position=loc
+ if step_distance<.63:return
+ step_distance=fmod(step_distance,.63)
+ var k:="step_car" if app.role=="passenger" else "step_snow" if snow>.42 and not shelter else "step_hard"
+ one_shot(k+str(rng.randi_range(0,2)),app.cam.global_position,.34,rng.randf_range(.90,1.10),not app.outside)
+ show_count("actual_step")
+func tick(delta:float):
+ elapsed+=delta
+ if closing:return
+ var tick_:int=Rail.q(20)
+ var paused:bool=app.paused_local or app.loading_start or not app.started
+ var target_gate:=0. if paused else 1.
+ bus_master_gate=lerpf(bus_master_gate,target_gate,1.-exp(-minf(delta,.25)/.10))
+ AudioServer.set_bus_volume_db(buses[0],db(volumes[0]*bus_master_gate))
+ sample_accum+=delta
+ # Sound state at 20Hz, independent of render rate. Engine mixes/resamples.
+ if sample_accum<.049:return
+ var now:=Time.get_ticks_usec()
+ var dt:=clampf(sample_accum,.016,.18);sample_accum=0.
+ var eye:Vector3=app.cam.global_position
+ var reset:bool=previous_tick<0 or tick_<previous_tick or tick_-previous_tick>60 or old_eye==Vector3.INF or eye.distance_to(old_eye)>50. or active==paused
+ var role_changed:bool=previous_role!=app.role or old_local_train!=app.current or old_side!=app.outside
+ active=not paused
+ if reset:
+  reset_count+=1;stop_events();motion_eye=Vector3.ZERO
+ else:
+  var listener_v:=(eye-old_eye)/maxf(dt,.015)
+  motion_eye=motion_eye.lerp(listener_v.limit_length(70.),.38) if not role_changed else Vector3.ZERO
+ var closed:=in_enclosure() if active else 0.
+ own_enclosure=lerpf(own_enclosure,closed,1.-exp(-dt/.13))
+ context="cab" if app.role=="driver" and not app.outside else "saloon" if app.role=="passenger" and not app.outside else "exterior"
+ shelter=false
+ if active and app.weather7 and app.weather7.valid_field:
+  var heights:Vector2=app.weather7.field_height(eye)
+  shelter=heights.x>eye.y+.07
+ if app.role=="platform" and app._floor_height()<.2:shelter=true;context="underpass"
+ var occlusion:float=maxf(own_enclosure,.35 if shelter else 0.)
+ # Physical separation of air/rolling/interior acoustics rather than a
+ # single lowpass on the whole game, so in-cab controls stay crisp.
+ filters[0].cutoff_hz=lerpf(19000.,6900.,occlusion)
+ filters[1].cutoff_hz=lerpf(19000.,5100.,occlusion)
+ filters[2].cutoff_hz=lerpf(19000.,2700.,own_enclosure)
+ filters[3].cutoff_hz=17000.
+ filters[4].cutoff_hz=lerpf(19000.,11800.,own_enclosure)
+ reverb.wet=.095 if context=="underpass" else lerpf(.022,.055,own_enclosure)
+ reverb.room_size=.56 if context=="underpass" else .19
+ var weather:=Rail.q(22);var wet:=Rail.q(256)*.001;var snow:=Rail.q(257)*.001
+ active_voices=0
+ for i in 3:update_train(i,eye,dt,reset,weather,wet,snow,motion_eye)
+ var local_speed:=Rail.q(102,app.current)*.001 if app.role in ["driver","passenger"] else 0.
+ var outdoor:=lerpf(1.,.14,own_enclosure)
+ var runwind:=smoothstep(2.,33.,local_speed)
+ var audible:=1. if active else 0.
+ wind_air=.10+.14*runwind+(.05 if weather>0 else 0.)
+ loop_source(ambient.wind,"wind",audible*outdoor*wind_air,.82+.41*runwind,Vector3.ZERO,dt)
+ loop_source(ambient.rain_air,"rain_air",audible*outdoor*(.35 if not shelter else .12) if weather==1 else 0.,1.,Vector3.ZERO,dt)
+ loop_source(ambient.rain_shell,"rain_shell",audible*(.09+.20*own_enclosure+.12*float(shelter)) if weather==1 else 0.,.92+.19*runwind,Vector3.ZERO,dt)
+ loop_source(ambient.snow_wind,"snow_wind",audible*outdoor*.19 if weather==2 else 0.,.90,Vector3.ZERO,dt)
+ var s_here:int=Rail.q(155,app.current) if app.role!="platform" else app.platform
+ var station_gain:=0.
+ if s_here>=0:
+  var ground:Vector3=Rail.pos(Rail.q(15,s_here)*.001-28.,-4.1,2.7)
+  station_gain=1.-smoothstep(35.,132.,eye.distance_to(ground))
+ var near_crowd:=float(Rail.q(219,s_here)) if s_here>=0 else 0.
+ var onboard:=float(Rail.q(218,app.current)) if app.role=="passenger" and not app.outside else 0.
+ loop_source(ambient.station_air,"station_air",audible*outdoor*station_gain*.14,1.,Vector3.ZERO,dt)
+ loop_source(ambient.crowd,"crowd",audible*(outdoor*station_gain*.13*smoothstep(0.,30.,near_crowd)+.10*smoothstep(0.,40.,onboard)),.94,Vector3.ZERO,dt)
+ walking(dt,reset or role_changed,snow)
+ for p in events:
+  if p.playing:active_voices+=1
+ for p in local_events:
+  if p.playing:active_voices+=1
+ max_voices=maxi(max_voices,active_voices)
+ previous_tick=tick_;old_eye=eye;previous_role=app.role;old_local_train=app.current;old_side=app.outside
+ last_listener=eye
+ profile_state={"weather":weather,"wet":wet,"snow":snow,"context":context,"shelter":shelter,"enclosure":own_enclosure,"voices":active_voices,"listener":[eye.x,eye.y,eye.z],"master_gate":bus_master_gate}
+ var us:=Time.get_ticks_usec()-now;tick_total_us+=us;ticks+=1;peak_tick_us=maxi(peak_tick_us,us)
+func audit()->Dictionary:
+ var train:Array=[]
+ for i in 3:
+  var d:Dictionary=sets[i];var src:Dictionary={}
+  for k in d.sources:
+   var z:Dictionary=d.sources[k];var p=z.node
+   src[k]={"key":z.key,"gain":z.amp,"target":z.want,"pitch":z.pitch,"playing":p.playing,"position":[p.global_position.x,p.global_position.y,p.global_position.z]}
+  train.append({"kind":d.kind,"feedback":d.previous,"load":d.load,"rpm_proxy":d.rpm,"doppler":d.doppler,"near_m":d.get("near_distance",0.),"curvature":d.last_curve,"pressure_delta":d.get("last_pressure_derivative",0.),"compressor_proxy":d.compressor,"sources":src})
+ var amb:Dictionary={}
+ for k in ambient:
+  var a:Dictionary=ambient[k];amb[k]={"gain":a.amp,"target":a.want,"playing":a.node.playing}
+ return {"trains":train,"ambient":amb,"state":profile_state,"loaded":audio.size(),"missing":absent_assets,"events":count,"resets":reset_count,"ticks":ticks,"peak_voices":max_voices,"peak_tick_us":peak_tick_us,"mean_tick_us":float(tick_total_us)/maxi(1,ticks),"buses":NAMES,"volumes":volumes,"mute":mute,"audio_driver":AudioServer.get_driver_name(),"mix_rate":AudioServer.get_mix_rate()}
+func close():
+ closing=true;stop_events()
+ for d in sets:
+  for k in d.sources:d.sources[k].node.stop()
+ for k in ambient:ambient[k].node.stop()
+ # Do not leave a global active bus after switching/reloading scene.
+ if not buses.is_empty():AudioServer.set_bus_mute(buses[0],true)

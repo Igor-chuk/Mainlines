@@ -8,7 +8,9 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.8.0-effects7"
+const BLOCK="0.9.0-sound8"
+const Sound8=preload("res://sound8.gd")
+var sound8:Sound8
 const Effects7=preload("res://effects7.gd")
 var weather7:Effects7
 const Lighting6=preload("res://lighting6.gd")
@@ -123,6 +125,7 @@ func _ready():
 	_signage()
 	cam=Camera3D.new();cam.near=.10;cam.far=1700. if preload("res://material_slice.gd").balanced12() else 3500.;cam.fov=65;add_child(cam)
 	panel=ControlPanel.new();add_child(panel);panel.setup(self)
+	if Sound8.enabled():sound8=Sound8.new();sound8.setup(self);sound8.build_settings(panel)
 	link.name="InviteRoom";add_child(link);link.setup(self);desk.setup(self);atlas.setup(self);workshop.setup(self);route_map.setup(self)
 	add_child(crowd);crowd.setup()
 	add_child(civic_people);civic_people.setup(self)
@@ -148,6 +151,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--sound8-test") or args.has("--sound8-capture"):
+		var module=preload("res://sound8_test.gd");module.run.call_deferred(self);return
 	if args.has("--effects7-test"):
 		var module=preload("res://effects7_test.gd");module.run.call_deferred(self);return
 	if args.has("--lighting6-test"):
@@ -361,7 +366,7 @@ func start_role(mode:String,plan:Dictionary={}):
 		panel.notice("Нет совместимого состава. F10: другой участок или явный свободный допуск.");return
 	var use_plan:Dictionary=desk.default_plan() if plan.is_empty() else plan.duplicate()
 	use_plan.train=mode
-	if plan.is_empty() and not test_mode and not simtest and not bench_mode and not args.has("--mcd-test") and not args.has("--stage3-test") and not args.has("--atlas-test") and not args.has("--transfer-test") and not args.has("--switch-test") and not args.has("--room-host-test") and not args.has("--vehicle-frames") and not args.has("--vehicle-poses"):
+	if plan.is_empty() and not args.has("--sound8-test") and not args.has("--sound8-capture") and not test_mode and not simtest and not bench_mode and not args.has("--mcd-test") and not args.has("--stage3-test") and not args.has("--atlas-test") and not args.has("--transfer-test") and not args.has("--switch-test") and not args.has("--room-host-test") and not args.has("--vehicle-frames") and not args.has("--vehicle-poses"):
 		use_plan.conditions=3
 	if not desk.check(use_plan):panel.notice("Неверное расписание. Текущий рейс сохранён.");return
 	if recording:finish_record()
@@ -404,6 +409,7 @@ func start_role(mode:String,plan:Dictionary={}):
 	_ui(0.)
 func resume_game():
 	if not started:return
+	if sound8 and sound8.input_open:sound8.toggle_settings()
 	paused_local=false;panel.set_menu(false);panel.loading.visible=loading_start
 	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	last_us=0
@@ -417,6 +423,8 @@ func quit_game():
 	_drain_profile(true)
 	get_tree().quit()
 func _key(k:int):
+	if k==KEY_K and sound8:sound8.toggle_settings();return
+	if sound8 and sound8.input_open and k==KEY_ESCAPE:sound8.toggle_settings();return
 	if k==KEY_F11:workshop.show();return
 	if k==KEY_F10:atlas.show();return
 	if k==KEY_F2:desk.show();return
@@ -431,6 +439,7 @@ func _key(k:int):
 		else:pause_game()
 		return
 	if paused_local:return
+	if k==KEY_B and role=="driver" and sound8:sound8.horn();return
 	if k==KEY_H and role=="driver":
 		if link.mode=="client":panel.notice("Грузовую работу запускает хозяин своего состава");return
 		panel.notice("Грузовые работы начаты" if Rail.q(262,current) else "Нужно остановиться у указанного пункта или выбрать грузовую работу в F2");return
@@ -659,6 +668,7 @@ func _process(delta):
 		visit[yard.focus]=true
 	yard.pump()
 	if weather7:weather7.tick(delta)
+	if sound8:sound8.tick(delta)
 	civic_people.update(delta,self)
 	if loading_start and not paused_local and initial_scene_ready():
 		loading_start=false;panel.loading.hide();last_us=0
@@ -810,6 +820,7 @@ func _drain_profile(wait:bool=false):
 		if is_instance_valid(panel):panel.notice("Отчёт сохранён: F8 / benchmarks")
 	else:printerr("Could not save frame profile.")
 func _exit_tree():
+	if sound8:sound8.close()
 	if weather7:weather7.close()
 	_drain_profile(true)
 func _finish_tour():
@@ -819,6 +830,7 @@ func _finish_tour():
 		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1
 	if weather7:print("MAINLINES_EFFECTS7_TOUR ",JSON.stringify(weather7.audit()))
+	if sound8:print("MAINLINES_SOUND8_TOUR ",JSON.stringify(sound8.audit()))
 	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"max_commit_ms":yard.longest_commit_us*.001,"max_job_ms":yard.longest_job_us*.001,"max_job_name":yard.longest_job_name,"lighting6_street_job_peak_us":yard.lighting6_street_job_peak_us,"lighting6_street_jobs":yard.lighting6_street_jobs,"polish6_worker_plan_peak_us":yard.polish6_worker_plan_peak_us,"polish6_worker_plan_jobs":yard.polish6_worker_plan_jobs,"polish6_publication_setup_peak_us":yard.polish6_publication_setup_peak_us,"max_initial_voxel_us":yard.longest_voxel_us,"polish6_station_sign_warm_us":yard.polish6_station_sign_warm_us,"polish6_station_lamp_jobs":yard.polish6_station_lamp_jobs,"polish6_station_lamp_peak_us":yard.polish6_station_lamp_peak_us,"polish6_station_sign_jobs":yard.polish6_station_sign_jobs,"polish6_station_sign_peak_us":yard.polish6_station_sign_peak_us,"lighting6_street_update_peak_us":yard.lighting6_street_update_peak_us,"max_worker_ms":yard.longest_build_us*.001,"peak_live_instances_lod_included":yard.peak_instances,"tile_builds":yard.committed_tiles,"station_probe21_created":yard.station_probe21_created,"station_probe21_released":yard.station_probe21_released,"station_probe21_live":int(is_instance_valid(yard.station_probe21)),"bounce22_created":yard.bounce22_created,"bounce22_released":yard.bounce22_released,"bounce22_live":yard.bounce22_lights.size(),"bounce22_max_step_us":yard.bounce22_max_step_us,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
 	if recording:finish_record()
 	_drain_profile(true)
