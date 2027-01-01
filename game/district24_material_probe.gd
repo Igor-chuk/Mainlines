@@ -34,10 +34,13 @@ func capture():
 	for i in 3:await process_frame;await RenderingServer.frame_post_draw
 	var im:=root.get_texture().get_image()
 	if not im or im.is_empty():quit(17);return
-	var pixels:Array=[];var ok:=true
+	var pixels:Array=[];var ok:=true;var background:=im.get_pixel(4,4);var distinct:Dictionary={}
 	for i in mats.size():
-		var p:=cam.unproject_position(Vector3(-3.+2.*i,0.,0.));var c:=im.get_pixel(roundi(p.x),roundi(p.y));pixels.append([roundi(c.r*255.),roundi(c.g*255.),roundi(c.b*255.)])
-		if c.r>.92 and c.b>.92 and c.g<.1:ok=false
+		var x:=roundi(im.get_width()*.5+(-3.+2.*i)*im.get_height()/cam.size);var c:=im.get_pixel(x,im.get_height()/2);pixels.append([roundi(c.r*255.),roundi(c.g*255.),roundi(c.b*255.)])
+		var delta:=Vector3(c.r-background.r,c.g-background.g,c.b-background.b).length()
+		if delta<.075 or (c.r>.92 and c.b>.92 and c.g<.1):ok=false
+		distinct[str(pixels[-1])]=true
+	ok=ok and distinct.size()>=3
 	DirAccess.make_dir_recursive_absolute(output);im.save_png(output+"/material.png")
-	var r:Dictionary={"actual_framebuffer":true,"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"actual_production_materials":receipt,"actual_pixels":pixels,"image_sha256":FileAccess.get_sha256(output+"/material.png"),"pass":ok}
+	var r:Dictionary={"actual_framebuffer":true,"renderer":RenderingServer.get_current_rendering_method(),"adapter":RenderingServer.get_video_adapter_name(),"actual_production_materials":receipt,"actual_pixels":pixels,"background_rgb":[roundi(background.r*255.),roundi(background.g*255.),roundi(background.b*255.)],"image_sha256":FileAccess.get_sha256(output+"/material.png"),"pass":ok}
 	var json:=FileAccess.open(output+"/material.json",FileAccess.WRITE);json.store_string(JSON.stringify(r));json.close();print("MAINLINES_DISTRICT24_MATERIAL ",JSON.stringify(r));quit(0 if ok else 1)

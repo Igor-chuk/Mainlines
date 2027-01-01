@@ -537,6 +537,7 @@ func dispatch(a):
 				modes["station10"]={"actual_instances":station10,"near_hardware_instances":near_hardware,"far_hardware_instances":far_hardware,"actual_retained_buffer_basis_samples":basis_samples,"hardware_triangles":hardware_triangles,"bad":problems}
 			if not OS.get_cmdline_user_args().has("--native-legacy-gardens"):
 				var actual_paths:=0;var paths_clear:=0;var plaza_paths:=0;var connectors:=0;var connectors_clear:=0
+				var district_paths:=0;var district_samples:=0;var district_bad:=0;var district_index:Dictionary={}
 				var civic_paths:=0;var civic_path_checks:=0;var civic_path_bad:=0;var hall_paths:=0;var hall_path_checks:=0;var hall_path_bad:=0
 				var access_paths:=0;var access_samples:=0;var access_bad:=0
 				var urban_paths:=0;var urban_samples:=0;var urban_bad:=0;var urban_green:=0;var urban_front:=0
@@ -577,6 +578,22 @@ func dispatch(a):
 								for j in range(1,path.size()-1,3):
 									civic_path_checks+=1;var h:=pavement_at(pavement,path[j])
 									if absf(h-path[j].y+.005)>.055:civic_path_bad+=1
+						if row.get("district24",false):
+							# The new actual station promenade belongs to its
+							# authored mineral paving, not generic park soil.
+							# Independently ray-test it against the real worker
+							# triangles; preserve every prior path obligation.
+							district_paths+=1
+							if not row.linked or not a.yard.audit_scene.has(section):district_bad+=1;continue
+							if not district_index.has(section):
+								var sc:Dictionary=a.yard.audit_scene[section].scenery;var Test24=preload("res://civic17_test.gd")
+								district_index[section]=[Test24.indexed(sc.district24_stone),Test24.indexed(sc.roads)]
+							var real:Array=district_index[section]
+							for pt in path:
+								var hit:=maxf(preload("res://civic17_test.gd").at_height(real[0],pt),preload("res://civic17_test.gd").at_height(real[1],pt));district_samples+=1
+								if absf(hit-pt.y)>.045:district_bad+=1
+							if row.linked and path.size()>30:plaza_paths+=1
+							continue
 						if String(row.kind).begins_with("civic17_"):
 							if row.linked and path.size()>30:plaza_paths+=1
 							continue
@@ -596,6 +613,7 @@ func dispatch(a):
 							if not a.yard.land.station_landscape_clear(point,.85) or a.yard.land.reserved(point,.8) or not a.yard.land.river_hit(point).is_empty() or absf(point.y-a.yard.land.ground_at(point)-.115)>.002:ok=false
 						if ok:paths_clear+=1
 				ck(actual_paths>0 and paths_clear==actual_paths,"real public garden paths published with resident terrain, clear of fictional station and water")
+				if district_paths>0:ck(district_samples>0 and district_bad==0,"actual new linked district public paths ray-verified on their authored mineral paving");modes["district24_public_paths"]={"paths":district_paths,"actual_rays":district_samples,"bad":district_bad}
 				modes["public_garden_paths"]=actual_paths;modes["public_garden_clear"]=paths_clear;modes["physical_plaza_paths"]=plaza_paths;modes["garden_connectors"]=connectors;modes["garden_connectors_clear"]=connectors_clear
 				if a.yard.land.ecological_land:ck(connectors>0 and connectors==connectors_clear,"real garden links terminate at actual sidewalk ramp")
 				if Slice.vertical() and a.args.has("--station-node=19"):

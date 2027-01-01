@@ -141,6 +141,40 @@ func copy_group(src:MultiMeshInstance3D,buf:PackedFloat32Array,id:int,src_name:S
 	if not selected.is_empty():
 		if allface22 and not any_camera and mask_!=0:cube_only_nodes+=1
 		copy_mesh(src,m,id,src_name,selected,src.multimesh.instance_count,full_bounds,mask_)
+# Same actual selection as copy_group, but without extracting any
+# heavy vertex/texture arrays. A cell can be released before copying
+# only when every installed group/mesh/lamp fails this conservative test.
+func candidate_group(src:MultiMeshInstance3D,buf:PackedFloat32Array)->bool:
+	if not src.multimesh or not src.multimesh.mesh:return false
+	if buf.size()!=src.multimesh.instance_count*16:return true # retain source mismatch for original audit
+	if buf.is_empty():return false
+	var lo:=Vector3.INF;var hi:=-Vector3.INF;var box:=src.multimesh.mesh.get_aabb()
+	for j in range(0,buf.size(),16):
+		var pos:=row_transform(buf,j).origin;lo=lo.min(pos);hi=hi.max(pos)
+	var center:Vector3=src.global_transform*((lo+hi)*.5)
+	if src.has_meta("mainlines_draw13_tier"):center=src.global_transform*src.get_meta("mainlines_draw13_tier").shared_aabb.get_center()
+	if not in_distance(src,center):return false
+	for j in range(0,buf.size(),16):
+		if included(src.global_transform*(row_transform(buf,j)*box),3.8):return true
+	return false
+func candidate_cell(id:int)->bool:
+	if not app.yard.audit_scene.has(id) or not app.yard.audit_buffers.has(id):return true
+	var source:MultiMeshInstance3D=app.yard.cells[id];var groups:Dictionary=app.yard.audit_scene[id].scenery.groups
+	if candidate_group(source,app.yard.audit_buffers[id]):return true
+	var names:Array=groups.keys();names.sort_custom(func(a,b):return String(a).length()>String(b).length())
+	for node in source.get_children():
+		if node is OmniLight3D:
+			if node.is_visible_in_tree() and Proof.in_view(app.cam,node.global_position,node.omni_range,1.3):return true
+			continue
+		if not node is GeometryInstance3D or not node.is_visible_in_tree():continue
+		if node is MeshInstance3D and node.mesh:
+			if included(node.global_transform*node.mesh.get_aabb(),4.):return true
+		elif node is MultiMeshInstance3D and node.multimesh and node.multimesh.mesh:
+			var raw:=""
+			for item in names:
+				if String(node.name)==item or String(node.name).begins_with(String(item)+"_"):raw=item;break
+			if raw.is_empty() or candidate_group(node,groups[raw]):return true
+	return false
 func copy_lamp(src:OmniLight3D,source_path:String):
 	if not src.is_visible_in_tree() or not (Proof.in_view(app.cam,src.global_position,src.omni_range,1.3) or (allface22 and src.global_position.distance_to(probe_origin)<probe_far+src.omni_range)):return
 	# Source visibility fade preserved. Keep all actual local lights with
@@ -266,6 +300,24 @@ func capture(r,station:float)->bool:
 		app.set_process(false);app.yard.finish();app.yard.ready_data.clear()
 		app.yard.land.vertex_cache.clear();app.yard.land.micro_cache.clear();app.yard.land.fine_cache.clear();app.yard.land.micro_pick_cache.clear();app.yard.land.soil12_cache.clear()
 		print("MAINLINES_DISTRICT24_EXPORT_BEGIN ",selected_cells)
+		if app.args.has("--review-district24-preflight-empty"):
+			# No source generation will occur again in this one-shot
+			# snapshot. Real installed meshes retain their exact vectors
+			# and material objects. Release unused construction scratch.
+			app.yard.mesh_cache.clear()
+			preload("res://architecture_kit.gd").catalog.clear();preload("res://architecture_kit.gd").nature_cache.clear();preload("res://architecture_kit.gd").built.clear()
+			preload("res://urban8.gd").cached.clear();preload("res://detail_assets.gd").raw_arrays.clear()
+			preload("res://geometry.gd").review_arrays.clear()
+			var keep:Array=[];var empty:Array=[]
+			for id in selected_cells:
+				if id in coverage.cells or candidate_cell(id):keep.append(id);continue
+				# Same full conservative source criterion as ordinary
+				# copying; no potential visible draw or source mismatch.
+				var source:Node=app.yard.cells[id];app.yard.audit_scene.erase(id);app.yard.audit_buffers.erase(id);app.yard.cells.erase(id);source.free();empty.append(id)
+			summary["diagnostic_preflight_empty_source_cells"]=empty
+			summary["diagnostic_preflight_retained_source_cells"]=keep
+			print("MAINLINES_DISTRICT24_EMPTY_PREFLIGHT ",JSON.stringify({"empty_cells":empty,"retained_cells":keep,"same_conservative_selection":true}))
+			selected_cells=keep
 	for id in selected_cells:
 		if not app.yard.audit_scene.has(id) or not app.yard.audit_buffers.has(id):root.free();printerr("An actual resident source cell lacks its audit buffers",id);return false
 		var entry:Dictionary=app.yard.audit_scene[id];var groups:Dictionary=entry.scenery.groups
@@ -332,8 +384,14 @@ func capture(r,station:float)->bool:
 		preload("res://architecture_kit.gd").catalog.clear();preload("res://architecture_kit.gd").nature_cache.clear()
 		preload("res://urban8.gd").cached.clear()
 		print("MAINLINES_DISTRICT24_EXPORT_PACK ",summary.geometry.size())
-	var scene:=PackedScene.new();var status:=scene.pack(root)
-	if status==OK:status=ResourceSaver.save(scene,folder_+"/actual-sector17.scn",ResourceSaver.FLAG_COMPRESS|ResourceSaver.FLAG_BUNDLE_RESOURCES)
+	var status:=OK
+	if app.args.has("--review-district24-stream-resources"):
+		var result:Dictionary=preload("res://district24_stream_export.gd").new().export_scene(root,folder_)
+		if not result.ok:root.free();printerr("District24 actual resource serialization failed ",result.get("error",result.get("status",17)));return false
+		summary["actual_streamed_resources"]=result
+	else:
+		var scene:=PackedScene.new();status=scene.pack(root)
+		if status==OK:status=ResourceSaver.save(scene,folder_+"/actual-sector17.scn",ResourceSaver.FLAG_COMPRESS|ResourceSaver.FLAG_BUNDLE_RESOURCES)
 	root.free()
 	if status!=OK:printerr("Platform pack failed ",status);return false
 	summary.scene_sha256=FileAccess.get_sha256(folder_+"/actual-sector17.scn");summary.actual_nodes=summary.geometry.size()

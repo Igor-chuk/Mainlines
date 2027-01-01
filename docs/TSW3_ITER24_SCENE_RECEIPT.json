@@ -1,0 +1,205 @@
+{
+  "actual_district24_source": {
+    "actual_paths": 4,
+    "actual_plazas": 2,
+    "actual_soil_vertices": 12600,
+    "actual_stone_vertices": 147840,
+    "bad_surfaces": 0,
+    "bank_bad": 0,
+    "bank_roots": 520,
+    "brick_cells": 351,
+    "closed_loggia_rays": 25,
+    "facade_bad": 0,
+    "facades": 5,
+    "max_bank_root_m": 2.38237242499578e-07,
+    "max_closed_depth": 0.660001754760742,
+    "max_path_m": 0.0366706848144531,
+    "max_plaza_root_m": 0.0297303199768066,
+    "max_walk_step_m": 0.145,
+    "min_open_depth": 1.45000123977661,
+    "open_loggia_rays": 25,
+    "pass": true,
+    "path_bad": 0,
+    "path_hits": 200,
+    "plaza_bad": 0,
+    "plaza_roots": 536,
+    "terrain_shader_present": true,
+    "walking_bad": 0,
+    "walking_steps": 674
+  },
+  "actual_plaza_receipts": [
+    {
+      "actual_linked_paths": 2,
+      "curb_segments": 308,
+      "fictional_civilian": true,
+      "groundcover": 183,
+      "litter": 35,
+      "mark": 292.0,
+      "paved_flags": 2224,
+      "roots": 260,
+      "shrubs": 33,
+      "soil_quads": 1076,
+      "trees": 9
+    },
+    {
+      "actual_linked_paths": 2,
+      "curb_segments": 308,
+      "fictional_civilian": true,
+      "groundcover": 183,
+      "litter": 34,
+      "mark": 23062.363,
+      "paved_flags": 2224,
+      "roots": 258,
+      "shrubs": 32,
+      "soil_quads": 1076,
+      "trees": 9
+    }
+  ],
+  "native_production_material_swatches": {
+    "actual_framebuffer": true,
+    "actual_pixels": [
+      [
+        113,
+        119,
+        66
+      ],
+      [
+        111,
+        98,
+        62
+      ],
+      [
+        171,
+        167,
+        157
+      ],
+      [
+        132,
+        113,
+        81
+      ]
+    ],
+    "actual_production_materials": [
+      {
+        "actual_production_shader": true,
+        "mode": 0,
+        "sha": "41f121b5de4fa6116e3f3ab56035225c817b0b9f136f73a79401bbcec239e847"
+      },
+      {
+        "actual_production_shader": true,
+        "mode": 0,
+        "sha": "41f121b5de4fa6116e3f3ab56035225c817b0b9f136f73a79401bbcec239e847"
+      },
+      {
+        "actual_production_shader": true,
+        "mode": 28,
+        "sha": "7a7d14bd41e7a217dcc5b06270dbc440f2b8289686775747c2af1ca10abcb0bb"
+      },
+      {
+        "actual_production_shader": true,
+        "mode": 29,
+        "sha": "7a7d14bd41e7a217dcc5b06270dbc440f2b8289686775747c2af1ca10abcb0bb"
+      }
+    ],
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "background_rgb": [
+      53,
+      74,
+      92
+    ],
+    "image_sha256": "e81c2bf306a64ebf499ca061b8817204ce3293ee29cf05c6095d529a5ba02e94",
+    "pass": true,
+    "renderer": "mobile",
+    "scope": "actual production shader/material on four isolated physical map patches, NOT a world scene or A/B"
+  },
+  "exact_component_method_probe": {
+    "actual_material": [
+      {
+        "shader_sha256": "41f121b5de4fa6116e3f3ab56035225c817b0b9f136f73a79401bbcec239e847",
+        "texture_dimensions": {
+          "albedo_a": [
+            1024,
+            1024
+          ],
+          "albedo_b": [
+            1024,
+            1024
+          ],
+          "albedo_c": [
+            1024,
+            1024
+          ],
+          "arm_a": [
+            512,
+            512
+          ],
+          "arm_b": [
+            512,
+            512
+          ],
+          "arm_c": [
+            512,
+            512
+          ],
+          "normal_a": [
+            512,
+            512
+          ],
+          "normal_b": [
+            512,
+            512
+          ],
+          "normal_c": [
+            512,
+            512
+          ]
+        },
+        "type": "ShaderMaterial"
+      }
+    ],
+    "actual_mesh": "e5e2cda361ca57f9edb1020cd53c6ecaec36dcd2b7ec63a2f762fccb129eb5b8",
+    "bindings": {
+      "actual_bound_external_resources": 12,
+      "all_actual_bound_parts_verified": true,
+      "errors": [],
+      "expected_external_resources": 12
+    },
+    "exact": true
+  },
+  "source_export_ram_limit": {
+    "old_native_civic_source_baseline": true,
+    "new_world_fragment_frame": false,
+    "original_monolithic_source_exit": 137,
+    "release_verified_cells_monolithic_source_exit": 137,
+    "stream_without_prefilter_source_exit": 137,
+    "same_selection_preflight_stream_source_exit": 137,
+    "last_exact_source_nodes_before_saver": 85,
+    "preflight": {
+      "empty_cells": [
+        3,
+        4,
+        5,
+        6,
+        118,
+        119,
+        120,
+        122,
+        123,
+        124,
+        128,
+        129,
+        131
+      ],
+      "retained_cells": [
+        0,
+        1,
+        2,
+        121,
+        130
+      ],
+      "same_conservative_selection": true
+    },
+    "individual_resources_saved_before_ram_limit": 40,
+    "scope": "RAM limit before complete source scene; no claim of native new visual frame"
+  }
+}
