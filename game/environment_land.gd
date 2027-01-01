@@ -45,17 +45,22 @@ var finish29_memo_counts:=[0,0,0,0]
 var perf10_nearest_enabled:=false
 var perf10_nearest_audit:=false
 var perf10_ref_blocks:Array=[]
+var perf10_ref_packed:Array=[]
+var perf10_native_land:RefCounted
+var perf10_native_searches:=0
+var perf10_native_refs:=0
+var perf10_native_invalid:=0
 var perf10_nearest_counts:=[0,0,0,0,0]
 var perf10_nearest_mismatches:=0
 func finish29_begin():
 	if not finish29_land_optimized and not perf10_nearest_enabled:return
 	finish29_worker_id=OS.get_thread_caller_id();finish29_ref_sets=[];finish29_near_memos=[]
-	perf10_ref_blocks=[];perf10_nearest_counts=[0,0,0,0,0];perf10_nearest_mismatches=0
+	perf10_ref_blocks=[];perf10_ref_packed=[];perf10_nearest_counts=[0,0,0,0,0];perf10_nearest_mismatches=0;perf10_native_searches=0;perf10_native_refs=0;perf10_native_invalid=0
 	finish29_last_refs=-1;finish29_town_memo={};finish29_memo_counts=[0,0,0,0]
 func finish29_end():
 	if perf10_nearest_audit and finish29_worker_id>=0:
-		print("MAINLINES_PERF10_NEAREST ",JSON.stringify({"checked_exact":perf10_nearest_counts[0],"block_visits":perf10_nearest_counts[1],"blocks_skipped":perf10_nearest_counts[2],"ref_math_evaluations":perf10_nearest_counts[3],"possible_original_refs":perf10_nearest_counts[4],"mismatches":perf10_nearest_mismatches,"memo_hits":finish29_memo_counts[0],"town_memo_hits":finish29_memo_counts[2]}))
-	finish29_worker_id=-1;finish29_ref_sets.clear();finish29_near_memos.clear();finish29_town_memo.clear();perf10_ref_blocks.clear()
+		print("MAINLINES_PERF10_NEAREST ",JSON.stringify({"checked_exact":perf10_nearest_counts[0],"block_visits":perf10_nearest_counts[1],"blocks_skipped":perf10_nearest_counts[2],"ref_math_evaluations":perf10_nearest_counts[3],"possible_original_refs":perf10_nearest_counts[4],"mismatches":perf10_nearest_mismatches,"memo_hits":finish29_memo_counts[0],"town_memo_hits":finish29_memo_counts[2],"native_searches":perf10_native_searches,"native_reference_evaluations":perf10_native_refs,"native_invalid":perf10_native_invalid}))
+	finish29_worker_id=-1;finish29_ref_sets.clear();finish29_near_memos.clear();finish29_town_memo.clear();perf10_ref_blocks.clear();perf10_ref_packed.clear()
 func finish29_tick(stage:String):
 	if not finish29_profile:return
 	var now:=Time.get_ticks_usec()
@@ -98,6 +103,8 @@ func setup():
 	district28=map_id==17 and preload("res://material_slice.gd").district28()
 	perf10_nearest_enabled=Rail.optimize10 and not OS.get_cmdline_user_args().has("--perf10-no-land-prune") and not OS.get_cmdline_user_args().has("--native-legacy-land29") and not OS.get_cmdline_user_args().has("--native-legacy-worker29")
 	perf10_nearest_audit=OS.get_cmdline_user_args().has("--perf10-nearest-parity")
+	if perf10_nearest_enabled and not OS.get_cmdline_user_args().has("--perf10-no-land-native") and ClassDB.class_has_method(&"MainlinesRail",&"scenery_nearest_index"):
+		perf10_native_land=load("res://perf10_land_native.gd").new()
 	finish29_profile=OS.get_cmdline_user_args().has("--finish29-worker-audit")
 	finish29_land_optimized=map_id==17 and preload("res://material_slice.gd").finish29() and not OS.get_cmdline_user_args().has("--native-legacy-land29") and not OS.get_cmdline_user_args().has("--native-legacy-worker29")
 	district28_worker_optimized=(district28 or OS.get_cmdline_user_args().has("--district28-worker-only")) and not OS.get_cmdline_user_args().has("--native-legacy-worker28")
@@ -331,12 +338,25 @@ func nearest(p:Vector3,refs:Array)->Array:
 			if is_same(finish29_ref_sets[i],refs):index=i;break
 		if index<0:
 			index=finish29_ref_sets.size();finish29_ref_sets.append(refs);finish29_near_memos.append({})
-			if perf10_nearest_enabled:perf10_ref_blocks.append(nearest_blocks10(refs))
+			if perf10_nearest_enabled:
+				if perf10_native_land!=null:
+					var packed:=PackedFloat32Array();packed.resize(refs.size()*5)
+					for j in refs.size():
+						var q:Vector3=refs[j][0];var tangent:Vector3=refs[j][1];var at:=j*5
+						packed[at]=q.x;packed[at+1]=q.z;packed[at+2]=tangent.x;packed[at+3]=tangent.y;packed[at+4]=tangent.z
+					perf10_ref_packed.append(packed)
+				else:perf10_ref_blocks.append(nearest_blocks10(refs))
 		finish29_last_refs=index
 	var cache:Dictionary=finish29_near_memos[index];var key:=Vector2(p.x,p.z)
 	if cache.has(key):
 		finish29_memo_counts[0]+=1;return cache[key]
-	var result:=nearest_bounded10(p,refs,perf10_ref_blocks[index]) if perf10_nearest_enabled and refs.size()>=8 else nearest_uncached(p,refs)
+	var result:Array
+	if perf10_native_land!=null and refs.size()>=8:
+		var selected:int=perf10_native_land.index_at(p,perf10_ref_packed[index]);perf10_native_searches+=1;perf10_native_refs+=refs.size()
+		if selected>=0 and selected<refs.size():result=nearest_selected10(p,refs[selected])
+		else:perf10_native_invalid+=1;result=nearest_uncached(p,refs)
+	elif perf10_nearest_enabled and refs.size()>=8:result=nearest_bounded10(p,refs,perf10_ref_blocks[index])
+	else:result=nearest_uncached(p,refs)
 	if perf10_nearest_audit and perf10_nearest_enabled:
 		perf10_nearest_counts[0]+=1
 		var legacy:=nearest_uncached(p,refs)
@@ -346,6 +366,16 @@ func nearest(p:Vector3,refs:Array)->Array:
 	finish29_memo_counts[1]+=1
 	if cache.size()<24000:cache[key]=result
 	return result
+# Only reconstruct the result using the exact same Godot Vector3 operations;
+# native selection does NOT replace the original float/variant result fields.
+func nearest_selected10(p:Vector3,r:Array)->Array:
+	var q:Vector3=r[0];var tangent:Vector3=r[1];var v:Vector3=p-q;v.y=0.
+	var along:=clampf(v.dot(tangent),-18.,18.);var d:=v-tangent*along;var dd:=d.length_squared()
+	if not richer_land:return [sqrt(dd),q.y,r[2],r[3]]
+	var road_d:=1.e20;var road_s:=0.;var road_side:=0.
+	if r.size()>5:
+		road_s=r[4]-along;road_d=v.dot(Vector3(tangent.z,0,-tangent.x));road_side=r[5]
+	return [sqrt(dd),q.y,r[2],r[3],road_d,road_s,road_side]
 # Original projection clamps along travel to [-18m,18m]. Every
 # normalized tangent component is below 1 + floating precision; the
 # padded X/Z AABB encloses every projected point (extra .25m guard).
