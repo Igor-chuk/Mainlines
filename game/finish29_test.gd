@@ -71,7 +71,7 @@ static func run(app):
 				else:
 					for slot in ["albedo_a","normal_a","arm_a","albedo_b","normal_b","arm_b","albedo_c","normal_c","arm_c"]:
 						if wall.get_shader_parameter(slot)!=S.material(3).get_shader_parameter(slot):result.panel_maps_bad+=1
-				if not pane is StandardMaterial3D or not pane.has_meta("mainlines_panel29_glazing") or absf(pane.albedo_color.a-.35)>.001 or pane.metallic!=0.:result.panel_pane_bad+=1
+				if not pane is StandardMaterial3D or not pane.has_meta("mainlines_panel29_glazing") or absf(pane.albedo_color.a-.35)>.001 or pane.metallic!=0. or pane.roughness>=.2:result.panel_pane_bad+=1
 	for k in expected:
 		if not actual.has(k):result.root_match_bad+=1
 	for k in actual:

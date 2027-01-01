@@ -25,9 +25,9 @@ static func pane()->Material:
 		# Reduced sky-dominated tint, physical dielectric IOR response;
 		# no fake interior texture or reflection paint.
 		optical29_pane=window_glass.duplicate()
-		optical29_pane.albedo_color=Color(.84,.90,.91,.35);optical29_pane.roughness=.21
+		optical29_pane.albedo_color=Color(.84,.90,.91,.35);optical29_pane.roughness=.185
 		optical29_pane.metallic=0.;optical29_pane.metallic_specular=.48
-		optical29_pane.clearcoat=.08;optical29_pane.clearcoat_roughness=.21
+		optical29_pane.clearcoat=.08;optical29_pane.clearcoat_roughness=.18
 		optical29_pane.set_meta("mainlines_panel29_glazing",{"transmission_alpha":.35,"dielectric":true,"actual_room_retained":true})
 		return optical29_pane
 	return window_glass

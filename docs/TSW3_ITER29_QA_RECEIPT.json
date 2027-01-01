@@ -1,0 +1,2978 @@
+{
+  "release": "0.5.32 Finish29",
+  "core_native_checks": 43,
+  "core_native_pass": true,
+  "native_kernel_unchanged_sha256": "6335c7943f362b90e466ee7d57b147250bcd56e6bac67315ee91810a1172d0aa",
+  "ordinary_entry": {
+    "failed": [],
+    "live_sectors": 11,
+    "passed": 39,
+    "renderer": "headless",
+    "sector_instances": 22868,
+    "workers": 1
+  },
+  "finish29_odintsovo_initial_glass": {
+    "actual_grass_roots": 293,
+    "actual_panel_models": 3,
+    "actual_panel_receivers": 35,
+    "actual_signs": 8,
+    "bad_examples": [],
+    "old_blank_voxels": 0,
+    "panel_maps_bad": 0,
+    "panel_pane_bad": 0,
+    "pass": true,
+    "root_ground_bad": 0,
+    "root_match_bad": 0,
+    "root_max_clearance_error_m": 4.22981610185419e-07,
+    "root_paving_bad": 0,
+    "root_public_bad": 0,
+    "root_rail_bad": 0,
+    "root_receipts": 293,
+    "root_samples": 1465,
+    "sign_faces_bad": 0,
+    "sign_faces_rays": 18,
+    "sign_models": 1,
+    "sign_uv_bad": 0,
+    "terrain_bound_surfaces": 85
+  },
+  "finish29_kuntsevo_initial_glass": {
+    "actual_grass_roots": 299,
+    "actual_panel_models": 3,
+    "actual_panel_receivers": 25,
+    "actual_signs": 8,
+    "bad_examples": [],
+    "old_blank_voxels": 0,
+    "panel_maps_bad": 0,
+    "panel_pane_bad": 0,
+    "pass": true,
+    "root_ground_bad": 0,
+    "root_match_bad": 0,
+    "root_max_clearance_error_m": 7.66601353504454e-07,
+    "root_paving_bad": 0,
+    "root_public_bad": 0,
+    "root_rail_bad": 0,
+    "root_receipts": 299,
+    "root_samples": 1495,
+    "sign_faces_bad": 0,
+    "sign_faces_rays": 18,
+    "sign_models": 1,
+    "sign_uv_bad": 0,
+    "terrain_bound_surfaces": 71
+  },
+  "final_material_checks": 283,
+  "final_material_failed": [],
+  "previous_profile_checks": [
+    283,
+    282,
+    281
+  ],
+  "fixed_detected_glass_regression": {
+    "initial_roughness": 0.21,
+    "final_roughness": 0.185,
+    "original_material_threshold_unchanged": 0.2,
+    "initial_failed": [
+      "actual separate low roughness recessed glazing",
+      "actual separate low roughness recessed glazing",
+      "actual separate low roughness recessed glazing"
+    ],
+    "final_failed": []
+  },
+  "old_profile_material_failures": [
+    [],
+    [],
+    []
+  ],
+  "district28_odintsovo": {
+    "actual_bad": 0,
+    "actual_court_bad": 0,
+    "actual_court_roots": 152,
+    "actual_duplicate": 0,
+    "actual_homes": {
+      "quarter_18_0": 4,
+      "quarter_18_1": 3,
+      "quarter_18_2": 3,
+      "town_18_0": 10,
+      "town_18_1": 6,
+      "town_18_2": 7,
+      "town_18_3": 11,
+      "town_18_4": 11,
+      "town_18_5": 10
+    },
+    "actual_installed_meshes": 62,
+    "actual_mesh_lod_sources": {
+      "quarter_18_0": {
+        "key": "arch_quarter_2_0",
+        "same_source": true,
+        "source_triangles": 177583,
+        "source_vertices": 265953,
+        "surfaces": 14,
+        "triangles": 58416,
+        "vertices": 86570
+      },
+      "quarter_18_1": {
+        "key": "urban8_quarter_18_1",
+        "same_source": true,
+        "source_triangles": 340925,
+        "source_vertices": 520074,
+        "surfaces": 13,
+        "triangles": 91347,
+        "vertices": 146609
+      },
+      "quarter_18_2": {
+        "key": "urban8_quarter_18_2",
+        "same_source": true,
+        "source_triangles": 355763,
+        "source_vertices": 542844,
+        "surfaces": 13,
+        "triangles": 100449,
+        "vertices": 158045
+      },
+      "town_18_0": {
+        "key": "urban8_town_18_0",
+        "same_source": true,
+        "source_triangles": 165591,
+        "source_vertices": 212793,
+        "surfaces": 14,
+        "triangles": 64445,
+        "vertices": 98797
+      },
+      "town_18_1": {
+        "key": "msk_panel_0_1_21.3_17.2_9",
+        "same_source": true,
+        "source_triangles": 29290,
+        "source_vertices": 54526,
+        "surfaces": 4,
+        "triangles": 12938,
+        "vertices": 23460
+      },
+      "town_18_2": {
+        "key": "msk_panel_0_2_21.3_17.2_9",
+        "same_source": true,
+        "source_triangles": 29096,
+        "source_vertices": 54188,
+        "surfaces": 4,
+        "triangles": 12954,
+        "vertices": 23510
+      },
+      "town_18_3": {
+        "key": "urban8_town_18_3",
+        "same_source": true,
+        "source_triangles": 302442,
+        "source_vertices": 470036,
+        "surfaces": 13,
+        "triangles": 81339,
+        "vertices": 125690
+      },
+      "town_18_4": {
+        "key": "msk_panel_1_4_21.3_17.2_16",
+        "same_source": true,
+        "source_triangles": 70910,
+        "source_vertices": 133290,
+        "surfaces": 4,
+        "triangles": 38142,
+        "vertices": 68954
+      },
+      "town_18_5": {
+        "key": "urban8_town_18_5",
+        "same_source": true,
+        "source_triangles": 182659,
+        "source_vertices": 284435,
+        "surfaces": 13,
+        "triangles": 47099,
+        "vertices": 74573
+      }
+    },
+    "actual_missing": 0,
+    "actual_neighbor_edge_bad": 0,
+    "actual_neighbor_edge_max_error_m": 0.0428445339202881,
+    "actual_neighbor_edge_samples": 84,
+    "actual_path_bad": 0,
+    "actual_path_count": 84,
+    "actual_path_join_receipt_bad": 0,
+    "actual_path_max_error_m": 0.00547981262207031,
+    "actual_path_samples": 1378,
+    "actual_public_overlap": 0.0,
+    "actual_quarter_roots": 10,
+    "actual_roots": 65,
+    "actual_storeys_range_m": [
+      21.9249992370605,
+      55.6150016784668
+    ],
+    "bad_examples": [],
+    "bands": [
+      23,
+      37,
+      30
+    ],
+    "marks": {
+      "2047.1": 11,
+      "21298.028": 14,
+      "23062.363": 33,
+      "292.0": 32
+    },
+    "other_building_overlap": 0,
+    "pass": true,
+    "plan_access_overlap_bad": 0,
+    "plan_bad": 0,
+    "plan_overlap_bad": 0,
+    "plan_samples": 2250,
+    "planned_blocks": 38,
+    "planned_courts": 19,
+    "planned_lots": 90,
+    "resident_cells": 18
+  },
+  "district28_kuntsevo": {
+    "actual_bad": 0,
+    "actual_court_bad": 0,
+    "actual_court_roots": 0,
+    "actual_duplicate": 0,
+    "actual_homes": {
+      "quarter_19_0": 5,
+      "quarter_19_1": 2,
+      "quarter_19_2": 4,
+      "town_19_1": 6,
+      "town_19_4": 8
+    },
+    "actual_installed_meshes": 25,
+    "actual_mesh_lod_sources": {
+      "quarter_19_0": {
+        "key": "arch_quarter_3_0",
+        "same_source": true,
+        "source_triangles": 282644,
+        "source_vertices": 400405,
+        "surfaces": 13,
+        "triangles": 88600,
+        "vertices": 133328
+      },
+      "quarter_19_1": {
+        "key": "urban8_quarter_19_1",
+        "same_source": true,
+        "source_triangles": 377529,
+        "source_vertices": 576354,
+        "surfaces": 13,
+        "triangles": 84123,
+        "vertices": 130613
+      },
+      "quarter_19_2": {
+        "key": "urban8_quarter_19_2",
+        "same_source": true,
+        "source_triangles": 355763,
+        "source_vertices": 542844,
+        "surfaces": 13,
+        "triangles": 100449,
+        "vertices": 158045
+      },
+      "town_19_1": {
+        "key": "msk_panel_1_1_17.5_17.0_14",
+        "same_source": true,
+        "source_triangles": 58604,
+        "source_vertices": 110185,
+        "surfaces": 4,
+        "triangles": 31852,
+        "vertices": 57747
+      },
+      "town_19_4": {
+        "key": "msk_panel_1_4_17.5_17.0_16",
+        "same_source": true,
+        "source_triangles": 67160,
+        "source_vertices": 126218,
+        "surfaces": 4,
+        "triangles": 36606,
+        "vertices": 66348
+      }
+    },
+    "actual_missing": 0,
+    "actual_neighbor_edge_bad": 0,
+    "actual_neighbor_edge_max_error_m": 0.0138378143310547,
+    "actual_neighbor_edge_samples": 25,
+    "actual_path_bad": 0,
+    "actual_path_count": 25,
+    "actual_path_join_receipt_bad": 0,
+    "actual_path_max_error_m": 0.015599250793457,
+    "actual_path_samples": 150,
+    "actual_public_overlap": 0.0,
+    "actual_quarter_roots": 11,
+    "actual_roots": 25,
+    "actual_storeys_range_m": [
+      28.5735988616943,
+      55.6150016784668
+    ],
+    "bad_examples": [],
+    "bands": [
+      23,
+      37,
+      30
+    ],
+    "marks": {
+      "2047.1": 11,
+      "21298.028": 14,
+      "23062.363": 33,
+      "292.0": 32
+    },
+    "other_building_overlap": 0,
+    "pass": true,
+    "plan_access_overlap_bad": 0,
+    "plan_bad": 0,
+    "plan_overlap_bad": 0,
+    "plan_samples": 2250,
+    "planned_blocks": 38,
+    "planned_courts": 19,
+    "planned_lots": 90,
+    "resident_cells": 18
+  },
+  "contact26": {
+    "actual_aerial": 0.319999992847443,
+    "actual_ambient": 0.939999997615814,
+    "actual_ao_vertices": 4755816,
+    "actual_baked_models": 17,
+    "actual_baked_vertices": 5058902,
+    "actual_exposure": 1.02499997615814,
+    "actual_far_ao_vertices": 1642723,
+    "actual_far_models": 17,
+    "actual_fog": 0.000339999998686835,
+    "actual_foliage_models": 14,
+    "actual_occluded": 4743246,
+    "actual_sun": 2.38000011444092,
+    "deck_modules": 392,
+    "deck_occluded": 280,
+    "deck_open": 112,
+    "deck_publication_bad": 0,
+    "exact_database_models": 17,
+    "foliage_bad": 0,
+    "geometry_bad": 0,
+    "leaf_ao_vertices": 66708,
+    "leaf_projection_area": 1146.69794661473,
+    "material_bad": 0,
+    "max_leaf": 1.0,
+    "min_deck": 0.544,
+    "min_facade": 0.180392156862745,
+    "min_leaf": 0.340000003576279,
+    "pass": true,
+    "roof_instances": 48,
+    "roof_rays": 23520,
+    "roof_triangles": 5376,
+    "support_broad_triangles": 14072.0,
+    "support_models": 17,
+    "support_raw_range": 2651.31764705882,
+    "support_resolved_range": 166.882352941176,
+    "support_resolved_vertices": 4749621.0,
+    "worker_peak_ms": 65.183
+  },
+  "relief27": {
+    "access_path_bad": 0,
+    "access_path_samples": 114,
+    "access_paths": 10,
+    "actual_building_roots": 232,
+    "actual_earth_vertices": 99096,
+    "actual_foundations": 123,
+    "actual_masonry_vertices": 1606470,
+    "actual_source_instance_buffers": 200,
+    "actual_walking_steps": 568,
+    "bad_examples": [],
+    "bank_bad": 0,
+    "bank_roots": 4823,
+    "bank_toe_bad": 0,
+    "bank_toes": 4286,
+    "banks": 157,
+    "building_area": 0.0,
+    "building_overlap": 0,
+    "foundation_overlaps": 0,
+    "frontage_bad": 0,
+    "frontage_buildings": 5,
+    "frontage_connected": 1,
+    "frontage_examples": [
+      {
+        "actual_new_paths": 2,
+        "actual_paved_frontage": true,
+        "actual_public_overlap": 0.0,
+        "center": [
+          82.0185241699219,
+          7.0683445930481,
+          -84.3418121337891
+        ],
+        "model": "town_18_5",
+        "rect": [
+          70.8185195922852,
+          -93.491813659668,
+          22.3999996185303,
+          18.3000011444092
+        ],
+        "type": "residential"
+      },
+      {
+        "actual_new_paths": 0,
+        "actual_paved_frontage": false,
+        "actual_public_overlap": 0.0,
+        "center": [
+          -35.329662322998,
+          8.1264476776123,
+          90.1000671386719
+        ],
+        "model": "town_18_3",
+        "rect": [
+          -46.5296592712402,
+          80.950065612793,
+          22.3999996185303,
+          18.3000011444092
+        ],
+        "type": "residential"
+      },
+      {
+        "actual_new_paths": 0,
+        "actual_paved_frontage": false,
+        "actual_public_overlap": 0.0,
+        "center": [
+          -82.1786651611328,
+          7.10436868667603,
+          86.3350677490234
+        ],
+        "model": "town_18_5",
+        "rect": [
+          -93.3786697387695,
+          77.1850662231445,
+          22.3999996185303,
+          18.3000011444092
+        ],
+        "type": "residential"
+      },
+      {
+        "actual_new_paths": 0,
+        "actual_paved_frontage": false,
+        "actual_public_overlap": 0.0,
+        "center": [
+          -93.0728607177734,
+          7.6085524559021,
+          109.537971496582
+        ],
+        "model": "town_18_0",
+        "rect": [
+          -104.27286529541,
+          100.387969970703,
+          22.3999996185303,
+          18.3000011444092
+        ],
+        "type": "residential"
+      },
+      {
+        "actual_new_paths": 0,
+        "actual_paved_frontage": false,
+        "actual_public_overlap": 0.0,
+        "center": [
+          -32.6081085205078,
+          8.74255847930908,
+          106.169319152832
+        ],
+        "model": "infill_3",
+        "rect": [
+          -38.4581069946289,
+          101.219314575195,
+          11.7000007629395,
+          9.90000057220459
+        ],
+        "type": "commercial"
+      }
+    ],
+    "frontage_path_bad": 0,
+    "frontage_path_samples": 28,
+    "frontage_paths": 2,
+    "generic_roots_cleared": 13,
+    "ground_anchor_bad": 0,
+    "headless_uses_exact_published_instance_buffer": true,
+    "instance_buffer_bad": 0,
+    "masonry_blocks": 44866,
+    "max_ground_error_m": 4.76466365029182e-07,
+    "max_root_error_m": 0.0020594596862793,
+    "max_walk_step_m": 0.00124311438363733,
+    "max_wall_hit_m": 0.18000203371048,
+    "mound_bad": 0,
+    "mound_roots": 74,
+    "old_plinth_area": 0.0,
+    "old_plinth_overlap": 0,
+    "pass": true,
+    "plaza_pads": 22,
+    "plaza_prop_foot_bad": 0,
+    "plaza_prop_foot_contacts": 2726,
+    "plaza_prop_types": {
+      "civic7_pergola": 2,
+      "relief27_bikes": 2,
+      "relief27_bins": 4,
+      "relief27_bollard": 10,
+      "relief27_hall": 2,
+      "relief27_pavilion": 2
+    },
+    "plaza_root_bad": 0,
+    "plaza_roots": 22,
+    "public_footprints": 4,
+    "rejected_area": 3851.00024414062,
+    "rejected_examples": [
+      {
+        "actual_public_overlap_m2": 27.7407836914062,
+        "bounds": [
+          0.972507476806641,
+          -58.7924957275391,
+          24.5,
+          12.6999998092651
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 135.178344726562,
+        "bounds": [
+          20.5608100891113,
+          -60.3182373046875,
+          24.5,
+          12.6999998092651
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 112.722778320312,
+        "bounds": [
+          49.1692047119141,
+          -67.3843154907227,
+          12.6999998092651,
+          24.5
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 127.0,
+        "bounds": [
+          66.3831558227539,
+          -64.8769149780273,
+          12.6999998092651,
+          24.5
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 4.93994140625,
+        "bounds": [
+          83.4927673339844,
+          -60.2498245239258,
+          24.5,
+          12.6999998092651
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 6.58053588867188,
+        "bounds": [
+          7.59794235229492,
+          -44.0807838439941,
+          13.8999996185303,
+          19.8999996185303
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 270.614593505859,
+        "bounds": [
+          25.5466690063477,
+          -42.5671806335449,
+          19.8999996185303,
+          13.8999996185303
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 209.001892089844,
+        "bounds": [
+          46.1244277954102,
+          -42.472972869873,
+          13.8999996185303,
+          19.8999996185303
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 233.818786621094,
+        "bounds": [
+          65.8919143676758,
+          -42.6700477600098,
+          13.8999996185303,
+          19.8999996185303
+        ],
+        "family": "corridor11"
+      },
+      {
+        "actual_public_overlap_m2": 2.6556396484375,
+        "bounds": [
+          85.0461044311523,
+          -42.7459831237793,
+          19.8999996185303,
+          13.8999996185303
+        ],
+        "family": "corridor11"
+      }
+    ],
+    "rejected_lots": 33,
+    "relief27_material_bindings": {
+      "actual_nodes": [
+        136,
+        13
+      ],
+      "actual_vertices": [
+        1606470,
+        99096
+      ],
+      "bad": 0,
+      "pass": true,
+      "physical_map_parameter_checks": 20,
+      "source_vertices": [
+        1606470,
+        99096
+      ]
+    },
+    "station_decks": 2,
+    "station_floor_bad": 0,
+    "station_floor_samples": 114,
+    "surface_bad": 0,
+    "walking_bad": 0,
+    "wall_bad": 0,
+    "wall_rays": 2629,
+    "wall_sections": 9696
+  },
+  "district24": {
+    "actual_ambient_energy": 0.939999997615814,
+    "actual_exposure": 1.02499997615814,
+    "actual_fog_density": 0.000339999998686835,
+    "actual_mineral_material": true,
+    "actual_mortar_depth_m": [
+      0.006,
+      0.006
+    ],
+    "actual_mortar_rays": 150,
+    "actual_pad_joint_rays": 6,
+    "actual_paths": 14,
+    "actual_photometric_sky": true,
+    "actual_plazas": 2,
+    "actual_soil_vertices": 10680,
+    "actual_stone_vertices": 226584,
+    "actual_sun_energy": 2.38000011444092,
+    "bad_mortar_rays": 0,
+    "bad_surfaces": 0,
+    "bank_bad": 0,
+    "bank_roots": 520,
+    "brick_cells": 351,
+    "canonical_broad_meadow": true,
+    "closed_loggia_rays": 25,
+    "daylight25": true,
+    "facade_bad": 0,
+    "facades": 5,
+    "max_bank_root_m": 2.38237242499578e-07,
+    "max_closed_depth": 0.660001754760742,
+    "max_mortar_plane_error_m": 0.000844955444335938,
+    "max_path_m": 0.0114655494689941,
+    "max_plaza_root_m": 0.0359768867492676,
+    "max_walk_step_m": 0.145,
+    "min_open_depth": 1.45000123977661,
+    "open_loggia_rays": 25,
+    "pass": true,
+    "path_bad": 0,
+    "path_hits": 314,
+    "plaza_bad": 0,
+    "plaza_roots": 429,
+    "terrain_shader_present": true,
+    "walking_bad": 0,
+    "walking_steps": 674
+  },
+  "old_31_measured_cpu": {
+    "1": {
+      "ambient": {
+        "bake_us": 1033393,
+        "bin_side_m": 6.0,
+        "changed_vertices": 151114,
+        "families": {
+          "contact": 69,
+          "shrub": 313,
+          "tree": 139,
+          "wall": 21
+        },
+        "mean": 0.796701284676271,
+        "method": "actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI",
+        "minimum": 0.44,
+        "profile29": {
+          "cache_hits": 114755,
+          "candidate_list_entries": 853808,
+          "empty_bin_vertices": 27184,
+          "vertex_eval_us": 1026421,
+          "volume_and_bin_us": 6969
+        },
+        "spatial_bins": 1147,
+        "surface_counts": {
+          "apron": {
+            "changed": 0,
+            "cpu_us": 1149,
+            "minimum": 1.0,
+            "vertices": 1968
+          },
+          "ballast": {
+            "changed": 60,
+            "cpu_us": 3505,
+            "minimum": 0.973983381035759,
+            "vertices": 3120
+          },
+          "district24_soil": {
+            "changed": 5340,
+            "cpu_us": 22359,
+            "minimum": 0.44,
+            "vertices": 5340
+          },
+          "district24_stone": {
+            "changed": 106859,
+            "cpu_us": 850544,
+            "minimum": 0.44,
+            "vertices": 113292
+          },
+          "land": {
+            "changed": 4597,
+            "cpu_us": 17479,
+            "minimum": 0.44,
+            "vertices": 17148
+          },
+          "relief27_earth": {
+            "changed": 12672,
+            "cpu_us": 50453,
+            "minimum": 0.44,
+            "vertices": 12672
+          },
+          "roads": {
+            "changed": 21586,
+            "cpu_us": 78773,
+            "minimum": 0.44,
+            "vertices": 32004
+          },
+          "station_ground": {
+            "changed": 0,
+            "cpu_us": 1568,
+            "minimum": 1.0,
+            "vertices": 4224
+          },
+          "verge16": {
+            "changed": 0,
+            "cpu_us": 561,
+            "minimum": 1.0,
+            "vertices": 984
+          }
+        },
+        "unique_samples": 48813,
+        "vertices": 190752,
+        "volumes": 542
+      },
+      "ambient_cpu_us": 1117126,
+      "id": 1,
+      "land_cpu_us": 986908,
+      "land_stages_us": {
+        "district_planned_frontage": 175596,
+        "foundation_aprons": 191262,
+        "generic_blocks": 28432,
+        "landmark_props": 36,
+        "low_vegetation": 21164,
+        "native_organics_fields": 458,
+        "packed_mesh_conversion": 48648,
+        "post_tile_intrusion_clear": 6746,
+        "public_gardens": 22304,
+        "railside_infill": 2278,
+        "street_network": 63902,
+        "terrain_and_water": 297169,
+        "tree_verge_passes": 73299,
+        "trees_and_roadside_shrubs": 54232,
+        "urban_tail_or_hamlet": 41,
+        "waterfront": 1217
+      },
+      "tiles": 10
+    },
+    "121": {
+      "ambient": {
+        "bake_us": 1259376,
+        "bin_side_m": 6.0,
+        "changed_vertices": 193287,
+        "families": {
+          "contact": 111,
+          "shrub": 707,
+          "tree": 258,
+          "wall": 34
+        },
+        "mean": 0.774849699047659,
+        "method": "actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI",
+        "minimum": 0.44,
+        "profile29": {
+          "cache_hits": 149820,
+          "candidate_list_entries": 945001,
+          "empty_bin_vertices": 16739,
+          "vertex_eval_us": 1248929,
+          "volume_and_bin_us": 10443
+        },
+        "spatial_bins": 1847,
+        "surface_counts": {
+          "ballast": {
+            "changed": 1122,
+            "cpu_us": 6529,
+            "minimum": 0.903606988465782,
+            "vertices": 3120
+          },
+          "district24_soil": {
+            "changed": 5340,
+            "cpu_us": 24253,
+            "minimum": 0.44,
+            "vertices": 5340
+          },
+          "district24_stone": {
+            "changed": 105798,
+            "cpu_us": 858963,
+            "minimum": 0.44,
+            "vertices": 113292
+          },
+          "field": {
+            "changed": 216,
+            "cpu_us": 3587,
+            "minimum": 0.44,
+            "vertices": 216
+          },
+          "land": {
+            "changed": 12265,
+            "cpu_us": 43934,
+            "minimum": 0.44,
+            "vertices": 18492
+          },
+          "relief27_earth": {
+            "changed": 23224,
+            "cpu_us": 116496,
+            "minimum": 0.44,
+            "vertices": 23232
+          },
+          "roads": {
+            "changed": 45322,
+            "cpu_us": 193522,
+            "minimum": 0.44,
+            "vertices": 56343
+          },
+          "station_ground": {
+            "changed": 0,
+            "cpu_us": 1590,
+            "minimum": 1.0,
+            "vertices": 4224
+          }
+        },
+        "unique_samples": 57700,
+        "vertices": 224259,
+        "volumes": 1110
+      },
+      "ambient_cpu_us": 1374138,
+      "id": 121,
+      "land_cpu_us": 1517771,
+      "land_stages_us": {
+        "district_planned_frontage": 332907,
+        "foundation_aprons": 311248,
+        "generic_blocks": 56795,
+        "landmark_props": 38,
+        "low_vegetation": 43231,
+        "native_organics_fields": 626,
+        "packed_mesh_conversion": 89655,
+        "post_tile_intrusion_clear": 10893,
+        "public_gardens": 53821,
+        "railside_infill": 4164,
+        "street_network": 91459,
+        "terrain_and_water": 350610,
+        "tree_verge_passes": 148799,
+        "trees_and_roadside_shrubs": 21998,
+        "urban_tail_or_hamlet": 27,
+        "waterfront": 1320
+      },
+      "tiles": 7
+    }
+  },
+  "same_candidate_unoptimized_cpu": {
+    "1": {
+      "ambient": {
+        "bake_us": 1242779,
+        "bin_side_m": 6.0,
+        "changed_vertices": 151114,
+        "families": {
+          "contact": 69,
+          "shrub": 313,
+          "tree": 139,
+          "wall": 21
+        },
+        "mean": 0.796701284676271,
+        "method": "actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI",
+        "minimum": 0.44,
+        "profile29": {
+          "cache_hits": 114755,
+          "candidate_list_entries": 853808,
+          "empty_bin_vertices": 27184,
+          "vertex_eval_us": 1234228,
+          "volume_and_bin_us": 8547
+        },
+        "spatial_bins": 1147,
+        "surface_counts": {
+          "apron": {
+            "changed": 0,
+            "cpu_us": 947,
+            "minimum": 1.0,
+            "vertices": 1968
+          },
+          "ballast": {
+            "changed": 60,
+            "cpu_us": 3288,
+            "minimum": 0.973983381035759,
+            "vertices": 3120
+          },
+          "district24_soil": {
+            "changed": 5340,
+            "cpu_us": 29285,
+            "minimum": 0.44,
+            "vertices": 5340
+          },
+          "district24_stone": {
+            "changed": 106859,
+            "cpu_us": 981822,
+            "minimum": 0.44,
+            "vertices": 113292
+          },
+          "land": {
+            "changed": 4597,
+            "cpu_us": 31077,
+            "minimum": 0.44,
+            "vertices": 17148
+          },
+          "relief27_earth": {
+            "changed": 12672,
+            "cpu_us": 56257,
+            "minimum": 0.44,
+            "vertices": 12672
+          },
+          "roads": {
+            "changed": 21586,
+            "cpu_us": 129566,
+            "minimum": 0.44,
+            "vertices": 32004
+          },
+          "station_ground": {
+            "changed": 0,
+            "cpu_us": 1448,
+            "minimum": 1.0,
+            "vertices": 4224
+          },
+          "verge16": {
+            "changed": 0,
+            "cpu_us": 498,
+            "minimum": 1.0,
+            "vertices": 984
+          }
+        },
+        "unique_samples": 48813,
+        "vertices": 190752,
+        "volumes": 542
+      },
+      "ambient_cpu_us": 1330150,
+      "id": 1,
+      "land_cpu_us": 1136310,
+      "land_stages_us": {
+        "district_planned_frontage": 207553,
+        "foundation_aprons": 187711,
+        "generic_blocks": 28140,
+        "landmark_props": 50,
+        "low_vegetation": 19178,
+        "native_organics_fields": 434,
+        "packed_mesh_conversion": 48534,
+        "post_tile_intrusion_clear": 6061,
+        "public_gardens": 21014,
+        "railside_infill": 2260,
+        "street_network": 77375,
+        "terrain_and_water": 324372,
+        "tree_verge_passes": 158036,
+        "trees_and_roadside_shrubs": 54167,
+        "urban_tail_or_hamlet": 49,
+        "waterfront": 1225
+      },
+      "tiles": 10
+    },
+    "121": {
+      "ambient": {
+        "bake_us": 1665176,
+        "bin_side_m": 6.0,
+        "changed_vertices": 193287,
+        "families": {
+          "contact": 111,
+          "shrub": 707,
+          "tree": 258,
+          "wall": 34
+        },
+        "mean": 0.774849699047659,
+        "method": "actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI",
+        "minimum": 0.44,
+        "profile29": {
+          "cache_hits": 149820,
+          "candidate_list_entries": 945001,
+          "empty_bin_vertices": 16739,
+          "vertex_eval_us": 1646989,
+          "volume_and_bin_us": 18183
+        },
+        "spatial_bins": 1847,
+        "surface_counts": {
+          "ballast": {
+            "changed": 1122,
+            "cpu_us": 6322,
+            "minimum": 0.903606988465782,
+            "vertices": 3120
+          },
+          "district24_soil": {
+            "changed": 5340,
+            "cpu_us": 36325,
+            "minimum": 0.44,
+            "vertices": 5340
+          },
+          "district24_stone": {
+            "changed": 105798,
+            "cpu_us": 1163625,
+            "minimum": 0.44,
+            "vertices": 113292
+          },
+          "field": {
+            "changed": 216,
+            "cpu_us": 3310,
+            "minimum": 0.44,
+            "vertices": 216
+          },
+          "land": {
+            "changed": 12265,
+            "cpu_us": 60233,
+            "minimum": 0.44,
+            "vertices": 18492
+          },
+          "relief27_earth": {
+            "changed": 23224,
+            "cpu_us": 185101,
+            "minimum": 0.44,
+            "vertices": 23232
+          },
+          "roads": {
+            "changed": 45322,
+            "cpu_us": 190507,
+            "minimum": 0.44,
+            "vertices": 56343
+          },
+          "station_ground": {
+            "changed": 0,
+            "cpu_us": 1523,
+            "minimum": 1.0,
+            "vertices": 4224
+          }
+        },
+        "unique_samples": 57700,
+        "vertices": 224259,
+        "volumes": 1110
+      },
+      "ambient_cpu_us": 1831654,
+      "id": 121,
+      "land_cpu_us": 1844671,
+      "land_stages_us": {
+        "district_planned_frontage": 318608,
+        "foundation_aprons": 441059,
+        "generic_blocks": 65277,
+        "landmark_props": 41,
+        "low_vegetation": 45498,
+        "native_organics_fields": 763,
+        "packed_mesh_conversion": 111102,
+        "post_tile_intrusion_clear": 11100,
+        "public_gardens": 57209,
+        "railside_infill": 4358,
+        "street_network": 111109,
+        "terrain_and_water": 454348,
+        "tree_verge_passes": 200282,
+        "trees_and_roadside_shrubs": 22223,
+        "urban_tail_or_hamlet": 21,
+        "waterfront": 1546
+      },
+      "tiles": 7
+    }
+  },
+  "same_candidate_optimized_cpu": {
+    "1": {
+      "ambient": {
+        "bake_us": 878585,
+        "bin_side_m": 4.0,
+        "changed_vertices": 151114,
+        "families": {
+          "contact": 69,
+          "shrub": 313,
+          "tree": 139,
+          "wall": 21
+        },
+        "mean": 0.796701284676271,
+        "method": "actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI",
+        "minimum": 0.44,
+        "profile29": {
+          "cache_hits": 114228,
+          "candidate_list_entries": 747274,
+          "empty_bin_vertices": 27856,
+          "exact_preexpanded_bounds": true,
+          "vertex_eval_us": 864568,
+          "volume_and_bin_us": 14011
+        },
+        "spatial_bins": 2493,
+        "surface_counts": {
+          "apron": {
+            "changed": 0,
+            "cpu_us": 1518,
+            "minimum": 1.0,
+            "vertices": 1968
+          },
+          "ballast": {
+            "changed": 60,
+            "cpu_us": 4943,
+            "minimum": 0.973983381035759,
+            "vertices": 3120
+          },
+          "district24_soil": {
+            "changed": 5340,
+            "cpu_us": 17345,
+            "minimum": 0.44,
+            "vertices": 5340
+          },
+          "district24_stone": {
+            "changed": 106859,
+            "cpu_us": 652348,
+            "minimum": 0.44,
+            "vertices": 113292
+          },
+          "land": {
+            "changed": 4597,
+            "cpu_us": 15535,
+            "minimum": 0.44,
+            "vertices": 17148
+          },
+          "relief27_earth": {
+            "changed": 12672,
+            "cpu_us": 54872,
+            "minimum": 0.44,
+            "vertices": 12672
+          },
+          "roads": {
+            "changed": 21586,
+            "cpu_us": 114556,
+            "minimum": 0.44,
+            "vertices": 32004
+          },
+          "station_ground": {
+            "changed": 0,
+            "cpu_us": 2511,
+            "minimum": 1.0,
+            "vertices": 4224
+          },
+          "verge16": {
+            "changed": 0,
+            "cpu_us": 730,
+            "minimum": 1.0,
+            "vertices": 984
+          }
+        },
+        "unique_samples": 48668,
+        "vertices": 190752,
+        "volumes": 542
+      },
+      "ambient_cpu_us": 976891,
+      "id": 1,
+      "land_cpu_us": 1132128,
+      "land_memo_hits_misses": [
+        26286,
+        30329,
+        13018,
+        14816
+      ],
+      "land_stages_us": {
+        "district_planned_frontage": 202024,
+        "foundation_aprons": 215127,
+        "generic_blocks": 27304,
+        "landmark_props": 78,
+        "low_vegetation": 27914,
+        "native_organics_fields": 736,
+        "packed_mesh_conversion": 56772,
+        "post_tile_intrusion_clear": 6665,
+        "public_gardens": 26119,
+        "railside_infill": 634,
+        "street_network": 65205,
+        "terrain_and_water": 349646,
+        "tree_verge_passes": 82273,
+        "trees_and_roadside_shrubs": 69770,
+        "urban_tail_or_hamlet": 120,
+        "waterfront": 1520
+      },
+      "tiles": 10
+    },
+    "121": {
+      "ambient": {
+        "bake_us": 916217,
+        "bin_side_m": 4.0,
+        "changed_vertices": 193287,
+        "families": {
+          "contact": 111,
+          "shrub": 707,
+          "tree": 258,
+          "wall": 34
+        },
+        "mean": 0.774849699047659,
+        "method": "actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI",
+        "minimum": 0.44,
+        "profile29": {
+          "cache_hits": 149055,
+          "candidate_list_entries": 819263,
+          "empty_bin_vertices": 17687,
+          "exact_preexpanded_bounds": true,
+          "vertex_eval_us": 897297,
+          "volume_and_bin_us": 18917
+        },
+        "spatial_bins": 4081,
+        "surface_counts": {
+          "ballast": {
+            "changed": 1122,
+            "cpu_us": 7969,
+            "minimum": 0.903606988465782,
+            "vertices": 3120
+          },
+          "district24_soil": {
+            "changed": 5340,
+            "cpu_us": 15137,
+            "minimum": 0.44,
+            "vertices": 5340
+          },
+          "district24_stone": {
+            "changed": 105798,
+            "cpu_us": 613089,
+            "minimum": 0.44,
+            "vertices": 113292
+          },
+          "field": {
+            "changed": 216,
+            "cpu_us": 2634,
+            "minimum": 0.44,
+            "vertices": 216
+          },
+          "land": {
+            "changed": 12265,
+            "cpu_us": 36843,
+            "minimum": 0.44,
+            "vertices": 18492
+          },
+          "relief27_earth": {
+            "changed": 23224,
+            "cpu_us": 79101,
+            "minimum": 0.44,
+            "vertices": 23232
+          },
+          "roads": {
+            "changed": 45322,
+            "cpu_us": 140150,
+            "minimum": 0.44,
+            "vertices": 56343
+          },
+          "station_ground": {
+            "changed": 0,
+            "cpu_us": 2334,
+            "minimum": 1.0,
+            "vertices": 4224
+          }
+        },
+        "unique_samples": 57517,
+        "vertices": 224259,
+        "volumes": 1110
+      },
+      "ambient_cpu_us": 1035308,
+      "id": 121,
+      "land_cpu_us": 1570862,
+      "land_memo_hits_misses": [
+        23877,
+        39460,
+        19233,
+        16954
+      ],
+      "land_stages_us": {
+        "district_planned_frontage": 324277,
+        "foundation_aprons": 285342,
+        "generic_blocks": 75097,
+        "landmark_props": 39,
+        "low_vegetation": 61593,
+        "native_organics_fields": 1056,
+        "packed_mesh_conversion": 92858,
+        "post_tile_intrusion_clear": 11611,
+        "public_gardens": 75762,
+        "railside_infill": 1379,
+        "street_network": 94788,
+        "terrain_and_water": 355712,
+        "tree_verge_passes": 164028,
+        "trees_and_roadside_shrubs": 25444,
+        "urban_tail_or_hamlet": 26,
+        "waterfront": 1720
+      },
+      "tiles": 7
+    }
+  },
+  "geometry_and_contact_byte_parity": {
+    "same_candidate_unoptimized": {
+      "1": {
+        "geometry_after_contact_sha256": "c04d9f079e62aea3cf7d6e35a4d252b6cb78ae18b261566b429063f7cfad53f2",
+        "geometry_before_contact_sha256": "9f908c05396d14320a70130364ff9d11f1d8f670774844964fdbde8dfd58b351",
+        "id": 1,
+        "optimized": true
+      },
+      "121": {
+        "geometry_after_contact_sha256": "31dfb7d7ce6d2b7107bac32ced08d026a10c2c4f6af05a0de4566dbc2aef4856",
+        "geometry_before_contact_sha256": "4e8291d42505a63415706ca3eb9fbe28664cf0c22c7ac55dda37e27343c67d96",
+        "id": 121,
+        "optimized": true
+      }
+    },
+    "same_candidate_optimized": {
+      "1": {
+        "geometry_after_contact_sha256": "c04d9f079e62aea3cf7d6e35a4d252b6cb78ae18b261566b429063f7cfad53f2",
+        "geometry_before_contact_sha256": "9f908c05396d14320a70130364ff9d11f1d8f670774844964fdbde8dfd58b351",
+        "id": 1,
+        "optimized": true
+      },
+      "121": {
+        "geometry_after_contact_sha256": "31dfb7d7ce6d2b7107bac32ced08d026a10c2c4f6af05a0de4566dbc2aef4856",
+        "geometry_before_contact_sha256": "4e8291d42505a63415706ca3eb9fbe28664cf0c22c7ac55dda37e27343c67d96",
+        "id": 121,
+        "optimized": true
+      }
+    }
+  },
+  "byte_parity_pass": true,
+  "native_ab": {
+    "terrace": {
+      "versions": [
+        "0.5.31-tsw3-iter28-district-plan",
+        "0.5.32-tsw3-iter29-station-finish"
+      ],
+      "native_raw_png_sha256": [
+        "3386d121d6b5cbb508d171316154b37ea3d52cbc34dc3c1df83f57e49822ae13",
+        "9a49ed1d6dbd39d8935cfa0c40ca813f8a84c51e99523535a870742b06d86924"
+      ],
+      "native_receipts": [
+        {
+          "actual_bounce22_lights": 4,
+          "actual_bounce22_source": {
+            "actual_architecture_boxes": 95.0,
+            "actual_lit_patches": 92.0,
+            "actual_roof_boxes": 26.0,
+            "actual_source_groups": 2105.0,
+            "actual_source_patches": 821.0,
+            "actual_sun_direction": [
+              -0.595328330993652,
+              0.629320383071899,
+              -0.499539792537689
+            ],
+            "blocked_static_rays": 3512.0,
+            "blocked_terrain_rays": 0.0,
+            "clear_sun_rays": 593.0,
+            "finished": true,
+            "incremental_max_step_us": 1954.0,
+            "incremental_total_us": 55342.0,
+            "rejected_patches": 729.0,
+            "selected_reflected_emitters": 4.0,
+            "source_only_actual_geometry": true,
+            "swept_visual_stock_boxes": 28.0,
+            "tested_direct_sun_rays": 4105.0
+          },
+          "actual_civic_walk_point": [
+            52.0591468811035,
+            8.86400032043457,
+            -23.6259498596191
+          ],
+          "actual_exported_sectors": [
+            0.0,
+            1.0,
+            2.0,
+            121.0,
+            130.0
+          ],
+          "actual_main_stock_draws": 0.0,
+          "actual_other_visible_stock_draws": 0.0,
+          "actual_platform_people_draws": 6.0,
+          "actual_shadow_bias": 0.0280000008642673,
+          "actual_shadow_normal_bias": 0.159999996423721,
+          "actual_source_ssao": true,
+          "actual_source_ssil": false,
+          "actual_source_ssr": false,
+          "actual_source_volumetric_fog": true,
+          "actual_static_context_draws": 1.0,
+          "actual_station_probes": 1,
+          "actual_streamed_resource_bindings": {
+            "actual_bound_external_resources": 239,
+            "all_actual_bound_parts_verified": true,
+            "errors": [],
+            "expected_external_resources": 239
+          },
+          "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "all_face22": false,
+          "all_face_coverage": {},
+          "bounce22_ablation": false,
+          "bounded_forward25": true,
+          "bytes": 691200,
+          "daylight25_actual_lighting": {
+            "ambient_sky_contribution": 1.0,
+            "ambient_source": 3.0,
+            "calibrated": true,
+            "direct_normal": 2.38000011444092,
+            "exposure": 1.02499997615814,
+            "fog_density": 0.00033999999868683,
+            "shadow_blur": 1.3400000333786,
+            "sky_process_mode": 1.0,
+            "sun_angular_distance": 0.550000011920929,
+            "tone_mode": 4.0
+          },
+          "diagnostic26_no_aerial": false,
+          "diagnostic26_no_air": false,
+          "diagnostic26_no_froxel": false,
+          "diagnostic26_no_height": false,
+          "diagnostic26_no_ssao": false,
+          "diagnostic_shadow_ablation": false,
+          "diagnostic_shadow_probe": false,
+          "district_civic24": true,
+          "exact_real_mm_buffers": 69,
+          "height": 360,
+          "mode": "RGB",
+          "native_compat_max_color_delta": 0.0,
+          "native_compat_quantized_color_groups": 0,
+          "physical_gpu_fps_not_verified": true,
+          "raw_sha256": "e1fad7815f68c82ed0a44dbd863ed20b4927cc4ec7f608988aaff1fa3e35e2a1",
+          "reflection_probe_ablation": true,
+          "renderer": "forward_plus",
+          "same_source_material_surfaces": 192,
+          "scope_kind": "actual_district24_civic",
+          "settle_frames": 2,
+          "source_ambient": 0.939999997615814,
+          "source_camera": [
+            0.944357693195343,
+            0.0,
+            -0.328920304775238,
+            -0.00431314995512366,
+            0.999914050102234,
+            -0.0123834144324064,
+            0.328892052173615,
+            0.0131130553781986,
+            0.944276511669159,
+            52.0591468811035,
+            10.5740003585815,
+            -23.6259498596191
+          ],
+          "source_daylight25": true,
+          "source_district24": true,
+          "source_district28": true,
+          "source_envelope21": true,
+          "source_geometry_nodes": 118,
+          "source_label_count": 0,
+          "source_local_lights": 0,
+          "source_material18": true,
+          "source_new_profile": true,
+          "source_original26_fog": [
+            true,
+            true
+          ],
+          "source_original26_ssao": true,
+          "source_perspective23": true,
+          "source_platform20": true,
+          "source_reflection21": true,
+          "source_reflection22": true,
+          "source_relief27": true,
+          "source_root_sections": 1.0,
+          "source_scene": "c432e952a22fd03b91f3cb76a82fa23f6014fbddca976a604017a146b6933de5",
+          "source_sector": 1.0,
+          "source_station19": true,
+          "source_stock_draws": 0.0,
+          "source_sun_energy": 2.38000011444092,
+          "wide23": true,
+          "wide23_local_probe_ablated": true,
+          "wider28": false,
+          "width": 640,
+          "world_fragment_not_game": true
+        },
+        {
+          "actual_bounce22_lights": 4,
+          "actual_bounce22_source": {
+            "actual_architecture_boxes": 95.0,
+            "actual_lit_patches": 92.0,
+            "actual_roof_boxes": 26.0,
+            "actual_source_groups": 2105.0,
+            "actual_source_patches": 821.0,
+            "actual_sun_direction": [
+              -0.595328330993652,
+              0.629320383071899,
+              -0.499539792537689
+            ],
+            "blocked_static_rays": 3512.0,
+            "blocked_terrain_rays": 0.0,
+            "clear_sun_rays": 593.0,
+            "finished": true,
+            "incremental_max_step_us": 1772.0,
+            "incremental_total_us": 51994.0,
+            "rejected_patches": 729.0,
+            "selected_reflected_emitters": 4.0,
+            "source_only_actual_geometry": true,
+            "swept_visual_stock_boxes": 28.0,
+            "tested_direct_sun_rays": 4105.0
+          },
+          "actual_civic_walk_point": [
+            52.0591468811035,
+            8.86400032043457,
+            -23.6259498596191
+          ],
+          "actual_exported_sectors": [
+            0.0,
+            1.0,
+            2.0,
+            121.0,
+            130.0
+          ],
+          "actual_main_stock_draws": 0.0,
+          "actual_other_visible_stock_draws": 0.0,
+          "actual_platform_people_draws": 6.0,
+          "actual_shadow_bias": 0.0280000008642673,
+          "actual_shadow_normal_bias": 0.159999996423721,
+          "actual_source_ssao": true,
+          "actual_source_ssil": false,
+          "actual_source_ssr": false,
+          "actual_source_volumetric_fog": true,
+          "actual_static_context_draws": 1.0,
+          "actual_station_probes": 1,
+          "actual_streamed_resource_bindings": {
+            "actual_bound_external_resources": 241,
+            "all_actual_bound_parts_verified": true,
+            "errors": [],
+            "expected_external_resources": 241
+          },
+          "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "all_face22": false,
+          "all_face_coverage": {},
+          "bounce22_ablation": false,
+          "bounded_forward25": true,
+          "bytes": 691200,
+          "daylight25_actual_lighting": {
+            "ambient_sky_contribution": 1.0,
+            "ambient_source": 3.0,
+            "calibrated": true,
+            "direct_normal": 2.38000011444092,
+            "exposure": 1.02499997615814,
+            "fog_density": 0.00033999999868683,
+            "shadow_blur": 1.3400000333786,
+            "sky_process_mode": 1.0,
+            "sun_angular_distance": 0.550000011920929,
+            "tone_mode": 4.0
+          },
+          "diagnostic26_no_aerial": false,
+          "diagnostic26_no_air": false,
+          "diagnostic26_no_froxel": false,
+          "diagnostic26_no_height": false,
+          "diagnostic26_no_ssao": false,
+          "diagnostic_shadow_ablation": false,
+          "diagnostic_shadow_probe": false,
+          "district_civic24": true,
+          "exact_real_mm_buffers": 69,
+          "height": 360,
+          "mode": "RGB",
+          "native_compat_max_color_delta": 0.0,
+          "native_compat_quantized_color_groups": 0,
+          "physical_gpu_fps_not_verified": true,
+          "raw_sha256": "463eba30784693ae4edf3c9e7a831fc0f25848170b6d33b1d161cb4d01ecc309",
+          "reflection_probe_ablation": true,
+          "renderer": "forward_plus",
+          "same_source_material_surfaces": 192,
+          "scope_kind": "actual_district24_civic",
+          "settle_frames": 2,
+          "source_ambient": 0.939999997615814,
+          "source_camera": [
+            0.944357693195343,
+            0.0,
+            -0.328920304775238,
+            -0.00431314995512366,
+            0.999914050102234,
+            -0.0123834144324064,
+            0.328892052173615,
+            0.0131130553781986,
+            0.944276511669159,
+            52.0591468811035,
+            10.5740003585815,
+            -23.6259498596191
+          ],
+          "source_daylight25": true,
+          "source_district24": true,
+          "source_district28": true,
+          "source_envelope21": true,
+          "source_geometry_nodes": 118,
+          "source_label_count": 0,
+          "source_local_lights": 0,
+          "source_material18": true,
+          "source_new_profile": true,
+          "source_original26_fog": [
+            true,
+            true
+          ],
+          "source_original26_ssao": true,
+          "source_perspective23": true,
+          "source_platform20": true,
+          "source_reflection21": true,
+          "source_reflection22": true,
+          "source_relief27": true,
+          "source_root_sections": 1.0,
+          "source_scene": "aab8d090feedf9b433845de905556f1812d09732bc623e138d81fae3bf2e8a6d",
+          "source_sector": 1.0,
+          "source_station19": true,
+          "source_stock_draws": 0.0,
+          "source_sun_energy": 2.38000011444092,
+          "wide23": true,
+          "wide23_local_probe_ablated": true,
+          "wider28": false,
+          "width": 640,
+          "world_fragment_not_game": true
+        }
+      ],
+      "source_scene_sha256": [
+        "c432e952a22fd03b91f3cb76a82fa23f6014fbddca976a604017a146b6933de5",
+        "aab8d090feedf9b433845de905556f1812d09732bc623e138d81fae3bf2e8a6d"
+      ],
+      "same_camera": true,
+      "same_optical_conditions": true,
+      "same_actual_stock_transforms": true,
+      "scope_far_m": 64.0,
+      "fov": 60.0,
+      "board_sha256": "f6cf71200c6ed84d9fce2ca97fe6219c921c3edef044489cb1c141b0d83655a7",
+      "pixel_mean_absolute_delta_rgb": 2.9765943287037038,
+      "pixels_with_any_channel_delta_gt10_fraction": 0.17182291666666666,
+      "context": "real bounded runtime geometry and actual material/light resources; no external image pixels or retouching; not evidence of full-world quality/FPS",
+      "physical_a770_fps_unverified": true,
+      "tsw3_visual_level_not_achieved": true
+    },
+    "wider": {
+      "versions": [
+        "0.5.31-tsw3-iter28-district-plan",
+        "0.5.32-tsw3-iter29-station-finish"
+      ],
+      "native_raw_png_sha256": [
+        "0227d4a3fce5f21b694887f6f3e3cb1c27af2a23f7852a8822f644acd1544707",
+        "dc7af41e6bce97dd8d01da23809107dd1ecba9eec3177047f34d0aed92796bb2"
+      ],
+      "native_receipts": [
+        {
+          "actual_bounce22_lights": 4,
+          "actual_bounce22_source": {
+            "actual_architecture_boxes": 95.0,
+            "actual_lit_patches": 92.0,
+            "actual_roof_boxes": 26.0,
+            "actual_source_groups": 2105.0,
+            "actual_source_patches": 821.0,
+            "actual_sun_direction": [
+              -0.595328330993652,
+              0.629320383071899,
+              -0.499539792537689
+            ],
+            "blocked_static_rays": 3512.0,
+            "blocked_terrain_rays": 0.0,
+            "clear_sun_rays": 593.0,
+            "finished": true,
+            "incremental_max_step_us": 1730.0,
+            "incremental_total_us": 54163.0,
+            "rejected_patches": 729.0,
+            "selected_reflected_emitters": 4.0,
+            "source_only_actual_geometry": true,
+            "swept_visual_stock_boxes": 28.0,
+            "tested_direct_sun_rays": 4105.0
+          },
+          "actual_civic_walk_point": [],
+          "actual_exported_sectors": [
+            0.0,
+            1.0,
+            120.0,
+            121.0,
+            130.0
+          ],
+          "actual_main_stock_draws": 115.0,
+          "actual_other_visible_stock_draws": 0.0,
+          "actual_platform_people_draws": 29.0,
+          "actual_shadow_bias": 0.0280000008642673,
+          "actual_shadow_normal_bias": 0.159999996423721,
+          "actual_source_ssao": true,
+          "actual_source_ssil": false,
+          "actual_source_ssr": false,
+          "actual_source_volumetric_fog": true,
+          "actual_static_context_draws": 18.0,
+          "actual_station_probes": 1,
+          "actual_streamed_resource_bindings": {
+            "actual_bound_external_resources": 401,
+            "all_actual_bound_parts_verified": true,
+            "errors": [],
+            "expected_external_resources": 401
+          },
+          "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "all_face22": false,
+          "all_face_coverage": {},
+          "bounce22_ablation": false,
+          "bounded_forward25": true,
+          "bytes": 691200,
+          "daylight25_actual_lighting": {
+            "ambient_sky_contribution": 1.0,
+            "ambient_source": 3.0,
+            "calibrated": true,
+            "direct_normal": 2.38000011444092,
+            "exposure": 1.02499997615814,
+            "fog_density": 0.00033999999868683,
+            "shadow_blur": 1.3400000333786,
+            "sky_process_mode": 1.0,
+            "sun_angular_distance": 0.550000011920929,
+            "tone_mode": 4.0
+          },
+          "diagnostic26_no_aerial": false,
+          "diagnostic26_no_air": false,
+          "diagnostic26_no_froxel": false,
+          "diagnostic26_no_height": false,
+          "diagnostic26_no_ssao": false,
+          "diagnostic_shadow_ablation": false,
+          "diagnostic_shadow_probe": false,
+          "district_civic24": false,
+          "exact_real_mm_buffers": 248,
+          "height": 360,
+          "mode": "RGB",
+          "native_compat_max_color_delta": 0.0,
+          "native_compat_quantized_color_groups": 0,
+          "physical_gpu_fps_not_verified": true,
+          "raw_sha256": "ecc1e136be243ed65ab4007e73b6037c91da2f96f65586c1d969a7d81a4fa58b",
+          "reflection_probe_ablation": true,
+          "renderer": "forward_plus",
+          "same_source_material_surfaces": 590,
+          "scope_kind": "actual_district28_wider",
+          "settle_frames": 2,
+          "source_ambient": 0.939999997615814,
+          "source_camera": [
+            -0.00302807427942753,
+            0.0,
+            -0.999995410442352,
+            -0.0200231093913317,
+            0.99979954957962,
+            6.06317371421e-05,
+            0.999794960021973,
+            0.0200232025235891,
+            -0.00302746752277017,
+            90.8978271484375,
+            10.6840000152588,
+            4.92561435699463
+          ],
+          "source_daylight25": true,
+          "source_district24": true,
+          "source_district28": true,
+          "source_envelope21": true,
+          "source_geometry_nodes": 478,
+          "source_label_count": 22,
+          "source_local_lights": 18,
+          "source_material18": true,
+          "source_new_profile": true,
+          "source_original26_fog": [
+            true,
+            true
+          ],
+          "source_original26_ssao": true,
+          "source_perspective23": true,
+          "source_platform20": true,
+          "source_reflection21": true,
+          "source_reflection22": true,
+          "source_relief27": true,
+          "source_root_sections": 2.0,
+          "source_scene": "6763311bf190d510863eadcf1b7bcd3062e179f4acc856d891ce1be456788a07",
+          "source_sector": 1.0,
+          "source_station19": true,
+          "source_stock_draws": 115.0,
+          "source_sun_energy": 2.38000011444092,
+          "wide23": true,
+          "wide23_local_probe_ablated": true,
+          "wider28": true,
+          "width": 640,
+          "world_fragment_not_game": true
+        },
+        {
+          "actual_bounce22_lights": 4,
+          "actual_bounce22_source": {
+            "actual_architecture_boxes": 95.0,
+            "actual_lit_patches": 92.0,
+            "actual_roof_boxes": 26.0,
+            "actual_source_groups": 2105.0,
+            "actual_source_patches": 821.0,
+            "actual_sun_direction": [
+              -0.595328330993652,
+              0.629320383071899,
+              -0.499539792537689
+            ],
+            "blocked_static_rays": 3512.0,
+            "blocked_terrain_rays": 0.0,
+            "clear_sun_rays": 593.0,
+            "finished": true,
+            "incremental_max_step_us": 1920.0,
+            "incremental_total_us": 51707.0,
+            "rejected_patches": 729.0,
+            "selected_reflected_emitters": 4.0,
+            "source_only_actual_geometry": true,
+            "swept_visual_stock_boxes": 28.0,
+            "tested_direct_sun_rays": 4105.0
+          },
+          "actual_civic_walk_point": [],
+          "actual_exported_sectors": [
+            0.0,
+            1.0,
+            120.0,
+            121.0,
+            130.0
+          ],
+          "actual_main_stock_draws": 115.0,
+          "actual_other_visible_stock_draws": 0.0,
+          "actual_platform_people_draws": 29.0,
+          "actual_shadow_bias": 0.0280000008642673,
+          "actual_shadow_normal_bias": 0.159999996423721,
+          "actual_source_ssao": true,
+          "actual_source_ssil": false,
+          "actual_source_ssr": false,
+          "actual_source_volumetric_fog": true,
+          "actual_static_context_draws": 18.0,
+          "actual_station_probes": 1,
+          "actual_streamed_resource_bindings": {
+            "actual_bound_external_resources": 412,
+            "all_actual_bound_parts_verified": true,
+            "errors": [],
+            "expected_external_resources": 412
+          },
+          "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+          "all_face22": false,
+          "all_face_coverage": {},
+          "bounce22_ablation": false,
+          "bounded_forward25": true,
+          "bytes": 691200,
+          "daylight25_actual_lighting": {
+            "ambient_sky_contribution": 1.0,
+            "ambient_source": 3.0,
+            "calibrated": true,
+            "direct_normal": 2.38000011444092,
+            "exposure": 1.02499997615814,
+            "fog_density": 0.00033999999868683,
+            "shadow_blur": 1.3400000333786,
+            "sky_process_mode": 1.0,
+            "sun_angular_distance": 0.550000011920929,
+            "tone_mode": 4.0
+          },
+          "diagnostic26_no_aerial": false,
+          "diagnostic26_no_air": false,
+          "diagnostic26_no_froxel": false,
+          "diagnostic26_no_height": false,
+          "diagnostic26_no_ssao": false,
+          "diagnostic_shadow_ablation": false,
+          "diagnostic_shadow_probe": false,
+          "district_civic24": false,
+          "exact_real_mm_buffers": 256,
+          "height": 360,
+          "mode": "RGB",
+          "native_compat_max_color_delta": 0.0,
+          "native_compat_quantized_color_groups": 0,
+          "physical_gpu_fps_not_verified": true,
+          "raw_sha256": "067aa4f0e216ce3777a0566f0f35fdb8e2b29b1352bc0310bef3aeccb7e365a3",
+          "reflection_probe_ablation": true,
+          "renderer": "forward_plus",
+          "same_source_material_surfaces": 600,
+          "scope_kind": "actual_district28_wider",
+          "settle_frames": 2,
+          "source_ambient": 0.939999997615814,
+          "source_camera": [
+            -0.00302807427942753,
+            0.0,
+            -0.999995410442352,
+            -0.0200231093913317,
+            0.99979954957962,
+            6.06317371421e-05,
+            0.999794960021973,
+            0.0200232025235891,
+            -0.00302746752277017,
+            90.8978271484375,
+            10.6840000152588,
+            4.92561435699463
+          ],
+          "source_daylight25": true,
+          "source_district24": true,
+          "source_district28": true,
+          "source_envelope21": true,
+          "source_geometry_nodes": 486,
+          "source_label_count": 22,
+          "source_local_lights": 18,
+          "source_material18": true,
+          "source_new_profile": true,
+          "source_original26_fog": [
+            true,
+            true
+          ],
+          "source_original26_ssao": true,
+          "source_perspective23": true,
+          "source_platform20": true,
+          "source_reflection21": true,
+          "source_reflection22": true,
+          "source_relief27": true,
+          "source_root_sections": 2.0,
+          "source_scene": "673ebaefc4b86ab7f65a96b644a3a12bf403f253029ba4333aa4138fb6dc9369",
+          "source_sector": 1.0,
+          "source_station19": true,
+          "source_stock_draws": 115.0,
+          "source_sun_energy": 2.38000011444092,
+          "wide23": true,
+          "wide23_local_probe_ablated": true,
+          "wider28": true,
+          "width": 640,
+          "world_fragment_not_game": true
+        }
+      ],
+      "source_scene_sha256": [
+        "6763311bf190d510863eadcf1b7bcd3062e179f4acc856d891ce1be456788a07",
+        "673ebaefc4b86ab7f65a96b644a3a12bf403f253029ba4333aa4138fb6dc9369"
+      ],
+      "same_camera": true,
+      "same_optical_conditions": true,
+      "same_actual_stock_transforms": true,
+      "scope_far_m": 108.0,
+      "fov": 64.0,
+      "board_sha256": "482dab21b2eb857b4b74c5acd7932c6b179e4044597a5d74e4c341ffc07be4dd",
+      "pixel_mean_absolute_delta_rgb": 1.5166174768518519,
+      "pixels_with_any_channel_delta_gt10_fraction": 0.030815972222222224,
+      "context": "real bounded runtime geometry and actual material/light resources; no external image pixels or retouching; not evidence of full-world quality/FPS",
+      "physical_a770_fps_unverified": true,
+      "tsw3_visual_level_not_achieved": true
+    }
+  },
+  "native_mesh_material_proof": {
+    "wider": {
+      "Land_2": [
+        [
+          {
+            "mesh_sha256": "2fa9522e23944f310ec23a9c0495d5a62e599148d5c51a2fcab70f1c1b45a069",
+            "buffer_sha256": null,
+            "source_cell": 0,
+            "material_shader_sha256": "04622f5950430e5d437595e5ae57dbb8f1a3d53faa787b89359d23b3946fa301"
+          },
+          {
+            "mesh_sha256": "78dd103edd7154c188187e2d605113f2abd3e0a7a9a315157897052833926211",
+            "buffer_sha256": null,
+            "source_cell": 121,
+            "material_shader_sha256": "04622f5950430e5d437595e5ae57dbb8f1a3d53faa787b89359d23b3946fa301"
+          },
+          {
+            "mesh_sha256": "a695e20b1512bfcdefca7f6720d864286778cd5675e2ffdb39955cbc53243f5a",
+            "buffer_sha256": null,
+            "source_cell": 1,
+            "material_shader_sha256": "04622f5950430e5d437595e5ae57dbb8f1a3d53faa787b89359d23b3946fa301"
+          }
+        ],
+        [
+          {
+            "mesh_sha256": "2fa9522e23944f310ec23a9c0495d5a62e599148d5c51a2fcab70f1c1b45a069",
+            "buffer_sha256": null,
+            "source_cell": 0,
+            "material_shader_sha256": "722b6828319675e6bb5cc63946a868c45bdc1edbcf8ab7414e8c1e132f76aac1"
+          },
+          {
+            "mesh_sha256": "78dd103edd7154c188187e2d605113f2abd3e0a7a9a315157897052833926211",
+            "buffer_sha256": null,
+            "source_cell": 121,
+            "material_shader_sha256": "722b6828319675e6bb5cc63946a868c45bdc1edbcf8ab7414e8c1e132f76aac1"
+          },
+          {
+            "mesh_sha256": "a695e20b1512bfcdefca7f6720d864286778cd5675e2ffdb39955cbc53243f5a",
+            "buffer_sha256": null,
+            "source_cell": 1,
+            "material_shader_sha256": "722b6828319675e6bb5cc63946a868c45bdc1edbcf8ab7414e8c1e132f76aac1"
+          }
+        ]
+      ],
+      "town_18_2__district28_lot__0_-1_0": [
+        [
+          {
+            "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+            "buffer_sha256": "5efeae7ac6e8b63a6316175e223aaeaeb123d29d61ba54f8875854c7e3149185",
+            "source_cell": 1,
+            "material_shader_sha256": "c2447ab7829969d3a387b591a92ba9d42be4e962090d7919404f913ae25e6304"
+          }
+        ],
+        [
+          {
+            "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+            "buffer_sha256": "5efeae7ac6e8b63a6316175e223aaeaeb123d29d61ba54f8875854c7e3149185",
+            "source_cell": 1,
+            "material_shader_sha256": "d5b91f57258e47dcf3ce474f05cfb57154d45a83063d4ac7c40adc0773c17b8e"
+          }
+        ]
+      ],
+      "actual_new_sign_rows": 5,
+      "actual_new_verge_rows": 32
+    },
+    "terrace": {
+      "Land_2": [
+        [
+          {
+            "mesh_sha256": "2fa9522e23944f310ec23a9c0495d5a62e599148d5c51a2fcab70f1c1b45a069",
+            "buffer_sha256": null,
+            "source_cell": 0,
+            "material_shader_sha256": "04622f5950430e5d437595e5ae57dbb8f1a3d53faa787b89359d23b3946fa301"
+          },
+          {
+            "mesh_sha256": "a695e20b1512bfcdefca7f6720d864286778cd5675e2ffdb39955cbc53243f5a",
+            "buffer_sha256": null,
+            "source_cell": 1,
+            "material_shader_sha256": "04622f5950430e5d437595e5ae57dbb8f1a3d53faa787b89359d23b3946fa301"
+          }
+        ],
+        [
+          {
+            "mesh_sha256": "2fa9522e23944f310ec23a9c0495d5a62e599148d5c51a2fcab70f1c1b45a069",
+            "buffer_sha256": null,
+            "source_cell": 0,
+            "material_shader_sha256": "722b6828319675e6bb5cc63946a868c45bdc1edbcf8ab7414e8c1e132f76aac1"
+          },
+          {
+            "mesh_sha256": "a695e20b1512bfcdefca7f6720d864286778cd5675e2ffdb39955cbc53243f5a",
+            "buffer_sha256": null,
+            "source_cell": 1,
+            "material_shader_sha256": "722b6828319675e6bb5cc63946a868c45bdc1edbcf8ab7414e8c1e132f76aac1"
+          }
+        ]
+      ],
+      "town_18_2__district28_lot__0_-1_0": [
+        [
+          {
+            "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+            "buffer_sha256": "5efeae7ac6e8b63a6316175e223aaeaeb123d29d61ba54f8875854c7e3149185",
+            "source_cell": 1,
+            "material_shader_sha256": "c2447ab7829969d3a387b591a92ba9d42be4e962090d7919404f913ae25e6304"
+          }
+        ],
+        [
+          {
+            "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+            "buffer_sha256": "5efeae7ac6e8b63a6316175e223aaeaeb123d29d61ba54f8875854c7e3149185",
+            "source_cell": 1,
+            "material_shader_sha256": "d5b91f57258e47dcf3ce474f05cfb57154d45a83063d4ac7c40adc0773c17b8e"
+          }
+        ]
+      ],
+      "town_18_2_0": [
+        [
+          {
+            "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+            "buffer_sha256": "704741bbf8363ca1084f5d3a0f31bfadb07474bd886a7055af48ea93caef05cc",
+            "source_cell": 1,
+            "material_shader_sha256": "c2447ab7829969d3a387b591a92ba9d42be4e962090d7919404f913ae25e6304"
+          }
+        ],
+        [
+          {
+            "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+            "buffer_sha256": "704741bbf8363ca1084f5d3a0f31bfadb07474bd886a7055af48ea93caef05cc",
+            "source_cell": 1,
+            "material_shader_sha256": "d5b91f57258e47dcf3ce474f05cfb57154d45a83063d4ac7c40adc0773c17b8e"
+          }
+        ]
+      ]
+    }
+  },
+  "old_31_ray_pick": {
+    "wide": [
+      {
+        "pixel": [
+          615.0,
+          150.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -0.5,
+              -0.5,
+              -0.5
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 4.86715126037598,
+          "hit": [
+            87.4922485351562,
+            10.9631185531616,
+            1.45959568023682
+          ],
+          "instance": 882,
+          "instance_origin": [
+            87.5651168823242,
+            10.8950004577637,
+            1.44789409637451
+          ],
+          "material": {
+            "shader_sha256": "c04181c10c6fc3f2dfbcaa098e5beb4fd4dec909f3872934107f230a899bb6eb",
+            "texture_dimensions": {},
+            "type": "ShaderMaterial"
+          },
+          "mesh_sha256": "d1884d819fca686b4516460460f3ed71e237ae00157269d28c42df9a43942c99",
+          "node": "SourceDraw_44",
+          "normal": [
+            -0.0800918340682983,
+            0.0,
+            0.996787428855896
+          ],
+          "source": "Section_01",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          628.0,
+          130.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -0.5,
+              -0.5,
+              -0.5
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 4.82780122756958,
+          "hit": [
+            87.6041870117188,
+            11.1806974411011,
+            1.43091988563538
+          ],
+          "instance": 881,
+          "instance_origin": [
+            88.1719207763672,
+            10.8760004043579,
+            1.38624715805054
+          ],
+          "material": {
+            "shader_sha256": "c04181c10c6fc3f2dfbcaa098e5beb4fd4dec909f3872934107f230a899bb6eb",
+            "texture_dimensions": {},
+            "type": "ShaderMaterial"
+          },
+          "mesh_sha256": "d1884d819fca686b4516460460f3ed71e237ae00157269d28c42df9a43942c99",
+          "node": "SourceDraw_44",
+          "normal": [
+            -0.0800918266177177,
+            0.0,
+            0.996787548065186
+          ],
+          "source": "Section_01",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          610.0,
+          175.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -0.5,
+              -0.5,
+              -0.5
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 4.96050453186035,
+          "hit": [
+            87.3942184448242,
+            10.6686162948608,
+            1.41404855251312
+          ],
+          "instance": 881,
+          "instance_origin": [
+            88.1719207763672,
+            10.8760004043579,
+            1.38624715805054
+          ],
+          "material": {
+            "shader_sha256": "c04181c10c6fc3f2dfbcaa098e5beb4fd4dec909f3872934107f230a899bb6eb",
+            "texture_dimensions": {},
+            "type": "ShaderMaterial"
+          },
+          "mesh_sha256": "d1884d819fca686b4516460460f3ed71e237ae00157269d28c42df9a43942c99",
+          "node": "SourceDraw_44",
+          "normal": [
+            -0.0800918266177177,
+            0.0,
+            0.996787548065186
+          ],
+          "source": "Section_01",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          634.0,
+          185.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -0.5,
+              -0.5,
+              -0.5
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 4.7437744140625,
+          "hit": [
+            87.685302734375,
+            10.558690071106,
+            1.4374372959137
+          ],
+          "instance": 881,
+          "instance_origin": [
+            88.1719207763672,
+            10.8760004043579,
+            1.38624715805054
+          ],
+          "material": {
+            "shader_sha256": "c04181c10c6fc3f2dfbcaa098e5beb4fd4dec909f3872934107f230a899bb6eb",
+            "texture_dimensions": {},
+            "type": "ShaderMaterial"
+          },
+          "mesh_sha256": "d1884d819fca686b4516460460f3ed71e237ae00157269d28c42df9a43942c99",
+          "node": "SourceDraw_44",
+          "normal": [
+            -0.0800918266177177,
+            0.0,
+            0.996787548065186
+          ],
+          "source": "Section_01",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          545.0,
+          250.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              0.0,
+              1.51306045055389,
+              -640.0
+            ],
+            [
+              512.0,
+              6.79157829284668,
+              640.0
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 16.4521293640137,
+          "hit": [
+            78.2118911743164,
+            7.31663799285889,
+            -4.99408531188965
+          ],
+          "instance": 0,
+          "instance_origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "material": {
+            "shader_sha256": "04622f5950430e5d437595e5ae57dbb8f1a3d53faa787b89359d23b3946fa301",
+            "texture_dimensions": {
+              "albedo_a": [
+                1024,
+                1024
+              ],
+              "albedo_b": [
+                1024,
+                1024
+              ],
+              "albedo_c": [
+                1024,
+                1024
+              ],
+              "arm_a": [
+                512,
+                512
+              ],
+              "arm_b": [
+                512,
+                512
+              ],
+              "arm_c": [
+                512,
+                512
+              ],
+              "normal_a": [
+                512,
+                512
+              ],
+              "normal_b": [
+                512,
+                512
+              ],
+              "normal_c": [
+                512,
+                512
+              ]
+            },
+            "type": "ShaderMaterial",
+            "vertex_color": "(0.3569, 0.4549, 0.2353, 0.8549)"
+          },
+          "mesh_sha256": "a695e20b1512bfcdefca7f6720d864286778cd5675e2ffdb39955cbc53243f5a",
+          "node": "SourceDraw_45",
+          "normal": [
+            0.0,
+            0.999470174312592,
+            0.0325486958026886
+          ],
+          "source": "Land_2",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          580.0,
+          215.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              48.4575729370117,
+              6.87900066375732,
+              -24.2688179016113
+            ],
+            [
+              23.6317672729492,
+              2.03899955749512,
+              11.5060186386108
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 26.6691856384277,
+          "hit": [
+            71.1981964111328,
+            7.86247634887695,
+            -12.8285131454468
+          ],
+          "instance": 0,
+          "instance_origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "material": {
+            "shader_sha256": "9f7fd10b7ffe68e4dc97918c9fcae8a3a074c11c6ae363c8f81a33078622522c",
+            "surface_kind": "0",
+            "texture_dimensions": {
+              "albedo_a": [
+                1024,
+                1024
+              ],
+              "albedo_b": [
+                1024,
+                1024
+              ],
+              "arm_a": [
+                512,
+                512
+              ],
+              "arm_b": [
+                512,
+                512
+              ],
+              "normal_a": [
+                512,
+                512
+              ],
+              "normal_b": [
+                512,
+                512
+              ]
+            },
+            "type": "ShaderMaterial",
+            "vertex_color": "(0.6039, 0.5686, 0.5255, 1.0)"
+          },
+          "mesh_sha256": "cb1962117e345687324952768472d57450c553cc0928758923ff78e081cb2b0a",
+          "node": "SourceDraw_64",
+          "normal": [
+            -0.0366585664451122,
+            0.888866662979126,
+            0.456697136163712
+          ],
+          "source": "Relief 27 Masonry_19",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          430.0,
+          315.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -2.1725001335144,
+              1.46200001239777,
+              -0.999499976634979
+            ],
+            [
+              4.34500026702881,
+              0.0141876935958862,
+              1.99899995326996
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 4.08903503417969,
+          "hit": [
+            87.431884765625,
+            8.97008609771729,
+            3.595219373703
+          ],
+          "instance": 17,
+          "instance_origin": [
+            87.0493774414062,
+            7.49400043487549,
+            2.88117170333862
+          ],
+          "material": {
+            "shader_sha256": "9f7fd10b7ffe68e4dc97918c9fcae8a3a074c11c6ae363c8f81a33078622522c",
+            "surface_kind": "0",
+            "texture_dimensions": {
+              "albedo_a": [
+                1024,
+                1024
+              ],
+              "albedo_b": [
+                1024,
+                1024
+              ],
+              "arm_a": [
+                512,
+                512
+              ],
+              "arm_b": [
+                512,
+                512
+              ],
+              "normal_a": [
+                512,
+                512
+              ],
+              "normal_b": [
+                512,
+                512
+              ]
+            },
+            "type": "ShaderMaterial",
+            "vertex_color": "(0.4784, 0.4863, 0.4667, 1.0)"
+          },
+          "mesh_sha256": "9e9b2806a07bfa75f7e5142f660288a784128fc0c4365f2a27c6bd085240e8d6",
+          "node": "SourceDraw_137",
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "source": "platform20_full__1_0",
+          "surface": 0
+        }
+      }
+    ],
+    "terrace": [
+      {
+        "pixel": [
+          256.0,
+          100.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -9.9089994430542,
+              -4.93499994277954,
+              -8.59500122070312
+            ],
+            [
+              19.8179988861084,
+              33.2100028991699,
+              17.2250022888184
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 58.8617858886719,
+          "hit": [
+            22.8307056427002,
+            24.1078987121582,
+            -72.8929977416992
+          ],
+          "instance": 0,
+          "instance_origin": [
+            19.3500003814697,
+            4.50990581512451,
+            -81.2300033569336
+          ],
+          "material": {
+            "albedo": [
+              0.680000007152557,
+              0.769999980926514,
+              0.810000002384186,
+              0.560000002384186
+            ],
+            "metallic": 0.0399999991059303,
+            "roughness": 0.129999995231628,
+            "texture_dimensions": [],
+            "type": "StandardMaterial3D",
+            "vertex_color": "(0.5725, 0.6431, 0.6588, 1.0)"
+          },
+          "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+          "node": "SourceDraw_58",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "source": "town_18_2__district28_lot__0_-1_0",
+          "surface": 3
+        }
+      },
+      {
+        "pixel": [
+          345.0,
+          90.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -9.9089994430542,
+              -4.93499994277954,
+              -8.59500122070312
+            ],
+            [
+              19.8179988861084,
+              33.2100028991699,
+              17.2250022888184
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 54.1042976379395,
+          "hit": [
+            38.9483375549316,
+            24.7757949829102,
+            -74.1600036621094
+          ],
+          "instance": 0,
+          "instance_origin": [
+            44.0,
+            6.53563642501831,
+            -82.5999984741211
+          ],
+          "material": {
+            "shader_sha256": "c2447ab7829969d3a387b591a92ba9d42be4e962090d7919404f913ae25e6304",
+            "texture_dimensions": {
+              "albedo_a": [
+                1024,
+                1024
+              ],
+              "albedo_b": [
+                1024,
+                1024
+              ],
+              "albedo_c": [
+                1024,
+                1024
+              ],
+              "arm_a": [
+                512,
+                512
+              ],
+              "arm_b": [
+                512,
+                512
+              ],
+              "arm_c": [
+                512,
+                512
+              ],
+              "normal_a": [
+                512,
+                512
+              ],
+              "normal_b": [
+                512,
+                512
+              ],
+              "normal_c": [
+                512,
+                512
+              ]
+            },
+            "type": "ShaderMaterial",
+            "vertex_color": "(0.6235, 0.6667, 0.6471, 0.3294)"
+          },
+          "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+          "node": "SourceDraw_65",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "source": "town_18_2_0",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          375.0,
+          120.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              -9.9089994430542,
+              -4.93499994277954,
+              -8.59500122070312
+            ],
+            [
+              19.8179988861084,
+              33.2100028991699,
+              17.2250022888184
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 53.0241050720215,
+          "hit": [
+            43.7679481506348,
+            19.6918754577637,
+            -75.197998046875
+          ],
+          "instance": 0,
+          "instance_origin": [
+            44.0,
+            6.53563642501831,
+            -82.5999984741211
+          ],
+          "material": {
+            "albedo": [
+              0.680000007152557,
+              0.769999980926514,
+              0.810000002384186,
+              0.560000002384186
+            ],
+            "metallic": 0.0399999991059303,
+            "roughness": 0.129999995231628,
+            "texture_dimensions": [],
+            "type": "StandardMaterial3D",
+            "vertex_color": "(0.6196, 0.6745, 0.6745, 1.0)"
+          },
+          "mesh_sha256": "0337536ecd86478ff18a99aa890cd968243432877a55e3a7d164366f13904533",
+          "node": "SourceDraw_65",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "source": "town_18_2_0",
+          "surface": 3
+        }
+      },
+      {
+        "pixel": [
+          320.0,
+          300.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              47.4605712890625,
+              7.18005323410034,
+              -52.2559700012207
+            ],
+            [
+              7.86677551269531,
+              0.0751066207885742,
+              24.8824844360352
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 8.91361618041992,
+          "hit": [
+            49.3511238098145,
+            7.25177955627441,
+            -31.4414482116699
+          ],
+          "instance": 0,
+          "instance_origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "material": {
+            "shader_sha256": "9f7fd10b7ffe68e4dc97918c9fcae8a3a074c11c6ae363c8f81a33078622522c",
+            "surface_kind": "0",
+            "texture_dimensions": {
+              "albedo_a": [
+                1024,
+                1024
+              ],
+              "albedo_b": [
+                1024,
+                1024
+              ],
+              "arm_a": [
+                512,
+                512
+              ],
+              "arm_b": [
+                512,
+                512
+              ],
+              "normal_a": [
+                512,
+                512
+              ],
+              "normal_b": [
+                512,
+                512
+              ]
+            },
+            "type": "ShaderMaterial",
+            "vertex_color": "(0.5804, 0.5765, 0.5373, 0.9961)"
+          },
+          "mesh_sha256": "68aa4a3172a28f3a3eb9fdbd9b19a43e358d73e91182357493c92c76095191e8",
+          "node": "SourceDraw_27",
+          "normal": [
+            -1.69867525983136e-05,
+            1.0,
+            0.000262819114141166
+          ],
+          "source": "District 24 Stone_4",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          550.0,
+          280.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              53.8628997802734,
+              7.22082138061523,
+              -51.7759704589844
+            ],
+            [
+              7.94345092773438,
+              0.194910049438477,
+              24.9234848022461
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 12.7171602249146,
+          "hit": [
+            55.7285041809082,
+            7.25357484817505,
+            -35.3407592773438
+          ],
+          "instance": 0,
+          "instance_origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "material": {
+            "shader_sha256": "9f7fd10b7ffe68e4dc97918c9fcae8a3a074c11c6ae363c8f81a33078622522c",
+            "surface_kind": "0",
+            "texture_dimensions": {
+              "albedo_a": [
+                1024,
+                1024
+              ],
+              "albedo_b": [
+                1024,
+                1024
+              ],
+              "arm_a": [
+                512,
+                512
+              ],
+              "arm_b": [
+                512,
+                512
+              ],
+              "normal_a": [
+                512,
+                512
+              ],
+              "normal_b": [
+                512,
+                512
+              ]
+            },
+            "type": "ShaderMaterial",
+            "vertex_color": "(0.6118, 0.5922, 0.5412, 0.9412)"
+          },
+          "mesh_sha256": "31673b538786fd062cf6c6218000e54e789f30294760751ae75043718919eafa",
+          "node": "SourceDraw_28",
+          "normal": [
+            -8.87481146492064e-05,
+            0.99999988079071,
+            0.00046383508015424
+          ],
+          "source": "District 24 Stone_5",
+          "surface": 0
+        }
+      },
+      {
+        "pixel": [
+          400.0,
+          250.0
+        ],
+        "nearest": {
+          "bbox": [
+            [
+              47.4605712890625,
+              7.18005323410034,
+              -52.2559700012207
+            ],
+            [
+              7.86677551269531,
+              0.0751066207885742,
+              24.8824844360352
+            ]
+          ],
+          "cell": 1.0,
+          "distance": 14.677453994751,
+          "hit": [
+            50.8919067382812,
+            7.25299167633057,
+            -37.8750228881836
+          ],
+          "instance": 0,
+          "instance_origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "material": {
+            "shader_sha256": "9f7fd10b7ffe68e4dc97918c9fcae8a3a074c11c6ae363c8f81a33078622522c",
+            "surface_kind": "0",
+            "texture_dimensions": {
+              "albedo_a": [
+                1024,
+                1024
+              ],
+              "albedo_b": [
+                1024,
+                1024
+              ],
+              "arm_a": [
+                512,
+                512
+              ],
+              "arm_b": [
+                512,
+                512
+              ],
+              "normal_a": [
+                512,
+                512
+              ],
+              "normal_b": [
+                512,
+                512
+              ]
+            },
+            "type": "ShaderMaterial",
+            "vertex_color": "(0.5569, 0.5608, 0.5216, 0.9529)"
+          },
+          "mesh_sha256": "68aa4a3172a28f3a3eb9fdbd9b19a43e358d73e91182357493c92c76095191e8",
+          "node": "SourceDraw_27",
+          "normal": [
+            -0.000581013562623411,
+            0.99999988079071,
+            -9.70673718256876e-05
+          ],
+          "source": "District 24 Stone_4",
+          "surface": 0
+        }
+      }
+    ]
+  },
+  "strict_source_tour": {
+    "bounce22_created": 16,
+    "bounce22_live": 0,
+    "bounce22_max_step_us": 3214,
+    "bounce22_released": 16,
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "loaded": 79,
+    "max_commit_ms": 21.179,
+    "max_worker_ms": 3317.095,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 136574,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "station_probe21_created": 4,
+    "station_probe21_live": 0,
+    "station_probe21_released": 4,
+    "tile_builds": 649,
+    "visited": 33,
+    "wall_s": 71.270049
+  },
+  "strict_previous_31_tour": {
+    "bounce22_created": 16,
+    "bounce22_live": 0,
+    "bounce22_max_step_us": 2710,
+    "bounce22_released": 16,
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "loaded": 78,
+    "max_commit_ms": 13.798,
+    "max_worker_ms": 4455.971,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 136321,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "station_probe21_created": 4,
+    "station_probe21_live": 0,
+    "station_probe21_released": 4,
+    "tile_builds": 639,
+    "visited": 33,
+    "wall_s": 75.590886
+  },
+  "source_geometry_and_simulation_unchanged_after_glass_fix": true,
+  "physical_gpu_fps_unverified": true,
+  "tsw3_visual_level_not_achieved": true,
+  "full_game_renderer_not_run_in_cloud": true,
+  "no_new_stock_or_controls": true
+}
