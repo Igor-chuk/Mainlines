@@ -11,12 +11,14 @@ const Forecourt17=preload("res://civic17_forecourt.gd")
 const Civic17=preload("res://civic17_assets.gd")
 const Corridor11=preload("res://corridor11_assets.gd")
 const Ambient14=preload("res://ambient14.gd")
+const Contact26Platform=preload("res://contact26_platform.gd")
 const City=preload("res://environment_city.gd")
 const Bounce22=preload("res://platform22_bounce.gd")
 const S22=preload("res://material_slice.gd")
 var land=Land.new()
 var audit_scene:Dictionary={}
 var ambient14_models:Dictionary={}
+var contact26_roofs:Dictionary={}
 var public_walks:Dictionary={}
 var review_mode:=false
 var control_fragment16_count:=0
@@ -204,7 +206,13 @@ func boot():
 		for v in 4:ambient14_models["infill_%d"%v]=Ambient14.model_box(City.infill(v,false),"wall")
 		if land.corridor11:
 			for v in 3:ambient14_models["corridor11_home_%d"%v]=Ambient14.model_box(Corridor11.house(v),"wall")
-	thread.start(_worker)
+	if S22.contact26():
+		for shape in 3:
+			var tag:="canopy_%d_1"%shape
+			contact26_roofs[tag]=Contact26Platform.source_roof(Station.canopy_mesh(shape,true))
+		# The actual low public furniture roots, not a blanket dark field.
+		for typ in [0,2]:ambient14_models["streetprop_%d"%typ]=Ambient14.model_box(City.street_prop(typ),"contact")
+		thread.start(_worker)
 
 func finish():
 	if thread.is_started():
@@ -470,6 +478,7 @@ func _worker():
 			if not scenery.groups.has(key):scenery.groups[key]=PackedFloat32Array()
 			scenery.groups[key].append_array(current_groups[key])
 		if not ambient14_models.is_empty():scenery["ambient14"]=Ambient14.bake(scenery,ambient14_models,id,land.tile_plan)
+		if not contact26_roofs.is_empty():scenery["contact26_platform"]=Contact26Platform.bake(scenery,contact26_roofs)
 		scenery.groups=partition_groups(scenery.groups)
 		scenery.chunks={}
 		for key in ["land","field","water","roads","ballast","apron","verge16","beds","station_ground","civic17_stone","district24_stone","district24_soil"]:scenery.chunks[key]=split_surface(scenery[key],6144 if land.richer_land and key=="land" else 12288)

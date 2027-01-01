@@ -807,7 +807,7 @@ func dispatch(a):
 					ck(fine_people==a.civic_people.actors.size() and fine_people>7 and profile_ids.size()>=4 and person_bad==0,"all actual civic people retain source skinned geometry with varied fabric material instances and valid tangents")
 					var plastic:ShaderMaterial=Slice.material(5)
 					ck(plastic.get_shader_parameter("plastic9_normal")!=null and plastic.get_shader_parameter("plastic9_arm")!=null,"actual licensed molded-plastic microtexture and roughness bound to car interior")
-					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-(.0029 if Slice.daylight25() else .0035 if Slice.light14() else .0031 if Slice.light12() else .0027))<.0001 and absf(a.sun.shadow_blur-(1.34 if Slice.daylight25() else 1.08 if Slice.civic17() else 1.10 if Slice.light14() else 1.13 if Slice.light12() else 1.38))<.001 and a.env.fog_aerial_perspective>.9,"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
+					ck(env_meta.iter9_actual_lighting and absf(a.env.fog_height_density-(.00045 if Slice.contact26() else .0029 if Slice.daylight25() else .0035 if Slice.light14() else .0031 if Slice.light12() else .0027))<.0001 and absf(a.sun.shadow_blur-(1.34 if Slice.daylight25() else 1.08 if Slice.civic17() else 1.10 if Slice.light14() else 1.13 if Slice.light12() else 1.38))<.001 and (absf(a.env.fog_aerial_perspective-.32)<.001 if Slice.contact26() else a.env.fog_aerial_perspective>.9),"actual height-aware atmosphere and narrower near-cascade contact shadow lighting")
 					var original_weather:=Rail.q(22)
 					a._set_weather(0);var clear_sun:float=a.sun.light_energy;var clear_fog:float=a.env.fog_density
 					a._set_weather(2);var storm_sun:float=a.sun.light_energy;var storm_fog:float=a.env.fog_density

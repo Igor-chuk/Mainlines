@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D plaster_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plaster_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plaster_arm:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform bool contact26=false;
 varying vec3 local_p;
 void vertex(){local_p=VERTEX;}
 void fragment(){
@@ -19,5 +20,5 @@ void fragment(){
 	NORMAL_MAP=texture(plaster_normal,UV).rgb;
 	NORMAL_MAP_DEPTH=.88;
 	ROUGHNESS=clamp(arm.g*.96,.58,.96);METALLIC=0.;
-	AO=arm.r;AO_LIGHT_AFFECT=.25;
+	AO=contact26?clamp(arm.r*COLOR.a,.16,1.):arm.r;AO_LIGHT_AFFECT=contact26?.065:.25;
 }

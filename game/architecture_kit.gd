@@ -29,6 +29,7 @@ static func source_material(mid:int)->Material:
 		paint.set_shader_parameter("plaster_albedo",texture("mat_4_albedo"))
 		paint.set_shader_parameter("plaster_normal",texture("mat_4_normal"))
 		paint.set_shader_parameter("plaster_arm",texture("mat_4_arm"))
+		paint.set_shader_parameter("contact26",preload("res://material_slice.gd").contact26())
 		paint.set_meta("mainlines_cc0_architecture",mid);finishes[mid]=paint;return paint
 	var m:=StandardMaterial3D.new()
 	if mid>=30:
@@ -281,8 +282,10 @@ class Assembly:
 				far.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);far.surface_set_material(0,owner.shop_glass9(false))
 				shop_pair={"near":close,"far":far,"exact_triangles":ar[Mesh.ARRAY_INDEX].size()/3}
 			else:importer.add_surface(Mesh.PRIMITIVE_TRIANGLES,glass.surface_get_arrays(0),[],{},owner.source_material(1),key+"_shop_glass")
+		importer=preload("res://contact26_mesh.gd").apply(importer,key)
 		importer.generate_lods(22.,44.,[])
 		var m:=importer.get_mesh()
+		preload("res://contact26_mesh.gd").observe(importer,m,key)
 		if preload("res://shadow16.gd").active():preload("res://shadow16.gd").attach_importer(importer,m,key)
 		if not shop_pair.is_empty():m.set_meta("mainlines_shop_glass9",shop_pair)
 		if preload("res://material_slice.gd").light12():preload("res://far_lod12.gd").attach(importer,m,key)

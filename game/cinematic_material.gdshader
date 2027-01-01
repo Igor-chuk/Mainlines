@@ -12,6 +12,7 @@ uniform bool organic_ground9=false;
 uniform bool cab_finish10=false;
 uniform bool ground_finish12=false;
 uniform bool ground_ambient14=false;
+uniform bool contact26=false;
 uniform bool natural_verge16=false;
 uniform bool civic_finish17=false;
 uniform bool platform_finish20=false;
@@ -573,6 +574,12 @@ void fragment(){
 	if(ground_ambient14&&(slice_mode==0||slice_mode==1||slice_mode==2||slice_mode==18||(civic_finish17&&slice_mode==16))){ao*=COLOR.a;}
 	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:(slice_mode==16?.55:.36);
 	if(natural_verge16&&verge_weight16>0.&&(slice_mode==0||slice_mode==1)){AO_LIGHT_AFFECT=mix(AO_LIGHT_AFFECT,slice_mode==0?.58:.62,verge_weight16);}
+	if(contact26){
+		// Local source mesh AO is actual ambient visibility, independent
+		// of direct-sun shadows. Preserve lit surfaces and old scene exposure.
+		if(slice_mode==3||slice_mode==7){AO=clamp(ao*COLOR.a,.16,1.);AO_LIGHT_AFFECT=.065;}
+		if(slice_mode==0||slice_mode==1||slice_mode==2||slice_mode==18||slice_mode==16){AO_LIGHT_AFFECT=.095;}
+	}
 	vec3 adjusted=normalize(mix(nn,bump,strength));
 	if(local_coords){adjusted=normalize(basis_x*adjusted.x+basis_y*adjusted.y+basis_z*adjusted.z);}
 	NORMAL=normalize((VIEW_MATRIX*vec4(adjusted,0.)).xyz);

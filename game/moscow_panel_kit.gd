@@ -173,8 +173,9 @@ class Facade:
 			var ar:Array=[];ar.resize(Mesh.ARRAY_MAX);ar[Mesh.ARRAY_VERTEX]=b.vertices;ar[Mesh.ARRAY_NORMAL]=b.normals;ar[Mesh.ARRAY_COLOR]=b.colors
 			var st:=SurfaceTool.new();st.create_from_arrays(ar,Mesh.PRIMITIVE_TRIANGLES);st.index()
 			imp.add_surface(Mesh.PRIMITIVE_TRIANGLES,st.commit_to_arrays(),[],{},item[1],String(item[2]))
+		imp=preload("res://contact26_mesh.gd").apply(imp,key)
 		imp.generate_lods(22.,44.,[])
-		var m:=imp.get_mesh();var counts:Array=[];var tris:=0
+		var m:=imp.get_mesh();preload("res://contact26_mesh.gd").observe(imp,m,key);var counts:Array=[];var tris:=0
 		if Slice.light12():preload("res://far_lod12.gd").attach(imp,m,key)
 		for n in imp.get_surface_count():
 			tris+=m.surface_get_arrays(n)[Mesh.ARRAY_INDEX].size()/3

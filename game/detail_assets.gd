@@ -34,7 +34,14 @@ static func load_mesh(key:String,atlas:String="",opaque_texture:bool=false)->Arr
 		c[j]=Color(cols[j*4],cols[j*4+1],cols[j*4+2],cols[j*4+3]);tex[j]=Vector2(uv[j*2],uv[j*2+1])
 	var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
 	ar[Mesh.ARRAY_VERTEX]=v;ar[Mesh.ARRAY_NORMAL]=n;ar[Mesh.ARRAY_COLOR]=c;ar[Mesh.ARRAY_TEX_UV]=tex;ar[Mesh.ARRAY_INDEX]=ii
+	var field26:Dictionary={}
+	if preload("res://material_slice.gd").contact26() and not atlas.is_empty() and not opaque_texture and (key.begins_with("tree_") or key.begins_with("shrub")):
+		field26=preload("res://foliage_field26.gd").build(ar,ROOT+atlas)
+		if not field26.is_empty():
+			ar[Mesh.ARRAY_TEX_UV2]=field26.uv2
+			field26.erase("uv2")
 	var m:=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar)
+	if not field26.is_empty():m.set_meta("mainlines_contact26_foliage",field26);print("MAINLINES_CONTACT26_FOLIAGE ",key," ",JSON.stringify(field26))
 	var owner=load("res://geometry.gd")
 	if atlas.is_empty():m.surface_set_material(0,preload("res://material_slice.gd").for_mesh(key,false,owner.material()))
 	else:

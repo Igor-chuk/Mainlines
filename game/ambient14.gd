@@ -18,6 +18,15 @@ static func model_box(mesh:Mesh,family:String)->Dictionary:
 	# Measured source bounds, not guessed per-family world dimensions.
 	# Leaves are porous and are not represented as fully opaque solids.
 	var b:=mesh.get_aabb()
+	if family=="contact":
+		# Independently measured bottom contact geometry, not entire tall
+		# lamp/column envelope masquerading as an opaque wall.
+		var lower:=Vector3.INF;var upper:=-Vector3.INF
+		for j in mesh.get_surface_count():
+			var a:Array=mesh.surface_get_arrays(j)
+			for p in a[Mesh.ARRAY_VERTEX]:
+				if p.y<=b.position.y+.38:lower=lower.min(p);upper=upper.max(p)
+		if lower.x<INF:b=AABB(lower,upper-lower)
 	return {"box":b,"family":family}
 static func occluder(box:AABB,xf:Transform3D,family:String)->Dictionary:
 	var w:AABB=xf*box
@@ -56,14 +65,15 @@ static func wall_occlusion(p:Vector3,v:Dictionary)->float:
 	var off:Vector3=p-v.center
 	var x:=absf(off.dot(v.axisx));var z:=absf(off.dot(v.axisz))
 	var dx:=maxf(0.,x-float(v.halfx));var dz:=maxf(0.,z-float(v.halfz));var distance:=Vector2(dx,dz).length()
-	if distance>REACH:return 0.
+	var local_reach:=1.32 if v.family=="contact" else REACH
+	if distance>local_reach:return 0.
 	var h:=maxf(0.,float(v.top)-p.y)
 	if h<.05:return 0.
 	var span:float=2.*atan2(float(v.halfz) if dx>=dz else float(v.halfx),maxf(.15,distance))
 	var sine:=h/sqrt(h*h+sq(maxf(.12,distance)))
 	# Cosine-weighted hemisphere obstructed by a wall of this measured
 	# height and projected horizontal angle. Taper only outside reach.
-	return clampf(span/TAU*sine*sine*float(v.opacity)*(1.-smoothstep(REACH*.65,REACH,distance)),0.,.46)
+	return clampf(span/TAU*sine*sine*float(v.opacity)*(1.-smoothstep(local_reach*.65,local_reach,distance)),0.,.46)
 static func edge_fade(p:Vector3,owner:int,plan:Dictionary)->float:
 	# Separate streamed sector ownership must not create hard AO seams.
 	# For a tile boundary belonging to a different owner, return to open

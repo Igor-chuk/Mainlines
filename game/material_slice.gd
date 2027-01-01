@@ -82,18 +82,20 @@ static func district24()->bool:
 # remains available alongside all earlier profiles.
 static func daylight25()->bool:
 	return district24() and OS.get_cmdline_user_args().has("--tsw3-daylight-study25") and not OS.get_cmdline_user_args().has("--native-legacy-daylight25")
+static func contact26()->bool:
+	return daylight25() and OS.get_cmdline_user_args().has("--tsw3-contact-study26") and not OS.get_cmdline_user_args().has("--native-legacy-contact26")
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]
 	if not civic18_surface_shader:
 		civic18_surface_shader=Shader.new();civic18_surface_shader.code=FileAccess.get_file_as_string("res://civic18_surface.gdshader")
-	var m:=ShaderMaterial.new();m.shader=civic18_surface_shader;m.set_shader_parameter("surface_kind",kind);m.set_shader_parameter("organic_cover19",civic19());m.set_shader_parameter("color_correct21",platform21());m.set_shader_parameter("mineral25",daylight25())
+	var m:=ShaderMaterial.new();m.shader=civic18_surface_shader;m.set_shader_parameter("surface_kind",kind);m.set_shader_parameter("organic_cover19",civic19());m.set_shader_parameter("color_correct21",platform21());m.set_shader_parameter("mineral25",daylight25());m.set_shader_parameter("contact26",contact26())
 	var a:="concrete_detail" if kind==0 else "forest_detail";var b:="plaster_detail" if kind==0 else "ground"
 	var size_a:=.78 if kind==0 else .88;var size_b:=1.31 if kind==0 else .70
 	for field in ["albedo","normal","arm"]:
 		m.set_shader_parameter(field+"_a",texture(a+"_"+field));m.set_shader_parameter(field+"_b",texture(b+"_"+field))
 	m.set_shader_parameter("scale_a",size_a);m.set_shader_parameter("scale_b",size_b)
-	m.set_meta("mainlines_material_slice",{"mode":mode,"textures":[a,b,b],"scales":[size_a,size_b,size_b],"civic18_physical":true,"gradient_mip":true,"no_doubled_tile_grid":kind==0,"mineral25":daylight25()})
+	m.set_meta("mainlines_material_slice",{"mode":mode,"textures":[a,b,b],"scales":[size_a,size_b,size_b],"civic18_physical":true,"gradient_mip":true,"no_doubled_tile_grid":kind==0,"mineral25":daylight25(),"contact26":contact26()})
 	materials[mode]=m;return m
 static func district24_surface(kind:int)->ShaderMaterial:
 	var mode:=28+kind
@@ -286,7 +288,7 @@ static func material(mode:int)->ShaderMaterial:
 		m.set_shader_parameter("organic_ground9",refinement9())
 		m.set_shader_parameter("cab_finish10",refinement10())
 		m.set_shader_parameter("ground_finish12",light12())
-		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("civic_finish17",civic17());m.set_shader_parameter("platform_finish20",platform20());m.set_shader_parameter("platform_finish21",platform21());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
+		m.set_shader_parameter("ground_ambient14",ambient14());m.set_shader_parameter("contact26",contact26());m.set_shader_parameter("natural_verge16",verge16());m.set_shader_parameter("civic_finish17",civic17());m.set_shader_parameter("platform_finish20",platform20());m.set_shader_parameter("platform_finish21",platform21());m.set_shader_parameter("verge_bounds16",verge16_bounds() if verge16() else Vector2(0.,1.))
 		if mode==5 and refinement9():
 			for slot in ["plastic9_albedo","plastic9_normal","plastic9_arm"]:
 				if sampler15_needed(mode,slot):m.set_shader_parameter(slot,texture(slot))
@@ -355,7 +357,7 @@ static func foliage(atlas:String,texture_:Texture2D,source:Material)->Material:
 		foliage_shader=Shader.new();foliage_shader.code=FileAccess.get_file_as_string("res://cinematic_foliage.gdshader")
 	var m:=ShaderMaterial.new();m.shader=foliage_shader;m.set_shader_parameter("foliage_atlas",texture_)
 	m.set_shader_parameter("is_grass",atlas.contains("grass") or atlas.contains("meadow"))
-	m.set_shader_parameter("refined_foliage",refinement9());m.set_shader_parameter("color_correct21",platform21())
+	m.set_shader_parameter("refined_foliage",refinement9());m.set_shader_parameter("contact26",contact26());m.set_shader_parameter("color_correct21",platform21())
 	m.set_meta("mainlines_cinematic_foliage",true)
 	foliage_materials[atlas]=m
 	return m

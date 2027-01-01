@@ -198,6 +198,21 @@ static func configure(app):
 		sun.light_angular_distance=.55
 		sun.shadow_blur=1.34
 		e.set_meta("mainlines_daylight25",{"hdr_source_solar_normal_rgb":[1.41313564,1.42521964,1.29890020],"hdr_diffuse_horizontal_rgb":[.41010082,.47376045,.68667525],"source_diffuse_over_direct_luminance":.33646173,"ambient_energy":.94,"direct_energy_unchanged":sun.light_energy,"fog_density":.00145,"photometric_relations_not_absolute_lux":true})
+	if preload("res://material_slice.gd").contact26():
+		# Actual .28 same-camera airlight ablations separated distance
+		# fog, froxels, height and sky-color gain. Clear-air distance
+		# extinction and sky color mixing were excessive at civilian
+		# viewing distance. Keep real atmospheric depth, not no fog.
+		e.fog_density=.00034
+		e.fog_height_density=.00045
+		e.fog_aerial_perspective=.32
+		e.fog_sun_scatter=.18
+		if high:
+			e.volumetric_fog_density=.00034
+			e.volumetric_fog_ambient_inject=.22
+			e.ssao_radius=.68;e.ssao_intensity=2.40;e.ssao_power=1.48;e.ssao_detail=1.31
+			e.ssao_sharpness=.91;e.ssao_light_affect=.10;e.ssao_ao_channel_affect=.58
+		e.set_meta("mainlines_contact26",{"no_global_exposure_change":true,"no_ambient_gain_change":true,"clear_fog_density":.00034,"aerial_sky_mix":.32,"height_density":.00045,"actual_geometry_visibility":true,"forward_plus":high})
 	if high and flags.has("--native-ablate-taa"):
 		vp.use_taa=false;vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
 	if high and (flags.has("--native-ablate-ssil") or flags.has("--native-ablate-screen") or flags.has("--tsw3-forward-balanced")):e.ssil_enabled=false
@@ -270,6 +285,10 @@ static func weather(app,day:float,cloud:float,live:bool,code:int):
 		if e.sky.sky_material!=analytic:e.sky.sky_material=analytic
 		physical=analytic
 	if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00076 if study else .00105 if depth9 else .00085 if refined else .00055,.004,cloud)
+	if preload("res://material_slice.gd").contact26() and not legacy:
+		e.fog_density=lerpf(.00034,.00305,cloud)
+		e.fog_aerial_perspective=lerpf(.32,.54,cloud)
+		if e.volumetric_fog_enabled:e.volumetric_fog_density=lerpf(.00034,.004,cloud)
 	# Avoid frequent environment-radiance recomputation while driving.
 	if physical and e.get_meta("last_cinematic_sky",-1)!=code:
 		physical.turbidity=lerpf(3.4,11.,cloud)

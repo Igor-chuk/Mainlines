@@ -1,0 +1,236 @@
+{
+  "base": {
+    "sha": "b3a13b7c047d8305c13db0883ffd17319e85e9039e783068409fb041badd6a13",
+    "camera": [
+      -0.00302807427942753,
+      0.0,
+      -0.999995410442352,
+      -0.0200231093913317,
+      0.99979954957962,
+      6.06317371421e-05,
+      0.999794960021973,
+      0.0200232025235891,
+      -0.00302746752277017,
+      90.8978271484375,
+      10.6840000152588,
+      4.92561435699463
+    ],
+    "direct_sun": 2.38000011444092,
+    "source_ambient": 0.939999997615814,
+    "source_resources": 314,
+    "renderer": "forward_plus",
+    "bounded_world_fragment": true,
+    "mean_RGB_difference": 0.0,
+    "brick": {
+      "linear_display_mean": 0.33409323817603004,
+      "linear_display_std": 0.04081132479238061
+    },
+    "tower": {
+      "linear_display_mean": 0.35110315184087465,
+      "linear_display_std": 0.03368398248818288
+    },
+    "deck": {
+      "linear_display_mean": 0.4489259680296206,
+      "linear_display_std": 0.03716790192711322
+    },
+    "sky": {
+      "linear_display_mean": 0.3478482384954534,
+      "linear_display_std": 0.06582930433928885
+    }
+  },
+  "noair": {
+    "sha": "2cfa2720e1f0940f33bab89b2ccc75f3ab9296bbd4d920bc87994a834bf6ec07",
+    "camera": [
+      -0.00302807427942753,
+      0.0,
+      -0.999995410442352,
+      -0.0200231093913317,
+      0.99979954957962,
+      6.06317371421e-05,
+      0.999794960021973,
+      0.0200232025235891,
+      -0.00302746752277017,
+      90.8978271484375,
+      10.6840000152588,
+      4.92561435699463
+    ],
+    "direct_sun": 2.38000011444092,
+    "source_ambient": 0.939999997615814,
+    "source_resources": 314,
+    "renderer": "forward_plus",
+    "bounded_world_fragment": true,
+    "mean_RGB_difference": 9.754756944444445,
+    "brick": {
+      "linear_display_mean": 0.07375649883418078,
+      "linear_display_std": 0.06411219267312306
+    },
+    "tower": {
+      "linear_display_mean": 0.06775195809622046,
+      "linear_display_std": 0.05647434957398462
+    },
+    "deck": {
+      "linear_display_mean": 0.44875614284145493,
+      "linear_display_std": 0.038710159880182435
+    },
+    "sky": {
+      "linear_display_mean": 0.3478482384954534,
+      "linear_display_std": 0.06582930433928885
+    }
+  },
+  "nofroxel": {
+    "sha": "00aa09ab7be8cf27662b5dcd63c2c77b614a7939cfba81bce473c548a84805d2",
+    "camera": [
+      -0.00302807427942753,
+      0.0,
+      -0.999995410442352,
+      -0.0200231093913317,
+      0.99979954957962,
+      6.06317371421e-05,
+      0.999794960021973,
+      0.0200232025235891,
+      -0.00302746752277017,
+      90.8978271484375,
+      10.6840000152588,
+      4.92561435699463
+    ],
+    "direct_sun": 2.38000011444092,
+    "source_ambient": 0.939999997615814,
+    "source_resources": 314,
+    "renderer": "forward_plus",
+    "bounded_world_fragment": true,
+    "mean_RGB_difference": 0.6066145833333334,
+    "brick": {
+      "linear_display_mean": 0.3106107469512744,
+      "linear_display_std": 0.04167015162397523
+    },
+    "tower": {
+      "linear_display_mean": 0.337596924522524,
+      "linear_display_std": 0.034276802139271846
+    },
+    "deck": {
+      "linear_display_mean": 0.44926147445645415,
+      "linear_display_std": 0.03728560277375298
+    },
+    "sky": {
+      "linear_display_mean": 0.3478482384954534,
+      "linear_display_std": 0.06582930433928885
+    }
+  },
+  "noaerial": {
+    "sha": "733f822dba32fad04a847750ff4d0ad33a3045cf496d7f904c025e7c46a95caa",
+    "camera": [
+      -0.00302807427942753,
+      0.0,
+      -0.999995410442352,
+      -0.0200231093913317,
+      0.99979954957962,
+      6.06317371421e-05,
+      0.999794960021973,
+      0.0200232025235891,
+      -0.00302746752277017,
+      90.8978271484375,
+      10.6840000152588,
+      4.92561435699463
+    ],
+    "direct_sun": 2.38000011444092,
+    "source_ambient": 0.939999997615814,
+    "source_resources": 314,
+    "renderer": "forward_plus",
+    "bounded_world_fragment": true,
+    "mean_RGB_difference": 2.1809374999999998,
+    "brick": {
+      "linear_display_mean": 0.251113543751762,
+      "linear_display_std": 0.048493207181077046
+    },
+    "tower": {
+      "linear_display_mean": 0.29513298321384557,
+      "linear_display_std": 0.03928835705019993
+    },
+    "deck": {
+      "linear_display_mean": 0.44762185553879436,
+      "linear_display_std": 0.03729705756808411
+    },
+    "sky": {
+      "linear_display_mean": 0.3478482384954534,
+      "linear_display_std": 0.06582930433928885
+    }
+  },
+  "noheight": {
+    "sha": "39ffb66ad1461cb67f9f09f45dbec20abc7404f584b21917928691316bfd3e30",
+    "camera": [
+      -0.00302807427942753,
+      0.0,
+      -0.999995410442352,
+      -0.0200231093913317,
+      0.99979954957962,
+      6.06317371421e-05,
+      0.999794960021973,
+      0.0200232025235891,
+      -0.00302746752277017,
+      90.8978271484375,
+      10.6840000152588,
+      4.92561435699463
+    ],
+    "direct_sun": 2.38000011444092,
+    "source_ambient": 0.939999997615814,
+    "source_resources": 314,
+    "renderer": "forward_plus",
+    "bounded_world_fragment": true,
+    "mean_RGB_difference": 0.6125679976851851,
+    "brick": {
+      "linear_display_mean": 0.33409323817603004,
+      "linear_display_std": 0.04081132479238061
+    },
+    "tower": {
+      "linear_display_mean": 0.35110315184087465,
+      "linear_display_std": 0.03368398248818288
+    },
+    "deck": {
+      "linear_display_mean": 0.4485886673348168,
+      "linear_display_std": 0.03795341262433469
+    },
+    "sky": {
+      "linear_display_mean": 0.3478482384954534,
+      "linear_display_std": 0.06582930433928885
+    }
+  },
+  "noao": {
+    "sha": "de9b33ad8b1ecb856feabe1093cff41ff7302fd8c53f121f8d6b94fec8c000e9",
+    "camera": [
+      -0.00302807427942753,
+      0.0,
+      -0.999995410442352,
+      -0.0200231093913317,
+      0.99979954957962,
+      6.06317371421e-05,
+      0.999794960021973,
+      0.0200232025235891,
+      -0.00302746752277017,
+      90.8978271484375,
+      10.6840000152588,
+      4.92561435699463
+    ],
+    "direct_sun": 2.38000011444092,
+    "source_ambient": 0.939999997615814,
+    "source_resources": 314,
+    "renderer": "forward_plus",
+    "bounded_world_fragment": true,
+    "mean_RGB_difference": 0.2731828703703703,
+    "brick": {
+      "linear_display_mean": 0.33411354692130096,
+      "linear_display_std": 0.040835122168212376
+    },
+    "tower": {
+      "linear_display_mean": 0.35138933750077683,
+      "linear_display_std": 0.033909816031502095
+    },
+    "deck": {
+      "linear_display_mean": 0.44897616816157476,
+      "linear_display_std": 0.03689088595616241
+    },
+    "sky": {
+      "linear_display_mean": 0.3478482384954534,
+      "linear_display_std": 0.06582930433928885
+    }
+  }
+}

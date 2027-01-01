@@ -140,6 +140,7 @@ static func tree_geometric_lod(kind:int,medium:bool=false)->ArrayMesh:
 				# only active high/medium variants in the new profile.
 				compact_info.actual_source_released=Detail.release_replaced_tree(source_key,source)
 			m.set_meta("mainlines_tree_compact13",compact_info)
+		if source.has_meta("mainlines_contact26_foliage"):m.set_meta("mainlines_contact26_foliage",source.get_meta("mainlines_contact26_foliage"))
 		if opaque:m.set_meta("mainlines_opaque_tree_mesh",key)
 		saved[key]=m;return m
 	return source

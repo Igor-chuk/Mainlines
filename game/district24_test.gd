@@ -142,7 +142,7 @@ static func run(a):
 		r["actual_ambient_energy"]=env.ambient_light_energy;r["actual_exposure"]=env.tonemap_exposure;r["actual_sun_energy"]=a.sun.light_energy;r["actual_fog_density"]=env.fog_density
 		r["actual_mineral_material"]=S.district24_surface(0).get_shader_parameter("mineral25")
 		r["canonical_broad_meadow"]=S.material(0).shader.code.contains("meadow25")
-		ok=ok and not light.is_empty() and r.actual_photometric_sky and r.actual_mineral_material and r.canonical_broad_meadow and absf(r.actual_ambient_energy-.94)<.001 and absf(r.actual_sun_energy-2.38)<.001 and absf(r.actual_exposure-1.025)<.001 and absf(r.actual_fog_density-.00145)<.00001 and r.actual_mortar_rays>=60 and r.bad_mortar_rays==0
+		ok=ok and not light.is_empty() and r.actual_photometric_sky and r.actual_mineral_material and r.canonical_broad_meadow and absf(r.actual_ambient_energy-.94)<.001 and absf(r.actual_sun_energy-2.38)<.001 and absf(r.actual_exposure-1.025)<.001 and absf(r.actual_fog_density-(.00034 if S.contact26() else .00145))<.00001 and r.actual_mortar_rays>=60 and r.bad_mortar_rays==0
 		for depth in r.actual_mortar_depth_m:ok=ok and absf(depth-.006)<.00001
 	r["pass"]=ok
 	print("MAINLINES_DISTRICT24 ",JSON.stringify(r))

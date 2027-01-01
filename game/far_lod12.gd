@@ -52,6 +52,8 @@ static func attach(importer:ImporterMesh,near_mesh:ArrayMesh,key:String):
 	# Storefronts remain the existing disjoint visibility-range pair.
 	if near_mesh.has_meta("mainlines_shop_glass9"):
 		far_mesh.set_meta("mainlines_shop_glass9",near_mesh.get_meta("mainlines_shop_glass9"))
+	if near_mesh.has_meta("mainlines_contact26_mesh"):
+		far_mesh.set_meta("mainlines_contact26_far",true)
 	far_mesh.custom_aabb=near_mesh.get_aabb()
 	far_mesh.set_meta("mainlines_far12",{"key":key,"source_triangles":original_tri,"triangles":compact_tri,"source_vertices":original_v,"vertices":compact_v,"surfaces":far_mesh.get_surface_count(),"same_source":true})
 	near_mesh.set_meta("mainlines_far12_mesh",far_mesh)

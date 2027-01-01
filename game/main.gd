@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.28-tsw3-iter25-daylight"
+const BLOCK="0.5.29-tsw3-iter26-contact"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -106,9 +106,12 @@ func _ready():
 		if arg.begins_with("--minutes="):auto_minutes=clampf(arg.get_slice("=",1).to_float(),.05,60.)
 	_world()
 	yard=Yard.new()
-	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test")
+	yard.audit_mode=Geom.audit or args.has("--material-slice-test") or args.has("--verge16-scope-test") or args.has("--district24-test") or args.has("--contact26-test")
 	add_child(yard)
 	yard.boot()
+	if args.has("--contact26-bake-export"):
+		print("MAINLINES_CONTACT26_EXPORT_DONE ",preload("res://contact26_mesh.gd").export_count)
+		yard.finish();get_tree().quit(0);return
 	for i in 3:
 		var t=Stock.new()
 		t.build(self,i,yard.voxel)
@@ -142,6 +145,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--contact26-test"):
+		var module=preload("res://contact26_test.gd");module.run.call_deferred(self);return
 	if args.has("--district24-test"):
 		var module=preload("res://district24_test.gd");module.run.call_deferred(self);return
 	if args.has("--material-slice-test"):
@@ -727,6 +732,7 @@ func finish_record():
 	summary["perspective_study23"]=preload("res://material_slice.gd").perspective23()
 	summary["district_study24"]=preload("res://material_slice.gd").district24()
 	summary["daylight_study25"]=preload("res://material_slice.gd").daylight25()
+	summary["contact_study26"]=preload("res://material_slice.gd").contact26()
 	summary["mineral_bounce22"]=preload("res://material_slice.gd").bounce22()
 	summary["bounce22_max_step_us"]=yard.bounce22_max_step_us
 	summary["memory15_compression"]=memory15.compression()

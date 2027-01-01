@@ -7,6 +7,7 @@ uniform int surface_kind=0;
 uniform bool organic_cover19=false;
 uniform bool color_correct21=false;
 uniform bool mineral25=false;
+uniform bool contact26=false;
 uniform sampler2D albedo_a:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D normal_a:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D arm_a:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -85,5 +86,12 @@ void fragment(){
  ALBEDO=decode_color21?linear_to_srgb21(max(color,vec3(.009))):max(color,vec3(.009));ROUGHNESS=mix(surface_kind==0?.79:.85,rough,.30+.70*resolved);SPECULAR=surface_kind==0?.33:.20;
  AO=clamp(mix(aa.r,ab.r,weight_)*COLOR.a,.28,1.);AO_LIGHT_AFFECT=surface_kind==0?.46:.51;
  if(mineral25&&surface_kind==0){AO=mix(1.,AO,.25+.75*resolved);AO_LIGHT_AFFECT=.28;}
+ if(contact26){
+  // Texture micro-AO fades when unresolved, but the actual measured
+  // broad geometry visibility must NOT fade with the pixel footprint.
+  float texture_ao=mix(1.,mix(aa.r,ab.r,weight_),.25+.75*resolved);
+  AO=clamp(texture_ao*COLOR.a,.19,1.);
+  AO_LIGHT_AFFECT=.075;
+ }
  NORMAL=normalize((VIEW_MATRIX*vec4(adjusted,0.)).xyz);
 }
