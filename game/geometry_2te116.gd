@@ -11,8 +11,8 @@ const BEAM:=Color("#d34f31")
 const TRIM:=Color("#d3b86b")
 const STEEL0:=Color("#525b59")
 const STEEL1:=Color("#78807b")
-const CAB:=Color("#8d9f9e")
-const DESK:=Color("#c8aa58")
+const CAB:=Color("#71827e")
+const DESK:=Color("#a88c43")
 const BLACK:=Color("#262a29")
 const FRONT:=-8.67
 static func tube(b:Builder,pts:Array,r:float,c:Color,segments:int=10):
@@ -90,7 +90,7 @@ static func louver(b:Builder,lr:int,z:float,y:float,w:float,h:float,count:int):
  side_quad(b,lr,1.558,z-w*.5,z+w*.5,y-h*.5,y+h*.5,BLACK)
  for k in count:
   var q:=y-h*.5+(k+.5)*h/count
-  var a:=Vector3(lr*1.578,q,z-w*.49);var c:=Vector3(lr*1.548,q+.039,z-w*.49)
+  var a:=Vector3(lr*1.578,q,z-w*.49);var c:=Vector3(lr*1.563,q+.039,z-w*.49)
   b.quad(a,c,c+Vector3.BACK*w*.98,a+Vector3.BACK*w*.98,STEEL1,Vector3(lr,.3,0))
 static func sidewall(b:Builder,g:Builder):
  var bays:Array=[[-8.37,-7.07,0],[-7.07,-6.12,1],[-6.12,-4.95,2],[-4.95,-3.65,3],[-3.65,-2.36,2],[-2.36,-1.08,3],[-1.08,.22,2],[.22,1.54,3],[1.54,2.82,2],[2.82,4.22,3],[4.22,5.23,2],[5.23,6.45,4],[6.45,7.65,4],[7.65,8.71,4]]
@@ -189,15 +189,29 @@ static func undergear(b:Builder):
    for k in 5:b.block(Vector3(lr*1.363,1.30,z-.31+k*.15),Vector3(.023,.36,.025),BLACK)
   for z in [-3.26,3.26]:
    b.cylinder(Vector3(lr*.84,1.02,z-.30),Vector3(lr*.84,1.02,z+.30),.22,STEEL0,20)
-static func gauge(b:Builder,x:float,y:float,z:float,r:float):
- var centre:=Vector3(x,y,z)
- var az:=Vector3(0,0,1)
- b.cylinder(centre,centre+az*.018,r,STEEL1,32)
- b.cylinder(centre+az*.019,centre+az*.027,r*.85,Color("#d5d3c5"),30)
- for i in 11:
-  var angle:=lerpf(-2.28,2.28,i/10.)
-  var d:=Vector3(sin(angle),cos(angle),0)
-  tube(b,[centre+az*.029+d*r*.67,centre+az*.029+d*r*.80],.0025,BLACK,6)
+static func desk_pos(x:float,y:float)->Vector3:return Vector3(x,y,-8.04-(y-3.10)*.69)
+static func gauge(b:Builder,x:float,y:float,r:float,numbered:bool=false):
+ var centre:=desk_pos(x,y)
+ var az:=Vector3(0,.568,.823)
+ var u:=Vector3.RIGHT;var v:=Vector3(0,.823,-.568)
+ b.cylinder(centre,centre+az*.020,r+.008,BLACK,36)
+ b.cylinder(centre+az*.020,centre+az*.033,r,STEEL1,36,r*.82)
+ b.cylinder(centre+az*.024,centre+az*.030,r*.81,Color("#c2c3b9"),32)
+ for i in 17:
+  var angle:=lerpf(-2.28,2.28,i/16.)
+  var d:=u*sin(angle)+v*cos(angle)
+  tube(b,[centre+az*.033+d*r*(.61 if i%4==0 else .70),centre+az*.033+d*r*.79],.0023 if i%4==0 else .0012,BLACK,6)
+ if not numbered:
+  var angle:float=-1.42+.42*sin(x*17.)
+  var d:=u*sin(angle)+v*cos(angle)
+  tube(b,[centre+az*.037-d*r*.13,centre+az*.037+d*r*.65],.0026,BLACK,6)
+ b.cylinder(centre+az*.031,centre+az*.040,.010,STEEL0,16)
+ if numbered:
+  var fr:Array=[centre+az*.039,u,v,az]
+  preload("res://geometry_2te25km.gd").te25_roundtext(b,fr,r*.57,-2.28,2.28,["0","25","50","75","100"],.012,0.,BLACK)
+static func fastener(b:Builder,p:Vector3,n:Vector3):
+ b.cylinder(p,p+n*.007,.013,STEEL1,12)
+ tube(b,[p+n*.008-Vector3.RIGHT*.009,p+n*.008+Vector3.RIGHT*.009],.0016,BLACK,6)
 static func cab(b:Builder):
  # Historical analogue yellow enamel control desk / slate-painted surrounds
  # from the publicly photographed original cabin family. Visual controls
@@ -215,13 +229,56 @@ static func cab(b:Builder):
  b.block(Vector3(0,2.78,-8.50),Vector3(2.87,1.17,.087),CAB)
  b.block(Vector3(0,4.52,-7.1),Vector3(2.80,.085,2.71),CAB)
  b.block(Vector3(0,3.28,-5.56),Vector3(2.94,2.65,.12),CAB)
- beveled(b,Vector3(.78,2.51,-7.94),Vector3(1.28,1.01,.71),.055,STEEL0)
- beveled(b,Vector3(.78,3.075,-7.89),Vector3(1.38,.13,.85),.045,DESK)
- beveled(b,Vector3(.78,3.36,-8.22),Vector3(1.36,.51,.16),.027,DESK)
- for pt in [[.25,3.44,.084],[.48,3.44,.077],[.73,3.40,.11],[1.00,3.44,.075],[1.24,3.44,.078],[.3,3.24,.058],[.53,3.24,.058],[1.06,3.23,.057],[1.27,3.23,.059]]:gauge(b,pt[0],pt[1],-8.125,pt[2])
- saved["te116_speed_anchor"]=Vector3(.73,3.40,-8.085)
+ beveled(b,Vector3(.98,3.22,-5.64),Vector3(.69,2.08,.07),.054,STEEL0)
+ beveled(b,Vector3(.98,3.22,-5.69),Vector3(.61,1.99,.052),.043,CAB)
+ tube(b,[Vector3(.74,3.02,-5.72),Vector3(.74,3.02,-5.79),Vector3(.86,3.02,-5.79)],.020,STEEL1)
+ for lr in [-1.,1.]:
+  tube(b,[Vector3(lr*1.41,3.42,-8.27),Vector3(lr*1.41,4.27,-8.27),Vector3(lr*1.41,4.39,-7.95)],.024,STEEL0)
+  beveled(b,Vector3(lr*1.34,2.80,-6.89),Vector3(.22,.31,.59),.041,STEEL0)
+  for k in 7:b.block(Vector3(lr*1.22,2.8,-7.12+k*.063),Vector3(.013,.18,.018),BLACK)
+  tube(b,[Vector3(lr*.83,4.28,-7.16),Vector3(lr*.83,4.28,-6.51)],.042,Color("#e2ddc8"))
+ # The real apparatus is a sloped two-facet console, not a stand-alone
+ # perpendicular yellow board. Closed shell, side plates and screw-up panels.
+ beveled(b,Vector3(.78,2.55,-7.96),Vector3(1.31,1.08,.72),.05,STEEL0)
+ beveled(b,Vector3(.78,3.075,-7.82),Vector3(1.42,.115,.86),.045,DESK)
+ var n:=Vector3(0,.568,.823)
+ for w in [[.08,.67],[.70,1.465]]:
+  var p0:=desk_pos(w[0],3.10);var p1:=desk_pos(w[1],3.10)
+  var p2:=desk_pos(w[1],3.58);var p3:=desk_pos(w[0],3.58)
+  b.quad(p0,p1,p2,p3,DESK,n)
+  b.quad(p0-n*.079,p1-n*.079,p1,p0,DESK.darkened(.24),Vector3.DOWN)
+  b.quad(p3,p2,p2-n*.08,p3-n*.08,DESK.darkened(.28),Vector3.UP)
+  for col in [p0,p1,p2,p3]:
+   b.cylinder(col,col+n*.010,.016,STEEL1,12)
+  tube(b,[p0,p3,p2,p1,p0],.014,STEEL0)
+  for x in [w[0]+.035,w[1]-.035]:
+   for yy in [3.14,3.54]:fastener(b,desk_pos(x,yy)+n*.003,n)
+ # Rounded-rectangle analogue electrical meters; darker bezel in its own
+ # recess on the left panel, round pressure/speed family on the right.
+ for x in [.24,.49]:
+  for yy in [3.28,3.47]:
+   var pt:=desk_pos(x,yy)+n*.015
+   var u:=Vector3.RIGHT*.086;var v:=Vector3(0,.823,-.568)*.055
+   b.quad(pt-u-v,pt+u-v,pt+u+v,pt-u+v,BLACK,n)
+   var q:=pt+n*.006
+   b.quad(q-u*.78-v*.76,q+u*.78-v*.76,q+u*.78+v*.76,q-u*.78+v*.76,Color("#b2b6af"),n)
+   for k in 6:
+    var r:=q+Vector3.RIGHT*(-.051+k*.020)+v*.42
+    tube(b,[r+n*.002,r-v*.22+n*.002],.0018,BLACK,6)
+   tube(b,[q-v*.45+n*.010,q+u*.36+v*.27+n*.010],.0026,BLACK,6)
+ for pt in [[.82,3.46,.075],[1.04,3.46,.075],[1.265,3.46,.075],[.85,3.24,.088],[1.105,3.24,.095],[1.34,3.24,.068]]:gauge(b,pt[0],pt[1],pt[2],pt[0]==1.105)
+ saved["te116_speed_anchor"]=desk_pos(1.105,3.24)+n*.043
+ # Shaded horizontal top hood; row of actual generic toggles in a
+ # recessed metallic front rail to give the desk a worn industrial volume.
+ var lo:=desk_pos(.08,3.58);var hi:=desk_pos(1.465,3.58)
+ b.quad(lo,hi,hi+Vector3.BACK*.14,lo+Vector3.BACK*.14,STEEL0,Vector3.UP)
+ for k in 10:
+  var x:=.14+k*.136
+  b.block(Vector3(x,3.006,-7.40),Vector3(.108,.083,.045),STEEL1)
+  b.cylinder(Vector3(x,3.006,-7.371),Vector3(x,3.006,-7.353),.025,BLACK,12)
+  tube(b,[Vector3(x,3.006,-7.352),Vector3(x+.008,3.040,-7.332)],.010,STEEL1,8)
  # Real black semicircular controller, animate as one independent mesh.
- var pivot:=Vector3(.48,3.19,-7.62);var mark:=b.vertices.size()
+ var pivot:=Vector3(.46,3.19,-7.60);var mark:=b.vertices.size()
  var pts:Array=[]
  for k in 22:
   var a:=lerpf(-2.49,2.49,k/21.)
@@ -250,8 +307,10 @@ static func speed(kmh:int)->ArrayMesh:
  if saved.has(key):return saved[key]
  var b:=Builder.new();var v:Vector3=saved.te116_speed_anchor
  var a:=lerpf(-2.28,2.28,clampf(kmh/100.,0.,1.))
- tube(b,[v-Vector3(sin(a),cos(a),0)*.018,v+Vector3(sin(a),cos(a),0)*.078],.0032,BLACK,8)
- b.cylinder(v-Vector3.BACK*.004,v+Vector3.BACK*.007,.013,BLACK,16)
+ var d:=Vector3(sin(a),.823*cos(a),-.568*cos(a))
+ var n:=Vector3(0,.568,.823)
+ tube(b,[v-d*.018,v+d*.075],.0032,BLACK,8)
+ b.cylinder(v-n*.004,v+n*.007,.013,BLACK,16)
  var m:=b.finalize(key);saved[key]=m;return m
 static func bogie()->Mesh:
  var key:="te116_bogie_3axle_frame"
