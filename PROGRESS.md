@@ -4,7 +4,7 @@
 
 - `Графика_Одинцово_Contact26_Mobile.sh`, `Графика_Кунцевская_Contact26_Mobile.sh` и соответствующий Forward+ / Balanced. `--native-legacy-contact26` отключает только этот профиль.
 - `Проверить_Contact26_A770.sh`, `Проверить_Contact26_Balanced_A770.sh` — аппаратный бенч. Цель 60 FPS1440p на Arc A770 не подтверждена.
-- [Измерения и фактические нативные сравнения](docs/TSW3_ITER26_REVIEW.md). Проверка bounded FreeCager 4.7.2 Vulkan llvmpipe из actual gameplay meshes; не полноценный world render, не доказательство TSW3 или аппаратных FPS. Кандидат, строгая финальная регрессия в процессе.
+- [Измерения и фактические нативные сравнения](docs/TSW3_ITER26_REVIEW.md). Проверка bounded FreeCager 4.7.2 Vulkan llvmpipe из actual gameplay meshes; не полноценный world render, не доказательство TSW3 или аппаратных FPS. 43/43 native, 39/39 обычного входа, 281/281 сценовых проверок в обоих профилях, Contact26 и District24 проверены; 600с strict streaming без ошибок.
 
 ---
 
