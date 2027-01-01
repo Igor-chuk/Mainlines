@@ -38,7 +38,7 @@ static func actual_mm(cell:Node,key:String)->MultiMeshInstance3D:
 	if not n:n=cell.get_node_or_null(NodePath(key+"_0")) as MultiMeshInstance3D
 	return n
 static func verify(a,fp:Array,old_overlaps:int,old_area:float):
-	var data:Dictionary={"public_footprints":fp.size(),"station_decks":0,"station_floor_samples":0,"station_floor_bad":0,"frontage_buildings":0,"frontage_connected":0,"frontage_paths":0,"frontage_bad":0,"frontage_examples":[],"old_plinth_overlap":old_overlaps,"old_plinth_area":old_area,"rejected_lots":0,"rejected_area":0.,"rejected_examples":[],"actual_foundations":0,"foundation_overlaps":0,"actual_building_roots":0,"actual_source_instance_buffers":0,"instance_buffer_bad":0,"headless_uses_exact_published_instance_buffer":DisplayServer.get_name()=="headless","building_overlap":0,"building_area":0.,"actual_masonry_vertices":0,"actual_earth_vertices":0,"surface_bad":0,"masonry_blocks":0,"wall_sections":0,"wall_rays":0,"wall_bad":0,"ground_anchor_bad":0,"max_ground_error_m":0.,"max_wall_hit_m":0.,"bank_roots":0,"banks":0,"bank_toes":0,"bank_bad":0,"bank_toe_bad":0,"max_root_error_m":0.,"generic_roots_cleared":0,"plaza_pads":0,"plaza_prop_types":{},"plaza_roots":0,"plaza_root_bad":0,"plaza_prop_foot_contacts":0,"plaza_prop_foot_bad":0,"mound_roots":0,"mound_bad":0,"access_paths":0,"access_path_samples":0,"access_path_bad":0,"actual_walking_steps":0,"walking_bad":0,"max_walk_step_m":0.,"bad_examples":[]}
+	var data:Dictionary={"public_footprints":fp.size(),"station_decks":0,"station_floor_samples":0,"station_floor_bad":0,"frontage_buildings":0,"frontage_connected":0,"frontage_paths":0,"frontage_path_samples":0,"frontage_path_bad":0,"frontage_bad":0,"frontage_examples":[],"old_plinth_overlap":old_overlaps,"old_plinth_area":old_area,"rejected_lots":0,"rejected_area":0.,"rejected_examples":[],"actual_foundations":0,"foundation_overlaps":0,"actual_building_roots":0,"actual_source_instance_buffers":0,"instance_buffer_bad":0,"headless_uses_exact_published_instance_buffer":DisplayServer.get_name()=="headless","building_overlap":0,"building_area":0.,"actual_masonry_vertices":0,"actual_earth_vertices":0,"surface_bad":0,"masonry_blocks":0,"wall_sections":0,"wall_rays":0,"wall_bad":0,"ground_anchor_bad":0,"max_ground_error_m":0.,"max_wall_hit_m":0.,"bank_roots":0,"banks":0,"bank_toes":0,"bank_bad":0,"bank_toe_bad":0,"max_root_error_m":0.,"generic_roots_cleared":0,"plaza_pads":0,"plaza_prop_types":{},"plaza_roots":0,"plaza_root_bad":0,"plaza_prop_foot_contacts":0,"plaza_prop_foot_bad":0,"mound_roots":0,"mound_bad":0,"access_paths":0,"access_path_samples":0,"access_path_bad":0,"actual_walking_steps":0,"walking_bad":0,"max_walk_step_m":0.,"bad_examples":[]}
 	var land=a.yard.land;var save_platform:int=a.platform
 	for id in a.yard.audit_scene:
 		var sc:Dictionary=a.yard.audit_scene[id].scenery;var cell:Node=a.yard.cells[id]
@@ -107,6 +107,12 @@ static func verify(a,fp:Array,old_overlaps:int,old_area:float):
 				if overlap>.04:
 					data.building_overlap+=1;data.building_area+=overlap
 					if data.bad_examples.size()<12:data.bad_examples.append({"type":"building","key":key,"overlap":overlap})
+		var roads:=T.indexed(sc.roads)
+		for path in sc.public_walks:
+			if not path.get("relief27_frontage",false):continue
+			for p in path.points:
+				data.frontage_path_samples+=1
+				if absf(T.at_height(roads,p)-p.y)>.075:data.frontage_path_bad+=1
 		var receipts:Array=sc.get("district24_receipts",[])
 		if receipts.is_empty():continue
 		var stone:=T.indexed(sc.district24_stone);var soil:=T.indexed(sc.district24_soil)
@@ -159,6 +165,6 @@ static func verify(a,fp:Array,old_overlaps:int,old_area:float):
 							data.plaza_prop_foot_bad+=1
 							if data.bad_examples.size()<12:data.bad_examples.append({"type":"prop_foot","key":key,"error":error})
 	a.platform=save_platform
-	data["pass"]=old_overlaps==0 and data.rejected_lots>0 and data.rejected_area>100. and data.actual_foundations>1 and data.station_decks>0 and data.station_floor_samples>20 and data.station_floor_bad==0 and data.frontage_buildings>=2 and data.frontage_connected>0 and data.frontage_bad==0 and data.foundation_overlaps==0 and data.actual_building_roots>30 and data.instance_buffer_bad==0 and data.actual_source_instance_buffers>30 and data.building_overlap==0 and data.actual_masonry_vertices>1000 and data.actual_earth_vertices>100 and data.surface_bad==0 and data.wall_rays>20 and data.wall_bad==0 and data.ground_anchor_bad==0 and data.banks>0 and data.bank_roots>0 and data.bank_bad==0 and data.bank_toe_bad==0 and data.plaza_pads>=3 and data.plaza_root_bad==0 and data.plaza_prop_foot_contacts>30 and data.plaza_prop_foot_bad==0 and data.mound_roots>10 and data.mound_bad==0 and data.access_paths>=4 and data.access_path_bad==0 and data.actual_walking_steps>100 and data.walking_bad==0
+	data["pass"]=old_overlaps==0 and data.rejected_lots>0 and data.rejected_area>100. and data.actual_foundations>1 and data.station_decks>0 and data.station_floor_samples>20 and data.station_floor_bad==0 and data.frontage_buildings>=2 and data.frontage_connected>0 and data.frontage_path_samples>0 and data.frontage_path_bad==0 and data.frontage_bad==0 and data.foundation_overlaps==0 and data.actual_building_roots>30 and data.instance_buffer_bad==0 and data.actual_source_instance_buffers>30 and data.building_overlap==0 and data.actual_masonry_vertices>1000 and data.actual_earth_vertices>100 and data.surface_bad==0 and data.wall_rays>20 and data.wall_bad==0 and data.ground_anchor_bad==0 and data.banks>0 and data.bank_roots>0 and data.bank_bad==0 and data.bank_toe_bad==0 and data.plaza_pads>=3 and data.plaza_root_bad==0 and data.plaza_prop_foot_contacts>30 and data.plaza_prop_foot_bad==0 and data.mound_roots>10 and data.mound_bad==0 and data.access_paths>=4 and data.access_path_bad==0 and data.actual_walking_steps>100 and data.walking_bad==0
 	print("MAINLINES_RELIEF27_TEST ",JSON.stringify(data))
 	a.get_tree().quit(0 if data.pass else 1)

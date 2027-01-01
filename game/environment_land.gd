@@ -1934,7 +1934,7 @@ func plan_relief27_frontage()->Array:
 	var chosen:Array=[]
 	for area in relief27_public_footprints:
 		var mark:float=area.mark;var node:int=area.node
-		var intents:=[{"n":-44.,"variant":3,"type":"residential"},{"n":-9.,"variant":5,"type":"residential"},{"n":12.,"variant":0,"type":"residential"},{"n":-36.,"variant":3,"type":"commercial"}]
+		var intents:=[{"n":-44.,"variant":3,"type":"residential"},{"n":-9.,"variant":5,"type":"residential"},{"n":12.,"variant":0,"type":"residential"},{"n":-36.,"variant":3,"type":"commercial"},{"n":-63.,"variant":3,"type":"endcommercial","end":-1.},{"n":20.,"variant":3,"type":"endcommercial","end":1.}]
 		for intent in intents:
 			var dim:Vector2=City.envelope(node,intent.variant) if intent.type=="residential" else Vector2(10.6,8.80)
 			var find:=false
@@ -1944,10 +1944,14 @@ func plan_relief27_frontage()->Array:
 			for extra in [0.,4.,8.,12.,16.,20.,24.,28.]:
 				if find:break
 				for delta in [0.,-4.,4.,-8.,8.,-12.,12.]:
+					var endcap:float=intent.get("end",0.)
 					var ss:=mark+float(intent.n)+float(delta)
 					var lateral:float=-56.04-dim.y*.5-2.0-extra
+					if endcap!=0.:
+						ss=mark+(-54. if endcap<0. else 10.)+endcap*(dim.y*.5+1.45+float(extra))
+						lateral=-49.+float(delta)
 					var p:=Rail.pos(ss,lateral);p.y=0.
-					var front:=Rail.pos(ss,lateral+3.)-p;front.y=0.
+					var front:=Rail.pos(ss-endcap*3.,lateral) - p if endcap!=0. else Rail.pos(ss,lateral+3.)-p;front.y=0.
 					var dir:=Vector3(signf(front.x),0,0) if absf(front.x)>absf(front.z) else Vector3(0,0,signf(front.z))
 					var angle:=atan2(dir.x,dir.z);var footprint:=Vector2(dim.y,dim.x) if absf(dir.x)>.5 else dim
 					var rect:=Rect2(Vector2(p.x,p.z)-footprint*.5-Vector2.ONE*.55,footprint+Vector2.ONE*1.10)
@@ -1970,6 +1974,33 @@ func plan_relief27_frontage()->Array:
 					chosen.append({"pos":p,"angle":angle,"rect":rect,"tile":tk,"node":node,"variant":intent.variant,"type":intent.type,"dim":dim,"foot":footprint,"low":low,"high":high,"mark":mark})
 					find=true;break
 	return chosen
+func relief27_frontage_link(roads:PackedFloat32Array,paths:Array,p:Vector3,angle:float,dim:Vector2,others:Array,refs:Array)->bool:
+	var front:=Basis(Vector3.UP,angle)*Vector3.BACK;front.y=0.;front=front.normalized()
+	var from:=p+front*(dim.y*.5+.38);from.y=0.;var axis:=0 if absf(front.x)>.7 else 1
+	var along:=from.x if axis==0 else from.z;var sign_:=signf(front.x if axis==0 else front.z)
+	var line:=floorf(along/64.)*64. if sign_<0. else ceilf(along/64.)*64.
+	var road:=from
+	if axis==0:road.x=line
+	else:road.z=line
+	var edge:=street_half(road)+(2.35 if street_half(road)>4.5 else 1.65);var end:=road-front*edge;var distance:float=(end-from).dot(front)
+	if distance<.14 or distance>24. or nearest(road,refs)[0]<25. or reserved(road,1.) or not river_hit(road).is_empty():return false
+	var tangent:=Vector3(-front.z,0,front.x);var count:=maxi(2,ceili(distance/.70));var final_lift:=.13+.14*road_ramp(road,0 if axis==0 else 1)
+	for j in range(count+1):
+		var q:=from.lerp(end,j/float(count))
+		for edge_ in [-.73,0.,.73]:
+			var pt:Vector3=q+tangent*edge_
+			if nearest(pt,refs)[0]<25. or reserved(pt,.3) or not river_hit(pt).is_empty() or Relief27.blocked(Rect2(Vector2(pt.x-.12,pt.z-.12),Vector2(.24,.24)),relief27_public_footprints,.02):return false
+			for rect in others:
+				if rect.grow(.08).has_point(Vector2(pt.x,pt.z)):return false
+	var points:=PackedVector3Array();var offsets:=PackedFloat32Array();var prev:Array=[]
+	for j in range(count+1):
+		var f:=j/float(count);var q:=from.lerp(end,f);var lift:=lerpf(.11,final_lift,smoothstep(.55,1.,f));var a:=q-tangent*.72;var b:=q+tangent*.72
+		a.y=ground_at(a)+lift;b.y=ground_at(b)+lift;q.y=ground_at(q)+lift+.005;points.append(q);offsets.append(lift+.005)
+		if not prev.is_empty():paved_quad(roads,prev[0],prev[1],a,b,Color("#a59d90"))
+		prev=[a,b]
+	paths.append({"points":points,"offset":.115,"offsets":offsets,"kind":"relief27_frontage_link","relief27_frontage":true,"linked":true})
+	return true
+
 func place_relief27_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Array,occupied:Array,refs:Array,key:Vector2i):
 	if not relief27:return
 	var tile_rect:=Rect2(Vector2(key.x*SIZE,key.y*SIZE),Vector2.ONE*SIZE)
@@ -1985,7 +2016,19 @@ func place_relief27_frontage(groups:Dictionary,roads:PackedFloat32Array,paths:Ar
 		# new player role/physics system) and reserve its exact clear lot.
 		var own:Rect2=plan.rect;var trial:Array=occupied.duplicate();trial.erase(own);trial.append(own)
 		var before:=paths.size();var connected:=urban8_frontage(groups,roads,paths,p,plan.angle,plan.dim.x,plan.dim.y,trial,refs)
-		for j in range(before,paths.size()):paths[j]["relief27_frontage"]=true
+		if not connected:
+			var others:Array=occupied.duplicate();others.erase(own)
+			connected=relief27_frontage_link(roads,paths,p,plan.angle,plan.dim,others,refs)
+		var outward:=Basis(Vector3.UP,plan.angle)*Vector3.BACK;var door:=p+outward*(float(plan.dim.y)*.5+1.65);var entry_h:=ground_at(door)+.13;var rise:=p.y+.48-entry_h
+		if rise>.39 and rise<3.25 and river_hit(door).is_empty():
+			door.y=entry_h;inst(groups,"streetprop_8__relief27_frontage_step",door,Vector3(1.,rise,1.0),plan.angle)
+		for j in range(before,paths.size()):
+			paths[j]["relief27_frontage"]=true
+			var pts:PackedVector3Array=paths[j].points
+			if not pts.is_empty():
+				var bounds:=Rect2(Vector2(pts[0].x,pts[0].z),Vector2.ZERO)
+				for q in pts:bounds=bounds.expand(Vector2(q.x,q.z))
+				occupied.append(bounds.grow(.85))
 		for rect in trial:
 			if not occupied.has(rect):occupied.append(rect)
 		relief27_frontage_receipts.append({"model":model,"type":plan.type,"center":[p.x,p.y,p.z],"rect":[own.position.x,own.position.y,own.size.x,own.size.y],"actual_paved_frontage":connected,"actual_new_paths":paths.size()-before,"actual_public_overlap":Relief27.overlap_area(own,relief27_public_footprints)})

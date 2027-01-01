@@ -212,7 +212,8 @@ static func public27(land,mark:float,ang:float,groups:Dictionary,stone:PackedFlo
 	# The layout repeats civic function, not an identical prop row: timber
 	# resting shelter, occupied bike parking across the plaza approach,
 	# low litter/recycling stations and subdued wayfinding bollards.
-	var modules:=[{"name":"civic7_pergola","span":Vector2(4.0,3.10),"p":[Vector2(-30.1,3.85),Vector2(-28.5,3.85),Vector2(-32.8,3.80),Vector2(-17.2,3.85)]},
+	var modules:=[{"name":"relief27_pavilion","span":Vector2(5.2,2.40),"p":[Vector2(-42.0,13.50),Vector2(-45.,13.50),Vector2(-49.,13.50),Vector2(-40.,13.50),Vector2(-15.,23.0)]},
+		{"name":"civic7_pergola","span":Vector2(4.0,3.10),"p":[Vector2(-30.1,3.85),Vector2(-28.5,3.85),Vector2(-32.8,3.80),Vector2(-17.2,3.85)]},
 		{"name":"relief27_bikes","span":Vector2(2.50,2.50),"p":[Vector2(-16.1,3.75),Vector2(-14.6,3.70),Vector2(-30.,1.72),Vector2(-33.8,3.8)]},
 		{"name":"relief27_bins","span":Vector2(1.50,.90),"p":[Vector2(-26.6,2.0),Vector2(-25.8,4.35),Vector2(-14.1,1.30),Vector2(-16.55,5.55)]},
 		{"name":"relief27_bins","span":Vector2(1.50,.90),"p":[Vector2(-14.05,1.25),Vector2(-15.3,1.28),Vector2(-34.55,2.0),Vector2(-18.3,2.0)]}]
@@ -248,4 +249,11 @@ static func public27(land,mark:float,ang:float,groups:Dictionary,stone:PackedFlo
 				if bed_info(n,uu)[0]!=lane:continue
 				var p:=bed(land,mark,n,uu);var kind_:String="nature_fern_a" if j%3==0 else "nature_sward_%d"%posmod(j+lane,3);var size_:=.60+.36*(.5+.5*sin(n*1.91+j*.68))
 				Land.inst(groups,kind_+"__relief27_bed",p,Vector3(size_*1.1,size_*.92,size_),nn*.34+j*2.399,Color.WHITE.darkened(.043));bed_roots.append([p.x,p.y,p.z]);planted+=1
+	# Woodland-edge enclosure, deliberately unequal elevations and species.
+	# Avoid the path and existing mature tree root stations; add lower
+	# understory clusters rooted in the broad rear woodland finger.
+	for it in [[-49.3,.28,0,1.24],[-45.9,.73,3,1.36],[-39.0,.22,0,1.15],[-33.2,.73,1,1.28],[-14.8,.60,3,1.23],[-9.2,.25,0,1.18],[-3.0,.73,3,1.31]]:
+		var nn:float=it[0];var rr:=row(nn);var wid:float=rr[4]-rr[3];if wid<3.0:continue
+		var uu:=lerpf(rr[3],rr[4],it[1]);var pp:=bed(land,mark,nn,uu);var sz:float=it[3]
+		Land.inst(groups,"tree_%d__relief27_understory"%int(it[2]),pp,Vector3(sz*.83,sz,sz*.91),float(nn)*.91,Color.WHITE.darkened(.03));bed_roots.append([pp.x,pp.y,pp.z]);planted+=1
 	return {"actual_pads":pads,"real_access_paths":new_paths,"mound_roots":bed_roots,"new_plant_roots":planted,"original_cross_axis_preserved":true}
