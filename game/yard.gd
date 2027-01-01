@@ -34,6 +34,12 @@ var route_beds:=PackedFloat32Array()
 var route_station_ground:=PackedFloat32Array()
 var route_ballast:=PackedFloat32Array()
 var platform20_marks:PackedFloat64Array=PackedFloat64Array()
+var probe21_focus_s:float=0.
+var station_probe21:ReflectionProbe
+var station_probe21_index:int=-1
+var station_probe21_created:int=0
+var station_probe21_released:int=0
+
 var route_apron:=PackedFloat32Array()
 var route_verge16:=PackedFloat32Array()
 var route_public_walks:Array=[]
@@ -199,6 +205,7 @@ func _exit_tree():
 	finish()
 
 func center(s:float):
+	probe21_focus_s=s
 	var center_idx:int=posmod(floori(fposmod(s,unit*N)/unit),N)
 	if center_idx==focus:return
 	focus=center_idx
@@ -264,7 +271,40 @@ func center(s:float):
 	mtx.unlock()
 	wake.post()
 
+# One actual bounded static station reflection volume at a time. It
+# captures actual nearby canopy/ground/architecture and excludes moving
+# stock/humans via render layers. No camera-following light/cubemap or
+# UPDATE_ALWAYS, and no railway simulation changes.
+func update_station_probe21():
+	if not preload("res://material_slice.gd").reflection21():return
+	var nearest:=-1;var distance:=INF
+	for i in platform20_marks.size():
+		var d:=absf(probe21_focus_s-platform20_marks[i]);d=minf(d,absf(unit*N-d))
+		if d<distance:distance=d;nearest=i
+	if distance>94. or nearest<0:
+		if is_instance_valid(station_probe21):
+			station_probe21.queue_free();station_probe21=null;station_probe21_released+=1
+		station_probe21_index=-1
+		return
+	if is_instance_valid(station_probe21) and station_probe21_index==nearest:return
+	# Capture only when the exact actual asynchronous wanted set is
+	# resident. Previous probe is released rather than copied or animated.
+	if wanted.is_empty():return
+	for id in wanted:
+		if not cells.has(id):return
+	if is_instance_valid(station_probe21):
+		station_probe21.queue_free();station_probe21=null;station_probe21_released+=1
+	var probe:=ReflectionProbe.new();probe.name="StationReflection21"
+	var at:float=platform20_marks[nearest]-9.
+	probe.size=Vector3(26.,9.,38.);probe.max_distance=38.;probe.mesh_lod_threshold=3.0
+	probe.box_projection=true;probe.cull_mask=1;probe.reflection_mask=2
+	probe.enable_shadows=false;probe.update_mode=ReflectionProbe.UPDATE_ONCE;probe.intensity=.92;probe.ambient_mode=ReflectionProbe.AMBIENT_ENVIRONMENT;probe.blend_distance=3.5
+	probe.transform=Transform3D(Rail.basis_at(at),Rail.pos(at,1.3,4.0))
+	probe.set_meta("mainlines_station_reflection21",{"actual_station_index":nearest,"actual_resident_cells":wanted.size(),"static_world_cull":1,"stock_reflection_layer":2,"actual_update_once":true})
+	add_child(probe);station_probe21=probe;station_probe21_index=nearest;station_probe21_created+=1
+
 func pump():
+	update_station_probe21()
 	# Main-thread publication is incremental and a cell becomes visible
 	# atomically only after its complete geometry exists. The worker can
 	# continue preparing the next section while we spend bounded draw time.

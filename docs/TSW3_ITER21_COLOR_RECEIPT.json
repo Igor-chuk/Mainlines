@@ -1,0 +1,213 @@
+{
+  "actual_custom_engine": "FreeCager 4.7.2 stable custom build",
+  "diagnostic_only": true,
+  "native_rendered_color_domains": {
+    "gl_compatibility": {
+      "actual_framebuffer": true,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "columns": [
+        "builtin_srgb_vertex",
+        "old_always_linear",
+        "renderer_aware",
+        "source_color_texture"
+      ],
+      "height": 540,
+      "raw_sha256": "224a6f34aac10fb9a030dcd7a2e131bf688083afe06bbb3507d4f8640e9a91d1",
+      "renderer": "gl_compatibility",
+      "rows": [
+        {
+          "actual": [
+            [
+              197,
+              33,
+              54
+            ],
+            [
+              143,
+              0,
+              4
+            ],
+            [
+              197,
+              33,
+              54
+            ],
+            [
+              197,
+              33,
+              54
+            ]
+          ],
+          "source": [
+            197,
+            35,
+            55
+          ]
+        },
+        {
+          "actual": [
+            [
+              233,
+              233,
+              229
+            ],
+            [
+              208,
+              208,
+              200
+            ],
+            [
+              233,
+              233,
+              229
+            ],
+            [
+              233,
+              233,
+              229
+            ]
+          ],
+          "source": [
+            233,
+            233,
+            229
+          ]
+        },
+        {
+          "actual": [
+            [
+              120,
+              134,
+              135
+            ],
+            [
+              47,
+              60,
+              61
+            ],
+            [
+              120,
+              134,
+              135
+            ],
+            [
+              120,
+              134,
+              135
+            ]
+          ],
+          "source": [
+            120,
+            134,
+            135
+          ]
+        }
+      ],
+      "width": 960
+    },
+    "mobile": {
+      "actual_framebuffer": true,
+      "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "columns": [
+        "builtin_srgb_vertex",
+        "old_always_linear",
+        "renderer_aware",
+        "source_color_texture"
+      ],
+      "height": 540,
+      "raw_sha256": "a0e070eeb121aadefe6a459e69621e3c078665e00fee3d2439ddc7287cf8d3f2",
+      "renderer": "mobile",
+      "rows": [
+        {
+          "actual": [
+            [
+              197,
+              34,
+              54
+            ],
+            [
+              197,
+              34,
+              54
+            ],
+            [
+              197,
+              34,
+              54
+            ],
+            [
+              197,
+              34,
+              54
+            ]
+          ],
+          "source": [
+            197,
+            35,
+            55
+          ]
+        },
+        {
+          "actual": [
+            [
+              233,
+              233,
+              229
+            ],
+            [
+              233,
+              233,
+              229
+            ],
+            [
+              233,
+              233,
+              229
+            ],
+            [
+              233,
+              233,
+              229
+            ]
+          ],
+          "source": [
+            233,
+            233,
+            229
+          ]
+        },
+        {
+          "actual": [
+            [
+              120,
+              134,
+              135
+            ],
+            [
+              120,
+              134,
+              135
+            ],
+            [
+              120,
+              134,
+              135
+            ],
+            [
+              120,
+              134,
+              135
+            ]
+          ],
+          "source": [
+            120,
+            134,
+            135
+          ]
+        }
+      ],
+      "width": 960
+    }
+  },
+  "finding": "Renderer-aware output matches the actual built-in source-color vertex and texture materials; manual always-linear output severely darkens actual Compatibility framebuffer colors but already matched native Vulkan linear pipeline."
+}

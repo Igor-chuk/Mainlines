@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.5.23-tsw3-iter20-platform"
+const BLOCK="0.5.24-tsw3-iter21-envelope"
 var yard
 var panel
 var desk=preload("res://service_desk.gd").new()
@@ -766,7 +766,7 @@ func _finish_tour():
 	if auto_minutes>=20.:
 		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1
-	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"max_commit_ms":yard.longest_commit_us*.001,"max_worker_ms":yard.longest_build_us*.001,"peak_live_instances_lod_included":yard.peak_instances,"tile_builds":yard.committed_tiles,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
+	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"max_commit_ms":yard.longest_commit_us*.001,"max_worker_ms":yard.longest_build_us*.001,"peak_live_instances_lod_included":yard.peak_instances,"tile_builds":yard.committed_tiles,"station_probe21_created":yard.station_probe21_created,"station_probe21_released":yard.station_probe21_released,"station_probe21_live":int(is_instance_valid(yard.station_probe21)),"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
 	if recording:finish_record()
 	_drain_profile(true)
 	get_tree().quit(0 if ok else 18)

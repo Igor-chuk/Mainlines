@@ -25,6 +25,7 @@ func setup(style:int):
 	var cache_key:=style+100*int(is9)
 	if not meshes.has(cache_key):meshes[cache_key]=build_mesh(style)
 	shape.mesh=meshes[cache_key];shape.skin=skin;shape.skeleton=shape.get_path_to(sk);shape.visibility_range_end=100.
+	if preload("res://material_slice.gd").platform21():shape.layers=4 # moving figures are excluded from the static reflection capture
 	shape.custom_aabb=AABB(Vector3(-.50,-.05,-.75),Vector3(1.,1.89,1.35))
 	if is9:visual_profile(style*17+10,style==5)
 	set_pose("idle",0.)

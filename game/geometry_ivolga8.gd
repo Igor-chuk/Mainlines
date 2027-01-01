@@ -83,8 +83,8 @@ static func side_bounds(a:float,sg:float,y:float)->Vector2:
 	var f:=clampf((y-2.67)/1.07,0.,1.)
 	var corner:=.094*(1.-sqrt(maxf(0.,1.-pow(maxf(0.,1.-minf(y-2.67,3.74-y)/.10),2.)))) if y<2.77 or y>3.64 else 0.
 	return Vector2(side_t(a,sg,y,a+lerpf(2.12,2.75,f)+corner),side_t(a,sg,y,a+lerpf(3.66,3.84,f)-corner))
-static func front(b:Builder,g:Builder,ins:Builder,em:Builder,a:float):
-	var trim:=Color("#d4d9d9");var seal:=Color("#20262a");var hood:=Color("#263138")
+static func front(b:Builder,g:Builder,ins:Builder,em:Builder,optic:Builder,a:float):
+	var trim:=Color("#b7c0c1") if preload("res://material_slice.gd").platform21() else Color("#d4d9d9");var seal:=Color("#20262a");var hood:=Color("#263138")
 	for j in range(BREAKS.size()-1):
 		var y0:float=BREAKS[j];var y1:float=BREAKS[j+1];var w0:=mask(y0);var w1:=mask(y1)
 		var g0:=minf(maxf(0.,w0-.046),glass_width(y0));var g1:=minf(maxf(0.,w1-.046),glass_width(y1))
@@ -143,8 +143,14 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,a:float):
 			# Two genuine narrow white guides, slight gap across each lens.
 			for k in [-1.,1.]:
 				var off0:float=k*ws[j]*.21;var off1:float=k*ws[j+1]*.21
-				var u0:float=ws[j]*.155;var u1:float=ws[j+1]*.155
+				var width_factor:=.185 if preload("res://material_slice.gd").platform21() else .155
+				var u0:float=ws[j]*width_factor;var u1:float=ws[j+1]*width_factor
 				patch(em,a,y0,y1,t0+off0-u0,t0+off0+u0,t1+off1-u1,t1+off1+u1,Color("#e8f4ed"),.051)
+			if preload("res://material_slice.gd").platform21():
+				# Actual separate curved polycarbonate outer cover above
+				# both opaque socket/reflector and the two real guides.
+				var lw0:float=ws[j]*.68;var lw1:float=ws[j+1]*.68
+				patch(optic,a,y0,y1,t0-lw0,t0+lw0,t1-lw1,t1+lw1,Color.WHITE,.059)
 		# Real lower resting wiper links and blade along the glass curvature.
 		var pivot:=point(a,sg*.46,2.82,.046);var joint:=point(a,sg*.64,3.05,.047);var tip:=point(a,sg*.67,3.32,.054)
 		b.cylinder(pivot-normal(a,sg*.46,2.82)*.012,pivot,.047,INK,18)
@@ -168,6 +174,15 @@ static func front(b:Builder,g:Builder,ins:Builder,em:Builder,a:float):
 	for layer in [[4.405,4.492,.31,.23,.024,Color("#17222a")],[4.424,4.476,.26,.21,.034,Color("#879ca4")]]:
 		patch(b,a,layer[0],layer[1],-layer[2],layer[2],-layer[3],layer[3],layer[5],layer[4])
 	patch(em,a,4.436,4.468,-.22,.22,-.185,.185,Color("#e6f4f0"),.042)
+	if preload("res://material_slice.gd").platform21():
+		patch(optic,a,4.424,4.476,-.25,.25,-.205,.205,Color.WHITE,.052)
+		# Original small raised Mainlines abstract M emblem; not the
+		# actual operator logo. Physically follows the curved black face.
+		var logo:=[Vector2(-.105,2.39),Vector2(-.105,2.55),Vector2(-.027,2.48),Vector2(.024,2.54),Vector2(.105,2.39)]
+		for j in range(logo.size()-1):
+			var u:Vector2=logo[j];var v:Vector2=logo[j+1]
+			b.cylinder(point(a,u.x,u.y,.022),point(a,v.x,v.y,.022),.012,Color("#b0b7b9"),12)
+
 	patch(b,a,4.305,4.385,-.40,.40,-.38,.38,Color("#172129"),.009)
 	for k in range(13):
 		var t0:float=-.30+.047*k
@@ -332,9 +347,9 @@ static func build(len:float,head:bool,panto:bool)->Dictionary:
 	if saved.has(key):return saved[key]
 	var a:float=-len*.5+.20;var end:float=len*.5-.20
 	var doors:Array=[-len*.5+10.95,-len*.5+19.65] if head else [-len*.5+5.30,-len*.5+17.50]
-	var b:=Builder.new();var g:=Builder.new();var ins:=Builder.new();var em:=Builder.new();var cab10:Dictionary={}
+	var b:=Builder.new();var g:=Builder.new();var ins:=Builder.new();var em:=Builder.new();var optic:=Builder.new();var cab10:Dictionary={}
 	if head:
-		front(b,g,ins,em,a)
+		front(b,g,ins,em,optic,a)
 		if preload("res://material_slice.gd").refinement10():
 			cabin_gasket10(ins,a);cab10=Cab10.build(ins,g,a)
 		else:Legacy.cab(ins,g,a)
@@ -350,11 +365,19 @@ static func build(len:float,head:bool,panto:bool)->Dictionary:
 	if not cab10.is_empty():inner.set_meta("mainlines_ivolga10_cab",cab10)
 	mesh.set_meta("mainlines_ivolga8_shell",{"original_reference":"manufacturer ЭГЭ2Тв 3.0 passenger profile, serial photos; photographic approximation","shape":"C1 differentiated front-face / cheek / crown","window_layout":[1,3,1] if head else [2,5,2],"unchanged_door_axes":doors,"kind":"head" if head else "middle"})
 	var lamps:ArrayMesh=null
+	var covers:ArrayMesh=null
 	if head:
 		lamps=em.finalize(key+"_lens_light")
-		var light:=StandardMaterial3D.new();light.vertex_color_use_as_albedo=true;light.vertex_color_is_srgb=true;light.roughness=.21;light.metallic_specular=.58;light.emission_enabled=true;light.emission=Color("#e9f2ee");light.emission_energy_multiplier=.50
+		var light:=StandardMaterial3D.new();light.vertex_color_use_as_albedo=true;light.vertex_color_is_srgb=true;light.roughness=.21;light.metallic_specular=.58;light.emission_enabled=true;light.emission=Color("#e9f2ee");light.emission_energy_multiplier=.83 if preload("res://material_slice.gd").platform21() else .50
 		lamps.surface_set_material(0,light);lamps.set_meta("mainlines_ivolga8_optical",{"two_lens_housings":2,"guides_per_housing":2,"top_module":1,"real_mesh":true,"visual_only":true})
-	var d:={"mesh":mesh,"glass":glass,"interior":inner,"lamps":lamps,"doors":doors,"bogie":7.55,"bogie_shift":.05 if head else 0.,"seats":anchors};saved[key]=d;return d
+	if head and preload("res://material_slice.gd").platform21():
+		covers=optic.finalize(key+"_optical_covers")
+		var lens:=StandardMaterial3D.new();lens.albedo_color=Color(.84,.92,.96,.145)
+		lens.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS;lens.cull_mode=BaseMaterial3D.CULL_DISABLED
+		lens.roughness=.062;lens.metallic=0.;lens.metallic_specular=.54
+		lens.clearcoat_enabled=true;lens.clearcoat=.21;lens.clearcoat_roughness=.066
+		covers.surface_set_material(0,lens);covers.set_meta("mainlines_actual_optical_covers21",{"side_housings":2,"top_housing":1,"outer_separation_min_m":.008,"real_curved_mesh":true,"visual_only":true})
+	var d:={"mesh":mesh,"glass":glass,"interior":inner,"lamps":lamps,"optical_covers":covers,"doors":doors,"bogie":7.55,"bogie_shift":.05 if head else 0.,"seats":anchors};saved[key]=d;return d
 # Curved visual forged side frame, visible suspension shapes, cylindrical
 # axle-cover caps and separate motor-looking enclosures. Existing actual
 # wheelsets, axle center coordinates and yaw/suspension are unchanged.

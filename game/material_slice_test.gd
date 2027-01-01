@@ -1109,6 +1109,13 @@ func dispatch(a):
 						ck(q20.actual_fixture_lights>0 and q20.light_bad==0 and q20.actual_ballast_vertices==q20.source_ballast_vertices and q20.actual_ballast_vertices>100 and q20.ballast_bad==0 and q20.physical_shoulder_relief_samples>=100 and q20.physical_shoulder_relief_range_m[0]<-.010 and q20.physical_shoulder_relief_range_m[1]>.010 and q20.unchanged_bearing_bad==0,"actual station area physical ballast relief and actual platform fixture light resources, unchanged visual rail bearing region")
 						ck(q20.actual_stock_glazing_meshes>8 and q20.actual_door_glazing_meshes>20 and q20.glass_bad==0 and q20.actual_lacquer_shells==q20.actual_stock_glazing_meshes and q20.stock_material_bad==0,"actual integrated Ivolga lacquer and symmetric physical optical-depth glazing including animated door leaves")
 						print("MAINLINES_PLATFORM20 ",JSON.stringify(q20))
+						if Slice.platform21():
+							var q21:Dictionary=preload("res://platform21_test.gd").audit(a);modes["platform21"]=q21
+							ck(q21.calibrated_color_resource_checks>=14 and q21.color_bad==0 and q21.actual_glazing_meshes>=12 and q21.actual_enamel_shells==q21.actual_glazing_meshes,"actual renderer-aware linear albedo/optical source materials and retained real train meshes")
+							ck(q21.actual_optical_cover_instances==q21.actual_light_guide_instances and q21.actual_optical_cover_instances>=4 and q21.actual_optical_models.size()>0 and q21.optics_bad==0,"actual separately curved transparent headlight covers over emissive optics, real sample rays and unchanged body geometry")
+							ck(q21.actual_stock_draw_layer2>100 and q21.actual_moving_human_draw_layer4>0 and q21.actual_static_world_draw_layer1>100 and q21.layer_bad==0 and q21.probe_bad==0,"actual separated dynamic draw layers and bounded once-updated static station reflection volume")
+							print("MAINLINES_PLATFORM21 ",JSON.stringify(q21))
+
 
 		if preload("res://texture_budget15.gd").enabled():
 			var Mem=preload("res://texture_memory15.gd")

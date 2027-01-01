@@ -53,7 +53,9 @@ func pose_driver(notch:float,brake:float):
 		elif driver.reach_hand(side,rest-driver.position):restored+=1
 	driver.set_meta("mainlines_driver_hands",restored)
 func node_mesh(parent:Node3D,m:Mesh)->MeshInstance3D:
-	var mesh:=MeshInstance3D.new();mesh.mesh=m;parent.add_child(mesh);return mesh
+	var mesh:=MeshInstance3D.new();mesh.mesh=m
+	if kind==2 and preload("res://material_slice.gd").platform21():mesh.layers=2
+	parent.add_child(mesh);return mesh
 func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 	train_id=id;kind=Rail.q(107,id)
 	if not Rail.q(241,id):return
@@ -81,6 +83,8 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			if kind==2 and preload("res://material_slice.gd").refinement8():glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if design.get("lamps"):
 			var optical:=node_mesh(shell,design.lamps);optical.name="Ivolga8VisualLightGuides";optical.visibility_range_end=215.
+		if design.get("optical_covers"):
+			var cover:=node_mesh(shell,design.optical_covers);cover.name="Ivolga21OpticalCovers";cover.visibility_range_end=215.;cover.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if design.has("interior"):
 			var inside_mesh:=node_mesh(shell,design.interior);inside_mesh.visibility_range_end=160.;inside_mesh.visibility_range_end_margin=20.
 			if kind==2 and id==0 and preload("res://material_slice.gd").active():
@@ -165,6 +169,11 @@ func build(parent:Node3D,id:int,_boxmesh:BoxMesh):
 			var bar:=CylinderMesh.new();bar.top_radius=.085;bar.bottom_radius=.085;bar.radial_segments=10;bar.rings=0;bar.height=1.
 			var steel:=StandardMaterial3D.new();steel.albedo_color=Color("#545c60");bar.material=steel
 			var link:=node_mesh(parent,bar);link.name="Articulated_drawbar_%d_%d"%[id,j];link.visibility_range_end=180.;drawbars.append(link)
+	if kind==2 and preload("res://material_slice.gd").platform21():
+		for car in cars:
+			for visual in car.find_children("*","MeshInstance3D",true,false):
+				if visual.layers!=4:visual.layers=2
+			for visual_label in car.find_children("*","Label3D",true,false):visual_label.layers=2
 	door_stops.sort()
 func update(alpha:float):
 	if not Rail.q(241,train_id):return

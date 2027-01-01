@@ -15,6 +15,7 @@ uniform bool ground_ambient14=false;
 uniform bool natural_verge16=false;
 uniform bool civic_finish17=false;
 uniform bool platform_finish20=false;
+uniform bool platform_finish21=false;
 uniform vec2 verge_bounds16=vec2(0.,1.);
 uniform sampler2D plastic9_albedo:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D plastic9_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -53,6 +54,16 @@ vec3 triple(sampler2D t,vec3 p,vec3 n,float s){
 	vec3 w=pow(abs(n),vec3(5.));w/=max(.0001,w.x+w.y+w.z);
 	return texture(t,p.zy*s).rgb*w.x+texture(t,vec2(p.x,-p.z)*s).rgb*w.y+texture(t,p.xy*s).rgb*w.z;
 }
+// Internally all physical albedo math is linear. Actual native GL source
+// color textures are encoded sRGB and need one decode before blending;
+// Vulkan source_color samplers already decode them.
+vec3 linear_to_srgb21(vec3 x){x=max(x,vec3(0.));return mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(vec3(.0031308),x));}
+vec3 color_sample21(sampler2D t,vec2 uv,bool decode){vec3 rgb=texture(t,uv).rgb;return decode?linear_rgb(rgb):rgb;}
+vec3 triple_color21(sampler2D t,vec3 p,vec3 n,float s,bool decode){
+	if(abs(n.y)>.96){return color_sample21(t,vec2(p.x,-p.z)*s,decode);}
+	vec3 w=pow(abs(n),vec3(5.));w/=max(.0001,w.x+w.y+w.z);
+	return color_sample21(t,p.zy*s,decode)*w.x+color_sample21(t,vec2(p.x,-p.z)*s,decode)*w.y+color_sample21(t,p.xy*s,decode)*w.z;
+}
 vec3 trinormal(sampler2D t,vec3 p,vec3 n,float s){
 	vec3 w=pow(abs(n),vec3(5.));w/=max(.0001,w.x+w.y+w.z);
 	vec3 y=texture(t,vec2(p.x,-p.z)*s).rgb*2.-1.;
@@ -66,6 +77,7 @@ vec3 relative_map(vec3 base,vec3 tex,float amount,float mean){
 	return base*mix(1.,clamp(lum(tex)/mean,.44,1.75),amount);
 }
 void fragment(){
+	bool decode_color21=platform_finish21&&OUTPUT_IS_SRGB;
 	vec3 c=COLOR.rgb;vec3 base=linear_rgb(c);float l=lum(c);float sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
 	vec3 n=normalize(world_n);
 	bool local_coords=slice_mode==4||slice_mode==5||slice_mode==22||slice_mode==23;
@@ -84,7 +96,7 @@ void fragment(){
 		float forest=(1.-smoothstep(.285,.55,l))*(.48+.38*macro);
 		float weeds=smoothstep(.29,.72,macro)*.63;
 		float soil=clamp(forest+(.36-.32*green)*weeds,0.,.76);
-		vec3 a=triple(albedo_a,p,nn,scale_a),b=triple(albedo_b,p,nn,scale_b),d=triple(albedo_c,p,nn,scale_c);
+		vec3 a=triple_color21(albedo_a,p,nn,scale_a,decode_color21),b=triple_color21(albedo_b,p,nn,scale_b,decode_color21),d=triple_color21(albedo_c,p,nn,scale_c,decode_color21);
 		if(ground_finish12){
 			// A shared physical mixture, not a colour-painted shadow.
 			// Meter-scale leaf litter, healthy lawn, worn soil and smaller
@@ -173,7 +185,7 @@ void fragment(){
 		// pockets of packed earth explain the coherent grey-brown bed.
 		float dirt=smoothstep(.36,.79,macro)*.42;
 		if(natural_toe){dirt=smoothstep(.44,.82,macro)*.17;}
-		vec3 t=mix(triple(albedo_a,p,nn,scale_a),triple(albedo_b,p,nn,scale_b),dirt);
+		vec3 t=mix(triple_color21(albedo_a,p,nn,scale_a,decode_color21),triple_color21(albedo_b,p,nn,scale_b,decode_color21),dirt);
 		albedo=mix(base*.43,t*tint_ratio(base)*.42,.84)*(.71+.31*micro);
 		arm=mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),dirt);
 		bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),dirt));
@@ -182,7 +194,7 @@ void fragment(){
 			// Vertex biome wins only on the physical shoulder apron. Real
 			// projected gravel, leaf litter and dirt normal/ARM crossfade.
 			float soil_toe=smoothstep(-.008,.071,c.g-c.r);
-			vec3 soil_map=triple(albedo_c,p,nn,scale_c);
+			vec3 soil_map=triple_color21(albedo_c,p,nn,scale_c,decode_color21);
 			vec3 soil_color=soil_map*tint_ratio(base)*(.38+.15*macro);
 			// The new direct scan is already dark angular gravel. Use its
 			// measured diffuse contrast without washing to the lighter bed.
@@ -204,9 +216,9 @@ void fragment(){
 			float worn=smoothstep(.56,.83,patch);
 			float grass=clamp(.89-.42*worn,.45,.985);
 			float damp=smoothstep(.42,.82,vnoise(q*.31+vec2(21.3,1.4)));
-			vec3 gravel=triple(albedo_a,p,nn,scale_a);
-			vec3 earth=triple(albedo_c,p,nn,scale_c);
-			vec3 lawn=triple(albedo_b,p,nn,scale_b);
+			vec3 gravel=triple_color21(albedo_a,p,nn,scale_a,decode_color21);
+			vec3 earth=triple_color21(albedo_c,p,nn,scale_c,decode_color21);
+			vec3 lawn=triple_color21(albedo_b,p,nn,scale_b,decode_color21);
 			float mixed_soil=.05+.13*smoothstep(.47,.80,macro);
 			float edge=smoothstep(.02,.98,toe);
 			vec3 clean=mix(gravel,earth,mixed_soil);
@@ -232,15 +244,15 @@ void fragment(){
 		}
 	}else if(slice_mode==2){
 		if(c.g>c.r*1.04&&c.g>c.b*1.13&&sat>.09){
-			vec3 t=triple(albedo_c,p,nn,scale_c);
+			vec3 t=triple_color21(albedo_c,p,nn,scale_c,decode_color21);
 			albedo=mix(base*.60,t*tint_ratio(base)*.54,.72)*(.76+.30*macro);
 			arm=triple(arm_c,p,nn,scale_c);bump=trinormal(normal_c,p,nn,scale_c);strength=.53;rough=.91;ao=arm.r;
 		}else if(l<.55&&sat<.18){
-			vec3 t=triple(albedo_a,p,nn,scale_a);
+			vec3 t=triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 			albedo=mix(base*.66,t*.78,.73)*(.87+.25*macro);
 			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.40;rough=clamp(arm.g,.61,.96);ao=arm.r;
 		}else if(l<.86&&sat<.24){
-			albedo=relative_map(base,triple(albedo_b,p,nn,scale_b),.62,.28)*.88;
+			albedo=relative_map(base,triple_color21(albedo_b,p,nn,scale_b,decode_color21),.62,.28)*.88;
 			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);strength=.48;rough=clamp(arm.g,.64,.98);ao=arm.r;
             if(organic_ground9){
                 // Uneven mineral paving and subtle physically roughness-
@@ -258,11 +270,11 @@ void fragment(){
 		bool glass=l<.55&&c.b>c.r*1.10&&c.g>c.r*1.07;
 		bool brick=slice_mode==3&&c.r>c.g*1.13&&c.r>c.b*1.19&&l>.32&&l<.72;
 		if(horiz&&slice_mode==7&&object_p.y<.85&&c.g>c.r*1.06){
-			albedo=mix(base*.62,triple(albedo_c,p,nn,scale_c)*tint_ratio(base)*.60,.78)*(.76+.33*macro);
+			albedo=mix(base*.62,triple_color21(albedo_c,p,nn,scale_c,decode_color21)*tint_ratio(base)*.60,.78)*(.76+.33*macro);
 			arm=triple(arm_c,p,nn,scale_c);bump=trinormal(normal_c,p,nn,scale_c);strength=.44;rough=.92;ao=arm.r;
 		}else if(horiz&&object_p.y<1.6){
-			vec3 t=triple(albedo_c,p,nn,scale_c);
-			if(slice_mode==7){t=triple(albedo_b,p,nn,scale_b);}
+			vec3 t=triple_color21(albedo_c,p,nn,scale_c,decode_color21);
+			if(slice_mode==7){t=triple_color21(albedo_b,p,nn,scale_b,decode_color21);}
 			albedo=relative_map(base,t,.58,.28)*.85;
 			rough=.84;
 		}else if(glass){
@@ -270,11 +282,11 @@ void fragment(){
 			// darker base is not a painted bright flat wall.
 			albedo=base*.37;rough=.14+.15*macro;metal=.10;coat=.64;
 		}else if(brick&&!horiz){
-			vec3 t=triple(albedo_b,p,nn,scale_b);
+			vec3 t=triple_color21(albedo_b,p,nn,scale_b,decode_color21);
 			albedo=mix(base*.83,t*tint_ratio(base)*.88,.75);
 			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);strength=.63;rough=clamp(arm.g,.62,1.);ao=arm.r;
 		}else if(!horiz&&l>.37&&l<.94){
-			vec3 t=triple(albedo_a,p,nn,scale_a);
+			vec3 t=triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 			albedo=relative_map(base,t,.60,.14)*(.86+.10*macro);
 			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.35;rough=clamp(arm.g,.55,.95);ao=arm.r;
 			// Weathering gradients at plinths, parapets and window reveals.
@@ -327,7 +339,7 @@ void fragment(){
 		float lower=1.-smoothstep(1.63,2.53,h);
 		float grime=clamp(lower*(.20+.40*macro+.39*streak)+.11*streak+.08*smoothstep(3.93,4.64,h),0.,.77);
 		if(slice_mode==23&&object_p.x<0.)grime*=.13;
-		vec3 coatgrain=triple(albedo_a,p,nn,scale_a), dust=triple(albedo_c,p,nn,scale_c);
+		vec3 coatgrain=triple_color21(albedo_a,p,nn,scale_a,decode_color21), dust=triple_color21(albedo_c,p,nn,scale_c,decode_color21);
 		vec3 dusttone=mix(vec3(lum(dust)),dust,.32)*.63;
 		vec3 scan=triple(arm_a,p,nn,scale_a);
 		vec3 dusty=triple(arm_c,p,nn,scale_c);
@@ -400,7 +412,7 @@ void fragment(){
                 albedo=base*.83;rough=.86;metal=0.;
                 bump=trinormal(plastic9_normal,p,nn,8.0);strength=.11;
             }else if(tag<.86){
-                vec3 t=triple(plastic9_albedo,p,nn,5.1);vec3 surf=triple(plastic9_arm,p,nn,5.1);
+                vec3 t=triple_color21(plastic9_albedo,p,nn,5.1,decode_color21);vec3 surf=triple(plastic9_arm,p,nn,5.1);
                 albedo=relative_map(base,t,.72,.20937)*1.12;rough=tag>.854?.29+.20*surf.g:.36+.31*surf.g;coat=tag>.854?.32:.12;coat_rough=tag>.854?.16:.25;
                 bump=trinormal(plastic9_normal,p,nn,5.1);strength=.43;
             }else if(tag<.87){
@@ -408,18 +420,18 @@ void fragment(){
             }else if(tag<.885){
                 albedo=base;rough=.25;coat=.28;EMISSION=base*.24;
             }else{
-                vec3 t=triple(plastic9_albedo,p,nn,3.1);
+                vec3 t=triple_color21(plastic9_albedo,p,nn,3.1,decode_color21);
                 albedo=relative_map(base,t,.35,.20937);rough=.57;coat=.08;
                 bump=trinormal(plastic9_normal,p,nn,3.1);strength=.20;
             }
         }else if(floor_tag){
-			vec3 t=triple(albedo_b,p,nn,scale_b);
+			vec3 t=triple_color21(albedo_b,p,nn,scale_b,decode_color21);
 			float grain=hash2(floor(p.xz*360.));
 			float fade=1.-smoothstep(.05,.70,max(length(dFdx(p.xz*360.)),length(dFdy(p.xz*360.))));
 			albedo=relative_map(base,t,.45,.054)*(.83+fade*.22*(grain-.5));
 			arm=triple(arm_b,p,nn,scale_b);bump=trinormal(normal_b,p,nn,scale_b);rough=.84;strength=.40;ao=arm.r;
 		}else if(seat){
-			vec3 t=triple(albedo_a,p,nn,scale_a);
+			vec3 t=triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 			float weave=.93+.07*sin(p.y*220.+sin(p.x*62.)*1.6);
 			albedo=relative_map(base,t,.49,.14)*.92*weave;
 			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);rough=.84;strength=.25;ao=arm.r;
@@ -431,7 +443,7 @@ void fragment(){
             // Gray stippled molded polymer (the licensed procedural
             // Plastic018A source), not concrete on the actual desk.
             // Source color mean measured; preserve authored railcar dye.
-            vec3 t=triple(plastic9_albedo,p,nn,4.2);
+            vec3 t=triple_color21(plastic9_albedo,p,nn,4.2,decode_color21);
             vec3 surface=triple(plastic9_arm,p,nn,4.2);
             albedo=relative_map(base,t,.73,.20937)*(l<.39?1.12:.94);
             bump=trinormal(plastic9_normal,p,nn,4.2);
@@ -439,7 +451,7 @@ void fragment(){
             rough=clamp(.39+.38*surface.g,.46,.82);
             coat=.10;metal=0.;ao=1.;
         }else if(panel){
-			vec3 t=triple(albedo_c,p,nn,scale_c*2.7);
+			vec3 t=triple_color21(albedo_c,p,nn,scale_c*2.7,decode_color21);
 			albedo=relative_map(base,t,.24,.14)*.76;
 			arm=triple(arm_c,p,nn,scale_c*2.7);bump=trinormal(normal_c,p,nn,scale_c*2.7);rough=.43+.19*arm.g;coat=.12;strength=.19;ao=arm.r;
 		}
@@ -455,7 +467,7 @@ void fragment(){
 			albedo=mix(base*.53,vec3(.102,.058,.031),.65)*(.81+.34*micro);rough=.75;metal=.49;
 		}else{albedo=base*.85;rough=.79;metal=sat<.075&&l>.30&&l<.52?.24:.01;}
 	}else if(slice_mode==9){
-		albedo=relative_map(base,triple(albedo_a,p,nn,scale_a),.61,.14)*(.78+.15*macro);
+		albedo=relative_map(base,triple_color21(albedo_a,p,nn,scale_a,decode_color21),.61,.14)*(.78+.15*macro);
 		arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.39;rough=.91;ao=arm.r;
 	}else if(slice_mode==14){
 		// Thin painted roof sheets and folds, no polished rail-head finish.
@@ -470,7 +482,7 @@ void fragment(){
 		// smooth pale soffit. Physically photographed metal/normal/ARM,
 		// no moire-inducing extruded subpixel ribs in distant geometry.
 		bool pale=l>.57;
-		vec3 t=triple(albedo_a,p,nn,scale_a);
+		vec3 t=triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 		vec3 a=triple(arm_a,p,nn,scale_a);
 		float foot=max(.0001,fwidth(object_p.z));
 		float phase=fract(object_p.z/.93),dist=min(phase,1.-phase)*.93;
@@ -483,7 +495,7 @@ void fragment(){
 		// Mineral plinth, full public terrazzo / concrete slab, distinct
 		// paving texture and real roughness/normal at street scale.
 		bool horizontal=abs(nn.y)>.73;bool pale=l>.56;
-		vec3 t=horizontal?triple(albedo_b,p,nn,scale_b):triple(albedo_a,p,nn,scale_a);
+		vec3 t=horizontal?triple_color21(albedo_b,p,nn,scale_b,decode_color21):triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 		arm=horizontal?triple(arm_b,p,nn,scale_b):triple(arm_a,p,nn,scale_a);
 		bump=horizontal?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
 		albedo=relative_map(base,t,.74,horizontal?.28:.22)*(.87+.16*macro);rough=clamp(.16+arm.g*.81,.60,1.);strength=pale?.29:.48;ao=arm.r;
@@ -498,7 +510,7 @@ void fragment(){
 		// Subtle powder-coated/galvanized structural surfaces: actual
 		// licensed fine microtexture, no unrealistic treadplate imprint
 		// on upright columns or the continuous canopy soffit.
-		vec3 t=triple(albedo_a,p,nn,scale_a);
+		vec3 t=triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 		vec3 surface=triple(arm_a,p,nn,scale_a);
 		float weather=vnoise(vec2(p.x*1.5+p.z*.8,p.y*2.7));
 		albedo=relative_map(base,t,.22,.20937)*(.93+.12*weather);
@@ -509,7 +521,7 @@ void fragment(){
 		// Real platform mineral surface, local physical seam geometry and
 		// gradual outdoor weathering. Retain the original boarding plane.
 		bool top=abs(nn.y)>.75;
-		vec3 t=top?triple(albedo_b,p,nn,scale_b):triple(albedo_a,p,nn,scale_a);
+		vec3 t=top?triple_color21(albedo_b,p,nn,scale_b,decode_color21):triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 		arm=top?triple(arm_b,p,nn,scale_b):triple(arm_a,p,nn,scale_a);
 		bump=top?trinormal(normal_b,p,nn,scale_b):trinormal(normal_a,p,nn,scale_a);
 		float mud=(1.-smoothstep(.0,.78,object_p.y))*(.36+.44*macro);
@@ -521,7 +533,7 @@ void fragment(){
 		// Photographed material layers and distinct ARM, physically earthy
 		// pigment; no asphalt tint, tile shape, or camera projection.
 		float soil_mix=.22+.33*macro;
-		vec3 litter=mix(triple(albedo_a,p,nn,scale_a),triple(albedo_b,p,nn,scale_b),soil_mix);
+		vec3 litter=mix(triple_color21(albedo_a,p,nn,scale_a,decode_color21),triple_color21(albedo_b,p,nn,scale_b,decode_color21),soil_mix);
 		albedo=litter*tint_ratio(base)*(.82+.21*micro);
 		arm=mix(triple(arm_a,p,nn,scale_a),triple(arm_b,p,nn,scale_b),soil_mix);
 		bump=normalize(mix(trinormal(normal_a,p,nn,scale_a),trinormal(normal_b,p,nn,scale_b),soil_mix));
@@ -530,7 +542,7 @@ void fragment(){
 		// Original enamelled aluminium, galvanized profiles and handrails.
 		// Different substrates by actual surface albedo, clearcoat only on
 		// the painted structural finish, no glass mixed into steel.
-		vec3 t=triple(albedo_a,p,nn,scale_a);arm=triple(arm_a,p,nn,scale_a);
+		vec3 t=triple_color21(albedo_a,p,nn,scale_a,decode_color21);arm=triple(arm_a,p,nn,scale_a);
 		bool bare=l>.57&&sat<.13;
 		albedo=relative_map(base,t,bare?.43:.22,.118)*(.90+.10*micro);
 		metal=bare?.72:.12;rough=bare?clamp(.19+.38*arm.g,.22,.52):clamp(.25+.30*arm.g,.30,.62);coat=bare?.12:.35;
@@ -539,24 +551,24 @@ void fragment(){
 		bool glass=l<.55&&c.b>c.r*1.10&&c.g>c.r*1.07;
 		if(glass){albedo=base*.38;rough=.18;coat=.52;}
 		else if(abs(nn.y)<.78&&l<.72&&c.r>c.b*1.06){
-			vec3 t=triple(albedo_a,p,nn,scale_a);
+			vec3 t=triple_color21(albedo_a,p,nn,scale_a,decode_color21);
 			albedo=relative_map(base,t,.86,.12);
 			arm=triple(arm_a,p,nn,scale_a);bump=trinormal(normal_a,p,nn,scale_a);strength=.55;rough=.91;ao=arm.r;
-		}else{albedo=relative_map(base,triple(albedo_b,p,nn,scale_b),.38,.14);rough=.85;}
+		}else{albedo=relative_map(base,triple_color21(albedo_b,p,nn,scale_b,decode_color21),.38,.14);rough=.85;}
 	}else{
 		// Angular stones match the same coherent darker bed, instead of
 		// isolated high-contrast shapes on white sand.
 		albedo=base*(.53+.25*micro);rough=.94;ao=.77+.23*max(0.,nn.y);
 		if(natural_toe&&slice_mode==10){
-			vec3 stone=triple(albedo_a,p,nn,scale_a);vec3 stone_arm=triple(arm_a,p,nn,scale_a);
+			vec3 stone=triple_color21(albedo_a,p,nn,scale_a,decode_color21);vec3 stone_arm=triple(arm_a,p,nn,scale_a);
 			albedo=relative_map(base,stone,.42,.0802)*(.72+.16*micro);
 			rough=clamp(stone_arm.g,.79,1.);ao=stone_arm.r*.90;strength=.12;bump=trinormal(normal_a,p,nn,scale_a);
 		}
 	}
-	ALBEDO=max(albedo,vec3(.004));
+	ALBEDO=decode_color21?linear_to_srgb21(max(albedo,vec3(.004))):max(albedo,vec3(.004));
 	ROUGHNESS=clamp(rough,.12,1.);
 	METALLIC=metal;
-	SPECULAR=.44;
+	SPECULAR=(platform_finish21&&(slice_mode==22||slice_mode==23))?.50:.44;
 	CLEARCOAT=coat;CLEARCOAT_ROUGHNESS=coat_rough;
 	if(ground_ambient14&&(slice_mode==0||slice_mode==1||slice_mode==2||slice_mode==18||(civic_finish17&&slice_mode==16))){ao*=COLOR.a;}
 	AO=clamp(ao,.23,1.);AO_LIGHT_AFFECT=(natural_toe&&slice_mode==1)?.56:(slice_mode==16?.55:.36);
