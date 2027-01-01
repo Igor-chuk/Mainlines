@@ -60,6 +60,9 @@ var route_public_walks:Array=[]
 var route_lighting6_fixtures:Array=[]
 var lighting6_street_lamps:Array[SpotLight3D]=[]
 var lighting6_street_key:float=-1.
+var lighting6_street_job_peak_us:=0
+var lighting6_street_update_peak_us:=0
+var lighting6_street_jobs:=0
 var route_civic17_stone:=PackedFloat32Array()
 var route_district24_stone:=PackedFloat32Array()
 var route_district24_soil:=PackedFloat32Array()
@@ -392,11 +395,13 @@ func update_street6():
 	var energy:=Lighting6.street_energy(get_parent().env.get_meta("lighting6_actual_state",{}))
 	if absf(energy-lighting6_street_key)<.015:return
 	lighting6_street_key=energy
+	var begin:=Time.get_ticks_usec()
 	var alive:Array[SpotLight3D]=[]
 	for lamp in lighting6_street_lamps:
 		if not is_instance_valid(lamp) or lamp.is_queued_for_deletion():continue
 		lamp.light_energy=energy;lamp.visible=energy>.01;alive.append(lamp)
 	lighting6_street_lamps=alive
+	lighting6_street_update_peak_us=maxi(lighting6_street_update_peak_us,Time.get_ticks_usec()-begin)
 func pump():
 	update_street6()
 	update_station_probe21()
@@ -430,6 +435,10 @@ func pump():
 			var lod:bool=rawkey.begins_with("house_") or rawkey.begins_with("tree_") or rawkey.begins_with("town_") or rawkey.begins_with("landmark_") or rawkey.begins_with("car_") or rawkey.begins_with("treemid_") or rawkey.begins_with("infill_") or rawkey.begins_with("quarter_") or rawkey.get_slice("__",0)=="streetprop_1"
 			var single:bool=preload("res://material_slice.gd").cinematic() and (rawkey.begins_with("quarter_") or rawkey.begins_with("town_") or rawkey.begins_with("house_") or rawkey.begins_with("infill_") or ((rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")) and not OS.get_cmdline_user_args().has("--native-legacy-tree-lod")))
 			for low in (1 if single else 3 if rawkey.begins_with("tree_") else 2 if lod else 1):jobs.append({"kind":"instances","rawkey":rawkey,"lod":lod,"low":low})
+			if Lighting6.enabled() and rawkey.get_slice("__",0)=="streetprop_0":
+				# Publish at most two physical heads per budgeted job,
+				# instead of all lamps in a large MultiMesh draw job.
+				for j in range(0,entry.scenery.groups[rawkey].size(),16):jobs.append({"kind":"lighting6_street_fixture","rawkey":rawkey,"index":j})
 		if Lighting6.enabled():
 			for j in entry.scenery.get("lighting6_fixtures",[]).size():jobs.append({"kind":"lighting6_fixture","index":j})
 		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0,"bounce22":[]}
@@ -1536,6 +1545,19 @@ func draw13_install_tiers(n:MultiMeshInstance3D,parent:Node3D,key:String,rawkey:
 
 func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var scenery:Dictionary=entry.scenery
+	if job.kind=="lighting6_street_fixture":
+		var begin:=Time.get_ticks_usec()
+		var rows:PackedFloat32Array=scenery.groups[job.rawkey]
+		var j:int=job.index
+		var basis:=Basis(Vector3(rows[j],rows[j+4],rows[j+8]),Vector3(rows[j+1],rows[j+5],rows[j+9]),Vector3(rows[j+2],rows[j+6],rows[j+10]))
+		var origin:=Vector3(rows[j+3],rows[j+7],rows[j+11])
+		for x in [-.82,.82]:
+			var lamp:=Lighting6.fixture(parent,"Lighting6Street_%s_%d_%s"%[job.rawkey,j,x],origin+basis*Vector3(x,4.995,0.),"street")
+			lamp.light_energy=Lighting6.street_energy(get_parent().env.get_meta("lighting6_actual_state",{}));lamp.visible=lamp.light_energy>.01
+			lamp.set_meta("mainlines_fixture_source","actual_streetprop_0_head")
+			lighting6_street_lamps.append(lamp)
+		lighting6_street_jobs+=1;lighting6_street_job_peak_us=maxi(lighting6_street_job_peak_us,Time.get_ticks_usec()-begin)
+		return
 	if job.kind=="lighting6_fixture":
 		var row:Dictionary=scenery.lighting6_fixtures[job.index]
 		var lamp:=Lighting6.fixture(parent,"Lighting6Mounted_%d"%job.index,row.position,row.role)
@@ -1572,17 +1594,6 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if low==0 and S22.bounce22():
 		var source_kind:=Bounce22.kind(rawkey)
 		if source_kind>0:installing.bounce22.append(Bounce22.source_group(source_kind,rawkey,buf,mesh,entry.id))
-	if Lighting6.enabled() and model_key=="streetprop_0" and low==0:
-		# Two existing City.street_prop(0) lamp heads at local +/- .82,
-		# y=5.08. Their real source transform includes terrain/yaw/scale.
-		for j in range(0,buf.size(),16):
-			var basis:=Basis(Vector3(buf[j],buf[j+4],buf[j+8]),Vector3(buf[j+1],buf[j+5],buf[j+9]),Vector3(buf[j+2],buf[j+6],buf[j+10]))
-			var origin:=Vector3(buf[j+3],buf[j+7],buf[j+11])
-			for x in [-.82,.82]:
-				var lamp:=Lighting6.fixture(parent,"Lighting6Street_%s_%d_%s"%[key,j,x],origin+basis*Vector3(x,4.995,0.),"street")
-				lamp.light_energy=Lighting6.street_energy(get_parent().env.get_meta("lighting6_actual_state",{}));lamp.visible=lamp.light_energy>.01
-				lamp.set_meta("mainlines_fixture_source","actual_streetprop_0_head")
-				lighting6_street_lamps.append(lamp)
 	if model_key=="track10_fastener":
 		# Near detailed curved mesh / far simple true 3D approximation,
 		# same retained basis and transforms. No simultaneous alpha fades.

@@ -20,6 +20,8 @@ def native(folder,s):
     return r
 old,new=native(a.old_native,o),native(a.new_native,n)
 assert not o.get('source_lighting6') and n['source_lighting6']
+assert n["lighting6_viewport_scale"]==1
+for s in (o,n):assert s.get("pbr5b") or any(m.get("pbr5b") for row in s["geometry"] for m in row["materials"])
 assert old['width']==new['width'] and old['height']==new['height'] and old['settle_frames']==new['settle_frames']
 assert old['real_viewport_scale']==new['real_viewport_scale']==1
 for k in ('camera','far','fov','near','actual_stock_transforms','actual_root_section_count','actual_exported_sectors','actual_stock_tick','actual_stock_lead_m','actual_stock_initial_speed_mm_s'):
