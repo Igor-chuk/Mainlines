@@ -37,6 +37,14 @@ Ground ownership samples 357/357 and 480/480 with zero holes. Wide scene actual 
 **Actual visual judgment against official TSW3:** the terrace now has genuine projecting/recessed loggias, warm brick and cream articulation, more coherent mineral paving and planted margins. Wide platform shows a denser irregular actual grass/understory strip and less empty flat lawn; the distant façade has more depth. The terrace is still too dark under the existing sky/sun, micro-seams of the paving and platform look noisy in the non-antialiased Compatibility diagnostic, distant landscaping and atmosphere remain insufficient and the Ivolga mask remains very dark without the local reflection probe. This is a real improvement, not TSW3 parity. Pixel changes 56.41% terrace and 11.48% wide (>3/255) measure difference only, not quality. For next visual cycle prioritize credible actual sky/reflected light and rooted natural soil/material transitions, real antialiasable mineral joints, and resolve real intermediate resource lifetimes rather than more repeated props. Actual physical Arc A770 1440p60 has not been tested.
 
 
+## Final source QA (recovered exact actual source)
+
+- Custom native kernel 43/43; ordinary entry button/input/regression 39/39.
+- Both District24 and explicitly disabled `--native-legacy-district24` source material/geometry gates 281/281, no failures. Dedicated new actual district test repeats exactly the earlier rooted and facade metrics.
+- Strict 600-s simulated D1 route: 6,121.159m driven, 33 distinct sectors / 78 loads, 4 scheduled stops, zero focus misses/overlaps/missed stops/sector errors. Four local probes and 16 bounded bounce lights created and all released; zero live leftovers. Max observed CPU publication 12.004ms, incremental bounce 1.959ms. This is headless CPU proxy and NOT GPU FPS or total frame time.
+- Previous profiles and controls remain independently launchable; no changes to native train physics. Old archive unchanged.
+- Linux update: use the normal compact .26→.27 update or the cumulative single update from the exact published full .8 build. Both create separate folders and verify all reused and new file hashes. No chain of 18 manual steps required.
+
 ## Commands
 
 Common flags: `--atlas=17 --tsw3-cinematic-slice --tsw3-lighting-study --tsw3-draw-study --tsw3-greenbelt-study --tsw3-memory-study --tsw3-natural-verge16 --tsw3-civic-study17 --tsw3-civic-material18 --tsw3-civic-station19 --tsw3-platform-study20 --tsw3-envelope-study21 --tsw3-reflection-study22 --tsw3-perspective-study23 --tsw3-district-study24`.

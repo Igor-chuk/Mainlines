@@ -338,5 +338,80 @@
       "scope": "actual camera-frustum native GL Compatibility llvmpipe 960x540, both local probes ablated; not full world, not A770",
       "board_sha256": "725c43befe130fcf6c50b27c4e8c142c381ac2c64fee4d686284a16058c3b829"
     }
+  },
+  "final_recovered_source_qa": {
+    "native_kernel_tests": 43,
+    "ordinary_entry": {
+      "failed": [],
+      "live_sectors": 11,
+      "passed": 39,
+      "renderer": "headless",
+      "sector_instances": 22868,
+      "workers": 1
+    },
+    "new_profile_scene_gates": {
+      "checks": 281,
+      "failed": []
+    },
+    "legacy_profile_scene_gates": {
+      "checks": 281,
+      "failed": []
+    },
+    "dedicated_district": {
+      "actual_paths": 4,
+      "actual_plazas": 2,
+      "actual_soil_vertices": 12600,
+      "actual_stone_vertices": 147840,
+      "bad_surfaces": 0,
+      "bank_bad": 0,
+      "bank_roots": 520,
+      "brick_cells": 351,
+      "closed_loggia_rays": 25,
+      "facade_bad": 0,
+      "facades": 5,
+      "max_bank_root_m": 2.38237242499578e-07,
+      "max_closed_depth": 0.660001754760742,
+      "max_path_m": 0.0366706848144531,
+      "max_plaza_root_m": 0.0297303199768066,
+      "max_walk_step_m": 0.145,
+      "min_open_depth": 1.45000123977661,
+      "open_loggia_rays": 25,
+      "pass": true,
+      "path_bad": 0,
+      "path_hits": 200,
+      "plaza_bad": 0,
+      "plaza_roots": 536,
+      "terrain_shader_present": true,
+      "walking_bad": 0,
+      "walking_steps": 674
+    },
+    "strict_10min_non_gpu": {
+      "bounce22_created": 16,
+      "bounce22_live": 0,
+      "bounce22_max_step_us": 1959,
+      "bounce22_released": 16,
+      "distance_m": 6121.159,
+      "focus_not_resident_frames": 0,
+      "loaded": 78,
+      "max_commit_ms": 12.004,
+      "max_worker_ms": 3138.338,
+      "missed": 0,
+      "mode": "headless non-GPU",
+      "overlaps": 0,
+      "peak_live_instances_lod_included": 133990,
+      "queue_hi": 18,
+      "ready_hi": 1,
+      "scheduled_stops": 4,
+      "sector_errors": 0,
+      "sim_s": 600.0,
+      "station_probe21_created": 4,
+      "station_probe21_live": 0,
+      "station_probe21_released": 4,
+      "tile_builds": 639,
+      "visited": 33,
+      "wall_s": 65.102563
+    },
+    "all_source_checks_passed": true,
+    "actual_hardware_fps_not_verified": true
   }
 }
