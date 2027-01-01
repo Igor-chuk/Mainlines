@@ -7,17 +7,29 @@ const Arch=preload("res://architecture_kit.gd")
 static var panels:Dictionary={}
 static var hard:StandardMaterial3D
 static var window_glass:StandardMaterial3D
+static var optical29_pane:StandardMaterial3D
 static func fittings()->Material:
 	if hard:return hard
 	hard=StandardMaterial3D.new();hard.vertex_color_use_as_albedo=true;hard.vertex_color_is_srgb=true
 	hard.roughness=.57;hard.metallic_specular=.54;hard.cull_mode=BaseMaterial3D.CULL_DISABLED
 	return hard
 static func pane()->Material:
-	if window_glass:return window_glass
+	if Slice.finish29() and optical29_pane:return optical29_pane
+	if window_glass and not Slice.finish29():return window_glass
 	window_glass=StandardMaterial3D.new();window_glass.vertex_color_use_as_albedo=true;window_glass.vertex_color_is_srgb=true
 	window_glass.albedo_color=Color(.68,.77,.81,.56);window_glass.roughness=.13;window_glass.metallic=.04
 	window_glass.metallic_specular=.74;window_glass.clearcoat_enabled=true;window_glass.clearcoat=.32;window_glass.clearcoat_roughness=.15
 	window_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS;window_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+	if Slice.finish29():
+		# Actual clear residential glass reveals the already modeled room.
+		# Reduced sky-dominated tint, physical dielectric IOR response;
+		# no fake interior texture or reflection paint.
+		optical29_pane=window_glass.duplicate()
+		optical29_pane.albedo_color=Color(.84,.90,.91,.35);optical29_pane.roughness=.21
+		optical29_pane.metallic=0.;optical29_pane.metallic_specular=.48
+		optical29_pane.clearcoat=.08;optical29_pane.clearcoat_roughness=.21
+		optical29_pane.set_meta("mainlines_panel29_glazing",{"transmission_alpha":.35,"dielectric":true,"actual_room_retained":true})
+		return optical29_pane
 	return window_glass
 class Facade:
 	var wall:=Builder.new()
@@ -167,7 +179,7 @@ class Facade:
 		merge(wall,b,xf);merge(trim,t,xf);merge(interior,i,xf);merge(glazing,g,xf)
 	func finish(key:String,floors:int,kind:int)->ArrayMesh:
 		var imp:=ImporterMesh.new();var owner=load("res://moscow_panel_kit.gd")
-		for item in [[wall,Slice.material(3),"panel_wall"],[trim,owner.fittings(),"actual_profile"],[interior,owner.fittings(),"room_depth"],[glazing,owner.pane(),"glazing"]]:
+		for item in [[wall,Slice.panel29_material() if Slice.finish29() else Slice.material(3),"panel_wall"],[trim,owner.fittings(),"actual_profile"],[interior,owner.fittings(),"room_depth"],[glazing,owner.pane(),"glazing"]]:
 			var b:Builder=item[0]
 			if b.vertices.is_empty():continue
 			var ar:Array=[];ar.resize(Mesh.ARRAY_MAX);ar[Mesh.ARRAY_VERTEX]=b.vertices;ar[Mesh.ARRAY_NORMAL]=b.normals;ar[Mesh.ARRAY_COLOR]=b.colors

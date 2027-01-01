@@ -1,0 +1,17 @@
+	// Actual independent facade finish from the placed model's origin.
+	// Not a camera-facing projection. Model-local axes correspond to each
+	// installed panel section; the precise original joints/room volumes
+	// and vertex AO are unchanged. Existing brick retains its pigment.
+	vec3 world_origin29=world_p-basis_x*object_p.x-basis_y*object_p.y-basis_z*object_p.z;
+	float address29=hash2(floor(world_origin29.xz*.147+vec2(.52,.38)));
+	float address_band29=hash2(floor(world_origin29.xz*.071+vec2(4.2,8.1)));
+	if(abs(n.y)<.8 && object_p.y>.40 && l>.43 && l<.91 && sat<.17){
+		vec3 mineral29=address29<.34?vec3(1.06,.86,.63):address29<.68?vec3(.77,.90,.81):vec3(.91,.97,1.09);
+		float story29=1.-smoothstep(5.2,8.8,object_p.y);
+		float axis29=abs(object_n.x)>abs(object_n.z)?object_p.z:object_p.x;
+		float runoff29=pow(vnoise(vec2(axis29*1.25,address_band29*12.)),3.)*(.45+.55*vnoise(vec2(axis29*.47,object_p.y*.19)));
+		float coat29=smoothstep(.42,.79,vnoise(vec2(axis29*.108,object_p.y*.16)+address_band29*4.));
+		albedo*=mineral29*(.97-.16*runoff29-.10*story29)*(.84+.19*coat29);
+		rough=clamp(rough*(1.-.13*runoff29)+.025,.58,.96);
+		strength=max(strength,.44);
+	}

@@ -100,6 +100,7 @@ static func sample(p:Vector3,bins:Dictionary,volumes:Array,side:float=CELL)->flo
 	return maxf(FLOOR,result)
 static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,optimized:bool=false)->Dictionary:
 	var start:=Time.get_ticks_usec();var side:=6. if optimized else CELL
+	var profile:=OS.get_cmdline_user_args().has("--finish29-worker-audit");var candidate_count:=0;var hits:=0;var empty:=0
 	var volumes:Array=[];var bins:Dictionary={};var families:Dictionary={}
 	for k in scenery.groups:
 		var key:=String(k).get_slice("__",0)
@@ -121,24 +122,29 @@ static func bake(scenery:Dictionary,models:Dictionary,owner:int,plan:Dictionary,
 					var batch:PackedInt32Array=bins.get(at,PackedInt32Array())
 					batch.append(index);bins[at]=batch
 			families[m.family]=int(families.get(m.family,0))+1
-	var cache:Dictionary={};var total:=0;var changed:=0;var minimum:=1.;var sum_:=0.;var keys:Dictionary={}
+	var volume_us:=Time.get_ticks_usec()-start;var tick:=Time.get_ticks_usec();var cache:Dictionary={};var total:=0;var changed:=0;var minimum:=1.;var sum_:=0.;var keys:Dictionary={}
 	for key in SURFACES:
 		var ar:Array=scenery.get(key,[])
 		if ar.is_empty():continue
 		var pos:PackedVector3Array=ar[Mesh.ARRAY_VERTEX];var col:PackedColorArray=ar[Mesh.ARRAY_COLOR]
-		var touched:=0;var low:=1.
+		var touched:=0;var low:=1.;var surface_start:=Time.get_ticks_usec()
 		for i in pos.size():
 			# Actual shared vertices are evaluated once, independent of
 			# mesh chunks. Sub-millimetre key removes duplicate triangles.
 			var p:=pos[i];var alpha:=1.
 			if bins.has(cell(p,side)):
 				var q:=Vector3i(roundi(p.x*1000.),roundi(p.y*1000.),roundi(p.z*1000.))
-				if cache.has(q):alpha=cache[q]
+				if cache.has(q):
+					alpha=cache[q]
+					if profile:hits+=1
 				else:
+					if profile:candidate_count+=bins[cell(p,side)].size()
 					alpha=lerpf(1.,sample(p,bins,volumes,side),edge_fade(p,owner,plan,optimized));cache[q]=alpha
+			elif profile:empty+=1
 			var c:=col[i];c.a=alpha;col[i]=c
 			if alpha<.995:changed+=1;touched+=1
 			minimum=minf(minimum,alpha);low=minf(low,alpha);sum_+=alpha;total+=1
 		ar[Mesh.ARRAY_COLOR]=col;scenery[key]=ar
 		keys[key]={"vertices":pos.size(),"changed":touched,"minimum":low}
-	return {"volumes":volumes.size(),"families":families,"spatial_bins":bins.size(),"unique_samples":cache.size(),"vertices":total,"changed_vertices":changed,"minimum":minimum,"mean":sum_/maxi(1,total),"surface_counts":keys,"bake_us":Time.get_ticks_usec()-start,"bin_side_m":side,"method":"actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI"}
+		if profile:keys[key]["cpu_us"]=Time.get_ticks_usec()-surface_start
+	return {"profile29":{"volume_and_bin_us":volume_us,"vertex_eval_us":Time.get_ticks_usec()-tick,"cache_hits":hits,"empty_bin_vertices":empty,"candidate_list_entries":candidate_count} if profile else {},"volumes":volumes.size(),"families":families,"spatial_bins":bins.size(),"unique_samples":cache.size(),"vertices":total,"changed_vertices":changed,"minimum":minimum,"mean":sum_/maxi(1,total),"surface_counts":keys,"bake_us":Time.get_ticks_usec()-start,"bin_side_m":side,"method":"actual installed source mesh bounds and root transforms, analytic permeable crown and opaque wall horizon visibility; not ray-traced GI"}

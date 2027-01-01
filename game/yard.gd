@@ -62,6 +62,7 @@ var route_relief27_masonry:=PackedFloat32Array()
 var route_relief27_earth:=PackedFloat32Array()
 var route_relief27_receipts:Array=[]
 var route_district24_receipts:Array=[]
+var route_finish29_roots:Array=[]
 var route_civic17_receipts:Array=[]
 var civic17_footprints:Array=[]
 
@@ -135,6 +136,7 @@ func boot():
 			Station10.liner(sh)
 			for lr in [-1,1]:Station10.column(sh,lr)
 		Station10.board();Station10.bench();Station10.litter_bin()
+		if S22.finish29():Station10.wayfinding29()
 		var half:float=(gauge_m+.074)*.5
 		Station10.track_hardware(half,true);Station10.track_hardware(half,false)
 
@@ -460,7 +462,7 @@ func _worker():
 		route_verge16=PackedFloat32Array()
 		route_public_walks=[]
 		route_civic17_stone=PackedFloat32Array();route_civic17_receipts=[]
-		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[]
+		route_district24_stone=PackedFloat32Array();route_district24_soil=PackedFloat32Array();route_district24_receipts=[];route_finish29_roots=[]
 		route_relief27_masonry=PackedFloat32Array();route_relief27_earth=PackedFloat32Array();route_relief27_receipts=[]
 		land.vertex_cache.clear();land.micro_cache.clear();land.fine_cache.clear();land.micro_pick_cache.clear();land.district28_ground_cache.clear();land.district28_ground_hits=0;land.district28_ground_misses=0
 		var audit:=OS.get_cmdline_user_args().has("--district28-worker-audit");var parity:bool=OS.get_cmdline_user_args().has("--district28-worker-parity") and id in [1,121];var times:=[];var tick:=Time.get_ticks_usec()
@@ -479,7 +481,7 @@ func _worker():
 		scenery["beds"]=Land.mesh_arrays(route_beds)
 		scenery["station_ground"]=Land.mesh_arrays(route_station_ground)
 		scenery["civic17_stone"]=Land.mesh_arrays(route_civic17_stone);scenery["civic17_receipts"]=route_civic17_receipts
-		scenery["district24_stone"]=Land.mesh_arrays(route_district24_stone);scenery["district24_soil"]=Land.mesh_arrays(route_district24_soil);scenery["district24_receipts"]=route_district24_receipts
+		scenery["district24_stone"]=Land.mesh_arrays(route_district24_stone);scenery["district24_soil"]=Land.mesh_arrays(route_district24_soil);scenery["district24_receipts"]=route_district24_receipts;scenery["finish29_roots"]=route_finish29_roots
 		for q in [["relief27_masonry",route_relief27_masonry],["relief27_earth",route_relief27_earth]]:
 			var ar:=Land.mesh_arrays(q[1]);if ar.is_empty():continue
 			if scenery[q[0]].is_empty():scenery[q[0]]=ar
@@ -509,6 +511,8 @@ func _worker():
 		times.append(Time.get_ticks_usec()-tick)
 		var rail_stats:=Rail.end_geometry_worker() if land.district28_worker_optimized else []
 		if land.district28_worker_optimized:S22.end_config_worker()
+		if OS.get_cmdline_user_args().has("--finish29-worker-audit"):
+			print("MAINLINES_WORKER29 ",JSON.stringify({"id":id,"land_cpu_us":times[1],"land_stages_us":land.finish29_land_profile,"ambient_cpu_us":times[3],"ambient":scenery.get("ambient14",{}),"tiles":scenery.tiles}))
 		if audit:print("MAINLINES_WORKER28 ",JSON.stringify({"id":id,"total_us":Time.get_ticks_usec()-t,"build_land_merge_ambient_contact_partition_split_us":times,"tiles":scenery.tiles,"foundation":land.district28_timing,"ground_cache":[land.district28_ground_hits,land.district28_ground_misses],"rail_cache":rail_stats,"build_rails_sleepers_road_station_electric_us":district28_build_timing,"station_ground_structure_plaza_tail_us":district28_station_timing}))
 		mtx.lock()
 		ready_data.append({"id":id,"buffer":data,"scenery":scenery,"us":Time.get_ticks_usec()-t,"ok":ok})
@@ -1185,9 +1189,12 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			box(a,Rail.pos(mark+n,lat+sg*1.0,2.31),Vector3(.43,.080,.43),ang,Color("#575c53"))
 		# Region-dependent shelter as an actual structure, plus schedule panels.
 		for n in [-75.,16.]:
-			box(a,Rail.pos(mark+n,lat+sg*1.58,2.62),Vector3(.10,2.20,.12),ang,steel)
-			box(a,Rail.pos(mark+n,lat+sg*1.58,3.38),Vector3(.18,.72,2.40),ang,Color("#3a4b50"))
-			for i in 4:box(a,Rail.pos(mark+n-.60+i*.40,lat+sg*1.47,3.40),Vector3(.035,.38,.16),ang,Color("#c6ae72"))
+			if map_id==17 and S22.finish29():
+				Land.inst(current_groups,"platform10_wayfinding29",Rail.pos(mark+n,lat+sg*1.58,0.),Vector3.ONE,-Rail.yaw(mark+n))
+			else:
+				box(a,Rail.pos(mark+n,lat+sg*1.58,2.62),Vector3(.10,2.20,.12),ang,steel)
+				box(a,Rail.pos(mark+n,lat+sg*1.58,3.38),Vector3(.18,.72,2.40),ang,Color("#3a4b50"))
+				for i in 4:box(a,Rail.pos(mark+n-.60+i*.40,lat+sg*1.47,3.40),Vector3(.035,.38,.16),ang,Color("#c6ae72"))
 	# Wide bridge deck and railing: no walk surface at level of rails.
 	var s:=mark-93.975
 	box(a,Rail.pos(s,4.,8.75),Vector3(17.92,.44,2.45),ang,stone)
@@ -1398,7 +1405,34 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 			var c:=Color("#6a6d65")
 			Land.tri(route_road,p,q,u,c,c,c);Land.tri(route_road,q,v,u,c,c,c)
 
+	if map_id==17 and S22.finish29() and Rail.q(235,k) in [18,19]:station29_verge(mark)
 	district28_station_timing.append(Time.get_ticks_usec()-tick)
+
+# Grounded low mowing/tussock strip only on the authored platform
+# exterior. No real geography, no tracks or platform surfaces; leave
+# the approved hall, deck, tunnel, bridge, stair and public paths open.
+func station29_verge(mark:float):
+	var rng:=RandomNumberGenerator.new();rng.seed=roundi(mark)*12437+29171
+	for side in [-1.,1.]:
+		for span in [Vector2(-144.,-131.),Vector2(-56.,-45.),Vector2(1.7,27.8)]:
+			var rows:=floori((span.y-span.x)/1.30)
+			for j in rows:
+				var n:float=span.x+(j+.50)*1.30+.24*rng.randf_range(-1.,1.)
+				for band in 5:
+					var d:=.77+band*1.27+.20*rng.randf_range(-1.,1.)
+					var lat:float=-6.275-d if side<0. else 14.275+d
+					var p:=Rail.pos(mark+n,lat,0.);var tile:=Vector2i(floori(p.x/Land.SIZE),floori(p.z/Land.SIZE))
+					if not land.tile_plan.has(tile):continue
+					var refs:Array=land.tile_plan[tile].refs;var pick:Array=land.nearest(p,refs)
+					if pick[0]<6.85 or not land.river_hit(p).is_empty() or land.reserved(p,.35) or land.road_reserve(pick,4.8) or not land.flank_street_clear(p,refs) or not land.green14_walk_clear(p,route_public_walks,.92):continue
+					if preload("res://civic_relief27.gd").blocked(Rect2(Vector2(p.x-.55,p.z-.55),Vector2(1.10,1.10)),land.relief27_public_footprints,.12):continue
+					var pattern:=.5+.32*sin(n*.38+d*1.25)+.17*cos(n*.64-d*1.29)
+					if pattern<.23 or rng.randf()<.14:continue
+					p.y=land.ground_at(p)
+					var high:=pattern>.63 and band>=1;var model:=("nature_sward_%d" if high else "nature_turf9_%d")%posmod(j*3+band,3)
+					var size_:=rng.randf_range(.62,.95) if high else rng.randf_range(.70,.98)
+					Land.inst(current_groups,model+"__finish29_station_verge",p+Vector3.UP*.004,Vector3(size_,size_*(.72 if high else .88),size_),rng.randf()*TAU)
+					route_finish29_roots.append({"p":[p.x,p.y+.004,p.z],"n":n,"lat":lat,"mark":mark,"model":model,"nearest":pick[0]})
 
 # Same exact LOD visibility centre for every alternative. The two
 # actual Model AABBs can otherwise have a slightly different centre,

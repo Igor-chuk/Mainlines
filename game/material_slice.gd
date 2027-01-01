@@ -25,7 +25,7 @@ static var config_worker_id:int=-1
 static var config_worker:Dictionary={}
 static func begin_config_worker():
 	config_worker_id=-1
-	config_worker={"active":active(),"cinematic":cinematic(),"vertical":vertical(),"refinement8":refinement8(),"refinement9":refinement9(),"refinement10":refinement10(),"refinement11":refinement11(),"light12":light12(),"balanced12":balanced12(),"draw13":draw13(),"draw_lod13":draw_lod13(),"green14":green14(),"ambient14":ambient14(),"light14":light14(),"composition14":composition14(),"verge16":verge16(),"civic17":civic17(),"civic18":civic18(),"civic19":civic19(),"platform20":platform20(),"platform21":platform21(),"reflection21":reflection21(),"platform22":platform22(),"bounce22":bounce22(),"perspective23":perspective23(),"district24":district24(),"daylight25":daylight25(),"contact26":contact26(),"relief27":relief27(),"district28":district28()}
+	config_worker={"active":active(),"cinematic":cinematic(),"vertical":vertical(),"refinement8":refinement8(),"refinement9":refinement9(),"refinement10":refinement10(),"refinement11":refinement11(),"light12":light12(),"balanced12":balanced12(),"draw13":draw13(),"draw_lod13":draw_lod13(),"green14":green14(),"ambient14":ambient14(),"light14":light14(),"composition14":composition14(),"verge16":verge16(),"civic17":civic17(),"civic18":civic18(),"civic19":civic19(),"platform20":platform20(),"platform21":platform21(),"reflection21":reflection21(),"platform22":platform22(),"bounce22":bounce22(),"perspective23":perspective23(),"district24":district24(),"daylight25":daylight25(),"contact26":contact26(),"relief27":relief27(),"district28":district28(),"finish29":finish29()}
 	config_worker_id=OS.get_thread_caller_id()
 static func end_config_worker():
 	config_worker_id=-1;config_worker.clear()
@@ -131,6 +131,32 @@ static func relief27()->bool:
 static func district28()->bool:
 	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["district28"]
 	return relief27() and OS.get_cmdline_user_args().has("--tsw3-district-plan28") and not OS.get_cmdline_user_args().has("--native-legacy-district28")
+static func finish29()->bool:
+	if config_worker_id!=-1 and OS.get_thread_caller_id()==config_worker_id:return config_worker["finish29"]
+	return district28() and OS.get_cmdline_user_args().has("--tsw3-surface-finish29") and not OS.get_cmdline_user_args().has("--native-legacy-finish29")
+static var panel29_shader:Shader
+static var panel29_material_:ShaderMaterial
+static func panel29_material()->ShaderMaterial:
+	if panel29_material_:return panel29_material_
+	var source:=material(3)
+	# Exact original architecture texture bindings and contact alpha.
+	# Each real building's model origin determines a distinct mineral
+	# finish, independently of camera, draw group and viewing distance.
+	panel29_shader=Shader.new()
+	var code:=source.shader.code
+	var marker:="	ALBEDO=decode_color21?"
+	var at:=code.find(marker);assert(at>=0)
+	code=code.substr(0,at)+FileAccess.get_file_as_string("res://panel29_finish.txt")+"
+"+code.substr(at)
+	panel29_shader.code=code;panel29_material_=source.duplicate() as ShaderMaterial;panel29_material_.shader=panel29_shader
+	# Shader assignment may reset inherited properties: explicitly copy
+	# every actual original sampler and uniform, with no new texture.
+	for prop in source.shader.get_shader_uniform_list():
+		var v:Variant=source.get_shader_parameter(String(prop.name))
+		if v!=null:panel29_material_.set_shader_parameter(String(prop.name),v)
+	var metadata:Dictionary=source.get_meta("mainlines_material_slice").duplicate(true);metadata["panel29_physical_finish"]=true
+	panel29_material_.set_meta("mainlines_material_slice",metadata)
+	return panel29_material_
 static func civic18_surface(kind:int)->ShaderMaterial:
 	var mode:=26+kind
 	if materials.has(mode):return materials[mode]
@@ -235,7 +261,7 @@ static func optical12(mode:int)->Shader:
 	if district24() and mode==0:
 		var first:=code.find("\tif(slice_mode==0){")
 		var last:=code.find("\t}else if(slice_mode==1){",first+1)
-		if first>=0 and last>first:code=code.substr(0,first)+"\tif(slice_mode==0){\n"+FileAccess.get_file_as_string("res://district25_terrain.txt" if daylight25() else "res://district24_terrain.txt")+"\n"+code.substr(last)
+		if first>=0 and last>first:code=code.substr(0,first)+"\tif(slice_mode==0){\n"+FileAccess.get_file_as_string("res://district29_terrain.txt" if finish29() else "res://district25_terrain.txt" if daylight25() else "res://district24_terrain.txt")+"\n"+code.substr(last)
 		else:push_error("District24 actual terrain source branch missing")
 	var begin:=code.find("void fragment(){")
 	if begin<0:push_error("Missing optical12 fragment");return null

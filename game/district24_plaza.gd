@@ -105,6 +105,20 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 					var u0:=lerpf(r0[i],r0[i+1],k/float(cols));var u1:=lerpf(r0[i],r0[i+1],(k+1)/float(cols));var v0:=lerpf(r1[i],r1[i+1],k/float(cols));var v1:=lerpf(r1[i],r1[i+1],(k+1)/float(cols))
 					var col:=Color("#898b82").lerp(Color("#a09c91"),.36+.19*sin(j*1.22+k*2.7))
 					if S.relief27() and access27((n0+n1)*.5,(u0+u1+v0+v1)*.25):col=col.lerp(Color("#b4a694"),.40)
+					if S.finish29():
+						# One restrained large-scale composition: distinct warm
+						# crosswalk/promenade flag stone, neutral mineral field,
+						# and a coherent perimeter course. Non-periodic slab tones
+						# do not form repeated diagonal bands at walking distance.
+						var nn:float=(n0+n1)*.5;var uu:float=(u0+u1+v0+v1)*.25
+						var cross_axis:=smoothstep(-25.,-23.9,nn)*(1.-smoothstep(-20.1,-19.,nn))
+						var promenade:=smoothstep(8.35,8.75,uu)*(1.-smoothstep(11.8,12.2,uu))
+						var edge:=1.-smoothstep(.75,1.25,minf(uu,WIDTH-uu))
+						var group_tone:=.5+.5*sin(nn*.21+1.6*sin(uu*.19))
+						var grain:=float(posmod((j*73856093)^(k*19349663)^(i*83492791),101))/100.
+						col=Color("#91918a").lerp(Color("#a7a29a"),group_tone*.36+grain*.16)
+						col=col.lerp(Color("#a99b84"),maxf(cross_axis,promenade)*.79)
+						col=col.lerp(Color("#7b817b"),edge*.68)
 					var gap:=minf(.003 if mineral25 else .005,minf(u1-u0,v1-v0)*.20)
 					# Continuous mineral structural course. Three
 					# millimetre lap covers numerical misses at row/flag
@@ -121,7 +135,7 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 					# triangulation as the actual stone, so the 6mm bed
 					# cannot cross larger warped quad surfaces.
 					if mineral25 and gap>=.0002:
-						var mortar:=col.darkened(.055)
+						var mortar:=col.darkened(.028 if S.finish29() else .055)
 						# Finite physical lap at the changed civic lobe's
 						# taper: avoid a sub-mm discontinuity at shared
 						# row endpoints falling through to the lower bed.
@@ -139,7 +153,7 @@ static func generate(land,mark:float,ang:float,groups:Dictionary,roads:PackedFlo
 						var upper_inset:=.004 if mineral25 else .008
 						var top:=[ground_point(land,mark,n0+upper_inset,u0+gap,PAVE),ground_point(land,mark,n0+upper_inset,u1-gap,PAVE),ground_point(land,mark,n1-upper_inset,v1-gap,PAVE),ground_point(land,mark,n1-upper_inset,v0+gap,PAVE)]
 						F.tri(stone,top[0],top[1],top[2],col);F.tri(stone,top[0],top[2],top[3],col)
-						for t in 4:F.quad(stone,lower[t],lower[(t+1)%4],top[t],top[(t+1)%4],col.darkened(.05 if mineral25 else .09))
+						for t in 4:F.quad(stone,lower[t],lower[(t+1)%4],top[t],top[(t+1)%4],col.darkened(.022 if S.finish29() else .05 if mineral25 else .09))
 					paved_cells+=1
 	# Mature deciduous crowns and irregular clustered lower vegetation,
 	# not a row of tiny identical decorative spheres. Actual old CC0

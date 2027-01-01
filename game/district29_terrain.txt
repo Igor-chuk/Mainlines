@@ -1,0 +1,53 @@
+// Actual canonical D1 land branch replacement, injected only into the
+// selected mode-0 program. Existing ground/grass/forest physical maps,
+// metric scale, co-registered normal/ARM, and backend-aware color retained.
+// Landscaped soil and grass use distinct rotated, gently warped world
+// spaces. Explicit gradients eliminate subpixel directional tile artifacts.
+		vec2 uv0=vec2(p.x,-p.z);
+		float green24=smoothstep(-.026,.115,c.g-c.r);
+		// Dark green grass is not exposed forest litter. Preserve the
+		// actual chromatic class and separate deep humus from maintained turf.
+		float grove24=(1.-smoothstep(.24,.50,l))*(1.-.77*green24);
+		vec2 warp24=vec2(vnoise(uv0*.083+vec2(1.7,7.3)),vnoise(uv0*.097+vec2(9.1,3.8)))*2.5;
+		vec2 q24=uv0+warp24;
+		float broad24=vnoise(q24*.142)*.57+vnoise(q24*.046)*.28+vnoise(q24*.41)*.15;
+		// Broad ecotone and damp swales survive distant pixel footprints.
+		// They alter actual reflectance/roughness on the existing terrain.
+		float meadow25=smoothstep(.20,.80,vnoise(q24*.066+vec2(19.2,7.3))*.67+vnoise(q24*.152)*.33);
+		float scallop29=vnoise(q24*.37+vec2(4.5,23.2))*.73+vnoise(q24*.91)*.27;
+		float wear24=smoothstep(.45,.81,broad24*.41+meadow25*.22+scallop29*.37);
+		float fresh24=clamp(.085+.96*green24-.66*wear24-.51*grove24,.065,.98);
+		float litter24=clamp(.66*grove24+.37*wear24*(1.-green24*.70)+.075*(1.-broad24),.02,.84);
+		// Mutually decorrelated orientation of the same original physical
+		// sources. World scale is in metres; texture coordinates, normals
+		// and ARM share each exact transform and derivatives.
+		mat2 r0=mat2(vec2(.951057,.309017),vec2(-.309017,.951057));
+		mat2 r1=mat2(vec2(.788011,.615661),vec2(-.615661,.788011));
+		mat2 r2=mat2(vec2(.891007,-.453990),vec2(.453990,.891007));
+		vec2 ua=r0*q24*scale_a+vec2(.173,.812),ub=r1*q24*scale_b+vec2(.481,.247),uc=r2*q24*scale_c+vec2(.873,.587);
+		vec2 da=dFdx(ua),ea=dFdy(ua),db=dFdx(ub),eb=dFdy(ub),dc=dFdx(uc),ec=dFdy(uc);
+		vec3 ca=textureGrad(albedo_a,ua,da,ea).rgb,cb=textureGrad(albedo_b,ub,db,eb).rgb,cc=textureGrad(albedo_c,uc,dc,ec).rgb;
+		if(decode_color21){ca=linear_rgb(ca);cb=linear_rgb(cb);cc=linear_rgb(cc);}
+		vec3 field24=mix(mix(ca,cb,fresh24),cc,litter24);
+		vec3 mean24=mix(mix(vec3(.31948,.23603,.10597),vec3(.12623,.16092,.03455),fresh24),vec3(.15185,.10909,.06325),litter24);
+		float footprint24=max(length(dFdx(uv0)),length(dFdy(uv0)));
+		// At far oblique pixels fade only the unresolved microtexture;
+		// the metre-scale biologic patch remains, not a featureless tile.
+		float resolved24=1.-smoothstep(.044,.27,footprint24);
+		float moist24=smoothstep(.30,.81,vnoise(q24*.25+vec2(11.9,5.1))*.70+vnoise(q24*.76)*.30);
+		float humus24=smoothstep(.28,.72,grove24*.70+wear24*.30);
+		vec3 tint24=mix(vec3(.90,.97,.91),clamp(tint_ratio(base),vec3(.65),vec3(1.42)),.45);
+		albedo=mix(mean24,field24,.10+.90*resolved24)*tint24*(.73+.24*broad24+.13*meadow25)*(1.-.28*moist24)*mix(vec3(1.),vec3(.79,.81,.75),humus24);
+		vec3 aa=textureGrad(arm_a,ua,da,ea).rgb,ab=textureGrad(arm_b,ub,db,eb).rgb,ac=textureGrad(arm_c,uc,dc,ec).rgb;
+		arm=mix(mix(aa,ab,fresh24),ac,litter24);
+		vec3 na=textureGrad(normal_a,ua,da,ea).rgb*2.-1.,nb=textureGrad(normal_b,ub,db,eb).rgb*2.-1.,nc=textureGrad(normal_c,uc,dc,ec).rgb*2.-1.;
+		vec2 sa=transpose(r0)*clamp(na.xy/max(.35,na.z),vec2(-1.3),vec2(1.3));
+		vec2 sb=transpose(r1)*clamp(nb.xy/max(.35,nb.z),vec2(-1.3),vec2(1.3));
+		vec2 sc=transpose(r2)*clamp(nc.xy/max(.35,nc.z),vec2(-1.3),vec2(1.3));
+		vec2 sl=mix(mix(sa,sb,fresh24),sc,litter24);
+		vec3 tangent24=normalize(vec3(1.,0.,0.)-nn*nn.x+vec3(0.,0.,.0001));
+		vec3 bitangent24=normalize(cross(nn,tangent24));
+		bump=normalize(nn+tangent24*sl.x+bitangent24*sl.y);
+		strength=mix(.075,1.0,resolved24);
+		rough=mix(.91,clamp(arm.g*(1.-.22*moist24*(1.-fresh24*.4)),.55,.99),resolved24);
+		ao=mix(1.,clamp(arm.r,.34,1.),resolved24);

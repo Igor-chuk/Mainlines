@@ -139,6 +139,45 @@ static func board()->ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr);m.surface_set_material(1,mat)
 	m.set_meta("mainlines_platform10",{"kind":"passenger_information","actual_faces":2,"fictional_art":true})
 	cache[key]=m;return m
+# Real double-sided civil passenger information, replacing the former
+# black rectangular voxel with four yellow placeholder glyphs. Authored
+# enamel graphics are original, not a real timetable or operating sign.
+static func wayfinding29()->ArrayMesh:
+	var key:="platform10_wayfinding29"
+	if cache.has(key):return cache[key]
+	var b:=Builder.new();var aluminium:=Color("#9ca3a2");var frame:=Color("#64716f")
+	G.beveled(b,Vector3(0,1.52,0),Vector3(.32,.08,.28),.018,frame)
+	K.solid(b,Vector3(0,2.38,0),Vector3(.115,1.80,.105),.018,aluminium,Basis.IDENTITY,.012)
+	for z in [-.092,.092]:
+		for x in [-.10,.10]:b.cylinder(Vector3(x,1.55,z),Vector3(x,1.578,z),.012,aluminium,10)
+	# Slim radiused double-sided panel, actual mounting flange and cap.
+	var side_basis:=Basis(Vector3.UP,PI*.5)
+	K.solid(b,Vector3(0,3.38,0),Vector3(1.95,.653,.103),.050,frame,side_basis,.014)
+	for sg in [-1.,1.]:
+		K.solid(b,Vector3(sg*.054,3.38,0),Vector3(1.895,.595,.014),.033,aluminium,Basis(Vector3.UP,sg*PI*.5),.004)
+		for y in [3.105,3.655]:
+			for z in [-.900,.900]:b.cylinder(Vector3(sg*.057,y,z),Vector3(sg*.069,y,z),.009,Color("#6c7472"),10)
+	for z in [-.24,.24]:b.block(Vector3(0,3.048,z),Vector3(.11,.105,.18),frame)
+	var m:=b.finalize(key);m.surface_set_material(0,S.material(21))
+	var im:=Image.load_from_file("res://assets/cab/station29_information.webp");im.generate_mipmaps()
+	var tex:=ImageTexture.create_from_image(im);preload("res://texture_budget15.gd").note(tex,im,"res://assets/cab/station29_information.webp","display_exact")
+	var mat:=StandardMaterial3D.new();mat.albedo_texture=tex;mat.roughness=.43;mat.metallic=0.;mat.metallic_specular=.46
+	mat.clearcoat_enabled=true;mat.clearcoat=.12;mat.clearcoat_roughness=.28
+	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC;mat.cull_mode=BaseMaterial3D.CULL_BACK
+	mat.set_meta("mainlines_original_public_poster",true)
+	var verts:=PackedVector3Array();var uv:=PackedVector2Array();var normals:=PackedVector3Array();var idx:=PackedInt32Array()
+	for sg in [-1.,1.]:
+		var offset:=verts.size()
+		for q in [Vector2(-.906,3.098),Vector2(.906,3.098),Vector2(.906,3.662),Vector2(-.906,3.662)]:
+			verts.append(Vector3(sg*.065,q.y,-q.x*sg));normals.append(Vector3(sg,0,0))
+		uv.append_array(PackedVector2Array([Vector2(0,1),Vector2(1,1),Vector2(1,0),Vector2(0,0)]))
+		# Godot's clockwise front winding; each side faces a real viewer.
+		idx.append_array(PackedInt32Array([offset,offset+2,offset+1,offset,offset+3,offset+2]))
+	var ar:Array=[];ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX]=verts;ar[Mesh.ARRAY_NORMAL]=normals;ar[Mesh.ARRAY_TEX_UV]=uv;ar[Mesh.ARRAY_INDEX]=idx
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar);m.surface_set_material(1,mat)
+	m.set_meta("mainlines_station29",{"actual_faces":2,"fictional_art":true,"width_m":1.95,"depth_m":.138,"plate_texture_px":[1024,352]})
+	cache[key]=m;return m
 static func litter_bin()->ArrayMesh:
 	var key:="platform10_bin"
 	if cache.has(key):return cache[key]
@@ -174,6 +213,7 @@ static func bench()->ArrayMesh:
 static func model(key:String)->ArrayMesh:
 	if key.begins_with("platform10_column_"):return column(key.get_slice("_",2).to_int(),key.get_slice("_",3).to_int())
 	if key=="platform10_board":return board()
+	if key=="platform10_wayfinding29":return wayfinding29()
 	if key=="platform10_bin":return litter_bin()
 	if key=="platform10_bench":return bench()
 	return null

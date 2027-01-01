@@ -30,6 +30,14 @@ var perspective23:=false
 var district24:=false
 var relief27:=false
 var district28_timing:=[0,0,0,0]
+var finish29_profile:=false
+var finish29_land_profile:Dictionary={}
+var finish29_land_tick:=0
+func finish29_tick(stage:String):
+	if not finish29_profile:return
+	var now:=Time.get_ticks_usec()
+	if not stage.is_empty():finish29_land_profile[stage]=int(finish29_land_profile.get(stage,0))+now-finish29_land_tick
+	finish29_land_tick=now
 var district28:=false
 var district28_plan:Dictionary={}
 var district28_receipts:Array=[]
@@ -65,6 +73,7 @@ func setup():
 	perspective23=map_id==17 and preload("res://material_slice.gd").perspective23();district24=map_id==17 and preload("res://material_slice.gd").district24()
 	relief27=map_id==17 and preload("res://material_slice.gd").relief27()
 	district28=map_id==17 and preload("res://material_slice.gd").district28()
+	finish29_profile=OS.get_cmdline_user_args().has("--finish29-worker-audit")
 	district28_worker_optimized=(district28 or OS.get_cmdline_user_args().has("--district28-worker-only")) and not OS.get_cmdline_user_args().has("--native-legacy-worker28")
 	if relief27:relief27_public_footprints=Relief27.footprints()
 	if verge16:verge_bounds16=preload("res://material_slice.gd").verge16_bounds()
@@ -2130,6 +2139,7 @@ func relief27_foundation(groups:Dictionary,base_p:Vector3,pos:Vector3,dim:Vector
 	else:inst(groups,"streetprop_7",base_p,dim,0.)
 
 func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloat32Array,roads:PackedFloat32Array,paths:Array,field:PackedFloat32Array):
+	finish29_tick("")
 	var refs:Array=tile_plan[key].refs
 	var c:=Vector3((key.x+.5)*SIZE,0.,(key.y+.5)*SIZE)
 	var to:=town_at(c);var near:=nearest(c,refs);var urban:bool=to[0]<urban_radius(to[1]) or (map_id==1 and near[3]>=0 and near[3]%8<5)
@@ -2162,6 +2172,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				p.y=h;q.y=h;r.y=h;s.y=h
 				var wc:=Color("#63848f")
 				tri(water,p,q,s,wc,wc,wc);tri(water,q,r,s,wc,wc,wc)
+	finish29_tick("terrain_and_water")
 	# Street network follows aligned blocks with actual paving, raised
 	# sidewalks and curbs. Historic cores have denser frontage; Minsk and
 	# Moscow have distinct avenue widths. At water, streets end at quays.
@@ -2223,6 +2234,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					if e%16==6 and axis==0 and line>1.:
 						var pos:=p+across*(wp+sidewalk*.58);pos.y=ground_at(pos)+.276
 						inst(groups,"streetprop_4",pos,Vector3(.92,.9,.80),PI*.5)
+		finish29_tick("street_network")
 		if map_id==17 and preload("res://material_slice.gd").refinement8():urban8_streets(roads,street_start)
 		var corridor_lots:Array=[]
 		if district28:place_district28(groups,roads,paths,corridor_lots,key)
@@ -2230,6 +2242,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		if corridor11 and to[1] in [18,19] and near[0]<136.:
 			corridor11_houses(groups,roads,field,paths,base,key,corridor_lots,refs)
 			tile_lots.append_array(corridor_lots)
+		finish29_tick("district_planned_frontage")
 		# Street-front parcels, not random detached blocks. For each city
 		# the frontage depth, width and use reflect its silhouette.
 		for ix in 2:
@@ -2403,6 +2416,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 						if free_plot(pp,3.5,2.0,occupied,refs,27.):
 							pp.y=ground_at(pp);inst(groups,"streetprop_2",pp,Vector3.ONE,0.)
 
+		finish29_tick("generic_blocks")
 		# Rail-side urban infill where large residential footprints cannot
 		# fit. Flat land is now a composed transition of paving, shops,
 		# trees and parking, rather than a 40m strip of green void.
@@ -2436,6 +2450,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					walk_strip(roads,p+Vector3(-5.3,0,.65),p+Vector3(5.3,0,.65),1.6,Color("#b7b2a1"))
 				tile_lots.append(Rect2(Vector2(p.x-6.9,p.z-5.8),Vector2(13.8,11.6)))
 
+		finish29_tick("railside_infill")
 		# Round7: coherent human-scale civic parcels anchored to the actual
 		# connected pavement of the Kuntsevskaya-inspired game suburb.
 		if not civic7_made and preload("res://material_slice.gd").vertical() and map_id==17 and to[1]==19 and near[0]<180.:
@@ -2479,6 +2494,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 		if ecological_land and near[0]<320.:
 			plant_civic_groves(groups,key,base,tile_lots,refs,to[1])
 
+		finish29_tick("public_gardens")
 	else:
 		# Hamlets are small clusters of house + enclosed cultivated garden,
 		# connected by a narrow lane. Remain terrain-aware and outside rail.
@@ -2498,6 +2514,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					walk_strip(roads,p+Vector3(0,0,5.),lane,1.0,Color("#a2997a"))
 					if j>0:walk_strip(roads,lane,lane+Vector3(-22.,0,0),2.65,Color("#a29779"))
 
+	finish29_tick("urban_tail_or_hamlet")
 	var forest:=forest_mask(c,to[1],near)
 	# Deterministic green mass; make coherent forest edges using a canopy
 	# lattice and independent saplings. Trees never enter paved streets.
@@ -2564,6 +2581,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			p.y=ground_at(p)
 			if j%7==0 and r[0]>22.3:inst(groups,"treemid_%d"%(1+j%2),p,Vector3.ONE*rng.randf_range(.62,1.22),rng.randf()*TAU)
 			else:inst(groups,"shrub_%d"%(j%2),p,Vector3.ONE*rng.randf_range(.60,1.25),rng.randf()*TAU)
+	finish29_tick("trees_and_roadside_shrubs")
 	if corridor11 and urban and to[1] in [18,19] and near[0]<119.:corridor11_green(groups,key,base,tile_lots,refs)
 	for j in (26 if urban else 410 if near[0]<150. else 72):
 		var p:=base+Vector3(rng.randf()*SIZE,0.,rng.randf()*SIZE);var r:=nearest(p,refs)
@@ -2598,6 +2616,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 					if choice<.43:
 						inst(groups,"grass_patch",p+Vector3.UP*.012,Vector3(factor*1.1,factor*1.4,factor*1.1),rng.randf()*TAU)
 				else:inst(groups,"grass_patch",p,Vector3.ONE*rng.randf_range(.80,1.32),rng.randf()*TAU)
+	finish29_tick("low_vegetation")
 	# Full-UV physical forest-floor meshes. Clusters follow the same
 	# deterministic biome and canonical ground. Low herbs never cover
 	# rail ballast, platforms, walking approaches or road lanes.
@@ -2671,6 +2690,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var top:=point(u.x,u.z,refs)+Vector3.UP*.13;var end:=point(v.x,v.z,refs)+Vector3.UP*.13
 				tri(field,a,top,d,col,col.lightened(.10),col);tri(field,top,end,d,col,col,col)
 				tri(field,top,b,end,col,col.darkened(.13),col);tri(field,b,e,end,col,col,col)
+	finish29_tick("native_organics_fields")
 	# Shoreline geometry is independent of the water shader. Low linear
 	# rocks, shrubs and small reeds cluster along actual dry bank edges.
 	for j in (120 if near[0]<250. else 35):
@@ -2737,6 +2757,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 				var c0:=Color("#6b716b")
 				tri(roads,a+across*4.45,a-across*4.45,b+across*4.45,c0,c0,c0)
 				tri(roads,a-across*4.45,b-across*4.45,b+across*4.45,c0,c0,c0)
+	finish29_tick("waterfront")
 	# Skyline meshes have their own immutable world lots and don't pop
 	# up at a special review position. The same city is visible while driving.
 	for item in landmarks:
@@ -2765,6 +2786,7 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			r0.y=ground_at(r0)
 			inst(groups,"shrub_%d"%(j%2),r0,Vector3.ONE*1.35,a)
 
+	finish29_tick("landmark_props")
 	if relief27 and relief27_lots.size()>relief27_first:
 		for idx in range(relief27_first,relief27_lots.size()):
 			var rr:Dictionary=relief27_lots[idx]
@@ -2773,9 +2795,11 @@ func tile(key:Vector2i,groups:Dictionary,out:PackedFloat32Array,water:PackedFloa
 			district28_timing[2]+=Time.get_ticks_usec()-tick;district28_timing[3]+=1
 			rr["apron"]=result
 			for rect in result.get("apron_bounds",[]):tile_lots.append(rect)
+	finish29_tick("foundation_aprons")
 	if green14 and urban and to[1] in [18,19] and near[0]<123.:green14_planting(groups,roads,paths,base,key,tile_lots,refs)
 	if perspective23 and urban and to[1] in [18,19] and near[0]<117.:perspective23_planting(groups,paths,base,key,tile_lots,refs)
 	if district24 and urban and to[1] in [18,19] and near[0]<117.:district24_bank(groups,paths,base,key,tile_lots,refs)
+	finish29_tick("tree_verge_passes")
 
 # Full rooted layers, with genuine existing detailed CC0-derived
 # deciduous models, understory and ground detail. Use deterministic
@@ -2879,10 +2903,12 @@ func green14_clear_walk_cover(groups:Dictionary,paths:Array):
 
 func generate(id:int)->Dictionary:
 	district28_timing=[0,0,0,0]
+	finish29_land_profile={};finish29_tick("")
 	district28_receipts=[]
 	relief27_masonry=PackedFloat32Array();relief27_earth=PackedFloat32Array();relief27_lots=[];relief27_rejections=[];relief27_frontage_receipts=[]
 	var groups:Dictionary={};var land:=PackedFloat32Array();var water:=PackedFloat32Array();var roads:=PackedFloat32Array();var paths:Array=[];var field:=PackedFloat32Array()
 	for k in owned.get(id,[]):tile(k,groups,land,water,roads,paths,field)
+	finish29_tick("")
 	if green14:green14_clear_walk_cover(groups,paths)
 	var cleared:Dictionary=Relief27.clear_generic_intrusions(groups,relief27_public_footprints) if relief27 else {}
 	var local_reserves:Array=[]
@@ -2891,7 +2917,10 @@ func generate(id:int)->Dictionary:
 			for k in owned.get(id,[]):
 				if r.intersects(Rect2(Vector2(k.x*SIZE,k.y*SIZE),Vector2.ONE*SIZE)):local_reserves.append(r);break
 		if not local_reserves.is_empty():cleared["district28_incidental_roots_removed"]=District28.clear_intrusions(groups,local_reserves)
-	return {"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths,"relief27_masonry":mesh_arrays(relief27_masonry),"relief27_earth":mesh_arrays(relief27_earth),"relief27_receipts":relief27_lots,"relief27_rejections":relief27_rejections,"relief27_cleared_generic":cleared,"relief27_frontage_receipts":relief27_frontage_receipts,"district28_receipts":district28_receipts}
+	finish29_tick("post_tile_intrusion_clear")
+	var result:Dictionary={"land":mesh_arrays(land),"field":mesh_arrays(field),"water":mesh_arrays(water),"roads":mesh_arrays(roads),"groups":groups,"tiles":owned.get(id,[]).size(),"public_walks":paths,"relief27_masonry":mesh_arrays(relief27_masonry),"relief27_earth":mesh_arrays(relief27_earth),"relief27_receipts":relief27_lots,"relief27_rejections":relief27_rejections,"relief27_cleared_generic":cleared,"relief27_frontage_receipts":relief27_frontage_receipts,"district28_receipts":district28_receipts}
+	finish29_tick("packed_mesh_conversion")
+	return result
 static func mesh_arrays(data:PackedFloat32Array)->Array:
 	if data.is_empty():return []
 	var count:=data.size()/10
