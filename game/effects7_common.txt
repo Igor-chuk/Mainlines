@@ -1,0 +1,17 @@
+// Scene globals are only registered for the optional weather profile.
+// x=retained wetness; y=retained snow cover; z=current rain; w=current snowfall.
+global uniform vec4 weather7_state;
+global uniform vec4 weather7_air; // clock seconds, relative diffuse flux, wind X/Z
+global uniform vec4 weather7_field_rect; // lower X/Z, dimension in metres, valid
+global uniform sampler2D weather7_field:filter_nearest,repeat_disable;
+float weather7_hash(vec2 x){return fract(sin(dot(mod(x,8192.),vec2(127.1,311.7)))*43758.5453);}
+float weather7_noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(weather7_hash(i),weather7_hash(i+vec2(1.,0.)),f.x),mix(weather7_hash(i+vec2(0.,1.)),weather7_hash(i+1.),f.x),f.y);}
+vec2 weather7_uv(vec3 p){return (p.xz-weather7_field_rect.xy)/weather7_field_rect.z;}
+bool weather7_inside(vec2 uv){return weather7_field_rect.w>.5&&all(greaterThanEqual(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));}
+vec2 weather7_heights(vec3 p){vec2 uv=weather7_uv(p);if(!weather7_inside(uv)){return vec2(-100000.);}return textureLod(weather7_field,uv,0.0).rg;}
+float weather7_shelter(vec3 p){
+ vec2 uv=weather7_uv(p);if(!weather7_inside(uv)){return 1.;}
+ float roof=textureLod(weather7_field,uv,0.0).r;
+ float edge=smoothstep(0.,.09,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+ return mix(1.,step(roof-.35,p.y),edge);
+}

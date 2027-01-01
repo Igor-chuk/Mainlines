@@ -1,0 +1,14 @@
+// Each row describes an actual current rolling-stock body fit, not a
+// camera-attached particle collision box. All bodies are uploaded together.
+global uniform sampler2D weather7_cars:filter_nearest,repeat_disable;
+global uniform int weather7_car_count;
+bool weather7_in_train(vec3 p){
+ for(int i=0;i<32;i++){
+  if(i>=weather7_car_count)break;
+  vec4 a=texelFetch(weather7_cars,ivec2(i,0),0),b=texelFetch(weather7_cars,ivec2(i,1),0);
+  vec2 off=p.xz-a.xy;
+  if(p.y<=a.z&&p.y>=b.w&&abs(dot(off,b.xy))<=a.w&&abs(dot(off,vec2(-b.y,b.x)))<=b.z)return true;
+ }
+ return false;
+}
+bool weather7_blocked(vec3 p){float roof=weather7_heights(p).x;return p.y<roof-.05||weather7_in_train(p);}

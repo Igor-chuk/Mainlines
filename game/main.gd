@@ -8,7 +8,9 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.7.1-lighting6b"
+const BLOCK="0.8.0-effects7"
+const Effects7=preload("res://effects7.gd")
+var weather7:Effects7
 const Lighting6=preload("res://lighting6.gd")
 var yard
 var panel
@@ -146,6 +148,8 @@ func _ready():
 		var module=preload("res://cab10_test.gd");module.run.call_deferred(self);return
 	if args.has("--verge16-scope-test"):
 		var module=preload("res://verge16_scope_test.gd");module.run.call_deferred(self);return
+	if args.has("--effects7-test"):
+		var module=preload("res://effects7_test.gd");module.run.call_deferred(self);return
 	if args.has("--lighting6-test"):
 		var module=preload("res://lighting6_test.gd");module.run.call_deferred(self);return
 	if args.has("--pbr5b-test"):
@@ -213,6 +217,7 @@ func _world():
 		preload("res://cinematic_slice.gd").configure(self)
 
 	if Lighting6.enabled():Lighting6.configure(self)
+	if Effects7.enabled():weather7=Effects7.new();weather7.setup(self)
 	var ground:=MeshInstance3D.new()
 	var gm:=BoxMesh.new();gm.size=Vector3(135000,1.,135000) if Rail.q(231)>=2 else Vector3(7200,1.0,7200)
 	var soil:=StandardMaterial3D.new();soil.albedo_color=Color("#8c946d");gm.material=soil
@@ -653,6 +658,7 @@ func _process(delta):
 		yard.center(_focus())
 		visit[yard.focus]=true
 	yard.pump()
+	if weather7:weather7.tick(delta)
 	civic_people.update(delta,self)
 	if loading_start and not paused_local and initial_scene_ready():
 		loading_start=false;panel.loading.hide();last_us=0
@@ -759,6 +765,7 @@ func finish_record():
 	summary["pbr5b"]=preload("res://pbr5b.gd").enabled()
 	summary["lighting6"]=Lighting6.enabled()
 	if Lighting6.enabled():summary["lighting6_profile"]=env.get_meta("mainlines_lighting6",{})
+	if weather7:summary["effects7"]=weather7.audit()
 	if Lighting6.polished():summary["lighting6_polish_publication"]={"worker_plan_peak_us":yard.polish6_worker_plan_peak_us,"worker_plan_jobs":yard.polish6_worker_plan_jobs,"setup_peak_us":yard.polish6_publication_setup_peak_us,"voxel_peak_us":yard.longest_voxel_us,"street_head_peak_us":yard.lighting6_street_job_peak_us,"hall_head_peak_us":yard.polish6_station_lamp_peak_us,"sign_peak_us":yard.polish6_station_sign_peak_us,"sign_prewarm_us":yard.polish6_station_sign_warm_us}
 	summary["mineral_bounce22"]=preload("res://material_slice.gd").bounce22()
 	summary["bounce22_max_step_us"]=yard.bounce22_max_step_us
@@ -803,6 +810,7 @@ func _drain_profile(wait:bool=false):
 		if is_instance_valid(panel):panel.notice("Отчёт сохранён: F8 / benchmarks")
 	else:printerr("Could not save frame profile.")
 func _exit_tree():
+	if weather7:weather7.close()
 	_drain_profile(true)
 func _finish_tour():
 	var ok:bool=yard.failures==0 and Rail.q(24)==0 and center_miss==0 and not overflow and Rail.q(116,current)==0
@@ -810,6 +818,7 @@ func _finish_tour():
 	if auto_minutes>=20.:
 		if Rail.q(231)==0:ok=ok and visit.size()==Rail.q(17) and Rail.q(109,current)>=6
 		else:ok=ok and visit.size()>=mini(32,Rail.q(17)) and Rail.q(114,current)>3000000 and Rail.q(109,current)>=1
+	if weather7:print("MAINLINES_EFFECTS7_TOUR ",JSON.stringify(weather7.audit()))
 	print("MAINLINES_TOUR ",JSON.stringify({"focus_not_resident_frames":center_miss,"distance_m":Rail.q(114,current)*.001,"visited":visit.size(),"loaded":yard.loaded_count,"sim_s":Rail.q(20)/60.,"wall_s":elapsed_us*.000001,"scheduled_stops":Rail.q(109,current),"missed":Rail.q(116,current),"overlaps":Rail.q(24),"sector_errors":yard.failures,"queue_hi":yard.peak_queue,"ready_hi":yard.peak_ready,"max_commit_ms":yard.longest_commit_us*.001,"max_job_ms":yard.longest_job_us*.001,"max_job_name":yard.longest_job_name,"lighting6_street_job_peak_us":yard.lighting6_street_job_peak_us,"lighting6_street_jobs":yard.lighting6_street_jobs,"polish6_worker_plan_peak_us":yard.polish6_worker_plan_peak_us,"polish6_worker_plan_jobs":yard.polish6_worker_plan_jobs,"polish6_publication_setup_peak_us":yard.polish6_publication_setup_peak_us,"max_initial_voxel_us":yard.longest_voxel_us,"polish6_station_sign_warm_us":yard.polish6_station_sign_warm_us,"polish6_station_lamp_jobs":yard.polish6_station_lamp_jobs,"polish6_station_lamp_peak_us":yard.polish6_station_lamp_peak_us,"polish6_station_sign_jobs":yard.polish6_station_sign_jobs,"polish6_station_sign_peak_us":yard.polish6_station_sign_peak_us,"lighting6_street_update_peak_us":yard.lighting6_street_update_peak_us,"max_worker_ms":yard.longest_build_us*.001,"peak_live_instances_lod_included":yard.peak_instances,"tile_builds":yard.committed_tiles,"station_probe21_created":yard.station_probe21_created,"station_probe21_released":yard.station_probe21_released,"station_probe21_live":int(is_instance_valid(yard.station_probe21)),"bounce22_created":yard.bounce22_created,"bounce22_released":yard.bounce22_released,"bounce22_live":yard.bounce22_lights.size(),"bounce22_max_step_us":yard.bounce22_max_step_us,"mode":"headless non-GPU" if DisplayServer.get_name()=="headless" else "rendered"}))
 	if recording:finish_record()
 	_drain_profile(true)

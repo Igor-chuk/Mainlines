@@ -100,6 +100,8 @@ const PER_FRAME=1
 const PUBLISH_BUDGET_US:=2100
 var installing:Dictionary={}
 var cells:Dictionary={}
+var weather7_sources:Dictionary={}
+const Effects7=preload("res://effects7.gd")
 var wanted:Dictionary={}
 var pending:Array[int]=[]
 var building:int=-1
@@ -169,7 +171,7 @@ func boot():
 	mat.roughness=.91
 	voxel.material=preload("res://material_slice.gd").material(8) if preload("res://material_slice.gd").cinematic() else mat
 	if preload("res://pbr5b.gd").enabled():
-		preload("res://pbr5b.gd").warm();voxel.material=preload("res://pbr5b.gd").profile(8)
+		preload("res://pbr5b.gd").warm();voxel.material=Effects7.material(preload("res://pbr5b.gd").profile(8),"voxel",-1)
 	if preload("res://material_slice.gd").refinement9():
 		# Decode/bind actual streamed terrain textures at startup, before
 		# the async worker and before gameplay begins. Previously the first
@@ -331,6 +333,7 @@ func center(s:float):
 		if not wanted.has(k):
 			cells[k].queue_free()
 			cells.erase(k)
+			weather7_sources.erase(k)
 			stage_instances.erase(k)
 			audit_scene.erase(k)
 			bounce22_cells.erase(k)
@@ -516,7 +519,7 @@ func pump():
 			# Original profile: identical ordered jobs, original main
 			# publication path. No stage 6B new jobs or worker plan.
 			jobs=publication_plan(entry.scenery,Lighting6.enabled(),false,preload("res://material_slice.gd").cinematic(),OS.get_cmdline_user_args().has("--native-legacy-tree-lod"),preload("res://material_slice.gd").civic19())
-		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0,"bounce22":[]}
+		installing={"id":id,"node":ins,"entry":entry,"jobs":jobs,"index":0,"instance_total":m.instance_count,"peak_slice":0,"bounce22":[],"weather7_sources":[]}
 		if Lighting6.polished():polish6_publication_setup_peak_us=maxi(polish6_publication_setup_peak_us,Time.get_ticks_usec()-timer)
 	while installing.index<installing.jobs.size() and Time.get_ticks_usec()-timer<PUBLISH_BUDGET_US:
 		var job:Dictionary=installing.jobs[installing.index];var job_timer:=Time.get_ticks_usec()
@@ -531,6 +534,7 @@ func pump():
 	var id:int=installing.id;var entry:Dictionary=installing.entry
 	var node:Node3D=installing.node
 	cells[id]=node;node.show()
+	if Effects7.enabled():weather7_sources[id]=installing.weather7_sources
 	public_walks[id]=entry.scenery.get("public_walks",[])
 	loaded_count+=1
 	longest_build_us=maxi(longest_build_us,int(entry.us))
@@ -1696,6 +1700,10 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
+	if Effects7.enabled() and low==0:
+		var cover_kind:=Effects7.source_kind(model_key)
+		if cover_kind>0:
+			var bounds:=mesh.get_aabb();installing.weather7_sources.append({"rows":buf,"local":bounds,"kind":cover_kind,"radius":bounds.position.length()+bounds.size.length()})
 	if low==0 and S22.bounce22():
 		var source_kind:=Bounce22.kind(rawkey)
 		if source_kind>0:installing.bounce22.append(Bounce22.source_group(source_kind,rawkey,buf,mesh,entry.id))

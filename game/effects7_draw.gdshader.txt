@@ -1,0 +1,61 @@
+shader_type spatial;
+render_mode skip_vertex_transform, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffuse_burley;
+__COMMON__
+__CAR_COVER__
+uniform int effect_kind=0;
+varying vec3 particle_world;
+varying float particle_age;
+varying float particle_distance;
+void vertex(){
+ vec3 center=MODEL_MATRIX[3].xyz;
+ vec3 vp=(VIEW_MATRIX*vec4(center,1.)).xyz;
+ particle_distance=length(vp);
+ particle_age=INSTANCE_CUSTOM.x;
+ float variation=max(.55,INSTANCE_CUSTOM.y);
+ vec3 offset;
+ if(effect_kind==2){
+  // Expanding horizontal splash ring on a real exposed deck surface.
+  float size=mix(.025,.19,smoothstep(0.,.8,particle_age))*variation;
+  particle_world=center+vec3(VERTEX.x*size,0.,VERTEX.y*size);
+  VERTEX=(VIEW_MATRIX*vec4(particle_world,1.)).xyz;
+  NORMAL=(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz;
+ }else{
+  float width_;float height_;
+  if(effect_kind==0){width_=.022*variation;height_=.30*variation;}
+  else if(effect_kind==1){width_=.049*variation;height_=width_;}
+  else {width_=mix(.13,.74,particle_age)*variation;height_=width_*.70;}
+  vec3 axis=vec3(0.,1.,0.);
+  if(effect_kind==0){axis=normalize((VIEW_MATRIX*vec4(-weather7_air.z,8.5,-weather7_air.w,0.)).xyz);}
+  vec2 vaxis=normalize(axis.xy+vec2(0.,.0001));
+  vec2 across=vec2(vaxis.y,-vaxis.x);
+  offset=vec3(across*VERTEX.x*width_+vaxis*VERTEX.y*height_,0.);
+  VERTEX=vp+offset;NORMAL=vec3(0.,0.,1.);
+  particle_world=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz;
+ }
+ // Explicit camera-facing projected positions in view space.
+ POSITION=PROJECTION_MATRIX*vec4(VERTEX,1.);
+}
+void fragment(){
+ if(weather7_blocked(particle_world))discard;
+ vec2 p=UV*2.-1.;float age=clamp(particle_age,0.,1.);
+ float near_fade=smoothstep(.45,1.7,particle_distance);
+ float far_fade=1.-smoothstep(effect_kind>=3?13.:28.,effect_kind>=3?24.:42.,particle_distance);
+ float a;vec3 color;
+ if(effect_kind==0){
+  a=exp(-p.x*p.x*5.)*pow(max(0.,1.-abs(p.y)),.52)*.36;
+  color=vec3(.60,.66,.72);
+ }else if(effect_kind==1){
+  float r=length(p);a=(1.-smoothstep(.19,.89,r))*.76;
+  color=vec3(.77,.82,.86);
+ }else if(effect_kind==2){
+  float r=length(p);a=exp(-pow((r-.72)*11.,2.))*(1.-age)*.35;
+  color=vec3(.57,.64,.68);
+ }else{
+  a=exp(-dot(p,p)*3.9)*sin(age*3.14159)*.13;
+  color=effect_kind==4?vec3(.75,.79,.82):vec3(.52,.61,.66);
+ }
+ ALBEDO=color;ROUGHNESS=effect_kind==0?.23:.74;METALLIC=0.;
+ // Tiny sky-dependent radiance, not a glowing white streak in darkness.
+ EMISSION=color*clamp(weather7_air.y*.12,.0,.08);
+ ALPHA=a*near_fade*far_fade*(1.-smoothstep(.82,1.,age));
+}

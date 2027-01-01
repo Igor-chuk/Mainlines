@@ -1,0 +1,29 @@
+// A reversible optical surface response applied AFTER the original
+// accepted PBR maps. No vertex displacement, no altered base texture,
+// metallic/AO channel or material binding.
+if(weather7_state.x>.001||weather7_state.y>.001){
+ vec3 w7p=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz;
+ vec3 w7n=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
+ float w7up=smoothstep(.35,.85,w7n.y);
+ float w7cover=__COVER__;
+ float w7patch=weather7_noise(w7p.xz*.42)*.65+weather7_noise(w7p.xz*1.17+vec2(12.,37.))*.35;
+ float w7wet=weather7_state.x*w7cover*__WET_FACTOR__*(.72+.28*w7patch);
+ float w7puddle=__PUDDLE_FACTOR__*w7wet*w7up*smoothstep(.50,.84,w7patch);
+ float w7rough0=ROUGHNESS;
+ // Water raises dielectric Fresnel without inventing metallicness.
+ // Preserve material class, mineral microcontrast and map roughness.
+ ALBEDO*=mix(1.,OUTPUT_IS_SRGB?.79:.61,w7wet*(1.-METALLIC*.67));
+ ROUGHNESS=mix(w7rough0,max(.085,w7rough0*.58),w7wet);
+ ROUGHNESS=mix(ROUGHNESS,.115,w7puddle*.85);
+ CLEARCOAT=max(CLEARCOAT,w7wet*.22+w7puddle*.28);
+ CLEARCOAT_ROUGHNESS=mix(CLEARCOAT_ROUGHNESS,.12,w7wet*.65);
+ // Thin retained patchy snow collects on upward-facing exposed
+ // surfaces. Clean polished running faces retain their real metal.
+ float w7snow=weather7_state.y*w7cover*__SNOW_FACTOR__*w7up*smoothstep(.16,.54,weather7_state.y*.36+w7patch*.72)*(1.-METALLIC*.85);
+ float w7grain=.92+.08*weather7_noise(w7p.xz*7.4);
+ vec3 w7snow_c=vec3(.76,.80,.83)*w7grain;
+ if(OUTPUT_IS_SRGB){w7snow_c=pow(w7snow_c,vec3(1./2.2));}
+ ALBEDO=mix(ALBEDO,w7snow_c,w7snow);
+ ROUGHNESS=mix(ROUGHNESS,.80,w7snow);METALLIC=mix(METALLIC,0.,w7snow);
+ CLEARCOAT*=1.-w7snow;NORMAL=normalize(mix(NORMAL,(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz,w7puddle*.34+w7snow*.32));
+}

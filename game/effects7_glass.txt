@@ -1,0 +1,23 @@
+// Small drops are attached to the ACTUAL glass local plane rather
+// than painted over the HUD. Existing optical transmission remains.
+if(weather7_state.x>.001){
+ vec3 q7=weather7_local_p;
+ vec3 n7=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
+ float ext7=__GLASS_EXTERNAL__;
+ vec2 uv7=vec2(abs(q7.x)>1.42?q7.z:q7.x,q7.y);
+ vec2 grid7=uv7*vec2(23.,17.);
+ vec2 id7=floor(grid7);vec2 off7=fract(grid7)-vec2(.5,.53);
+ float roll7=weather7_hash(id7+vec2(4.,2.));
+ off7.x-=.55*(weather7_hash(id7+7.)-.5);
+ off7.y-=.40*(weather7_hash(id7+2.)-.5);
+ float dr7=length(off7*vec2(1.0,.76));
+ float edge7=max(fwidth(dr7),.015);
+ float drop7=(1.-smoothstep(.15-edge7,.15+edge7,dr7))*step(1.-.49*weather7_state.x,roll7)*ext7;
+ float trail7=(1.-smoothstep(.021,.055,abs(off7.x)))*smoothstep(-.40,-.12,off7.y)*(1.-smoothstep(-.10,.08,off7.y))*step(.82,roll7)*ext7*weather7_state.x;
+ float water7=min(1.,drop7*.82+trail7*.27);
+ float sparkle7=pow(max(0.,1.-abs(off7.x+.07)*12.),3.)*drop7;
+ ROUGHNESS=mix(ROUGHNESS,.14,water7*.67);
+ NORMAL=normalize(NORMAL+vec3(off7.x*drop7*.42,off7.y*drop7*.40,0.));
+ ALPHA=clamp(ALPHA+water7*.11,0.,.96);
+ ALBEDO=mix(ALBEDO,vec3(OUTPUT_IS_SRGB?.45:.17),water7*.16+sparkle7*.10);
+}

@@ -276,7 +276,11 @@ static func bind_mesh(mesh:Mesh,key:String,stock_kind:int=-1):
  if shared:bound[cache_key]=true
  for i in mesh.get_surface_count():
   var old:Material=mesh.surface_get_material(i)
-  if old&&old.has_meta("mainlines_pbr5b"):continue
+  if old&&old.has_meta("mainlines_pbr5b"):
+   var weather_variant:=preload("res://effects7.gd").material(old,actual_key,stock_kind)
+   if weather_variant!=old:mesh.surface_set_material(i,weather_variant)
+   continue
   var result:Material=stock_material(actual_key,old,stock_kind) if stock_kind>=0 else calibrate_existing(old,actual_key)
+  result=preload("res://effects7.gd").material(result,actual_key,stock_kind)
   if result&&result!=old:mesh.surface_set_material(i,result);note(actual_key,"changed")
   else:note(actual_key,"retained")
