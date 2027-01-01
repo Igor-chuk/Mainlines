@@ -1,0 +1,635 @@
+{
+  "actual_new_scene_checks": 278,
+  "new_scene_failures": [],
+  "previous_Envelope21_actual_checks": 275,
+  "previous_failures": [],
+  "actual_retained_Envelope21": {
+    "actual_active_station_probes": 1,
+    "actual_enamel_shells": 18,
+    "actual_glazing_meshes": 18,
+    "actual_light_guide_instances": 6,
+    "actual_moving_human_draw_layer4": 39,
+    "actual_optical_cover_instances": 6,
+    "actual_optical_models": [
+      {
+        "actual_triangles": 332,
+        "actual_vertices": 238,
+        "covered_rays": 68,
+        "emitter_ray_samples": 68,
+        "invalid_normal_vertices": 0,
+        "maximum_actual_separation_m": 0.00795557349920273,
+        "minimum_actual_separation_m": 0.00766669027507305
+      }
+    ],
+    "actual_probe_properties": {
+      "actual_resident_cells": 18,
+      "actual_station_index": 1,
+      "actual_update_once": true,
+      "max_capture_distance_m": 38.0,
+      "real_size": [
+        26.0,
+        9.0,
+        38.0
+      ],
+      "static_cull_mask": 1,
+      "stock_reflection_mask": 2
+    },
+    "actual_static_world_draw_layer1": 13404,
+    "actual_stock_draw_layer2": 552,
+    "calibrated_color_resource_checks": 14,
+    "color_bad": 0,
+    "layer_bad": 0,
+    "optics_bad": 0,
+    "probe_bad": 0,
+    "probe_created": 1,
+    "probe_released": 0
+  },
+  "actual_new_Reflection22": {
+    "actual_bounce_lights": [
+      {
+        "actual_area_m2": 3.489024,
+        "actual_energy": 0.519105911254883,
+        "source_patch_count": 7,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 2,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1780.94128417969,
+              10.5900011062622,
+              -236.093017578125
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 2,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1780.74475097656,
+              10.5900011062622,
+              -236.649322509766
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 3,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -0.59,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1782.16479492188,
+              10.5890007019043,
+              -235.89958190918
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 3,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1781.96826171875,
+              10.5890007019043,
+              -236.455871582031
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 3,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1781.77172851562,
+              10.5890007019043,
+              -237.012176513672
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 3,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1782.82629394531,
+              10.5890007019043,
+              -236.759017944336
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 3,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1782.62976074219,
+              10.5890007019043,
+              -237.315322875977
+            ]
+          }
+        ],
+        "upward_exterior_only": true
+      },
+      {
+        "actual_area_m2": 1.993728,
+        "actual_energy": 0.296631932258606,
+        "source_patch_count": 4,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 5,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1786.40173339844,
+              10.5880002975464,
+              -238.648315429688
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 6,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1787.4296875,
+              10.5870008468628,
+              -239.011169433594
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 6,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1788.48425292969,
+              10.5870008468628,
+              -238.758010864258
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 6,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1788.28771972656,
+              10.5870008468628,
+              -239.314315795898
+            ]
+          }
+        ],
+        "upward_exterior_only": true
+      },
+      {
+        "actual_area_m2": 2.49216,
+        "actual_energy": 0.370789915323257,
+        "source_patch_count": 5,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 7,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -0.59,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1789.70776367188,
+              10.5860004425049,
+              -238.564575195312
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 7,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1789.51123046875,
+              10.5860004425049,
+              -239.120864868164
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 7,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1789.31469726562,
+              10.5860004425049,
+              -239.677169799805
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 7,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1790.36926269531,
+              10.5860004425049,
+              -239.424011230469
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 7,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1790.17272949219,
+              10.5860004425049,
+              -239.980316162109
+            ]
+          }
+        ],
+        "upward_exterior_only": true
+      },
+      {
+        "actual_area_m2": 1.993728,
+        "actual_energy": 0.296631932258606,
+        "source_patch_count": 4,
+        "source_patches": [
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-5",
+            "actual_instance": 9,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1793.94470214844,
+              10.5840005874634,
+              -241.313323974609
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-6",
+            "actual_instance": 0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1794.97265625,
+              10.5840005874634,
+              -241.676177978516
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-6",
+            "actual_instance": 0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.18,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1796.02722167969,
+              10.5840005874634,
+              -241.42301940918
+            ]
+          },
+          {
+            "actual_area_m2": 0.498432,
+            "actual_cell": 10,
+            "actual_clear_sun_rays": 5,
+            "actual_group": "platform20_full__37_-6",
+            "actual_instance": 0,
+            "actual_length_m": 0.88,
+            "actual_local_point": [
+              -1.77,
+              1.477,
+              -0.455
+            ],
+            "actual_width_m": 0.5664,
+            "incident_cosine": 0.629320383071899,
+            "linear_reflectance": 0.312070772486475,
+            "point": [
+              1795.83068847656,
+              10.5840005874634,
+              -241.97932434082
+            ]
+          }
+        ],
+        "upward_exterior_only": true
+      }
+    ],
+    "actual_bounce_sampler": {
+      "actual_architecture_boxes": 74,
+      "actual_lit_patches": 34,
+      "actual_roof_boxes": 31,
+      "actual_source_groups": 2691,
+      "actual_source_patches": 821,
+      "actual_sun_direction": [
+        -0.595328330993652,
+        0.629320383071899,
+        -0.499539792537689
+      ],
+      "blocked_static_rays": 3872,
+      "blocked_terrain_rays": 0,
+      "clear_sun_rays": 233,
+      "finished": true,
+      "incremental_max_step_us": 2050,
+      "incremental_total_us": 35025,
+      "rejected_patches": 787,
+      "selected_reflected_emitters": 4,
+      "source_only_actual_geometry": true,
+      "swept_visual_stock_boxes": 28,
+      "tested_direct_sun_rays": 4105
+    },
+    "actual_bounce_source_bad": 0,
+    "actual_capture_origin": [
+      1777.08508300781,
+      11.9650011062622,
+      -229.130996704102
+    ],
+    "actual_exterior_bounce_draw_nodes": 42,
+    "actual_glass_models": [
+      {
+        "actual_bonded_reveal_vertex_checks": 64,
+        "actual_bonded_reveal_vertices_present": 64,
+        "actual_crown_checks": 16,
+        "actual_crown_vertices_present": 16,
+        "actual_front_vertex_count": 3750,
+        "actual_glass_edge_checks": 32,
+        "actual_glass_edge_present": 32,
+        "actual_normal_bad": 0,
+        "physical_crown_bow_m": [
+          0.00261273599999997,
+          0.018
+        ],
+        "physical_reveal_depth_m": [
+          0.0309996996074915,
+          0.0310003273189068
+        ]
+      }
+    ],
+    "actual_global_ambient_unchanged": 0.319999992847443,
+    "actual_global_sun_unchanged": 2.38000011444092,
+    "actual_material_checks": 36,
+    "actual_probe_origin_offset": [
+      -1.29653930664062,
+      -1.14524173736572,
+      -10.5020751953125
+    ],
+    "capture_origin_bad": 0,
+    "exterior_layer_bad": 0,
+    "glass_bad": 0,
+    "total_bounded_light_energy": 1.48315969109535
+  },
+  "strict_new_10min_tour": {
+    "bounce22_created": 16,
+    "bounce22_live": 0,
+    "bounce22_max_step_us": 1941,
+    "bounce22_released": 16,
+    "distance_m": 6121.159,
+    "focus_not_resident_frames": 0,
+    "loaded": 78,
+    "max_commit_ms": 9.354,
+    "max_worker_ms": 2422.926,
+    "missed": 0,
+    "mode": "headless non-GPU",
+    "overlaps": 0,
+    "peak_live_instances_lod_included": 133485,
+    "queue_hi": 18,
+    "ready_hi": 1,
+    "scheduled_stops": 4,
+    "sector_errors": 0,
+    "sim_s": 600.0,
+    "station_probe21_created": 4,
+    "station_probe21_live": 0,
+    "station_probe21_released": 4,
+    "tile_builds": 639,
+    "visited": 33,
+    "wall_s": 55.80906
+  },
+  "actual_initial_prefetch": {
+    "actual_initial_wanted": 18,
+    "actual_resident": 18,
+    "wait_ms": 18718,
+    "worker_still_asynchronous": true
+  },
+  "ordinary_entry": {
+    "failed": [],
+    "live_sectors": 11,
+    "passed": 39,
+    "renderer": "headless",
+    "sector_instances": 22868,
+    "workers": 1
+  },
+  "actual_roundtrip": {
+    "actual_instance_count": 4036,
+    "material_surfaces": 299,
+    "mesh_nodes": 274,
+    "native_draw": false,
+    "native_mesh_instance_readback": false,
+    "source_scene": "61e6e861affaff8aff280652d705c5f8c851073c9417b17c50a54b384327f879",
+    "verified_source_published_buffers_only": true
+  },
+  "actual_posed_passengers_and_driver": [
+    {
+      "actual_binds": 14,
+      "actual_bones": 14,
+      "max_matrix_component_delta": 5.96046443313014e-08,
+      "node": "SourceDraw_236"
+    },
+    {
+      "actual_binds": 14,
+      "actual_bones": 14,
+      "max_matrix_component_delta": 5.96046443313014e-08,
+      "node": "SourceDraw_237"
+    },
+    {
+      "actual_binds": 14,
+      "actual_bones": 14,
+      "max_matrix_component_delta": 2.38418578685229e-07,
+      "node": "SourceDraw_252"
+    }
+  ],
+  "mode": "Actual source scene gates, actual ordinary user entry and strict tour headless; native fragment/material receipts separate; no hardware FPS."
+}
