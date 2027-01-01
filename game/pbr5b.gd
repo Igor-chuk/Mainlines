@@ -145,9 +145,37 @@ static func stock_material(key:String,old:Material,kind:int)->Material:
    if code.contains("FRONT_FACING")||key.begins_with("ES2G")||key.begins_with("leaf"):
     return clone_shader(old,code.replace("ROUGHNESS=.24;SPECULAR=.42;","ROUGHNESS=.095;SPECULAR=.50;METALLIC=0.;"),"ES2G_dielectric_glass")
   return old
- if key.contains("interior")||key.contains("inside"):return profile(2)
+ if key.contains("interior")||key.contains("inside"):
+  var inside:=profile(2)
+  # Do not introduce emissive surfaces on legacy ES2G/TE25/default
+  # interiors. Only retain the previous advanced Ivolga luminous
+  # screen/strip behaviour; the actual source light rig never changes.
+  if not (old is ShaderMaterial && old.shader && old.shader.code.contains("EMISSION")):
+   var quiet:=clone_shader(inside,inside.shader.code.replace("if(lit){EMISSION=","if(false){EMISSION="),"nonemissive_stock_interior")
+   var info:Dictionary=inside.get_meta("mainlines_pbr5b").duplicate();info["role"]="nonemissive_stock_interior"
+   quiet.set_meta("mainlines_pbr5b",info);return quiet
+  # The first native cabin A/B revealed a too-dark apparent bare
+  # metal monitor frame. Its actual tag is protective coated trim;
+  # keep diffuse dielectric coating and the precise bare metal rail
+  # conductivity separately. No global lighting or exposure changed.
+  if kind==2:
+   var code:String=inside.shader.code.replace("else if(metal_fixture){slot=3;r=.31;metal=.82;relative=.13;strength=.035;}","else if(metal_fixture){bool coated_trim=p.z< -7.5&&p.y>2.65&&p.y<3.24;slot=3;r=coated_trim?.37:.31;metal=coated_trim?.50:.86;relative=.13;strength=.035;coat=coated_trim?.20:.06;coat_r=.18;}")
+   var cab:=clone_shader(inside,code,"Ivolga_coated_monitor_trim")
+   var info:Dictionary=inside.get_meta("mainlines_pbr5b").duplicate();info["role"]="Ivolga_coated_monitor_trim";cab.set_meta("mainlines_pbr5b",info)
+   return cab
+  return inside
  if key.contains("bogie")||key.begins_with("far_")||key.contains("_axle")||key=="drawbar":return profile(3)
- if key.contains("_power")||key.contains("_brake"):return profile(11)
+ if key.contains("_power")||key.contains("_brake"):
+  # Close real cabin view: molded polymer is not the coarsely
+  # granular gym-floor rubber used on actual nonslip floor plates.
+  var original:=profile(11)
+  var code:String=original.shader.code.replace("slot=bare?1:chroma>.17?0:2;r=bare?.34:.67;metal=bare?.78:0.;relative=.32;strength=.24;","slot=bare?1:chroma>.17?0:2;r=bare?.34:slot==2?.54:.67;metal=bare?.78:0.;relative=slot==2?.09:.32;strength=slot==2?.11:.24;coat=slot==2?.12:0.;coat_r=.22;")
+  var grip:=clone_shader(original,code,"molded_control_polymer")
+  for channel in ["albedo","normal","arm"]:grip.set_shader_parameter(channel+"_c",preload("res://material_slice.gd").texture("plastic9_"+channel))
+  var scales:Vector4=original.get_shader_parameter("scales");scales.z=5.;grip.set_shader_parameter("scales",scales)
+  var means:Vector4=original.get_shader_parameter("means");means.z=map_mean("plastic9");grip.set_shader_parameter("means",means)
+  var info:Dictionary=original.get_meta("mainlines_pbr5b").duplicate(true);info["role"]="molded_control_polymer";info["maps"][2]="plastic9";info["repeat_m"][2]=.20;info["source_means"][2]=means.z;grip.set_meta("mainlines_pbr5b",info)
+  return grip
  if key.begins_with("iv_8_")||key=="iv_3_leaf":return profile(1,key.contains("leaf"))
  return profile(0,key=="leaf")
 static func terrain_family(key:String)->int:

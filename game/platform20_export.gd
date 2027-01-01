@@ -210,14 +210,16 @@ func copy_context(src:Node,prefix:String,dynamic:bool=false):
 func capture(r,station:float)->bool:
 	app=r.app;folder_=r.folder;focus20=app.args.has("--review-isolated-platform20-focus");compact=app.args.has("--review-isolated-platform20-compact") or focus20;allface22=app.args.has("--review-platform22-allface");wide23=app.args.has("--review-platform23-wide")
 	district_civic24=app.args.has("--review-district24-civic");wide23=wide23 or district_civic24
-	var pbr_view:="cab" if app.args.has("--review-pbr5b-cab") else "saloon" if app.args.has("--review-pbr5b-saloon") else "exterior" if app.args.has("--review-pbr5b-exterior") else ""
+	var pbr_view:="cab" if app.args.has("--review-pbr5b-cab") else "saloon" if app.args.has("--review-pbr5b-saloon") else "exterior" if app.args.has("--review-pbr5b-exterior") else "close" if app.args.has("--review-pbr5b-close") else "legacy_exterior" if app.args.has("--review-pbr5b-legacy-stock") else ""
 	if not pbr_view.is_empty():wide23=true
 	if wide23:compact=false;focus20=false
 	# At the actual ordinary first service stop, train 0 remains the
 	# genuine initialized six-car Ivolga; no Rail position is overwritten.
-	var train=app.fleet[0]
-	if train.kind!=2 or absf(Rail.q(100,0)*.001-station)>.001 or Rail.q(242,0)!=0 or Rail.q(110,0)!=0:printerr("Review requires initial ordinary D1 train at platform");return false
-	var lead:=Rail.q(100,0)*.001
+	var actual_id:int=app.current if pbr_view=="legacy_exterior" else 0
+	var train=app.fleet[actual_id]
+	if absf(Rail.q(100,actual_id)*.001-station)>.001:printerr("Review requires actual ordinary initial service");return false
+	if pbr_view!="legacy_exterior" and (train.kind!=2 or Rail.q(242,0)!=0 or Rail.q(110,0)!=0):printerr("Review requires initial ordinary D1 train at platform");return false
+	var lead:=Rail.q(100,actual_id)*.001
 	eye=Rail.pos(lead+9.3,-3.95,3.18);var target:=Rail.pos(lead-5.8,-.25,2.86)
 	if wide23:
 		# True platform walkway coordinate, 1.71m above the existing
@@ -241,10 +243,30 @@ func capture(r,station:float)->bool:
 		# Same initial genuine train, normal station passenger eye level.
 		eye=Rail.pos(lead+9.3,-3.95,3.18);target=Rail.pos(lead-5.8,-.25,2.86)
 		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=57.;app.cam.far=34.
+	elif pbr_view=="close":
+		# Passenger eye at a genuinely walkable platform point, closer
+		# to the real nose and actual finish; no stock or pose changes.
+		var floor:float=app.walk_height(lead+3.4,-3.40,lead,-4.1,1.47)
+		if floor< -900. or not app._walkable(lead+3.4,-3.40,lead,-4.1):printerr("Actual close camera point unavailable");return false
+		eye=Rail.pos(lead+3.4,-3.40,floor+1.71);target=Rail.pos(lead-4.8,-.25,2.88)
+		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=58.;app.cam.far=28.
+	elif pbr_view=="legacy_exterior":
+		# Normal external gameplay camera of the actual selected series.
+		# Unlike D1 studies, no earlier experimental material/lighting
+		# profile is enabled. Preserve actual route and stock position.
+		app.outside=true;app.zoom=9.;app.orbit=.65;app.pitch_look=-.18
+		app._update_cam(1.)
+		eye=app.cam.global_position;target=eye-app.cam.global_basis.z*20.
+		app.cam.fov=65.;app.cam.far=38.
 	elif pbr_view in ["cab","saloon"]:
 		# Exact ordinary in-game camera. Saloon only turns the player's
 		# head along the actual aisle. No model-only pose or scene light.
-		if pbr_view=="saloon":app.yaw_look=PI
+		if pbr_view=="saloon":
+			# Ordinary passenger position on the real center aisle of
+			# the second carriage; the same normal walk/camera state.
+			app.inside=train.backs[1]-7.2;app.inside_l=0.;app.yaw_look=PI
+			if train.car_at(app.inside)!=1:printerr("Actual accessible saloon camera not available");return false
+		else:app.pitch_look=-.14
 		app._update_cam(1.)
 		eye=app.cam.global_position;target=eye-app.cam.global_basis.z*20.
 		app.cam.fov=65.;app.cam.far=28.
@@ -259,7 +281,7 @@ func capture(r,station:float)->bool:
 	var env:=WorldEnvironment.new();env.environment=app.env;Proof.add_owned(root,env)
 	var sun:DirectionalLight3D=app.sun.duplicate();Proof.add_owned(root,sun);sun.transform=app.sun.global_transform
 	var camera:=Camera3D.new();camera.transform=app.cam.global_transform;camera.fov=app.cam.fov;camera.near=app.cam.near;camera.far=app.cam.far;camera.current=true;Proof.add_owned(root,camera)
-	summary={"source_version":app.BLOCK,"source_sector":sector,"world_fragment_not_game":true,"actual_source_cells":app.yard.cells.keys(),"camera":Proof.transform_array(app.cam.global_transform),"fov":app.cam.fov,"far":app.cam.far,"near":app.cam.near,"material_light_origin":"actual frozen game scene resources","sun_transform":Proof.transform_array(app.sun.global_transform),"sun_energy":app.sun.light_energy,"ambient":app.env.ambient_light_energy,"geometry":[],"source_buffer_mismatch":[],"source_selection":"actual platform/track/canopy, true root section buffers, actual station public furniture, local ground and stone, actual live initial train; compact 36m view omits off-platform city/road/garden groups, distant vegetation and other trains" if compact else "actual visible station/track/canopy, root section voxel buffers, selected true source world meshes/groups and real live initial train; bounded 44m view, no far-world worker, other trains outside selected view","scope_kind":"actual_platform20_focus" if focus20 else "actual_platform20_compact" if compact else "actual_platform20","actual_exported_sectors":selected_cells,"terrain_ownership_coverage":coverage,"lights":[],"labels":[],"new_profile":S.civic17(),"source_material18":S.civic18(),"source_station19":S.civic19(),"source_platform20":S.platform20(),"renderer_target":"Mobile software Vulkan, diagnostic no MSAA; not gameplay settings/FPS","actual_stock_draws":0,"actual_stock_id":0,"actual_stock_kind":train.kind,"actual_stock_car_count":train.cars.size(),"actual_stock_lead_m":lead,"actual_stock_initial_speed_mm_s":Rail.q(102,0),"actual_stock_tick":Rail.q(20),"actual_stock_transforms":[],"actual_root_section_count":0}
+	summary={"source_version":app.BLOCK,"source_sector":sector,"world_fragment_not_game":true,"actual_source_cells":app.yard.cells.keys(),"camera":Proof.transform_array(app.cam.global_transform),"fov":app.cam.fov,"far":app.cam.far,"near":app.cam.near,"material_light_origin":"actual frozen game scene resources","sun_transform":Proof.transform_array(app.sun.global_transform),"sun_energy":app.sun.light_energy,"ambient":app.env.ambient_light_energy,"geometry":[],"source_buffer_mismatch":[],"source_selection":"actual platform/track/canopy, true root section buffers, actual station public furniture, local ground and stone, actual live initial train; compact 36m view omits off-platform city/road/garden groups, distant vegetation and other trains" if compact else "actual visible station/track/canopy, root section voxel buffers, selected true source world meshes/groups and real live initial train; bounded 44m view, no far-world worker, other trains outside selected view","scope_kind":"actual_platform20_focus" if focus20 else "actual_platform20_compact" if compact else "actual_platform20","actual_exported_sectors":selected_cells,"terrain_ownership_coverage":coverage,"lights":[],"labels":[],"new_profile":S.civic17(),"source_material18":S.civic18(),"source_station19":S.civic19(),"source_platform20":S.platform20(),"renderer_target":"Mobile software Vulkan, diagnostic no MSAA; not gameplay settings/FPS","actual_stock_draws":0,"actual_stock_id":actual_id,"actual_stock_kind":train.kind,"actual_stock_car_count":train.cars.size(),"actual_stock_lead_m":lead,"actual_stock_initial_speed_mm_s":Rail.q(102,actual_id),"actual_stock_tick":Rail.q(20),"actual_stock_transforms":[],"actual_root_section_count":0}
 	summary["source_envelope21"]=S.platform21();summary["source_reflection21"]=S.reflection21();summary["actual_station_probes"]=[]
 	summary["all_face22"]=allface22;summary["wide23"]=wide23;summary["wide23_local_probe_ablated"]=wide23 and not allface22;summary["actual_static_context_draws"]=0;summary["actual_platform_people_draws"]=0
 	summary["source_daylight25"]=S.daylight25()
@@ -304,7 +326,7 @@ func capture(r,station:float)->bool:
 
 	if not pbr_view.is_empty():
 		summary["scope_kind"]="actual_pbr5b_"+pbr_view
-		summary["source_selection"]="actual initialized Ivolga and normal game "+pbr_view+" camera; bounded real visible geometry, exact material and source lighting; not full-world"
+		summary["source_selection"]="actual initialized service "+str(train.kind)+" and normal game "+pbr_view+" camera; bounded real visible geometry, exact material and source lighting; not full-world"
 		summary["actual_gameplay_role"]=app.role
 		summary["pbr5b"]=preload("res://pbr5b.gd").enabled()
 	if wider28:
@@ -389,12 +411,13 @@ func capture(r,station:float)->bool:
 	# rolling wheelset poses and current doors; no diagnostic look-alike.
 	for i in train.cars.size():
 		summary.actual_stock_transforms.append({"car":i,"body":Proof.transform_array(train.body_frames[i].global_transform)})
-		copy_branch(train.cars[i],"stock0/")
-	for b in train.bogies:copy_branch(b.frame,"stock0/")
-	for bar in train.drawbars:copy_branch(bar,"stock0/")
+		copy_branch(train.cars[i],"stock%d/"%actual_id)
+	for b in train.bogies:copy_branch(b.frame,"stock%d/"%actual_id)
+	for bar in train.drawbars:copy_branch(bar,"stock%d/"%actual_id)
 	if wide23:
 		summary["actual_main_stock_draws"]=summary.actual_stock_draws;summary["actual_other_visible_stock_draws"]=0;summary["actual_other_stock_transforms"]=[]
-		for i in range(1,app.fleet.size()):
+		for i in range(app.fleet.size()):
+			if i==actual_id:continue
 			var other=app.fleet[i];var old_count:int=summary.actual_stock_draws
 			for car in other.cars:copy_branch(car,"stock%d/"%i)
 			for bogie in other.bogies:copy_branch(bogie.frame,"stock%d/"%i)
