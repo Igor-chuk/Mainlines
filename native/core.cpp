@@ -207,6 +207,13 @@ double limit(const Train&t){int b=blk(t.s);if(is_highspeed(layout)&&highspeed_ki
  if(layout>=2){if(b>=side_b&&b<side_e&&t.side)return 13.;
  return clamp(std::sqrt(1.05/std::max(.0003,std::abs(train_curvature(t)))),12.,freight_kind(t.kind)?24.:34.);}if(b>=side_b&&b<side_e&&t.side)return freight_kind(t.kind)?12.:13.;if((b>=10&&b<=15)||(b>=26))return freight_kind(t.kind)?15.:20.;return freight_kind(t.kind)?17.:25.;}
 int next_stop(int from,int kind){for(int n=1;n<=active_stops;n++){int k=(from+n)%active_stops;if(freight_kind(kind)||((sim.stops>>k)&1))return k;}return (from+1)%active_stops;}
+void ai_duty(int i){
+ auto&t=sim.tr[i];t.ai=true;
+ if(freight_kind(t.kind)){t.scheduled=(i==sim.job_train&&sim.job_phase==2);
+  if(t.scheduled)t.target=sim.job_dest;
+  else if(!sim.handling){t.atstop=false;t.dwell=0;}
+ }else{t.scheduled=true;t.target=t.atstop?next_stop(t.last_grade,t.kind):nearest_next(t.s,t.kind);}
+}
 bool has_pax_service(){for(int i=0;i<N;i++)if(enabled_train(i)&&!freight_kind(roster(i)))return true;return false;}
 void seed_demand(){if(!has_pax_service())return;for(int j=0;j<active_stops;j++)for(int k=0;k<active_stops;k++)if(j!=k){sim.queued[j][k]=sim.demand*(2+int((sim.seed+j*3+k)%7));sim.generated+=sim.queued[j][k];}}
 void passengers_tick(){
@@ -225,7 +232,7 @@ void passengers_tick(){
  t.mass=train_mass(t.kind)+75*std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0);
  }}
 int64_t leg_ticks(const Train&t,int from,int to){if(highspeed_kind(t.kind))return std::llround((gap(stations[from],stations[to])/(t.kind==5&&layout==22?44.5:35.)+72.)*60.);return std::llround((gap(stations[from],stations[to])/(freight_kind(t.kind)?10.7:14.5)+(freight_kind(t.kind)?22.:18.))*60.);}
-void reset(){sim=Sim{};sim.stops=(1<<active_stops)-1;seed_demand();for(int i=0;i<N;i++){auto&t=sim.tr[i];int home=spawn_station[i];t.kind=roster(i);t.mass=train_mass(t.kind);t.len=train_length(t.kind);t.s=stations[home];t.prev=t.s;t.side=i==1;t.scheduled=!freight_kind(t.kind);t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;if(!freight_kind(t.kind)&&enabled_train(i))open_doors(t);t.door_position=t.doors?54:0;t.door_motion=0;t.target=(home+1)%active_stops;t.last_grade=home;t.due=t.depart+leg_ticks(t,home,t.target);}occupy();}
+void reset(){legacy_service=false;sim=Sim{};sim.stops=(1<<active_stops)-1;seed_demand();for(int i=0;i<N;i++){auto&t=sim.tr[i];int home=spawn_station[i];t.kind=roster(i);t.mass=train_mass(t.kind);t.len=train_length(t.kind);t.s=stations[home];t.prev=t.s;t.side=i==1;t.scheduled=!freight_kind(t.kind);t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;if(!freight_kind(t.kind)&&enabled_train(i))open_doors(t);t.door_position=t.doors?54:0;t.door_motion=0;t.target=(home+1)%active_stops;t.last_grade=home;t.due=t.depart+leg_ticks(t,home,t.target);}occupy();}
 
 bool stopped(const Train&t){return t.v<.08;}
 bool switch_available(){for(auto&t:sim.tr){double d=gap(t.s,SPLIT);if(d<90)return false;double aft=gap(SPLIT,t.s);if(aft<t.len+6)return false;}return true;}
@@ -258,7 +265,7 @@ void step(){
  sim.tick++;live_tick();occupy();
  for(int i=0;i<N;i++){
  auto&t=sim.tr[i];if(!enabled_train(i))continue;if(t.door_motion>0){t.door_motion--;t.door_position+=t.doors?1:-1;}t.prev=t.s;t.prev_v=t.v;double old=t.s, dst=gap(t.s,stations[t.target]);double red=red_distance(i);
- if(t.atstop&&!transfer_active(i)){if(t.dwell>0)t.dwell--;if(t.ai&&t.dwell==0){close_doors(t);t.atstop=false;}else if(t.dwell==0&&!t.doors&&t.traction>0){t.atstop=false;}}
+ if(t.atstop&&!transfer_active(i)&&!(t.ai&&i==sim.job_train&&sim.job_phase==2&&t.last_grade==sim.job_dest)){if(t.dwell>0)t.dwell--;if(t.ai&&t.dwell==0){close_doors(t);t.atstop=false;}else if(t.dwell==0&&!t.doors&&t.traction>0){t.atstop=false;}}
  if(t.safety!=NORMAL||t.manual_emergency)t.traction=0;
  if(t.ai&&t.safety==NORMAL&&!t.manual_emergency){
  double stop=std::min(t.scheduled?dst:INF,red-2.);
@@ -309,7 +316,7 @@ void step(){
  }
  if(blk(old)<side_b&&blk(t.s)==side_b)t.side=t.ai?(i==1):sim.route!=0;
  if(t.safety==NORMAL&&t.scheduled&&!t.atstop&&t.v<.04&&st_here(t)==t.target){
- int arrived=t.target;t.served++;t.last_grade=arrived;t.target=next_stop(arrived,t.kind);t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+60*sim.dwell_seconds,t.due+60*sim.dwell_seconds);t.depart+=delay_arrival(i);t.dwell=int(t.depart-sim.tick);t.due=t.due+60*sim.dwell_seconds+leg_ticks(t,arrived,t.target);if(!freight_kind(t.kind)&&t.ai)open_doors(t);t.traction=0;t.brake=5;t.v=0;
+ int arrived=t.target;t.served++;t.last_grade=arrived;t.target=next_stop(arrived,t.kind);if(freight_kind(t.kind)){if(i==sim.job_train&&sim.job_phase==2)t.scheduled=false;else t.target=arrived==spawn_station[i]?((spawn_station[i]+std::max(1,active_stops/2))%active_stops):spawn_station[i];}t.atstop=true;t.late_ticks=sim.tick-t.due;t.depart=std::max(sim.tick+60*sim.dwell_seconds,t.due+60*sim.dwell_seconds);t.depart+=delay_arrival(i);t.dwell=int(t.depart-sim.tick);t.due=t.due+60*sim.dwell_seconds+leg_ticks(t,arrived,t.target);if(!freight_kind(t.kind)&&t.ai)open_doors(t);t.traction=0;t.brake=5;t.v=0;
  }else if(t.scheduled&&!t.atstop&&dst<=ds&&st_here(t)!=-1&&v>=.16){
  // Let a human stop up to 7 m beyond the marker. Mark a missed stop only after leaving its tolerance.
  }
@@ -400,7 +407,7 @@ int64_t q(int64_t op,int64_t a){
  if(op==221)return sim.generated;
  if(op==222)return sim.boarded;
  if(op==224)return sim.guest;
- if(op==225){if(a==-1){if(sim.guest!=-1){auto&t=sim.tr[sim.guest];t.ai=true;t.scheduled=!freight_kind(t.kind);t.target=t.atstop?next_stop(t.last_grade,t.kind):nearest_next(t.s,t.kind);}sim.guest=-1;return 1;}
+ if(op==225){if(a==-1){if(sim.guest!=-1){ai_duty(sim.guest);}sim.guest=-1;return 1;}
   if(a<0||a>=N||!enabled_train(a)||a==sim.driver||sim.guest!=-1||!sim.tr[a].ai||!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL)return 0;
   sim.guest=a;sim.tr[a].ai=false;sim.tr[a].traction=0;sim.tr[a].brake=5;return 1;}
  if(op==226){int cmd=(a>>16)&255;int arg=int(a&65535);
@@ -431,7 +438,7 @@ int64_t q(int64_t op,int64_t a){
  case 0:reset();return 1;
  case 1:for(int j=0;j<clamp(a,0,6000);j++)step();return sim.tick;
  case 2:{if(a < -1 || a>=N||(a>=0&&(!enabled_train(a)||a==sim.guest)))return 0;if(a==sim.driver)return 1;if(sim.driver>=0&&(!stopped(sim.tr[sim.driver])||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency))return 0;if(a>=0&&(!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL))return 0;
- if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=!freight_kind(old.kind);old.target=old.atstop?next_stop(old.last_grade,old.kind):nearest_next(old.s,old.kind);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
+ if(sim.driver>=0){auto&old=sim.tr[sim.driver];ai_duty(sim.driver);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
  sim.driver=int(a);if(a>=0){auto&t=sim.tr[a];t.ai=false;t.traction=0;t.brake=5;}return 1;}
  case 3:if(sim.driver<0||transfer_active(sim.driver)||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
  case 4:{
@@ -449,7 +456,9 @@ int64_t q(int64_t op,int64_t a){
  case 36:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];if(t.safety!=NORMAL)return 0;t.manual_emergency=true;t.brake=7;t.traction=0;t.motor=0;return 1;}
  case 6:set_weather_game(int(clamp(a,0,5)),sim.tick==0);return 1;
  case 7:if(!switch_available()){sim.refused++;return 0;}sim.route=int(a!=0);return 1;
- case 8:if(sim.driver<0)return 0;sim.tr[sim.driver].scheduled=(a!=0);if(!a)sim.tr[sim.driver].dwell=0;return 1;
+ case 8:{if(sim.driver<0)return 0;auto&t=sim.tr[sim.driver];t.scheduled=(a!=0);
+ if(a&&freight_kind(t.kind))t.target=sim.job_train==sim.driver?sim.job_dest:(spawn_station[sim.driver]+std::max(1,active_stops/2))%active_stops;
+ if(!a)t.dwell=0;return 1;}
  case 20:return sim.tick; case 21:return sim.driver;case 22:return sim.weather;case 23:return sim.route;case 24:return sim.conflicts;case 25:return sim.emergency;case 26:return sim.refused;
  case 37:return sim.collisions;
  case 27:return switch_available();case 28:return a>=0&&a<2*NB?sim.owner[a]:-2;
