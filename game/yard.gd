@@ -5,6 +5,7 @@ const Assets=preload("res://environment_assets.gd")
 const Land=preload("res://environment_land.gd")
 const Civic7=preload("res://vertical_civic.gd")
 const Platform8=preload("res://platform8.gd")
+const Layout=preload("res://station_layout.gd")
 const Station=preload("res://environment_station.gd")
 const Station10=preload("res://station_assets10.gd")
 const Forecourt17=preload("res://civic17_forecourt.gd")
@@ -296,14 +297,14 @@ func center(s:float):
 	if center_idx==focus:return
 	focus=center_idx
 	var ordered:Array[int]=[focus]
-	for d in range(1,RADIUS+1):
-		ordered.append(posmod(focus+d,N))
-		ordered.append(posmod(focus-d,N))
-	if map_id>=2:
-		var mirror:=Rail.q(245,focus)
-		if mirror>=0:
-			for d in range(-3,4):
-				var tile:=posmod(mirror+d,N)
+	var mirror:=Rail.q(245,focus) if map_id>=2 else -1
+	# Prioritise both alignments at equal spatial range instead of publishing
+	# an entire direction first; get both station & terrain owners in first.
+	for d in range(0,RADIUS+1):
+		for sign_ in ([1] if d==0 else [1,-1]):
+			for base:int in [focus,mirror]:
+				if base<0 or (base==mirror and d>3 and base!=focus):continue
+				var tile:=posmod(base+d*sign_,N)
 				if not ordered.has(tile):ordered.append(tile)
 	# Explicit native review only: render one identical actual game
 	# fragment with fewer selected source sectors. This cannot affect
@@ -937,6 +938,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 		for lane in (2 if id>=side_start and id<side_end else 1):
 			var side:=bool(lane)
 			var centre:=Rail.point(m,side)
+			if lane==1 and maxf(Rail.point(s,true).distance_to(p),Rail.point(e,true).distance_to(pn))<.08:continue
 			if lane==1 and centre.distance_to(Rail.point(m))<3.05:
 				# Same game alignment at merge: no duplicate sleeper layer.
 				# Divergent rail silhouette is drawn below once separated.
@@ -1159,7 +1161,7 @@ func _build(id:int,descriptor:Dictionary)->PackedFloat32Array:
 	# Platform, building, train motion and sector subdivisions use the same metre coordinate.
 	for k in Rail.q(234):
 		var mark:float=Rail.q(15,k)*.001
-		if mark>=s0 and mark<end:
+		if Layout.owner(k)==k and mark>=s0 and mark<end:
 			var ang:float=Rail.yaw(mark)
 			_build_station(a,k,mark,ang)
 	district28_build_timing.append(Time.get_ticks_usec()-tick);tick=Time.get_ticks_usec()
@@ -1230,9 +1232,10 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 	var paving:=Color("#c1beb1");var edge:=Color("#d2b563");var stone:=Color("#a8a99d")
 	if map_id>=17 and map_id<=20:
 		steel=Color("#676d70");paving=Color("#c3c4bf");stone=Color("#a7acaa")
-	for lat in [-4.1,12.1]:
+	for lat:float in Layout.centres(k):
 		var sg:=signf(lat)
-		for n in range(roundi(Rail.platform_tail())-1,30,2):
+		var ext:=Layout.extent(k,lat)
+		for n in range(floori(ext.x/2.)*2,ceili(ext.y/2.)*2,2):
 			var a0:=mark+n;var a1:=a0+2.
 			var well:=n>=-84 and n<-64
 			if map_id==17 and preload("res://material_slice.gd").refinement8():
@@ -1260,7 +1263,7 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				Land.inst(current_groups,"tactile",Rail.station_pos(a0+.25+i*.50,lat-sg*1.50,1.486),Vector3.ONE,-ang)
 		# Distinct canopy profiles: historic riveted ridge, arched steel shed,
 		# flat modern cantilever and regional wooden eaves. Bridge void kept free.
-		for n in range(roundi(Rail.platform_tail())+13 if Rail.q(282)<-145000 else -136,22,8):
+		for n in range(ceili((ext.x+5.)/8.)*8,floori(ext.y)-7,8):
 			if n>=-128 and n<=-88:continue
 			var s:float=mark+n
 			# Open-air end of the actual existing long platform. Open and
@@ -1374,65 +1377,14 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 				box(a,Rail.station_pos(mark+n,lat+sg*1.58,2.62),Vector3(.10,2.20,.12),ang,steel)
 				box(a,Rail.station_pos(mark+n,lat+sg*1.58,3.38),Vector3(.18,.72,2.40),ang,Color("#3a4b50"))
 				for i in 4:box(a,Rail.station_pos(mark+n-.60+i*.40,lat+sg*1.47,3.40),Vector3(.035,.38,.16),ang,Color("#c6ae72"))
-	# Wide bridge deck and railing: no walk surface at level of rails.
-	var s:=mark-93.975
-	box(a,Rail.station_pos(s,4.,8.75),Vector3(17.92,.44,2.45),ang,stone)
-	for n in [-95.2,-92.75]:
-		for i in 14:
-			var x:float=-4.85+i*17.65/13.
-			box(a,Rail.station_pos(mark+n,x,9.52),Vector3(.075,1.10,.075),ang,steel)
-			if i<13:stripe(a,Rail.station_pos(mark+n,x,10.05),Rail.station_pos(mark+n,x+17.65/13.,10.05),.068,.068,steel)
-	for x in [-5.12,13.12]:
-		for n in [-95.2,-92.75]:
-			box(a,Rail.station_pos(mark+n,x,4.45),Vector3(.34,8.94,.39),ang,steel)
-	for x in [-4.95,12.95]:
-		for n in [-95.2,-92.75]:
-			box(a,Rail.station_pos(mark+n,x,9.52),Vector3(.095,1.10,.095),ang,steel)
-		stripe(a,Rail.station_pos(mark-95.2,x,10.03),Rail.station_pos(mark-92.75,x,10.03),.073,.073,steel)
-	for n in [-95.6,-92.4]:
-		stripe(a,Rail.station_pos(mark+n,-4.95,11.38),Rail.station_pos(mark+n,13.,11.38),.10,.12,steel)
-		for i in 12:
-			var px:float=-4.95+i*17.95/12.
-			stripe(a,Rail.station_pos(mark+n,px,9.0),Rail.station_pos(mark+n,px+1.48,11.38),.075,.075,steel)
-	box(a,Rail.station_pos(s,4.,11.48),Vector3(18.25,.14,3.25),ang,Color("#87938e"))
-	# Actual covered lower passage. Track ballast remains above its
-	# roof; only stair wells are clipped from the terrain tile mesh.
-	var nmid:=mark-63.35
-	box(a,Rail.station_pos(nmid,4.,-3.40),Vector3(17.92,.38,2.90),ang,stone)
-	for i in 12:
-		for j in 3:
-			box(a,Rail.station_pos(mark-64.78+(j+.50)*.95,-4.88+(i+.50)*1.48,-3.212),Vector3(1.472,.018,.938),ang,paving.darkened(.02*((i+j)%3)))
-
-	box(a,Rail.station_pos(nmid,4.,-.43),Vector3(17.92,.34,2.90),ang,stone)
-	for n in [-64.85,-61.85]:
-		# Open longitudinal stair portals at both platform ends of tunnel.
-		if n<-63.:
-			for x in [-5.45,4.,13.45]:
-				var width:=13.95 if x==4. else .66
-				box(a,Rail.station_pos(mark+n,x,-1.92),Vector3(width,2.96,.21),ang,stone)
-		else:box(a,Rail.station_pos(mark+n,4.,-1.92),Vector3(17.92,2.96,.21),ang,stone)
-	for x in [-4.94,12.96]:
-		box(a,Rail.station_pos(nmid,x,-1.92),Vector3(.22,2.96,2.91),ang,stone)
-	# Paneled and tiled wall finish as physical relief; joints, dado and lamp
-	# housings are geometry. Electrical illumination is a later pass.
-	for sg in [-1,1]:
-		var n:float=-63.35+sg*1.35
-		for x in [-4.35,-1.4,1.55,4.50,7.45,10.4,12.45]:
-			if sg<0 and (absf(x+4.1)<1.1 or absf(x-12.1)<1.1):continue
-			box(a,Rail.station_pos(mark+n,x,-2.83),Vector3(2.89,.59,.041),ang,Color("#778b83"))
-			box(a,Rail.station_pos(mark+n,x,-2.48),Vector3(2.89,.087,.055),ang,Color("#a8b7a4"))
-			for h in [-2.34,-1.78,-1.22,-.72]:
-				box(a,Rail.station_pos(mark+n,x,h),Vector3(2.87,.018,.042),ang,Color("#d4d0bd"))
-	for i in 8:
-		var x:float=-4.5+i*2.35
-		box(a,Rail.station_pos(nmid,x,-.62),Vector3(1.18,.08,.28),ang,Color("#e6dfc9"))
-		if Lighting6.enabled():route_lighting6_fixtures.append({"position":Rail.station_pos(nmid,x,-.675),"role":"passage","source":"actual_voxel_passage_luminaire"})
+	if Layout.paired():_shared_passages(a,mark,ang,Layout.centres(k),stone,paving,steel)
+	else:_legacy_passages(a,mark,ang,stone,paving,steel)
 	# Region-specific civic hall plus accessible paved plaza, annex and town side.
 	Land.inst(current_groups,"station_"+str(typ),Rail.station_pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==10:Land.inst(current_groups,"concourse_glass",Rail.station_pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==11 and not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow"):Land.inst(current_groups,"concourse7_glass",Rail.station_pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
 	if typ==11 and preload("res://material_slice.gd").civic19() and not OS.get_cmdline_user_args().has("--native-legacy-glass-shadow"):Land.inst(current_groups,"concourse19_soffit",Rail.station_pos(mark-22.,-9.35,0.),Vector3.ONE,-ang)
-	if k==Rail.q(243):Land.inst(current_groups,"station_0",Rail.station_pos(mark-22.,17.35,0.),Vector3.ONE,-ang)
+	if not Layout.paired() and k==Rail.q(243):Land.inst(current_groups,"station_0",Rail.station_pos(mark-22.,17.35,0.),Vector3.ONE,-ang)
 	if map_id==17 and S22.relief27() and typ!=11:
 		route_relief27_receipts.append(preload("res://civic_relief27.gd").station_deck(land,route_relief27_masonry,route_relief27_earth,current_groups,mark))
 	elif typ==11:
@@ -1592,6 +1544,87 @@ func _build_station(a:PackedFloat32Array,k:int,mark:float,ang:float):
 # Grounded low mowing/tussock strip only on the authored platform
 # exterior. No real geography, no tracks or platform surfaces; leave
 # the approved hall, deck, tunnel, bridge, stair and public paths open.
+func _legacy_passages(a:PackedFloat32Array,mark:float,ang:float,stone:Color,paving:Color,steel:Color):
+	# Wide bridge deck and railing: no walk surface at level of rails.
+	var s:=mark-93.975
+	box(a,Rail.station_pos(s,4.,8.75),Vector3(17.92,.44,2.45),ang,stone)
+	for n in [-95.2,-92.75]:
+		for i in 14:
+			var x:float=-4.85+i*17.65/13.
+			box(a,Rail.station_pos(mark+n,x,9.52),Vector3(.075,1.10,.075),ang,steel)
+			if i<13:stripe(a,Rail.station_pos(mark+n,x,10.05),Rail.station_pos(mark+n,x+17.65/13.,10.05),.068,.068,steel)
+	for x in [-5.12,13.12]:
+		for n in [-95.2,-92.75]:
+			box(a,Rail.station_pos(mark+n,x,4.45),Vector3(.34,8.94,.39),ang,steel)
+	for x in [-4.95,12.95]:
+		for n in [-95.2,-92.75]:
+			box(a,Rail.station_pos(mark+n,x,9.52),Vector3(.095,1.10,.095),ang,steel)
+		stripe(a,Rail.station_pos(mark-95.2,x,10.03),Rail.station_pos(mark-92.75,x,10.03),.073,.073,steel)
+	for n in [-95.6,-92.4]:
+		stripe(a,Rail.station_pos(mark+n,-4.95,11.38),Rail.station_pos(mark+n,13.,11.38),.10,.12,steel)
+		for i in 12:
+			var px:float=-4.95+i*17.95/12.
+			stripe(a,Rail.station_pos(mark+n,px,9.0),Rail.station_pos(mark+n,px+1.48,11.38),.075,.075,steel)
+	box(a,Rail.station_pos(s,4.,11.48),Vector3(18.25,.14,3.25),ang,Color("#87938e"))
+	# Actual covered lower passage. Track ballast remains above its
+	# roof; only stair wells are clipped from the terrain tile mesh.
+	var nmid:=mark-63.35
+	box(a,Rail.station_pos(nmid,4.,-3.40),Vector3(17.92,.38,2.90),ang,stone)
+	for i in 12:
+		for j in 3:
+			box(a,Rail.station_pos(mark-64.78+(j+.50)*.95,-4.88+(i+.50)*1.48,-3.212),Vector3(1.472,.018,.938),ang,paving.darkened(.02*((i+j)%3)))
+
+	box(a,Rail.station_pos(nmid,4.,-.43),Vector3(17.92,.34,2.90),ang,stone)
+	for n in [-64.85,-61.85]:
+		# Open longitudinal stair portals at both platform ends of tunnel.
+		if n<-63.:
+			for x in [-5.45,4.,13.45]:
+				var width:=13.95 if x==4. else .66
+				box(a,Rail.station_pos(mark+n,x,-1.92),Vector3(width,2.96,.21),ang,stone)
+		else:box(a,Rail.station_pos(mark+n,4.,-1.92),Vector3(17.92,2.96,.21),ang,stone)
+	for x in [-4.94,12.96]:
+		box(a,Rail.station_pos(nmid,x,-1.92),Vector3(.22,2.96,2.91),ang,stone)
+	# Paneled and tiled wall finish as physical relief; joints, dado and lamp
+	# housings are geometry. Electrical illumination is a later pass.
+	for sg in [-1,1]:
+		var n:float=-63.35+sg*1.35
+		for x in [-4.35,-1.4,1.55,4.50,7.45,10.4,12.45]:
+			if sg<0 and (absf(x+4.1)<1.1 or absf(x-12.1)<1.1):continue
+			box(a,Rail.station_pos(mark+n,x,-2.83),Vector3(2.89,.59,.041),ang,Color("#778b83"))
+			box(a,Rail.station_pos(mark+n,x,-2.48),Vector3(2.89,.087,.055),ang,Color("#a8b7a4"))
+			for h in [-2.34,-1.78,-1.22,-.72]:
+				box(a,Rail.station_pos(mark+n,x,h),Vector3(2.87,.018,.042),ang,Color("#d4d0bd"))
+	for i in 8:
+		var x:float=-4.5+i*2.35
+		box(a,Rail.station_pos(nmid,x,-.62),Vector3(1.18,.08,.28),ang,Color("#e6dfc9"))
+		if Lighting6.enabled():route_lighting6_fixtures.append({"position":Rail.station_pos(nmid,x,-.675),"role":"passage","source":"actual_voxel_passage_luminaire"})
+
+func _shared_passages(a:PackedFloat32Array,mark:float,ang:float,decks:Array,stone:Color,paving:Color,steel:Color):
+	# A single structure, full width of the physical station. Do not put
+	# railings or a tunnel wall across a stair mouth (including the siding).
+	var lo:float=decks.front()-.9;var hi:float=decks.back()+.9;var cx:float=(lo+hi)*.5
+	for passage in [[-93.975,8.75,2.45,.44],[-63.35,-3.40,2.9,.38],[-63.35,-.43,2.9,.34]]:
+		box(a,Rail.station_pos(mark+passage[0],cx,passage[1]),Vector3(hi-lo,passage[3],passage[2]),ang,stone)
+	box(a,Rail.station_pos(mark-93.975,cx,11.45),Vector3(hi-lo+.35,.14,3.2),ang,steel)
+	for x:float in decks:
+		for dx in [-.98,.98]:
+			box(a,Rail.station_pos(mark-93.,x+dx,4.52),Vector3(.17,8.46,.21),ang,steel)
+			box(a,Rail.station_pos(mark-93.,x+dx,10.22),Vector3(.093,2.48,.093),ang,steel)
+	for row in [[-95.2,true],[-92.75,false],[-64.8,true],[-61.9,false]]:
+		var over:bool=row[0]<-80.;var a0:float=lo
+		for centre:float in decks+[hi+2.]:
+			var a1:float=minf(centre-1.0,hi) if row[1] else hi
+			if a1>a0:
+				if over:
+					stripe(a,Rail.station_pos(mark+row[0],a0,10.04),Rail.station_pos(mark+row[0],a1,10.04),.08,.08,steel)
+					for h in ceili((a1-a0)/1.4):box(a,Rail.station_pos(mark+row[0],a0+h*(a1-a0)/ceili((a1-a0)/1.4),9.48),Vector3(.07,1.08,.07),ang,steel)
+				else:box(a,Rail.station_pos(mark+row[0],(a0+a1)*.5,-1.89),Vector3(a1-a0,2.8,.14),ang,stone)
+			if not row[1]:break
+			a0=centre+1.
+	for x in range(0,29,4):
+		box(a,Rail.station_pos(mark-63.35,lo+x,-.64),Vector3(1.,.07,.27),ang,Color("#e6dfc9"))
+		if Lighting6.enabled():route_lighting6_fixtures.append({"position":Rail.station_pos(mark-63.35,lo+x,-.70),"role":"passage","source":"shared_passage"})
+
 func station29_verge(mark:float):
 	var rng:=RandomNumberGenerator.new();rng.seed=roundi(mark)*12437+29171
 	for side in [-1.,1.]:
@@ -1833,6 +1866,15 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 	if perf10!=null and perf10.detail:perf10.job_cut("material_bind")
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=mesh
 	mm.instance_count=buf.size()/16;mm.buffer=buf
+	if is_lod and not buf.is_empty():
+		var common_box:=AABB(Vector3(buf[3],buf[7],buf[11]),Vector3.ZERO)
+		var pad:=0.;var bounds:=mesh.get_aabb()
+		var radius0:=bounds.get_center().length()+bounds.size.length()*.5
+		for j in range(0,buf.size(),16):
+			var p:=Vector3(buf[j+3],buf[j+7],buf[j+11]);common_box=common_box.expand(p)
+			var sc:=maxf(Vector3(buf[j],buf[j+4],buf[j+8]).length(),maxf(Vector3(buf[j+1],buf[j+5],buf[j+9]).length(),Vector3(buf[j+2],buf[j+6],buf[j+10]).length()))
+			pad=maxf(pad,sc*radius0)
+		mm.custom_aabb=common_box.grow(pad+.5)
 	if perf10!=null and perf10.detail:perf10.job_cut("multimesh_buffer")
 	var n:=MultiMeshInstance3D.new();n.name=key;n.multimesh=mm;parent.add_child(n)
 	if perf10!=null and perf10.detail:perf10.job_cut("node_attach")
@@ -1947,7 +1989,11 @@ func _install_job(parent:Node3D,entry:Dictionary,job:Dictionary):
 			var radius:=75. if rawkey.get_slice("__",0)=="streetprop_1" else 80. if rawkey.begins_with("car_") else 175. if rawkey.begins_with("treemid_") else 118. if rawkey.begins_with("quarter_") or rawkey.begins_with("town_") else 220. if rawkey.begins_with("landmark_") else 180.
 			if low:n.visibility_range_begin=radius;n.visibility_range_begin_margin=22.
 			else:n.visibility_range_end=radius;n.visibility_range_end_margin=22.
-		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		# Separate near/far batches share coplanar faces. Independent fades
+		# render both at once (or leave a hole on Mobile/GL). Exact exclusive
+		# boundaries select a single mesh via the same spatial-cell pivot.
+		n.visibility_range_begin_margin=0.;n.visibility_range_end_margin=0.
+		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	if OS.get_cmdline_user_args().has("--native-ablate-fade") and (rawkey.begins_with("tree_") or rawkey.begins_with("treemid_")):
 		n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED;n.visibility_range_begin_margin=0.;n.visibility_range_end_margin=0.
 	if model_key.begins_with("corridor11_home_"):n.lod_bias=.85
