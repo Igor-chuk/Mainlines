@@ -49,14 +49,21 @@ struct AtlasRoute{
   int samples=int(std::ceil(length/2.5));grid=length/samples;sample.resize(samples+1);size_t hi=1;
   for(int j=0;j<samples;j++){double x=j*grid;while(hi+1<sd.size()&&sd[hi]<x)hi++;double w=(x-sd[hi-1])/(sd[hi]-sd[hi-1]);sample[j]=shape[hi-1]+(shape[hi]-shape[hi-1])*w;}sample[samples]=sample.front();
  }
- double opposite(double s)const{if(s>=outward.front()&&s<=outward.back()){size_t i=std::min(outward.size()-1,size_t(std::lower_bound(outward.begin(),outward.end(),s)-outward.begin()));return backtrack[i];}
- if(s>=backtrack.back()&&s<=backtrack.front()){size_t i=std::min(backtrack.size()-1,size_t(std::lower_bound(backtrack.begin(),backtrack.end(),s,std::greater<double>())-backtrack.begin()));return outward[i];}return -1;}
+ // Continuous correspondence between the two track frames. Section IDs alone
+ // lose up to ~190 m and are not usable for pedestrian/door coordinates.
+ double opposite(double s)const{
+  bool f=s>=outward.front()&&s<=outward.back(),r=s>=backtrack.back()&&s<=backtrack.front();if(!f&&!r)return -1;
+  const auto &a=f?outward:backtrack,&b=f?backtrack:outward;
+  size_t hi=f?std::lower_bound(a.begin(),a.end(),s)-a.begin():std::lower_bound(a.begin(),a.end(),s,std::greater<double>())-a.begin();
+  hi=std::max(size_t(1),std::min(a.size()-1,hi));auto lo=hi-1;
+  return b[lo]+(b[hi]-b[lo])*((s-a[lo])/(a[hi]-a[lo]));
+ }
  MVec at(double s)const{s=std::fmod(s,length);if(s<0)s+=length;double x=s/grid;size_t i=std::min(sample.size()-2,size_t(x));return sample[i]+(sample[i+1]-sample[i])*(x-i);}
 }atlas;
 // Default national passenger fleet for the authored fictional corridors.
 int regional_default(){if(adaptation||is_mcd(layout)||is_highspeed(layout))return 0;
  if(atlas_gauge==1435&&atlas_power==1)return 6;
- if(atlas_region==1&&atlas_gauge==1520&&atlas_power==2)return 7;
+ if((atlas_region==1||layout==8)&&atlas_gauge==1520&&atlas_power==2)return 7;
  if(layout==4&&atlas_gauge==1520&&(atlas_power==1||atlas_power==2||atlas_power==3))return 8;return 0;}
 void configure_world(int id,bool adapt=false){
  adaptation=adapt&&id>=2;layout=id;freight_selection=1;passenger_selection=id==22?5:id==21?4:0;
@@ -78,8 +85,17 @@ int compatibility(int kind){
 int roster_for(int i,int freight,int pax){if(is_mcd(layout))return 2;if(is_highspeed(layout))return pax;
  // Conventional passenger/freight coexistence except standard gauge: no
  // fictional 1520 mm freight adaptation is silently applied in strict Poland.
- if(regional_kind(pax))return pax==6||i!=1?pax:freight;
+ if(regional_kind(pax))return pax;
+ // Preserve explicit, physically compatible alternate electric selection on
+ // a regional route without also importing a generic Russian freight AI.
+ if(!adaptation&&regional_default())return pax;
  return i==1||(!adaptation&&compatibility(0)!=0)?freight:0;}
 bool regional_selectable(int k){return regional_default()!=0&&((k==regional_default()&&compatibility(k)==0)||(k==0&&compatibility(0)==0));}
 int roster(int i){return roster_for(i,freight_selection,passenger_selection);}
-bool enabled_train(int i){return adaptation||compatibility(roster(i))==0;}
+bool enabled_train(int i){
+ if(adaptation)return true;
+ // The mixed DC connector has no matching national passenger asset yet.
+ // Strict mode must not invent a Russian substitute just because its wheels fit.
+ if(layout>=2&&atlas_region<3&&!regional_default()&&!is_highspeed(layout))return false;
+ return compatibility(roster(i))==0;
+}
