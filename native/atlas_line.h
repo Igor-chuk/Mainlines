@@ -4,7 +4,7 @@ constexpr int CORRIDORS=sizeof(network)/sizeof(Corridor);
 #include "atlas_workshop.h"
 int active_stops=3,station_nodes[24]{},spawn_station[3]={0,1,2};
 int atlas_region=3,atlas_power=1,atlas_gauge=1520,station_side=1;
-bool adaptation=false;
+bool adaptation=false,legacy_service=false;
 int freight_selection=1;
 int passenger_selection=4;
 constexpr bool highspeed_kind(int k){return k==4||k==5;}
@@ -96,6 +96,14 @@ bool enabled_train(int i){
  if(adaptation)return true;
  // The mixed DC connector has no matching national passenger asset yet.
  // Strict mode must not invent a Russian substitute just because its wheels fit.
- if(layout>=2&&atlas_region<3&&!regional_default()&&!is_highspeed(layout))return false;
+ if(!legacy_service&&layout>=2&&atlas_region<3&&!regional_default()&&!is_highspeed(layout))return false;
  return compatibility(roster(i))==0;
+}
+
+// The wire v1 payload includes the actual three consist kinds. Admit only
+// the precise roster an earlier version could create, never arbitrary IDs.
+int roster013(int i,int freight,int pax){
+ if(is_mcd(layout))return 2;if(is_highspeed(layout))return pax;
+ if(regional_kind(pax))return pax==6||i!=1?pax:freight;
+ return i==1||(!adaptation&&compatibility(0)!=0)?freight:0;
 }
