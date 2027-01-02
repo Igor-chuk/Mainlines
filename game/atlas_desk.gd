@@ -47,7 +47,9 @@ func setup(a):
 	diagram=preload("res://atlas_diagram.gd").new();diagram.controller=self;box.add_child(diagram)
 	picker=ItemList.new();picker.custom_minimum_size.y=185;box.add_child(picker)
 	for id in data.lines.size()+2:picker.add_item(title(map_for_index(id)))
-	picker.item_selected.connect(func(_i):refresh())
+	picker.item_selected.connect(func(_i):
+		# A sandbox decision on the previous line must never silently follow a city transfer.
+		sandbox.set_pressed_no_signal(false);refresh())
 	sandbox=CheckBox.new();sandbox.text="Свободный режим: условный допуск под колею и питание маршрута";sandbox.toggled.connect(func(_b):refresh());box.add_child(sandbox)
 	desc=Label.new();desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(desc)
 	station_picker=OptionButton.new();box.add_child(station_picker)
@@ -92,9 +94,10 @@ func refresh():
 	desc.text="%s   ·   %d мм   ·   %s\n%s\nЭС2Г: %s.     2ТЭ25КМ: %s.\n%s"%[tag(id),int(line.gauge_mm),traction," → ".join(ns),reason(line.gauge_mm,line.power,0),reason(line.gauge_mm,line.power,1),"Свободный допуск меняет игровую ходовую / питание. Это не реальная модификация." if sandbox.button_pressed else "Строгий допуск: несовместимый состав не поедет. Если нет допустимого парка, доступна прогулка."]
 	var national:=""
 	if int(line.gauge_mm)==1435 and int(line.power)==1:national="EN76 PESA ELF: 1435 мм / 3 кВ — совместим без адаптера."
-	elif int(line.region)==1 and int(line.gauge_mm)==1520 and int(line.power)==2:national="ЭПм Stadler FLIRT: 1520 мм / 25 кВ — совместим."
+	elif (int(line.region)==1 or id==8) and int(line.gauge_mm)==1520 and int(line.power)==2:national="ЭПм Stadler FLIRT: 1520 мм / 25 кВ — совместим."
 	elif id==4:national="ЕКр1 Тарпан: двухсистемный пассажирский поезд, совместим."
-	if not national.is_empty():desc.text+="\n"+national
+	if not sandbox.button_pressed and not national.is_empty():desc.text="%s   ·   %d мм   ·   %s\n%s\n%s\nМестный пассажирский парк. Без грузовых остановок у перрона."%[tag(id),int(line.gauge_mm),traction," → ".join(ns),national]
+	elif not sandbox.button_pressed and id==7:desc.text="%s\n%s\nНет подходящего состава для строгого режима: доступна прогулка."%[tag(id)," → ".join(ns)]
 
 func go():
 	app.load_line(selection(),sandbox.button_pressed and selection()>=2)
