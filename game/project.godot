@@ -2,7 +2,7 @@
 config_version=5
 [application]
 config/name="Mainlines · Полигон"
-config/description="Mainlines 0.13: fictional compressed civilian rail atlas, nine playable models, realistic graphics profiles and measured optimization"
+config/description="Mainlines 0.13.1: fictional compressed civilian rail atlas, nine playable models, realistic graphics profiles and measured optimization"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 run/max_fps=120
