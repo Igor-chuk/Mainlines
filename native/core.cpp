@@ -355,6 +355,19 @@ int64_t pose_query(int64_t op,int64_t a){
 }
 int64_t q(int64_t op,int64_t a){
  if(op==288){if(layout<2)return -1;double mate=atlas.opposite(a*.001);return mate<0?-1:std::llround(mate*1000.);}
+ // Once a NEW scenario is chosen, stage unattended freight off the public
+ // platform. Keep the requested player's freight cab/job start intact.
+ if(op==289){
+  if(sim.tick||a < -1||a>=N)return 0;
+  for(int i=0;i<N;i++){auto&t=sim.tr[i];if(i==a||i==sim.job_train||!enabled_train(i)||!freight_kind(t.kind))continue;
+   for(int offset=0;offset<16;offset++){double s=wrap(stations[spawn_station[i]]+t.len+170.+offset*75.);bool clear=true;
+    for(int k=0;k<active_stops;k++){double gap=signed_gap(stations[k],s);if(gap>platform_tail()-36.&&gap<t.len+65.)clear=false;}
+    for(int j=0;j<N;j++)if(i!=j&&enabled_train(j)){const auto&u=sim.tr[j];double d=signed_gap(u.s,s);if(d> -u.len-48.&&d<t.len+48.)clear=false;}
+    if(!clear)continue;
+    t.s=t.prev=s;t.scheduled=t.atstop=false;t.dwell=0;t.brake=0;t.pressure=0;t.target=nearest_next(s,t.kind);break;
+   }
+  }occupy();return 1;
+ }
  if(op==286)return thread_cpu_us();
  if(op==287){if(a<0)return geometry_query_cache_enabled.load(std::memory_order_relaxed);geometry_query_cache_enabled.store(a!=0,std::memory_order_relaxed);geometry_query_revision.fetch_add(1,std::memory_order_relaxed);return 1;}
  if(op>=250&&op<=253)return workshop_op(op,a);
