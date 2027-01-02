@@ -291,7 +291,7 @@ func finish():
 func _exit_tree():
 	finish()
 
-func center(s:float):
+func center(s:float,speed_mps:float=0.):
 	probe21_focus_s=s
 	var center_idx:int=posmod(floori(fposmod(s,unit*N)/unit),N)
 	if center_idx==focus:return
@@ -304,7 +304,14 @@ func center(s:float):
 		for sign_ in ([1] if d==0 else [1,-1]):
 			for base:int in [focus,mirror]:
 				if base<0 or (base==mirror and d>3 and base!=focus):continue
-				var tile:=posmod(base+d*sign_,N)
+				var off:int=d*sign_
+				# Same bounded number of resident sectors: at train speeds trade two
+				# distant trailing cells for extra forward warning. On the parallel
+				# return track increasing world progress DECREASES route distance.
+				if speed_mps>=8.:
+					if base==focus and off<=-4:off=RADIUS+(-off-3)
+					elif base==mirror and off>=2:off=-3-(off-1)
+				var tile:=posmod(base+off,N)
 				if not ordered.has(tile):ordered.append(tile)
 	# Explicit native review only: render one identical actual game
 	# fragment with fewer selected source sectors. This cannot affect
