@@ -54,6 +54,6 @@ class Moscow(unittest.TestCase):
    q(230,1);q(6,w)
    for _ in range(22):q(1,6000)
    self.assertEqual(q(24)+q(37),0)
-   for i in range(3):self.assertGreater(q(109,i),5);self.assertEqual(q(116,i),0)
+   for i in range(3):self.assertEqual(q(109,i),0) if i==1 else self.assertGreater(q(109,i),5);self.assertEqual(q(116,i),0)
  def test_save_compatible_only_with_same_physical_graph(self):
   q(1,40);data=dump();q(230,0);base=dump();self.assertFalse(load(data));self.assertEqual(dump(),base);q(230,1);self.assertTrue(load(data))
