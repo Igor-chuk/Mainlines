@@ -457,6 +457,7 @@ func start_role(mode:String,plan:Dictionary={}):
 	yaw_look=0;pitch_look=0;outside=false
 	panel.set_menu(false)
 	panel.loading.visible=loading_start
+	if loading_start:get_viewport().disable_3d=true
 	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	panel.notice("F1: управление   ·   Esc: пауза")
 	yard.center(_focus())
@@ -467,6 +468,7 @@ func resume_game():
 	if not started:return
 	if sound8 and sound8.input_open:sound8.toggle_settings()
 	paused_local=false;panel.set_menu(false);panel.loading.visible=loading_start
+	if loading_start:get_viewport().disable_3d=true
 	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	last_us=0
 func pause_game():
@@ -706,12 +708,8 @@ func _update_cam(alpha:float):
 	# Camera uses the exact body node world transform (including chord pose, cant and suspension).
 	cam.global_transform=Transform3D(pose.basis*Basis(Vector3.UP,yaw_look)*Basis(Vector3.RIGHT,pitch_look),pose*Vector3(lateral,y,pivot_s-s))
 func initial_scene_ready()->bool:
-	# A normal profile still uses the original three-cell readiness
-	# contract. The richer civic profile prepares its actual complete
-	# initial wanted set on the existing asynchronous worker before travel.
-	# This buys real streaming headroom without blocking the main thread,
-	# changing physics/tour clocks or masking a missing focus cell.
-	var basic:bool=yard.cells.has(yard.focus) and yard.cells.has(posmod(yard.focus-1,Rail.q(17))) and yard.cells.has(posmod(yard.focus+1,Rail.q(17)))
+	# Do not reveal an unfinished district; both physical directions are visible.
+	var basic:bool=yard.cells.has(yard.focus)
 	
 	if civic17_prefetch_begin==0:civic17_prefetch_begin=Time.get_ticks_msec()
 	var progress:="MAINLINES     /     Подготовка района…  %d / %d"%[yard.cells.size(),yard.wanted.size()]
@@ -753,6 +751,12 @@ func _process(delta):
 		visit[yard.focus]=true
 		if perf10!=null:perf10.cut("camera_stream_focus")
 	yard.pump()
+	# Seed ahead while the opaque loading screen is visible. No 3D draws
+	# behind it and a bounded 10 ms publish window. Live play keeps the
+	# original tighter budget; physics is not advanced during prefetch.
+	if loading_start and not paused_local:
+		var deadline:=Time.get_ticks_usec()+9000
+		while not yard.installing.is_empty() and Time.get_ticks_usec()<deadline:yard.pump()
 	if perf10!=null:perf10.cut("yard_pump")
 	if weather7:weather7.tick(delta)
 	if perf10!=null:perf10.cut("weather7")
@@ -761,7 +765,7 @@ func _process(delta):
 	civic_people.update(delta,self)
 	if perf10!=null:perf10.cut("civic_people")
 	if loading_start and not paused_local and initial_scene_ready():
-		loading_start=false;panel.loading.hide();last_us=0
+		loading_start=false;get_viewport().disable_3d=false;panel.loading.hide();last_us=0
 	if started and not loading_start and not paused_local and not yard.cells.has(yard.focus):center_miss+=1
 	if now>=next_hud:
 		_refresh_weather()
