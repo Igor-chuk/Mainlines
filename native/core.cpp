@@ -225,7 +225,7 @@ void passengers_tick(){
  t.mass=train_mass(t.kind)+75*std::accumulate(sim.riders[i],sim.riders[i]+active_stops,0);
  }}
 int64_t leg_ticks(const Train&t,int from,int to){if(highspeed_kind(t.kind))return std::llround((gap(stations[from],stations[to])/(t.kind==5&&layout==22?44.5:35.)+72.)*60.);return std::llround((gap(stations[from],stations[to])/(freight_kind(t.kind)?10.7:14.5)+(freight_kind(t.kind)?22.:18.))*60.);}
-void reset(){sim=Sim{};sim.stops=(1<<active_stops)-1;seed_demand();for(int i=0;i<N;i++){auto&t=sim.tr[i];int home=spawn_station[i];t.kind=roster(i);t.mass=train_mass(t.kind);t.len=train_length(t.kind);t.s=stations[home];t.prev=t.s;t.side=i==1;t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;if(!freight_kind(t.kind)&&enabled_train(i))open_doors(t);t.door_position=t.doors?54:0;t.door_motion=0;t.target=(home+1)%active_stops;t.last_grade=home;t.due=t.depart+leg_ticks(t,home,t.target);}occupy();}
+void reset(){sim=Sim{};sim.stops=(1<<active_stops)-1;seed_demand();for(int i=0;i<N;i++){auto&t=sim.tr[i];int home=spawn_station[i];t.kind=roster(i);t.mass=train_mass(t.kind);t.len=train_length(t.kind);t.s=stations[home];t.prev=t.s;t.side=i==1;t.scheduled=!freight_kind(t.kind);t.brake=5;t.pressure=1;t.atstop=true;t.dwell=960+i*120;t.depart=t.dwell;if(!freight_kind(t.kind)&&enabled_train(i))open_doors(t);t.door_position=t.doors?54:0;t.door_motion=0;t.target=(home+1)%active_stops;t.last_grade=home;t.due=t.depart+leg_ticks(t,home,t.target);}occupy();}
 
 bool stopped(const Train&t){return t.v<.08;}
 bool switch_available(){for(auto&t:sim.tr){double d=gap(t.s,SPLIT);if(d<90)return false;double aft=gap(SPLIT,t.s);if(aft<t.len+6)return false;}return true;}
@@ -347,6 +347,7 @@ int64_t pose_query(int64_t op,int64_t a){
  return c.values[op-10];
 }
 int64_t q(int64_t op,int64_t a){
+ if(op==288){if(layout<2)return -1;double mate=atlas.opposite(a*.001);return mate<0?-1:std::llround(mate*1000.);}
  if(op==286)return thread_cpu_us();
  if(op==287){if(a<0)return geometry_query_cache_enabled.load(std::memory_order_relaxed);geometry_query_cache_enabled.store(a!=0,std::memory_order_relaxed);geometry_query_revision.fetch_add(1,std::memory_order_relaxed);return 1;}
  if(op>=250&&op<=253)return workshop_op(op,a);
@@ -399,7 +400,7 @@ int64_t q(int64_t op,int64_t a){
  if(op==221)return sim.generated;
  if(op==222)return sim.boarded;
  if(op==224)return sim.guest;
- if(op==225){if(a==-1){if(sim.guest!=-1){auto&t=sim.tr[sim.guest];t.ai=true;t.scheduled=true;t.target=t.atstop?next_stop(t.last_grade,t.kind):nearest_next(t.s,t.kind);}sim.guest=-1;return 1;}
+ if(op==225){if(a==-1){if(sim.guest!=-1){auto&t=sim.tr[sim.guest];t.ai=true;t.scheduled=!freight_kind(t.kind);t.target=t.atstop?next_stop(t.last_grade,t.kind):nearest_next(t.s,t.kind);}sim.guest=-1;return 1;}
   if(a<0||a>=N||!enabled_train(a)||a==sim.driver||sim.guest!=-1||!sim.tr[a].ai||!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL)return 0;
   sim.guest=a;sim.tr[a].ai=false;sim.tr[a].traction=0;sim.tr[a].brake=5;return 1;}
  if(op==226){int cmd=(a>>16)&255;int arg=int(a&65535);
@@ -430,7 +431,7 @@ int64_t q(int64_t op,int64_t a){
  case 0:reset();return 1;
  case 1:for(int j=0;j<clamp(a,0,6000);j++)step();return sim.tick;
  case 2:{if(a < -1 || a>=N||(a>=0&&(!enabled_train(a)||a==sim.guest)))return 0;if(a==sim.driver)return 1;if(sim.driver>=0&&(!stopped(sim.tr[sim.driver])||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency))return 0;if(a>=0&&(!stopped(sim.tr[a])||sim.tr[a].safety!=NORMAL))return 0;
- if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=true;old.target=old.atstop?next_stop(old.last_grade,old.kind):nearest_next(old.s,old.kind);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
+ if(sim.driver>=0){auto&old=sim.tr[sim.driver];old.ai=true;old.scheduled=!freight_kind(old.kind);old.target=old.atstop?next_stop(old.last_grade,old.kind):nearest_next(old.s,old.kind);if(old.doors){old.atstop=true;old.dwell=std::max(old.dwell,D);}}
  sim.driver=int(a);if(a>=0){auto&t=sim.tr[a];t.ai=false;t.traction=0;t.brake=5;}return 1;}
  case 3:if(sim.driver<0||transfer_active(sim.driver)||sim.tr[sim.driver].safety!=NORMAL||sim.tr[sim.driver].manual_emergency)return 0;sim.tr[sim.driver].traction=int(clamp(a,0,8));return 1;
  case 4:{
