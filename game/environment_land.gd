@@ -115,7 +115,7 @@ func setup():
 		if map_id==1 and t<0:t=9
 		elif map_id==0:t=17
 		var root:=Rail.point(s-74.);var b:=Rail.basis_at(s-74.)
-		for x in [-4.1,12.1]:trenches.append({"root":root+b.x*x,"x":b.x,"z":b.z})
+		for x:float in (preload("res://station_layout.gd").centres(i) if preload("res://station_layout.gd").owner(i)==i else []):trenches.append({"root":root+b.x*x,"x":b.x,"z":b.z})
 		towns.append({"mark":s,"node":t,"centre":Rail.point(s-20.),"basis":Rail.basis_at(s-20.),"visual_side":(Rail.pos(s-20.,1.,0.)-Rail.point(s-20.)).normalized(),"region":0 if t in [0,1,2] else 1 if t in [3,4,5] else 2 if t in [6,7,8] else 3})
 	for st in towns:
 		var city:int=st.node
