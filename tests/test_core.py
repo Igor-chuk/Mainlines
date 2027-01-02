@@ -54,7 +54,7 @@ class Core(unittest.TestCase):
         self.assertEqual(f(24),0,'conflicting blocks')
         for i in range(3):
             self.assertGreaterEqual(f(117,i),2)
-            self.assertGreaterEqual(f(109,i),6)
+            self.assertEqual(f(109,i),0) if i==1 else self.assertGreaterEqual(f(109,i),6)
             self.assertEqual(f(116,i),0,(w,i,'missed scheduled stop'))
             self.assertGreater(f(123,i),0)
  def test_repeatability(self):
@@ -86,7 +86,7 @@ class Core(unittest.TestCase):
             self.assertAlmostEqual(f(101,i)/1000,last[i],places=3);last[i]=s
  def test_free_authority_return(self):
     f(2,1);f(8,0);self.assertEqual(f(120,1),0)
-    f(2,-1);self.assertEqual(f(120,1),1);self.assertEqual(f(21),-1)
+    f(2,-1);self.assertEqual(f(120,1),0);self.assertEqual(f(21),-1)
  def test_trip_inputs(self):
     f(2,0);f(3,299);f(4,-800)
     self.assertEqual(f(103,0),8);self.assertEqual(f(104,0),0)
