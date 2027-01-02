@@ -24,6 +24,10 @@ class Field(unittest.TestCase):
   for _ in range(750):
    q(1,120);seen.add(q(121,1));stops=max(stops,q(109,1))
   self.assertEqual(stops,0);self.assertGreater(len(seen),8);self.assertGreater(q(109,0),0);self.assertEqual(q(24),0)
+ def test_unoccupied_freight_stages_off_the_passenger_platform(self):
+  q(230,0);self.assertTrue(q(289,-1));self.assertLess(q(155,1),0)
+  self.assertFalse(q(111,1));saved=q(100,1);q(1,600);self.assertGreater(q(100,1),saved)
+  q(230,0);origin=q(100,1);self.assertTrue(q(289,1));self.assertEqual(q(100,1),origin)
  def test_driver_handover_does_not_assign_passenger_duty(self):
   q(230,0);self.assertTrue(q(2,1));q(8,1);self.assertTrue(q(2,-1));self.assertEqual(q(120,1),0)
  def test_default_no_foreign_generic_on_nonlocal_connector(self):
