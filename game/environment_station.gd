@@ -29,6 +29,24 @@ static func walkway_relative(n:float,x:float,mid:float,reference:float)->float:
 	if mid<0. and x<-18.5 and x>=-28.0 and n>=-42. and n<=-2.0:return 1.47
 	if mid<0. and n>=-24. and n<=-20. and x<-28. and x>=-31.72:return 1.47-clampf(floorf((-x-28.)/.31),0.,11.)*.145
 	return -999.
+# Track-aligned shared physical station. Ground and raised levels coexist
+# at the overhead stairs; never snap a person underneath to the stair top.
+static func atlas_walk(n:float,x:float,k:int,reference:float)->float:
+	var layout=preload("res://station_layout.gd");var h:=Rail.station_height()
+	var mid:float=layout.deck_of(x,k);var ext:Vector2=layout.extent(k,mid)
+	var deck:=n>=ext.x and n<=ext.y and absf(x-mid)<1.94
+	if absf(x-mid)<.84:
+		if n>=-84. and n<-64.8:return h-clampf(floorf((n+84.)/.48),0.,40.)*.117
+		if n>=-124. and n<-95.2:
+			var stair:=h+stair_height(n)-1.47
+			return h if deck and stair-h>.28 and absf(reference-h)<.21 else stair
+	if x>=-4.95 and x<=26.95:
+		if n>=-95.2 and n<=-92.75 and (not deck or absf(reference-h-7.5)<absf(reference-h)):return h+7.5
+		if n>=-64.8 and n<=-61.9 and (not deck or absf(reference-h+4.68)<absf(reference-h)):return h-4.68
+	if deck:return h
+	# Only the public entrance side owns a hall and forecourt.
+	if x< -6.03:return walkway(n,x,-4.1,reference)
+	return -999.
 static func family(node:int,local_id:int,map_id:int,vertical:bool=false)->int:
 	if map_id==0:return local_id%3
 	if map_id==1:return [6,0,6][local_id%3]
