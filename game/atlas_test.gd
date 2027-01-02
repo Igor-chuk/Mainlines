@@ -70,8 +70,26 @@ func dispatch(scene):
 	var pos0:Vector3=a.fleet[0].cars[0].global_position
 	var rows:Array=[];var maxgap:=0.;var prior:=Rail.q(114,0)*.001
 	var hits:Dictionary={};var origin:=Rail.q(235,0)
+	var highspeed:=Rail.highspeed(Rail.q(107,0));var kinematic_ticks:=0;var kinematic_errors:=0;var velocity_error_mm:=0.;var position_error_mm:=0;var max_speed_mm:=0
+	var loop_mm:=Rail.q(14)
 	for i in 3600:
-		Rail.q(1,60);var dist:=Rail.q(114,0)*.001;maxgap=maxf(maxgap,dist-prior);prior=dist
+		if highspeed:
+			# The old 55m/second bound predates actual highspeed stock.
+			# Instead independently verify every real 60Hz movement against
+			# the actual previous/current rounded velocity and head/odometer
+			# difference. 3mm per tick covers integer mm roundoff and final
+			# low-speed stop clamp. This catches a single-tick teleport.
+			for tick in 60:
+				var speed_before:=Rail.q(102,0);var distance_before:=Rail.q(114,0);var head_before:=Rail.q(100,0)
+				Rail.q(1,1)
+				var speed_after:=Rail.q(102,0);var travelled:=Rail.q(114,0)-distance_before
+				var expected:=float(speed_before+speed_after)/120.
+				var speed_error:=absf(float(travelled)-expected)
+				var head_delta:=posmod(Rail.q(100,0)-head_before,loop_mm);var head_error:=absi(head_delta-travelled)
+				kinematic_ticks+=1;velocity_error_mm=maxf(velocity_error_mm,speed_error);position_error_mm=maxi(position_error_mm,head_error);max_speed_mm=maxi(max_speed_mm,speed_after)
+				if travelled<0 or speed_error>3. or head_error>2:kinematic_errors+=1
+		else:Rail.q(1,60)
+		var dist:=Rail.q(114,0)*.001;maxgap=maxf(maxgap,dist-prior);prior=dist
 		if Rail.q(111,0) and Rail.q(109,0):
 			var k:=Rail.q(113,0)
 			if k>=0 and not hits.has(k):hits[k]=true;rows.append(a.NAMES[k])
@@ -80,11 +98,11 @@ func dispatch(scene):
 			await stream_sample()
 		if hits.has(Rail.q(234)/2-1):break
 	var final:=int(Rail.q(113,0));ck(final==Rail.q(234)/2-1,"reached far terminal in scheduled physical simulation")
-	ck(rows.size()==Rail.q(234)/2-1 and maxgap<55.,"no station skips and continuous metre progression")
+	ck(rows.size()==Rail.q(234)/2-1 and (kinematic_ticks>0 and kinematic_errors==0 if highspeed else maxgap<55.),"no station skips and continuous metre progression")
 	ck(pos0.distance_to(a.fleet[0].cars[0].global_position)>900.,"actual visual train moved in scene world")
 	ck(a.yard.failures==0 and a.yard.loaded_count>10 and a.yard.N==Rail.q(17) and sample_misses==0,"route streamed from real graph, not old 32 sectors")
 	ck(Rail.q(24)==0 and Rail.q(37)==0 and Rail.q(116,0)==0,"no conflicts or skipped stops")
 	var snapshot:=Rail.pack_world();ck(a.desk.save_world(),"atlas slot saved");Rail.q(1,120);ck(a.desk.load_world() and Rail.pack_world()==snapshot,"actual route and stock restored exactly")
-	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"stream_sample_misses":sample_misses,"max_sample_wait_ms":sample_wait_ms,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":Rail.model_name(Rail.q(107,0))})
+	end("ATLAS_TRIP",{"map":id,"origin_node":origin,"terminal":a.NAMES[final] if final>=0 else "—","served":rows,"distance_m":Rail.q(114,0)*.001,"oneway_m":Rail.q(244)*.001,"blocks":Rail.q(17),"loaded":a.yard.loaded_count,"sim_s":Rail.q(20)/60.,"stream_sample_misses":sample_misses,"max_sample_wait_ms":sample_wait_ms,"gauge":Rail.q(237),"adapter":Rail.q(240),"stock":Rail.model_name(Rail.q(107,0)),"max_gap_m_per_second":maxgap,"highspeed_kinematic_ticks":kinematic_ticks,"highspeed_kinematic_errors":kinematic_errors,"max_velocity_integration_error_mm":velocity_error_mm,"max_head_odo_error_mm":position_error_mm,"max_speed_kmh":max_speed_mm*.0036})
 func end(title:String,data:Dictionary):
 	data["checks"]=passed;data["failed"]=failed;print("MAINLINES_"+title+" "+JSON.stringify(data));a.get_tree().quit(0 if failed.is_empty() else 31)

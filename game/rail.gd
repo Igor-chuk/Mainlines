@@ -20,7 +20,10 @@ static var readout10:=false
 static func configure10(flags:PackedStringArray):
 	optimize10=not flags.has("--perf10-legacy")
 	stock10=optimize10 and not flags.has("--perf10-no-stock-cache")
-	audio10=optimize10 and not flags.has("--perf10-no-audio-cache")
+	# D1 exact ablation: the original direct mixer writes were faster
+	# in the real measured Dummy headless backend. Keep the experiment
+	# explicit for hardware A/B, not as the production default.
+	audio10=optimize10 and flags.has("--perf10-audio-cache") and not flags.has("--perf10-no-audio-cache")
 	material10=optimize10 and not flags.has("--perf10-no-material-cache")
 	material_warm10=material10 and not flags.has("--perf10-no-material-warm")
 	readout10=optimize10 and not flags.has("--perf10-no-readout-warm")

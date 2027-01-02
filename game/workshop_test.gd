@@ -8,12 +8,21 @@ static func run(scene):
 func ck(ok:bool,tag:String):
 	if ok:passed+=1
 	else:failed.append(tag);printerr("FAIL_WORKSHOP ",tag)
+func exact_catalog_with_authored()->bool:
+	# Stage9 added map21/22. Assert actual catalog/picker identity, not
+	# obsolete pre-expansion hard-coded list length (14).
+	var atlas=a.atlas;var index:int=atlas.index_for_map(9)
+	if atlas.picker.item_count!=atlas.data.lines.size()+2 or index<2 or atlas.map_for_index(index)!=9 or atlas.picker.get_item_text(index)!="Тест · Волга — Урал":return false
+	for id in [0,1,2,3,4,5,6,7,8,17,18,19,20,21,22]:
+		var i:int=atlas.index_for_map(id)
+		if i<0 or atlas.map_for_index(i)!=id or atlas.picker.get_item_text(i)!=atlas.title(id):return false
+	return true
 func dispatch(scene):
 	a=scene
 	for _i in 8:await a.get_tree().process_frame
 	var w=a.workshop
 	if a.args.has("--workshop-reopen"):
-		ck(Rail.q(231)==9 and a.route_name=="Тест · Волга — Урал" and a.atlas.picker.item_count==14,"fresh process sees saved authored route")
+		ck(Rail.q(231)==9 and a.route_name=="Тест · Волга — Урал" and exact_catalog_with_authored(),"fresh process sees saved authored route")
 		ck(a.desk.load_world() and a.role=="platform" and Rail.q(235,a.platform)==12,"saved alighted passenger in authored terminal")
 		end("REOPEN",{"map":Rail.q(231),"town":a.NAMES[a.platform]});return
 	if not a.get_tree().has_meta("workshop_trip"):
@@ -34,7 +43,7 @@ func dispatch(scene):
 		ck(w.checked()==spec,"native geometry validates distance, angles and gauge")
 		a.get_tree().set_meta("workshop_trip",{"ok":failed.is_empty(),"passed":passed});w.run_button.pressed.emit();return
 	var phase:Dictionary=a.get_tree().get_meta("workshop_trip");ck(phase.ok,"previous UI checks passed");passed+=int(phase.passed)
-	ck(Rail.q(231)==9 and Rail.q(234)==8 and a.atlas.picker.item_count==14 and a.route_name=="Тест · Волга — Урал","new world in atlas and native")
+	ck(Rail.q(231)==9 and Rail.q(234)==8 and exact_catalog_with_authored() and a.route_name=="Тест · Волга — Урал","new world in atlas and native")
 	a.desk.show();a.desk.ctrl.train.select(2);a.desk.ctrl.dwell.value=8;a.desk.ctrl.destination.select(4)
 	var select:OptionButton=a.desk.ctrl.stops;select.select(select.item_count-1);select.item_selected.emit(select.selected)
 	for j in a.desk.station_boxes.size():a.desk.station_boxes[j].button_pressed=(j in [0,1,3,7])

@@ -35,7 +35,9 @@ if [[ "${1:-all}" == all || "$1" == entry ]];then
 fi
 if [[ "${1:-all}" == all || "$1" == deep ]];then
  run pbr forward_plus '^MAINLINES_PBR5B ' "${d1[@]}" "${fx[@]}" --pbr5b-test
- run lighting forward_plus '^MAINLINES_LIGHTING6_TEST ' "${d1[@]}" "${fx[@]}" --lighting6-test
+ # Stage6 test explicitly asserts no stage7 glow; run its separate
+ # accepted profile, then the combined Stage7 test below.
+ run lighting forward_plus '^MAINLINES_LIGHTING6_TEST ' "${d1[@]}" --pbr5b --lighting6 --lighting6-polish --lighting6-test
  run effects forward_plus '^MAINLINES_EFFECTS7_TEST ' "${d1[@]}" "${fx[@]}" --effects7-test
  run effects-ring mobile '^MAINLINES_EFFECTS7_TEST ' "${fx[@]}" --effects7-test
  run live mobile '^MAINLINES_LIVE ' "${fx[@]}" --live-test

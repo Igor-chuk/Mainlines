@@ -47,7 +47,12 @@ func execute(scene):
 		ck(app.fleet[0].kind==2 and app.NAMES[app.platform]=="Белорусская","correct destination world and stock")
 		receipt.transfer={"node":Rail.q(235,app.platform),"line":Rail.q(249),"minute":Rail.q(216),"origin_checks":state.checks};finish();return
 	ck(Rail.q(249)==id-16 and id>=17 and id<=20,"native world is selected MCD line")
-	app.atlas.show();ck(app.atlas.selection()==id and app.atlas.picker.item_count==13,"F10 menu reflects exact line ID without displacing old custom IDs");app.atlas.hide()
+	app.atlas.show()
+	var atlas_exact:bool=app.atlas.picker.item_count==app.atlas.data.lines.size()+2 and app.atlas.index_for_map(9)==-1
+	for builtin in [0,1,2,3,4,5,6,7,8,17,18,19,20,21,22]:
+		var index:int=app.atlas.index_for_map(builtin)
+		atlas_exact=atlas_exact and index>=0 and app.atlas.map_for_index(index)==builtin and app.atlas.picker.get_item_text(index)==app.atlas.title(builtin)
+	ck(app.atlas.selection()==id and atlas_exact,"F10 exact MCD and all earlier/new atlas IDs, custom slots not displaced");app.atlas.hide()
 	app.start_role("electric");ck(await settled(),"normal driver entrypoint loads actual resident scene")
 	app.set_physics_process(false);app.paused_local=false
 	var t=app.fleet[0]

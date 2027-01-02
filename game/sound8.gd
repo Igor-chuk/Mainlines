@@ -118,10 +118,10 @@ func make_spatial(label:String,bus:int,unit:float=11.,dist:float=165.)->Dictiona
  var p:=AudioStreamPlayer3D.new()
  p.name=label;p.bus=NAMES[bus];p.unit_size=unit;p.max_distance=dist;p.max_db=0.;p.attenuation_filter_cutoff_hz=4000.;p.attenuation_filter_db=-12.;p.panning_strength=.72
  p.volume_db=-80.;root.add_child(p)
- return {"node":p,"amp":0.,"pitch":1.,"key":"","pos":Vector3.INF,"idle":0.,"want":0.}
+ return {"node":p,"amp":0.,"pitch":1.,"key":"","pos":Vector3.INF,"idle":0.,"want":0.,"pitch10":INF,"gain10":INF,"filter10":INF}
 func make_local(label:String,bus:int)->Dictionary:
  var p:=AudioStreamPlayer.new();p.name="Sound8_"+label;p.volume_db=-80.;p.bus=NAMES[bus];root.add_child(p)
- return {"node":p,"amp":0.,"pitch":1.,"key":"","pos":Vector3.INF,"idle":0.,"want":0.}
+ return {"node":p,"amp":0.,"pitch":1.,"key":"","pos":Vector3.INF,"idle":0.,"want":0.,"pitch10":INF,"gain10":INF,"filter10":INF}
 func make_set(id:int)->Dictionary:
  var data={"kind":-1,"sources":{},"previous":{},"load":0.,"rpm":.8,"doppler":1.,"joint_mark":-1,"last_compressor":0.,"air_activity":0.,"compressor":0.,"near_bogie":-1,"near_motor":-1,"near_door":-1,"door_pos":Vector3.ZERO,"door_mask":0,"last_odo":-1.,"slack":0.,"last_pa":-1,"last_alarm":-100.,"last_speed":0.,"last_curve":0.,"target_v":0.,"speed":0.}
  for k in ["power_a","power_b","electric","gear","roll_lo","roll_hi","rattle","flange","friction","fan","compressor","air","door","interior"]:
@@ -135,7 +135,8 @@ func update_gains():
  apply_master10()
 func apply_master10():
  var value:=db(volumes[0]*bus_master_gate)
- if not Rail.audio10 or master_db10!=value:AudioServer.set_bus_volume_db(buses[0],value);master_db10=value
+ if not Rail.audio10:AudioServer.set_bus_volume_db(buses[0],value)
+ elif master_db10!=value:AudioServer.set_bus_volume_db(buses[0],value);master_db10=value
  else:writes_saved10+=1
 func set_gain(index:int,value:float,persist:bool=true):
  volumes[index]=clampf(value,0.,1.);update_gains()
@@ -184,15 +185,22 @@ func loop_source(s:Dictionary,key:String,level:float,pitch:float,at:Vector3=Vect
  var coef:=1.-exp(-dt/.145)
  s.amp=lerpf(float(s.amp),level,coef);s.pitch=lerpf(float(s.pitch),clampf(pitch,.30,3.8),1.-exp(-dt/.23))
  var pitch_value:float=s.pitch;var gain_db:=db(s.amp)
- if not Rail.audio10 or float(s.get("pitch10",INF))!=pitch_value:p.pitch_scale=pitch_value;s.pitch10=pitch_value
- else:writes_saved10+=1
- if not Rail.audio10 or float(s.get("gain10",INF))!=gain_db:p.volume_db=gain_db;s.gain10=gain_db
- else:writes_saved10+=1
- if p is AudioStreamPlayer3D:
-  if not Rail.audio10 or s.pos!=at:p.global_position=at;s.pos=at
+ if not Rail.audio10:
+  # The independent old-write path makes no new cache property writes.
+  p.pitch_scale=pitch_value;p.volume_db=gain_db
+  if p is AudioStreamPlayer3D:p.global_position=at;s.pos=at;p.attenuation_filter_cutoff_hz=filter_hz
+ else:
+  # Exact requested values; preinitialized keys avoid repeated lookup of
+  # optional defaults and dynamic conversion in every one of four writes.
+  if s.pitch10!=pitch_value:p.pitch_scale=pitch_value;s.pitch10=pitch_value
   else:writes_saved10+=1
-  if not Rail.audio10 or float(s.get("filter10",INF))!=filter_hz:p.attenuation_filter_cutoff_hz=filter_hz;s.filter10=filter_hz
+  if s.gain10!=gain_db:p.volume_db=gain_db;s.gain10=gain_db
   else:writes_saved10+=1
+  if p is AudioStreamPlayer3D:
+   if s.pos!=at:p.global_position=at;s.pos=at
+   else:writes_saved10+=1
+   if s.filter10!=filter_hz:p.attenuation_filter_cutoff_hz=filter_hz;s.filter10=filter_hz
+   else:writes_saved10+=1
  if level>.0018:
   s.idle=0.
   if s.key!=key or not p.playing:
@@ -560,15 +568,19 @@ func tick(delta:float):
  # Physical separation of air/rolling/interior acoustics rather than a
  # single lowpass on the whole game, so in-cab controls stay crisp.
  var cutoff:Array[float]=[lerpf(19000.,6900.,occlusion),lerpf(19000.,5100.,occlusion),lerpf(19000.,2700.,own_enclosure),17000.,lerpf(19000.,11800.,own_enclosure)]
- for i in cutoff.size():
-  if not Rail.audio10 or filters10[i]!=cutoff[i]:filters[i].cutoff_hz=cutoff[i];filters10[i]=cutoff[i]
-  else:writes_saved10+=1
  var wet_value:=.095 if context=="underpass" else lerpf(.022,.055,own_enclosure)
  var room_value:=.56 if context=="underpass" else .19
- if not Rail.audio10 or reverb_wet10!=wet_value:reverb.wet=wet_value;reverb_wet10=wet_value
- else:writes_saved10+=1
- if not Rail.audio10 or reverb_room10!=room_value:reverb.room_size=room_value;reverb_room10=room_value
- else:writes_saved10+=1
+ if not Rail.audio10:
+  for i in cutoff.size():filters[i].cutoff_hz=cutoff[i]
+  reverb.wet=wet_value;reverb.room_size=room_value
+ else:
+  for i in cutoff.size():
+   if filters10[i]!=cutoff[i]:filters[i].cutoff_hz=cutoff[i];filters10[i]=cutoff[i]
+   else:writes_saved10+=1
+  if reverb_wet10!=wet_value:reverb.wet=wet_value;reverb_wet10=wet_value
+  else:writes_saved10+=1
+  if reverb_room10!=room_value:reverb.room_size=room_value;reverb_room10=room_value
+  else:writes_saved10+=1
  var weather:=Rail.q(22);var wet:=Rail.q(256)*.001;var snow:=Rail.q(257)*.001
  active_voices=0
  for i in 3:
