@@ -317,6 +317,21 @@ func center(s:float,speed_mps:float=0.):
 	# fragment with fewer selected source sectors. This cannot affect
 	# ordinary launchers, controls or world streaming.
 	var flags:=OS.get_cmdline_user_args()
+	if flags.has("--gameplay131-test") and flags.has("--field-bounded-live"):
+		# Diagnostic ONLY: actual live world, stock, input, scenery worker and
+		# camera. Cap the residency (never enabled by a normal launch) so the
+		# software renderer can record a platform walk in its RAM limit.
+		var bounded:Array[int]=[focus]
+		if mirror>=0 and not bounded.has(mirror):bounded.append(mirror)
+		var k:=0
+		for st in Rail.q(234):
+			if absf(s-Rail.q(15,st)*.001)<absf(s-Rail.q(15,k)*.001):k=st
+		var owning:=posmod(floori(Rail.q(15,Layout.owner(k))*.001/unit),N)
+		if not bounded.has(owning):bounded.append(owning)
+		for tile:int in ordered:
+			if bounded.size()>=3:break
+			if not bounded.has(tile):bounded.append(tile)
+		ordered=bounded
 	if (flags.has("--environment-frames") or (flags.has("--environment-review") and flags.has("--review-civic17"))) and flags.has("--review-native16"):
 		for arg in flags:
 			if String(arg).begins_with("--review-control-fragment16="):
