@@ -29,7 +29,10 @@ bool valid_state(const Sim&s){
  else if(s.job_train!=-1||s.handling)return false;
  int64_t total=s.finished;for(auto&r:s.queued)for(auto n:r){if(n<0||n>96)return false;total+=n;}for(auto&r:s.riders)for(auto n:r){if(n<0||n>(is_highspeed(layout)?604:regional_default()?794:360))return false;total+=n;}if(total!=s.generated)return false;
  int choice=1,pax=is_highspeed(layout)?s.tr[0].kind:(regional_kind(s.tr[0].kind)?s.tr[0].kind:0);if(is_highspeed(layout)&&(!highspeed_kind(pax)||compatibility(pax)))return false;if(!is_highspeed(layout)&&pax!=0&&!regional_selectable(pax))return false;for(auto&t:s.tr)if(t.kind==3)choice=3;
- for(int i=0;i<N;i++){const auto&t=s.tr[i];if(t.kind!=roster_for(i,choice,pax)||t.s<0||t.s>=L||t.prev<0||t.prev>=L||t.v<0||t.v>150||t.prev_v<0||t.prev_v>150||t.mass<100000||t.mass>1500000||t.len<(t.kind==3?36.:39.)||t.len>(is_highspeed(layout)||layout==4?280.:174.)||t.traction<0||t.traction>8||t.brake<0||t.brake>7||t.target<0||t.target>=active_stops||t.last_grade<0||t.last_grade>=active_stops||t.safety<0||t.safety>6||t.door_position<0||t.door_position>54||t.door_motion<0||t.door_motion>54||t.pressure<0||t.pressure>1.001)return false;}return true;
+ for(int i=0;i<N;i++){const auto&t=s.tr[i];// Exact prior regional freight slot (and mixed connector roster) remains loadable,
+ // including a player-controlled freight job. New scenarios never choose it.
+ bool legacy=i==1&&freight_kind(t.kind)&&(regional_kind(pax)||pax==0)&&(!adaptation&&compatibility(t.kind)==0);
+ if((t.kind!=roster_for(i,choice,pax)&&!legacy)||t.s<0||t.s>=L||t.prev<0||t.prev>=L||t.v<0||t.v>150||t.prev_v<0||t.prev_v>150||t.mass<100000||t.mass>1500000||t.len<(t.kind==3?36.:39.)||t.len>(is_highspeed(layout)||layout==4?280.:174.)||t.traction<0||t.traction>8||t.brake<0||t.brake>7||t.target<0||t.target>=active_stops||t.last_grade<0||t.last_grade>=active_stops||t.safety<0||t.safety>6||t.door_position<0||t.door_position>54||t.door_motion<0||t.door_motion>54||t.pressure<0||t.pressure>1.001)return false;}return true;
 }
 static std::vector<uint32_t> outgoing,incoming;
 static size_t received=0;
