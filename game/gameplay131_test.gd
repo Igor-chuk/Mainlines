@@ -25,7 +25,9 @@ func run(a):
 	await tree.process_frame
 	var dir:="";for opt in a.args:
 		if opt.begins_with("--field-frames="):dir=opt.get_slice("=",1)
-	if not a.started:a.panel.choices.get_child(0).pressed.emit()
+	if not a.started:
+		for button in a.panel.choices.get_children():
+			if button is Button and button.text.contains("пешком"):button.pressed.emit();break
 	if not a.started:a.start_role("walk")
 	var ms:=Time.get_ticks_msec()
 	while a.loading_start and Time.get_ticks_msec()-ms<160000:
@@ -73,18 +75,18 @@ func run(a):
 		ck(a.current==2 and a.role=="passenger","board actual open return-direction door")
 		if a.role=="passenger":a._access()
 		ck(a.role=="platform" and a.platform==Layout.owner(stop),"exit to same shared physical station")
-	if dir!="" and DisplayServer.get_name()!="headless":
+	if dir!="" and not a.loading_start and not a.get_viewport().disable_3d and DisplayServer.get_name()!="headless":
 		# Native live scene never swaps/culls objects for the camera.
 		DirAccess.make_dir_recursive_absolute(dir)
 		a.platform=k;a.walk_l=-3.4;a.walk_s=mark-123.;a.walk_level=Rail.station_height()
-		a.yaw_look=.27;a.pitch_look=-.01;a.role="platform";a.outside=false
+		a.yaw_look=-.32;a.pitch_look=-.01;a.role="platform";a.outside=false
 		a.paused_local=true;a.panel.loading.hide()
-		for fr in 28:
-			a.walk_on_platform(.27,0.);a._update_cam(1.)
+		for fr in 15:
+			a.walk_on_platform(.37,0.);a._update_cam(1.)
 			await tree.process_frame
 			await RenderingServer.frame_post_draw
 			var im:Image=a.get_viewport().get_texture().get_image()
 			if im.is_empty():ck(false,"framebuffer unavailable");break
 			im.save_jpg(dir+"/frame-%03d.jpg"%fr,.87)
-	receipt={"map":map,"kinds":kinds,"body_badges":labels,"checks":passed,"failed":failed,"resident":resident,"wanted":required,"rendering":RenderingServer.get_current_rendering_method(),"display":DisplayServer.get_name(),"device":RenderingServer.get_video_adapter_name()}
+	receipt={"map":map,"bounded_live":a.args.has("--field-bounded-live"),"kinds":kinds,"body_badges":labels,"checks":passed,"failed":failed,"resident":resident,"wanted":required,"rendering":RenderingServer.get_current_rendering_method(),"display":DisplayServer.get_name(),"device":RenderingServer.get_video_adapter_name()}
 	print("MAINLINES_FIELD131 ",JSON.stringify(receipt));a.yard.finish();tree.quit(0 if failed.is_empty() else 23)
