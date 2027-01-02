@@ -13,6 +13,7 @@ var sub:Label
 var route:Label
 var menu:PanelContainer
 var choices:VBoxContainer
+var choice_scroll:ScrollContainer
 var help_card:PanelContainer
 var title_label:Label
 var toast:Label
@@ -53,8 +54,10 @@ func stack(p:Control,sep:int=6)->VBoxContainer:
 func btn(p:Control,t:String,cb:Callable,active:bool=false):
 	var b:=Button.new()
 	b.text=t
+	b.tooltip_text=t
 	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y=44
+	b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_theme_font_size_override("font_size",19)
 	b.add_theme_stylebox_override("normal",style(Color("#385850") if active else Color("#2d4047"),EDGE,10))
 	b.add_theme_stylebox_override("hover",style(Color("#486156"),AMBER,10))
@@ -108,34 +111,41 @@ func setup(owner):
 	toast.offset_left=-340;toast.offset_right=340;toast.offset_top=38;toast.offset_bottom=76
 	menu=box(BG,24);main.add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	menu.offset_left=38;menu.offset_top=-270;menu.offset_right=533;menu.offset_bottom=290
+	menu.offset_left=28;menu.offset_top=-340;menu.offset_right=568;menu.offset_bottom=340
 	var mv:=stack(menu,8)
-	mv.add_child(label("М А Г И С Т Р А Л Ь   /   С Е К Т О Р   А",14,AMBER))
+	mv.add_child(label("M A I N L I N E S   /   Ж Е Л Е З Н А Я   Д О Р О Г А",13,AMBER))
 	title_label=label("Mainlines",49,INK);mv.add_child(title_label)
-	mv.add_child(label("%s  ·  %.2f км"%[app.route_name,app.Rail.q(244)*.000001],17,MUTED))
+	var route_title:=label("%s  ·  %.2f км"%[app.route_name,app.Rail.q(244)*.000001],17,MUTED);route_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;mv.add_child(route_title)
 	mv.add_child(HSeparator.new())
-	choices=stack(mv,7)
+	choice_scroll=ScrollContainer.new();choice_scroll.name="ModeScroll";choice_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;choice_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;choice_scroll.follow_focus=true;choice_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;mv.add_child(choice_scroll)
+	choices=stack(choice_scroll,7);choices.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var b=btn(choices,("01   "+app.Rail.model_name(app.Rail.q(107,0))+"   /   расписание"),func():app.start_role("electric"),true)
 	b.disabled=not app.Rail.q(241,0) or app.Rail.freight(app.Rail.q(107,0))
-	if not app.Rail.q(277) and app.Rail.q(280)!=6:
+	if not app.Rail.q(249) and not app.Rail.q(277) and app.Rail.q(280)!=6:
 		var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1) or not app.Rail.freight(app.Rail.q(107,1))
+	if not app.Rail.q(277) and not app.Rail.q(280):
+		var free=btn(choices,app.Rail.model_name(app.Rail.q(107,0))+" / свободный рейс",func():
+			var p:Dictionary=app.desk.default_plan();p.free_run=true;p.conditions=3;app.start_role("electric",p))
+		free.name="FreePassenger";free.disabled=b.disabled
 	if app.Rail.q(277):
 		for k in [4,5]:
-			btn(choices,app.Rail.model_name(k)+" / свободный рейс",func():
+			var hs_free=btn(choices,app.Rail.model_name(k)+" / свободный рейс",func():
 				var p:Dictionary=app.desk.default_plan();p.passenger_kind=k;p.free_run=true;p.conditions=3;app.start_role("electric",p))
+			hs_free.disabled=app.Rail.q(239,k)!=0
 	if app.Rail.q(280):
 		btn(choices,app.Rail.model_name(app.Rail.q(280))+" / свободный рейс",func():
 			var p:Dictionary=app.desk.default_plan();p.passenger_kind=app.Rail.q(280);p.free_run=true;p.conditions=3;app.start_role("electric",p))
 	if app.Rail.q(249)==0 and not app.Rail.q(277) and (app.Rail.q(239,3)==0 or app.Rail.q(240)):
 		btn(choices,"2ТЭ116 «Горбатый»  /  свободный рейс",func():
 			var p:Dictionary=app.desk.default_plan();p.freight_kind=3;p.conditions=3;app.start_role("freight",p))
-	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.freight(app.Rail.q(107,0)) else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,1)
+	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.freight(app.Rail.q(107,0)) else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,0) and not (app.Rail.q(280) and app.Rail.q(284,app.Rail.q(280)))
 	btn(choices,"04   На платформу   /   пешком",func():app.start_role("walk"))
 	btn(choices,"05   Служба движения   /   F2",func():app.desk.show())
 	btn(choices,"06   Атлас / МЦД D1–D4   /   F10",func():app.atlas.show())
 	btn(choices,"Управление   ·   F1",func():set_help(not help_card.visible))
 	btn(choices,"Выйти из игры",func():app.quit_game())
-	mv.add_child(label("F2 — служба  ·  F10 — атлас  ·  F11 — редактор линий",14,MUTED))
+	var foot:=label("F2 — служба  ·  F10 — атлас  ·  F11 — редактор",14,MUTED);foot.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;mv.add_child(foot)
+	main.resized.connect(layout_menu);layout_menu()
 	b.grab_focus()
 	help_card=box(BG,20);main.add_child(help_card)
 	help_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
@@ -151,6 +161,13 @@ func setup(owner):
 	loading_label=label("MAINLINES     /     Подготовка участка…",25,AMBER);center.add_child(loading_label)
 	loading.hide()
 	board.hide();helper.hide()
+# Bounded visible panel, with actual scrollable mode controls. The
+# header and common shortcuts stay fixed, even with nine train types.
+func layout_menu():
+	if not is_instance_valid(menu) or not is_instance_valid(main):return
+	var height:=clampf(main.size.y-50.,300.,710.)
+	var width:=clampf(main.size.x-56.,330.,550.)
+	menu.offset_left=28.;menu.offset_right=28.+width;menu.offset_top=-height*.5;menu.offset_bottom=height*.5
 func set_help(on:bool):
 	help_card.visible=on
 func set_menu(on:bool):

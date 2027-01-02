@@ -8,7 +8,7 @@ const ControlPanel=preload("res://panel.gd")
 var NAMES: Array=["Северная","Литейная","Озёрная"]
 var route_name:="Северное кольцо"
 const WEATHER=["Ясно","Дождь","Снег"]
-const BLOCK="0.12.0-optimization10"
+const BLOCK="0.13.0-final"
 const Sound8=preload("res://sound8.gd")
 var sound8:Sound8
 const Effects7=preload("res://effects7.gd")
@@ -168,6 +168,8 @@ func _ready():
 		var module=preload("res://expansion9_kestrel_test.gd");module.run.call_deferred(self);return
 	if args.has("--sapsan-test"):
 		var module=preload("res://expansion9_sapsan_test.gd");module.run.call_deferred(self);return
+	if args.has("--final-polish-test"):
+		var module=preload("res://final_polish_test.gd");module.run.call_deferred(self);return
 	if args.has("--perf10-parity-test"):
 		var module=preload("res://perf10_parity_test.gd");module.run.call_deferred(self);return
 	if args.has("--regional9-test"):
@@ -412,7 +414,7 @@ func start_role(mode:String,plan:Dictionary={}):
 	role=mode
 	if role=="electric" or role=="freight":
 		Rail.q(2,current)
-		Rail.q(8,int((role=="electric" and not bool(use_plan.get("free_run",false))) or bool(use_plan.get("freight_schedule",false))))
+		Rail.q(8,int((role=="electric" and not bool(use_plan.get("free_run",false))) or (role=="freight" and bool(use_plan.get("freight_schedule",false)))))
 		role="driver"
 	elif role=="ride":
 		role="passenger"

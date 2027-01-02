@@ -419,6 +419,7 @@ func dispatch(scene,nmode:bool):
 		var national:bool=app.args.has("--review-regional9-platform") or app.args.has("--review-regional9-cab") or app.args.has("--review-regional9-saloon")
 		var review_role:="freight" if legacy_stock and app.args.has("--review-pbr5b-diesel") else "electric" if legacy_stock or app.args.has("--review-pbr5b-cab") or app.args.has("--review-regional9-platform") or app.args.has("--review-regional9-cab") else "ride"
 		var plan:Dictionary=app.desk.default_plan();plan.conditions=1 if live_condition>=0 else 0;plan.start=minute if live_condition>=0 else 462
+		if review_role=="freight" and app.args.has("--review-final-historical"):plan.freight_kind=3
 		if live_condition>=0:plan.weather=live_condition
 		app.start_role(review_role,plan)
 		if not app.started:app.get_tree().quit(17);return

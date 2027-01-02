@@ -41,7 +41,7 @@ func check(p:Dictionary)->bool:
 	if p.has("conditions"):
 		if typeof(p.conditions) not in [TYPE_INT,TYPE_FLOAT] or p.conditions!=floor(p.conditions) or p.conditions<0 or p.conditions>3:return false
 	if (Rail.q(249) or Rail.q(277)) and p.train=="freight":return false
-	if bool(p.get("free_run",false)) and ((not Rail.q(277) and not Rail.q(280)) or p.train!="electric"):return false
+	if bool(p.get("free_run",false)) and p.train!="electric":return false
 	if p.has("passenger_kind"):
 		if Rail.q(277):
 			if p.passenger_kind not in [4,5] or Rail.q(239,int(p.passenger_kind))!=0:return false
@@ -98,7 +98,9 @@ func setup(a):
 		if Rail.q(284,0):choices.append(0);names.append(Rail.model_name(0))
 		pick(grid,"passenger_kind","Состав",names,choices)
 		pick(grid,"free_run","Рейс",[ "Расписание","Свободный"],[false,true])
-	else:pick(grid,"train","Режим",["Иволга 3.0 / расписание","Пассажир / билет","Пешком"] if Rail.q(249) else ["ЭС2Г / расписание","2ТЭ25КМ / свободный","Пассажир / билет","Пешком"],["electric","ride","walk"] if Rail.q(249) else ["electric","freight","ride","walk"])
+	else:
+		pick(grid,"train","Режим",["Иволга 3.0 / машинист","Пассажир / билет","Пешком"] if Rail.q(249) else ["ЭС2Г / машинист","Тепловоз / машинист","Пассажир / билет","Пешком"],["electric","ride","walk"] if Rail.q(249) else ["electric","freight","ride","walk"])
+		pick(grid,"free_run","Пассажирский рейс",["Расписание","Свободный"],[false,true])
 	var ns:=Rail.q(234)
 	if ns==3:
 		pick(grid,"stops","Остановки электричек",["Все три",app.NAMES[0]+" → "+app.NAMES[1],app.NAMES[0]+" → "+app.NAMES[2],app.NAMES[1]+" → "+app.NAMES[2]],[7,3,5,6])
@@ -136,7 +138,7 @@ func setup(a):
 	pick(grid,"cargo_job","Грузовая работа",["Без погрузки","Погрузка и доставка"],[false,true])
 	pick(grid,"hints","Подсказки управления",["Показать","Скрыть"],[true,false])
 	number(grid,"seed","Зерно сценария",1,2147483647)
-	summary=add_label(body,"",16)
+	summary=add_label(body,"",16);summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	for k in ctrl:
 		if ctrl[k] is OptionButton:ctrl[k].item_selected.connect(func(_i):preview())
 		else:ctrl[k].value_changed.connect(func(_x):preview())
@@ -197,7 +199,7 @@ func collect()->Dictionary:
 	if int(p.get("freight_kind",1))==1:p.erase("freight_kind")
 	if p.train!="electric" or not bool(p.get("free_run",false)):p.erase("free_run")
 	if p.hints:p.erase("hints")
-	if not bool(p.get("freight_schedule",false)):p.erase("freight_schedule")
+	if p.train!="freight" or not bool(p.get("freight_schedule",false)):p.erase("freight_schedule")
 	return p
 func populate(p:Dictionary):
 	for k in ctrl:
@@ -215,15 +217,20 @@ func preview():
 	var p:=collect();var names:=PackedStringArray()
 	for i in (Rail.q(234)/2 if Rail.q(231)>=2 else Rail.q(234)):
 		if int(p.stops)&(1<<i):names.append(app.NAMES[i])
-	if Rail.q(277):
-		summary.text="%02d:%02d · %s · %s"%[int(p.start)/60,int(p.start)%60," → ".join(names),"ЭВС2 · 10 ваг. · 250,39 м" if int(p.get("passenger_kind",4))==4 else "Белый кречет (проект) · 8 ваг. · ≈201 м"]
-		return
-	if Rail.q(280) and p.train!="freight":
-		var kind:=int(p.get("passenger_kind",Rail.q(280)));var length:=0.
+	var departure:="%02d:%02d"%[int(p.start)/60,int(p.start)%60]
+	var path:=" → ".join(names)
+	var trip:="Свободный рейс" if bool(p.get("free_run",false)) else "По расписанию"
+	if p.train=="walk":summary.text=departure+" · Пешком · "+path;return
+	if p.train=="ride":trip="Пассажир / билет"
+	if p.train!="freight":
+		var kind:int=int(p.get("passenger_kind",Rail.q(107,0)))
+		var length:=0.
 		for j in Rail.q(30,kind):length+=Rail.q(31,(kind<<4)|j)*.001
-		summary.text="%02d:%02d · %s · %s / %d ваг. · %.3f м"%[int(p.start)/60,int(p.start)%60," → ".join(names),Rail.model_name(kind),Rail.q(30,kind),length]
+		summary.text="%s · %s · %s\n%s · %d ваг. · %.3f м"%[departure,trip,path,Rail.model_name(kind),Rail.q(30,kind),length]
 		return
-	summary.text="%02d:%02d · %s · %d хоп. · %.1f м / 174 м · %.1f т"%[int(p.start)/60,int(p.start)%60," → ".join(names),p.wagons,(36.3 if int(p.get("freight_kind",1))==3 else 40.)+14.6*p.wagons,((276000. if int(p.get("freight_kind",1))==3 else 288000.)+p.wagons*(8400.+566.*p.load))/1000.]
+	var freight_name:=Rail.model_name(int(p.get("freight_kind",1)))
+	trip="По расписанию" if bool(p.get("freight_schedule",false)) else "Свободный рейс"
+	summary.text="%s · %s · %s\n%s · %d хоп. · %.1f м / 174 м · %.1f т"%[departure,trip,path,freight_name,p.wagons,(36.3 if int(p.get("freight_kind",1))==3 else 40.)+14.6*p.wagons,((276000. if int(p.get("freight_kind",1))==3 else 288000.)+p.wagons*(8400.+566.*p.load))/1000.]
 func show():
 	populate(scenario);panel.popup_centered();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 func hide():

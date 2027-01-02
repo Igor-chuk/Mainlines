@@ -251,6 +251,7 @@ func capture():
 			particle_bounds.append({"name":String(p.name),"emitting":p.emitting,"actual_capture_aabb":values,"finite_active_bounds":finite})
 		receipt["effects7_native_particle_bounds"]=particle_bounds
 	receipt["source_lighting6"]=expected.get("source_lighting6",false);receipt["lighting6_actual"]=expected.get("lighting6_actual",{});receipt["lighting6_state"]=expected.get("lighting6_state",{});receipt["real_viewport_scale"]=root.scaling_3d_scale
+	receipt["source_version"]=expected.get("source_version","");receipt["final_review"]=expected.get("final_review",{})
 	if measure10:receipt["perf10_actual_viewport_render_time"]={"samples":measured_frames10,"scope":"bounded native scene only, zero is unsupported/no sample; software adapter is not Arc A770"}
 	if temporal6:
 		# Additional real readbacks, never a repeated/duplicated image.

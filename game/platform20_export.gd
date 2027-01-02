@@ -295,6 +295,13 @@ func capture(r,station:float)->bool:
 		eye=Rail.pos(lead+13.4,-3.95,floor+1.71);target=Rail.pos(lead-10.,-.2,2.7)
 		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=62.;app.cam.far=45.
 
+	if app.args.has("--review-final-platform-portrait"):
+		# Actual walking plane close to the track-facing edge; do not
+		# move a train, remove a column or insert a screenshot prop.
+		var s0:=lead+10.7;var x0:=-2.86;var floor:float=app.walk_height(s0,x0,lead,-4.1,Rail.station_height())
+		if floor< -900. or not app._walkable(s0,x0,lead,-4.1):printerr("Final review ordinary platform point unavailable");return false
+		eye=Rail.pos(s0,x0,floor+1.71);target=Rail.pos(lead-10.,-.12,2.52)
+		app.cam.global_position=eye;app.cam.look_at(target,Vector3.UP);app.cam.fov=65.;app.cam.far=39.
 	var sector:int=app.yard.focus;var coverage:Dictionary=Proof.ownership(app,eye,target,app.cam.far,app.cam.fov)
 	var selected_cells:Array=coverage.cells
 	if not selected_cells.has(sector):selected_cells.append(sector);selected_cells.sort()
@@ -363,6 +370,7 @@ func capture(r,station:float)->bool:
 		summary["source_selection"]="actual initialized service "+str(train.kind)+" and normal game "+pbr_view+" camera; bounded real visible geometry, exact material and source lighting; not full-world"
 		summary["actual_gameplay_role"]=app.role
 		summary["pbr5b"]=preload("res://pbr5b.gd").enabled()
+	summary["final_review"]={"route":Rail.q(231),"train_kind":train.kind,"train_name":Rail.model_name(train.kind),"actual_platform_portrait":app.args.has("--review-final-platform-portrait"),"source_version":app.BLOCK,"actual_weather":Rail.q(22),"actual_minute":Rail.q(216)}
 	if hs_station or hs_platform:
 		summary["expansion9_route"]=Rail.q(231);summary.scope_kind="actual_expansion9_terrace" if hs_station else "actual_expansion9_platform"
 		summary.source_selection="Actual existing playable terrace camera at 1.71m eye height, real installed heritage station source meshes and frozen game materials/light; explicit bounded world fragment, no external architectural rendering" if hs_station else "Actual walkable initial platform camera at 1.71m, real initial high-speed stock, track/shelter/terrain and game materials/light; explicit bounded world fragment"
