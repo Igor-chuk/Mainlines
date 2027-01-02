@@ -121,7 +121,7 @@ func setup(owner):
 	choices=stack(choice_scroll,7);choices.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var b=btn(choices,("01   "+app.Rail.model_name(app.Rail.q(107,0))+"   /   расписание"),func():app.start_role("electric"),true)
 	b.disabled=not app.Rail.q(241,0) or app.Rail.freight(app.Rail.q(107,0))
-	if not app.Rail.q(249) and not app.Rail.q(277) and app.Rail.q(280)!=6:
+	if not app.Rail.q(249) and not app.Rail.q(277) and app.Rail.freight(app.Rail.q(107,1)) and app.Rail.q(241,1):
 		var fb=btn(choices,"02   2ТЭ25КМ   /   свободный рейс",func():app.start_role("freight"));fb.disabled=not app.Rail.q(241,1) or not app.Rail.freight(app.Rail.q(107,1))
 	if not app.Rail.q(277) and not app.Rail.q(280):
 		var free=btn(choices,app.Rail.model_name(app.Rail.q(107,0))+" / свободный рейс",func():
@@ -135,7 +135,7 @@ func setup(owner):
 	if app.Rail.q(280):
 		btn(choices,app.Rail.model_name(app.Rail.q(280))+" / свободный рейс",func():
 			var p:Dictionary=app.desk.default_plan();p.passenger_kind=app.Rail.q(280);p.free_run=true;p.conditions=3;app.start_role("electric",p))
-	if app.Rail.q(249)==0 and not app.Rail.q(277) and (app.Rail.q(239,3)==0 or app.Rail.q(240)):
+	if app.Rail.q(241,1) and app.Rail.freight(app.Rail.q(107,1)) and app.Rail.q(249)==0 and not app.Rail.q(277) and (app.Rail.q(239,3)==0 or app.Rail.q(240)):
 		btn(choices,"2ТЭ116 «Горбатый»  /  свободный рейс",func():
 			var p:Dictionary=app.desk.default_plan();p.freight_kind=3;p.conditions=3;app.start_role("freight",p))
 	var rb=btn(choices,("03   Попутчик   /   кабина тепловоза под ИИ" if app.Rail.freight(app.Rail.q(107,0)) else "03   Пассажир   /   электричка под ИИ"),func():app.start_role("ride"));rb.disabled=not app.Rail.q(241,0) and not (app.Rail.q(280) and app.Rail.q(284,app.Rail.q(280)))
