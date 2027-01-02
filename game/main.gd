@@ -434,6 +434,8 @@ func start_role(mode:String,plan:Dictionary={}):
 	_set_weather(Rail.q(22))
 	current=1 if mode=="freight" and not Rail.freight(Rail.q(107,0)) else 0
 	if mode in ["ride","walk"] and not (Rail.q(217)&1):current=2
+	Rail.q(289,current if mode=="freight" or (mode=="ride" and Rail.freight(Rail.q(107,current))) else -1)
+	for t in fleet:t.update(1.)
 	platform=Rail.q(242,current)
 	started=true;paused_local=false;loading_start=true;center_miss=0;visit.clear();civic17_prefetch_begin=0;civic17_prefetch_receipt.clear()
 	role=mode
@@ -586,7 +588,7 @@ func _access():
 		if not ok:panel.notice("Подойди к двери вагона");return
 		platform=k;walk_s=Rail.q(100,current)*.001-inside;walk_l=11.6 if _open_side(current,k)>0 else -3.6
 		if (walk_s-Rail.q(15,platform)*.001>=-124. and walk_s-Rail.q(15,platform)*.001<-92.75) or (walk_s-Rail.q(15,platform)*.001>=-84. and walk_s-Rail.q(15,platform)*.001<=-61.9):walk_l=-2.72 if walk_l<0. else 10.72
-		_orient_platform();walk_level=Rail.station_height();role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
+		_orient_platform();walk_l=Layout.level_spawn(walk_s,walk_l,platform);walk_level=Rail.station_height();role="platform";outside=false;panel.notice("Платформа: "+NAMES[k]);desk.exited(k)
 func _physics_process(dt):
 	if loading_start or fleet.size()!=3:return
 	if paused_local:
@@ -747,7 +749,7 @@ func _process(delta):
 		for t in fleet:t.update(alpha)
 		if perf10!=null:perf10.cut("stock_pose")
 		_update_cam(alpha)
-		yard.center(_focus())
+		yard.center(_focus(),0. if role=="platform" else Rail.q(102,current)*.001)
 		visit[yard.focus]=true
 		if perf10!=null:perf10.cut("camera_stream_focus")
 	yard.pump()
