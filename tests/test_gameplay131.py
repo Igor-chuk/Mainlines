@@ -42,4 +42,25 @@ class Field(unittest.TestCase):
      self.assertLess(abs(q(288,round(s*1000))*.001-t),.006)
      self.assertLess(math.dist(pos(s,26.1),pos(t,-4.1)),.20,(route,k,t))
      self.assertGreater(math.dist(pos(s,26.1-2.175),pos(t)),1.9)
+ def test_entire_deck_swept_train_clearance(self):
+  # All built-in atlas station deck edges, sampled every two metres (actual
+  # running lines, their siding geometry and the individual return ranges).
+  count=0;worst=100.
+  for route in [2,3,4,5,6,7,8,17,18,19,20,21,22]:
+   q(230,route)
+   for k in range(q(234)//2):
+    owner=q(15,k)*.001;b=q(234)-1-k;ret=q(15,b)*.001
+    for deck in ([-4.1,12.1,26.1] if k==q(243) else [-4.1,26.1]):
+     tail=q(282)*.001
+     start,end=(q(288,round((ret+29)*1000))*.001,q(288,round((ret+tail)*1000))*.001) if deck>20 else (owner+tail,owner+29)
+     self.assertGreater(end,start)
+     for ss in range(math.floor(start),math.ceil(end)+1,2):
+      mate=q(288,ss*1000)*.001
+      self.assertGreater(mate,0)
+      for dx in [-2.175,2.175]:
+       edge=pos(ss,deck+dx)
+       near=min(math.dist(edge,p) for p in (pos(ss),pos(ss,side=True),pos(mate)))
+       worst=min(worst,near);count+=1
+       self.assertGreater(near,1.82,(route,k,deck,ss,near))
+  print("Shared station deck vs. virtual centreline:",count,"samples; minimum",round(worst,3),"m")
 if __name__=="__main__":unittest.main()
