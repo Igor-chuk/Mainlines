@@ -31,7 +31,7 @@ bool valid_state(const Sim&s){
  int choice=1,pax=is_highspeed(layout)?s.tr[0].kind:(regional_kind(s.tr[0].kind)?s.tr[0].kind:0);if(is_highspeed(layout)&&(!highspeed_kind(pax)||compatibility(pax)))return false;if(!is_highspeed(layout)&&pax!=0&&!regional_selectable(pax))return false;for(auto&t:s.tr)if(t.kind==3)choice=3;
  for(int i=0;i<N;i++){const auto&t=s.tr[i];// Exact prior regional freight slot (and mixed connector roster) remains loadable,
  // including a player-controlled freight job. New scenarios never choose it.
- bool legacy=i==1&&freight_kind(t.kind)&&(regional_kind(pax)||pax==0)&&(!adaptation&&compatibility(t.kind)==0);
+ bool legacy=t.kind==roster013(i,choice,pax);
  if((t.kind!=roster_for(i,choice,pax)&&!legacy)||t.s<0||t.s>=L||t.prev<0||t.prev>=L||t.v<0||t.v>150||t.prev_v<0||t.prev_v>150||t.mass<100000||t.mass>1500000||t.len<(t.kind==3?36.:39.)||t.len>(is_highspeed(layout)||layout==4?280.:174.)||t.traction<0||t.traction>8||t.brake<0||t.brake>7||t.target<0||t.target>=active_stops||t.last_grade<0||t.last_grade>=active_stops||t.safety<0||t.safety>6||t.door_position<0||t.door_position>54||t.door_motion<0||t.door_motion>54||t.pressure<0||t.pressure>1.001)return false;}return true;
 }
 static std::vector<uint32_t> outgoing,incoming;
@@ -42,6 +42,6 @@ int64_t wire_op(int64_t op,int64_t a){
  if(op==202){Wire w;w.state(sim);if(a!=int64_t(w.v.size())&&a!=int64_t(w.v.size())-26)return 0;incoming.assign(a,0);received=0;return 1;}
  if(op==203){size_t i=uint64_t(a)>>32;if(i!=received||i>=incoming.size())return 0;incoming[i]=uint32_t(a);received++;return 1;}
  if(op==204){if(!received||received!=incoming.size())return 0;Wire w;w.read=true;w.v.swap(incoming);received=0;Sim candidate{};w.state(candidate);if(!w.ok||w.p!=w.v.size()||!valid_state(candidate))return 0;
- freight_selection=1;passenger_selection=is_highspeed(layout)||regional_kind(candidate.tr[0].kind)?candidate.tr[0].kind:0;for(auto&t:candidate.tr)if(t.kind==3)freight_selection=3;sim=candidate;const auto c=sim.conflicts;occupy();sim.conflicts=c;return 1;}
+ freight_selection=1;passenger_selection=is_highspeed(layout)||regional_kind(candidate.tr[0].kind)?candidate.tr[0].kind:0;for(auto&t:candidate.tr)if(t.kind==3)freight_selection=3;legacy_service=(!adaptation&&layout==7);for(int i=0;i<N;i++)if(candidate.tr[i].kind!=roster(i))legacy_service=true;sim=candidate;const auto c=sim.conflicts;occupy();sim.conflicts=c;return 1;}
  return -1;
 }
