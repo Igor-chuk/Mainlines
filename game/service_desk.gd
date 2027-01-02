@@ -91,8 +91,8 @@ func setup(a):
 		pick(grid,"free_run","Рейс",["Расписание","Свободный"],[false,true])
 	elif Rail.q(280):
 		var k:=Rail.q(280)
-		var labels:Array=["Машинист","Пассажир / билет","Пешком"] if k==6 else ["Машинист","Грузовой / свободный","Пассажир / билет","Пешком"]
-		var modes:Array=["electric","ride","walk"] if k==6 else ["electric","freight","ride","walk"]
+		var labels:Array=["Машинист","Пассажир / билет","Пешком"] if not Rail.freight(Rail.q(107,1)) else ["Машинист","Грузовой / свободный","Пассажир / билет","Пешком"]
+		var modes:Array=["electric","ride","walk"] if not Rail.freight(Rail.q(107,1)) else ["electric","freight","ride","walk"]
 		pick(grid,"train","Режим",labels,modes)
 		var choices:Array=[k];var names:Array=[Rail.model_name(k)]
 		if Rail.q(284,0):choices.append(0);names.append(Rail.model_name(0))
@@ -130,7 +130,7 @@ func setup(a):
 	number(grid,"load","Загрузка вагонов, %",10,100)
 	if Rail.q(277) or Rail.q(280)==6:
 		ctrl.wagons.editable=false;ctrl.load.editable=false
-	if Rail.q(249)==0 and not Rail.q(277) and (Rail.q(239,3)==0 or Rail.q(240)):pick(grid,"freight_kind","Тепловоз",["2ТЭ25КМ","2ТЭ116 / 1970-е (312–438)"],[1,3])
+	if Rail.q(241,1) and Rail.freight(Rail.q(107,1)) and Rail.q(249)==0 and not Rail.q(277) and (Rail.q(239,3)==0 or Rail.q(240)):pick(grid,"freight_kind","Тепловоз",["2ТЭ25КМ","2ТЭ116 / 1970-е (312–438)"],[1,3])
 	pick(grid,"freight_schedule","Грузовой рейс",["Свободный","Работа по расписанию"],[false,true])
 	pick(grid,"demand","Пассажиропоток",["Без пассажиров","Обычный","Час пик"],[0,1,2])
 	pick(grid,"weather","Начальная погода",["Ясно","Дождь","Снег"],[0,1,2])
